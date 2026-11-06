@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "grill-with-ui": {
+      "source": "jasonku09/grill-with-ui",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "c83409e8b16d8b5dea351d03e01a1186b50bda13fb840d3fdbee95e32f0b406c"
+    }
+  }
+}

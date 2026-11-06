@@ -1,0 +1,162 @@
+meta:
+  schema_version: 1.0
+  last_modified: 2026-10-16
+checks:
+  # --- Governance ---
+  - id: subscription
+    question: Does the target Azure subscription and resource group exist, with the required tags and quota?
+    scope: environment
+    discovery:
+      performer: human
+      source: Azure Resource Manager
+      lookup: >
+        az account/group show for the target subscription and resource group; confirm tags include
+        business_unit_abbr and cost_center from discovery.yaml; az vm list-usage for the target SKUs and regions.
+    detail:
+      subscription_id: string
+
+  - id: policy_exceptions
+    question: Are there Azure policy exceptions?
+    scope: tla
+    discovery:
+      performer: agent
+      source: Solution Design Document
+      lookup: The solution design document outlines any policy exceptions.
+    detail:
+      exemption_ids: list of strings
+
+  # --- Repositories and platform ---
+  - id: isolation_zone
+    question: Is the Isolation Zone created?
+    scope: environment
+    discovery:
+      performer: human
+      source: GitHub and Azure
+      lookup: >
+        Confirm target_state.isolation_zone_repo exists and that the zone's Azure resources exist
+        in the target subscription.
+
+  - id: infrastructure_repo
+    question: Is the infrastructure repository created, and what is the strategy?
+    scope: tla
+    discovery:
+      performer: agent
+      source: GitHub and Azure
+      lookup: >
+        Check each target_state.infrastructure_repos URL exists. Inspect existing repo contents
+        and Azure resources.
+    detail:
+      strategy: [greenfield, brownfield, delete_then_greenfield, unknown]
+
+  - id: mirror_repos
+    question: Do mirror repositories exist for every application repo with will_migrate true?
+    scope: tla
+    discovery:
+      performer: agent
+      source: GitHub
+      lookup: For each target_state.application_repos entry with will_migrate true, confirm mirror_repo_url exists and is current.
+    detail:
+      missing_repos: list of repository names
+
+  - id: platform_onboarding
+    question: Has the app been onboarded to the target platform (CKP cluster and namespace, or ACA environment)?
+    scope: environment
+    discovery:
+      performer: agent
+      source: Platform team records and cluster/environment
+      lookup: >
+        Confirm the namespace or ACA environment for target_state.target_platform exists for the
+        business_unit_abbr and environment, and that regions in target_state.regions are covered.
+    detail:
+      platform: [CKP, ACA]
+      location: string
+
+  # --- Identity and access ---
+  - id: app_registration
+    question: Is the app registration created?
+    scope: environment
+    discovery:
+      performer: agent
+      source: Entra ID
+      lookup: Look up the registration in Entra ID by application name.
+
+  - id: workload_identity
+    question: Does the workload identity that calls the directory exist and is it federated to the workload?
+    scope: environment
+    discovery:
+      performer: agent
+      source: Entra ID and the cluster or ACA environment
+      lookup: >
+        Using decisions/directory_lookup.json calling_identity.type, confirm the federated workload identity
+        (CKP) or the system- or user-assigned managed identity (ACA) exists and is bound to the workload.
+        Not needed when no attribute is an approved_directory_lookup.
+    detail:
+      type: [workload_identity, system_assigned, user_assigned, unknown]
+
+  - id: graph_permission_grant
+    question: Are the Microsoft Graph permissions from the directory lookup decision granted to the calling identity?
+    scope: environment
+    discovery:
+      performer: human
+      source: Entra ID
+      lookup: >
+        List the Graph app role assignments of the calling identity and compare with decisions/directory_lookup.json
+        permissions. Confirm admin consent was given.
+    detail:
+      permissions: list of [User.ReadBasic.All, User.Read.All]
+      admin_consent: [granted, not_granted, unknown]
+
+  - id: role_assignments
+    question: Are the Entra app roles and role assignments required by the authorization decisions in place?
+    scope: environment
+    discovery:
+      performer: agent
+      source: Entra ID
+      lookup: >
+        Compare the roles in target_state.authorization with the app registration's app roles, and confirm
+        the required users, groups, and calling services are assigned.
+
+  - id: entra_sync_scope
+    question: Are the users and attributes the application needs synchronized to Entra ID?
+    scope: environment
+    discovery:
+      performer: human
+      source: Entra Connect configuration and Entra ID
+      lookup: >
+        Confirm the users, groups, and attributes in decisions/ldap_attributes.json that depend on Entra
+        (token_claim or approved_directory_lookup) are in sync scope and populated.
+
+  - id: identity_egress
+    question: Can the workload reach Microsoft Entra ID and Microsoft Graph from the target network?
+    scope: environment
+    discovery:
+      performer: agent
+      source: Network configuration and firewall rules
+      lookup: >
+        Check the target subnet's routes, firewall rules, and private endpoints for the Graph host and
+        login authority in the config decisions raised by directory_lookup.
+
+  # --- External users (needed only when authorization.external_user_identity is required) ---
+  - id: ping_client_registration
+    question: Is the application registered as a client in the external user identity provider?
+    scope: environment
+    discovery:
+      performer: human
+      source: Ping
+      lookup: Look up the client registration by application name. Not needed when no flow has caller_type external_user.
+
+  - id: oes_onboarding
+    question: Is the application onboarded to OES for external user authorization?
+    scope: environment
+    discovery:
+      performer: human
+      source: OES team records
+      lookup: Confirm the application and its resources are onboarded. Not needed when no flow has caller_type external_user.
+
+  - id: directory_test_identities
+    question: Do test identities exist in the directory for each caller type and role used in testing?
+    scope: environment
+    discovery:
+      performer: human
+      source: Entra ID and the external user identity provider
+      lookup: Confirm a test identity exists for each role in target_state.authorization and for each caller_type found.
