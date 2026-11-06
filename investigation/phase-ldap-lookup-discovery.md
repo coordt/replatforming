@@ -5,11 +5,11 @@ description: "Investigate LDAP lookup contracts and consumed attributes across a
 
 # LDAP lookup investigation
 
-Produce `discovery-data/<tla>/ldap-lookup-findings.md`. This is a required evidence artifact for downstream discovery, not an approved LDAP replacement design and not a change to `discovery.yaml`. This phase is independent of `phase-identity-auth-discovery.md` and may run in parallel with it. It owns detailed LDAP lookup contracts and attribute lineage; Phase 5 retains only LDAP context needed to understand identity and authorization flows.
+Produce `data/<tla>/evidence/ldap-lookup-findings.md`. This is a required evidence artifact for downstream discovery, not an approved LDAP replacement design and not a change to `tla_info.yaml`. This phase is independent of `phase-identity-auth-discovery.md` and may run in parallel with it. It owns detailed LDAP lookup contracts and attribute lineage; Phase 5 retains only LDAP context needed to understand identity and authorization flows.
 
 ## Inputs and scope
 
-1. Read `discovery-data/<tla>/discovery.yaml` for the TLA and listed application, infrastructure, and isolation-zone repositories. Resolve each to a local checkout and report missing checkouts. Do not silently substitute similarly named mirror repositories.
+1. Read `data/<tla>/tla_info.yaml` for the TLA and listed application, infrastructure, and isolation-zone repositories. Resolve each to a local checkout and report missing checkouts. Do not silently substitute similarly named mirror repositories.
 2. Investigate every in-scope application repository for LDAP lookup wiring. Inspect infrastructure and isolation-zone repositories for relevant directory setup, connectivity, identity, or provisioning evidence, but do not force them into application lookup rows.
 3. Use existing configuration findings, identity notes, deployment artifacts, policy exports, tests, and owner statements as evidence where available. Cite provenance and keep source wiring, configuration defaults, effective environment values, tests, deployment/platform evidence, and live behavior distinct.
 4. Inspect only non-secret configuration references. Never inspect or record credentials, tokens, personal data, or sensitive identifier values.

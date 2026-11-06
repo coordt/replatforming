@@ -1,6 +1,5 @@
 meta:
   schema_version: 1.0
-  last_modified: 2026-10-16
 checks:
   # --- Governance ---
   - id: subscription
@@ -11,7 +10,7 @@ checks:
       source: Azure Resource Manager
       lookup: >
         az account/group show for the target subscription and resource group; confirm tags include
-        business_unit_abbr and cost_center from discovery.yaml; az vm list-usage for the target SKUs and regions.
+        business_unit_abbr and cost_center from tla_info.yaml; az vm list-usage for the target SKUs and regions.
     detail:
       subscription_id: string
 
@@ -34,7 +33,7 @@ checks:
       source: GitHub and Azure
       lookup: >
         Confirm target_state.isolation_zone_repo exists and that the zone's Azure resources exist
-        in the target subscription.
+        in the target subscription. A value of create means not_started.
 
   - id: infrastructure_repo
     question: Is the infrastructure repository created, and what is the strategy?
@@ -44,9 +43,9 @@ checks:
       source: GitHub and Azure
       lookup: >
         Check each target_state.infrastructure_repos URL exists. Inspect existing repo contents
-        and Azure resources.
+        and Azure resources. A value of create means not_started.
     detail:
-      strategy: [greenfield, brownfield, delete_then_greenfield, unknown]
+      strategy: [greenfield, brownfield, delete_then_greenfield]
 
   - id: mirror_repos
     question: Do mirror repositories exist for every application repo with will_migrate true?
@@ -54,7 +53,7 @@ checks:
     discovery:
       performer: agent
       source: GitHub
-      lookup: For each target_state.application_repos entry with will_migrate true, confirm mirror_repo_url exists and is current.
+      lookup: For each target_state.application_repos entry with will_migrate true, confirm mirror_repo_url exists and is current. A value of create counts as missing.
     detail:
       missing_repos: list of repository names
 
@@ -68,7 +67,7 @@ checks:
         Confirm the namespace or ACA environment for target_state.target_platform exists for the
         business_unit_abbr and environment, and that regions in target_state.regions are covered.
     detail:
-      platform: [CKP, ACA]
+      platform: [ckp, aca]
       location: string
 
   # --- Identity and access ---
@@ -88,10 +87,10 @@ checks:
       source: Entra ID and the cluster or ACA environment
       lookup: >
         Using decisions/directory_lookup.json calling_identity.type, confirm the federated workload identity
-        (CKP) or the system- or user-assigned managed identity (ACA) exists and is bound to the workload.
-        Not needed when no attribute is an approved_directory_lookup.
+        (ckp) or the system- or user-assigned managed identity (aca) exists and is bound to the workload.
     detail:
       type: [workload_identity, system_assigned, user_assigned, unknown]
+    applies_when: {item: "directory_lookup.*"}
 
   - id: graph_permission_grant
     question: Are the Microsoft Graph permissions from the directory lookup decision granted to the calling identity?
@@ -105,6 +104,7 @@ checks:
     detail:
       permissions: list of [User.ReadBasic.All, User.Read.All]
       admin_consent: [granted, not_granted, unknown]
+    applies_when: {item: "directory_lookup.*"}
 
   - id: role_assignments
     question: Are the Entra app roles and role assignments required by the authorization decisions in place?
@@ -134,7 +134,44 @@ checks:
       source: Network configuration and firewall rules
       lookup: >
         Check the target subnet's routes, firewall rules, and private endpoints for the Graph host and
-        login authority in the config decisions raised by directory_lookup.
+        login authority in the config items raised by directory_lookup.
+    applies_when: {item: "directory_lookup.*"}
+
+  # --- Connectivity and configuration ---
+  - id: certificates
+    question: Are certificates issued for every hostname in the target networks?
+    scope: environment
+    discovery:
+      performer: human
+      source: Certificate authority or Key Vault certificates
+      lookup: >
+        For each target_state.networks hostname, confirm a certificate exists with that subject and
+        record when it expires.
+    detail:
+      missing_hostnames: list of strings
+
+  - id: firewall_requests
+    question: Are the firewall flows the target state needs requested and in place?
+    scope: environment
+    discovery:
+      performer: human
+      source: Firewall request records and network configuration
+      lookup: >
+        From target_state.networks subnets, compare the flows needed by target_state.integrations and
+        target_state.data_storage with the approved firewall requests.
+    detail:
+      missing_flows: list of strings
+
+  - id: app_config
+    question: Does the App Config store exist, and can the workload read it?
+    scope: environment
+    discovery:
+      performer: agent
+      source: Azure Resource Manager
+      lookup: >
+        Confirm the App Config store exists in the target subscription and that the workload's identity
+        has read access to the keys in target_state.app_config_keys.
+    applies_when: {item: "config.*", destination: app_config}
 
   # --- External users (needed only when authorization.external_user_identity is required) ---
   - id: ping_client_registration
@@ -143,7 +180,8 @@ checks:
     discovery:
       performer: human
       source: Ping
-      lookup: Look up the client registration by application name. Not needed when no flow has caller_type external_user.
+      lookup: Look up the client registration by application name.
+    applies_when: {item: authorization.external_user_identity}
 
   - id: oes_onboarding
     question: Is the application onboarded to OES for external user authorization?
@@ -151,7 +189,8 @@ checks:
     discovery:
       performer: human
       source: OES team records
-      lookup: Confirm the application and its resources are onboarded. Not needed when no flow has caller_type external_user.
+      lookup: Confirm the application and its resources are onboarded.
+    applies_when: {item: authorization.external_user_identity}
 
   - id: directory_test_identities
     question: Do test identities exist in the directory for each caller type and role used in testing?
@@ -160,3 +199,4 @@ checks:
       performer: human
       source: Entra ID and the external user identity provider
       lookup: Confirm a test identity exists for each role in target_state.authorization and for each caller_type found.
+    applies_when: {item: authorization.external_user_identity}

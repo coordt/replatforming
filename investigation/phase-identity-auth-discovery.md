@@ -5,11 +5,11 @@ description: "Investigate identity and authorization across a TLA's application 
 
 # Identity and authorization investigation
 
-Produce `discovery-data/<tla>/identity-authorization-findings.md`. This is evidence for `replatform-discovery`, not an approved security design or a change to `discovery.yaml`. Use the identity and authorization section of `docs/agents/replatform-target-state-reference.md` for provisional target mappings; the policy document governs exceptions and approval.
+Produce `data/<tla>/evidence/identity-authorization-findings.md`. This is evidence for `replatform-discovery`, not an approved security design or a change to `tla_info.yaml`. Use the identity and authorization section of `docs/agents/replatform-target-state-reference.md` for provisional target mappings; the policy document governs exceptions and approval.
 
 ## Inputs and scope
 
-1. Read `discovery-data/<tla>/discovery.yaml` for the TLA and listed application, infrastructure, and isolation-zone repositories. Resolve each to a local checkout; report missing checkouts. In standalone mode, accept an explicitly scoped repository set and label the result partial. Do not silently substitute similarly named mirror repositories.
+1. Read `data/<tla>/tla_info.yaml` for the TLA and listed application, infrastructure, and isolation-zone repositories. Resolve each to a local checkout; report missing checkouts. In standalone mode, accept an explicitly scoped repository set and label the result partial. Do not silently substitute similarly named mirror repositories.
 2. Read existing TLA identity notes, framework hazards, shared-service findings, and any supplied deployment configuration, policy exports, gateway configuration, or owner statements. Cite their provenance; distinguish source defaults from effective environment values.
 3. Use targeted searches across each repository, including ignored workspace checkouts (`rg --no-ignore-vcs` where needed), to follow dependency declarations into security configuration, filters, routes, callers, directory integrations, authorization decisions, tests, and deployment wiring. Inspect generated or external libraries only when source is available; otherwise record the unverified contract. Run LDAP lookup-contract discovery independently using `phase-ldap-lookup-discovery.md`; this phase records only LDAP context needed to understand identity/authentication flows and cross-references `ldap-lookup-findings.md` when available. Neither phase depends on the other's output.
 

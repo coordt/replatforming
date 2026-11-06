@@ -1,6 +1,6 @@
 # Configuration inventory
 
-The result of this phase is a Markdown file called `configuration-findings.md` that is stored in `discovery-data/<tla>/`.
+The result of this phase is a Markdown file called `configuration-findings.md` that is stored in `data/<tla>/evidence/`.
 
 If the document exists, do not rescan repositories already covered unless extending their previously unsupported runtime coverage. When resuming the artifact, normalize its existing key rows to the current value-free schema: remove any recorded values, set `Value handling` to `not-collected`, preserve only key/source/binding/profile metadata and citations, and give every checklist a unique heading before validating the full artifact. Existing findings are not rewritten solely because the skill has changed; older sections without an inventory status remain readable, but new or updated app sections must record one.
 
@@ -12,7 +12,7 @@ Record current state only. Do not recommend target-state homes (Key Vault, App C
 
 ## Scope
 
-1. `discovery.yaml` is the authoritative repository scope. Process only repositories listed there; ignore other workspace checkouts and do not audit repository-list mismatches with `repository-description.md`.
+1. `tla_info.yaml` is the authoritative repository scope. Process only repositories listed there; ignore other workspace checkouts and do not audit repository-list mismatches with `repository-description.md`.
 2. Use matching `repository-description.md` entries as repository context, not as the scope selector. For every listed app repository, write one Java/Spring, Python, or Node.js/TypeScript inventory; use the short "not inventoried" section for unsupported runtimes. Definition-only repositories remain source evidence for listed apps.
 3. Search recursively inside each listed repository for its source tree and configuration files. Record the discovered source/config paths under that repository section. A subdirectory is not a separate app solely because source or configuration is below the repository root.
 4. Treat listed infrastructure, pipeline, and Config Server repositories as **definition sources**. Attribute key definitions to the listed app repository they supply. Do not scan or infer scope from other checkouts.
@@ -45,7 +45,7 @@ Tag every key with one or more of these sources:
 
 Run the evidence scan read-only in a subagent. The main agent verifies scope, classifications, and citations before accepting findings.
 
-1. Read repository paths from `discovery.yaml`. Work from each listed repository root independently; do not search the TLA workspace root.
+1. Read repository paths from `tla_info.yaml`. Work from each listed repository root independently; do not search the TLA workspace root.
 2. Confirm CGC is in `per-repo` mode and `cgc list` identifies the listed repository being scanned. Run `cgc index .` when it has no index; refresh an existing index with `cgc update` from that repository root.
 3. Run the key-only extractor on each listed repository root:
 
@@ -140,10 +140,10 @@ Add a `Scan scope` section before repository sections:
 
 | Repository | Searched roots | Excluded generated paths |
 | --- | --- | --- |
-| <repository listed in discovery.yaml> | <repository-relative roots searched> | `.git/`, `build/`, `target/`, `bin/`, `.gradle/`, `node_modules/`, `.venv/`, `venv/`, `__pycache__/`, `dist/`, `coverage/`, `.next/`, `.nuxt/`, `.tox/`, `.mypy_cache/`, `.pytest_cache/`, nested Git repositories |
+| <repository listed in tla_info.yaml> | <repository-relative roots searched> | `.git/`, `build/`, `target/`, `bin/`, `.gradle/`, `node_modules/`, `.venv/`, `venv/`, `__pycache__/`, `dist/`, `coverage/`, `.next/`, `.nuxt/`, `.tox/`, `.mypy_cache/`, `.pytest_cache/`, nested Git repositories |
 ```
 
-The scan scope section records only repositories listed in `discovery.yaml`; it does not audit repository-description mismatches.
+The scan scope section records only repositories listed in `tla_info.yaml`; it does not audit repository-description mismatches.
 
 End the document with:
 
@@ -157,9 +157,9 @@ End the document with:
 
 Completion check:
 
-1. Every repository listed in `discovery.yaml` has one section; other workspace checkouts are outside scope.
+1. Every repository listed in `tla_info.yaml` has one section; other workspace checkouts are outside scope.
 2. Each app section records the actual source/config root paths found inside its repository, including subdirectories.
 3. Every app-owned key has source, binding, consumer, profile/environment, sensitivity, `Value handling=not-collected`, and a resolving citation; supported apps have a justified inventory status.
 4. No raw configuration values appear in tool output or the findings artifact. Unknown sensitivity and unresolved keys name the owner or artifact needed.
 5. Generated paths are excluded and the exact listed repositories, searched roots, and exclusions appear in `Scan scope`.
-6. `uv run .agents/skills/replatform-investigation/scripts/test-config-inventory-tools.py` and `uv run .agents/skills/replatform-investigation/scripts/validate-configuration-findings.py discovery-data/<tla>/configuration-findings.md` both pass.
+6. `uv run .agents/skills/replatform-investigation/scripts/test-config-inventory-tools.py` and `uv run .agents/skills/replatform-investigation/scripts/validate-configuration-findings.py data/<tla>/evidence/configuration-findings.md` both pass.
