@@ -5,7 +5,7 @@ Date: 2026-11-06
 ## Status
 
 - The owner's answers are applied on the branch `docs/replatform-review-answers`. **Nothing is committed yet.**
-- Changed files: the `docs/flow-*.md` files (Flow), the `docs/data-*.md` files (Data), `readiness-checks.yaml`, `decisions.md`, and the three `investigation/` docs.
+- Changed files: the `docs/flow-*.md` files (Flow), the `docs/data-*.md` files (Data), `reference/readiness-checks.yaml`, `reference/decisions.md`, and the three `investigation/` docs.
 - All the mechanical fixes are done.
 - Checked: every Markdown link resolves, no heading is duplicated, and the JSON and YAML examples parse.
 - The [empty values](#empty-values) rule is applied.
@@ -81,7 +81,7 @@ If any of these should stay enforced, the check has to read `evidence/` directly
 
 ### Known leftovers
 
-- `readiness-checks.yaml` is still at this repository's root. The docs now say `reference/`, which is the layout of the shared context repository, so the file should move when that repository is created.
+- `reference/readiness-checks.yaml` is still at this repository's root. The docs now say `reference/`, which is the layout of the shared context repository, so the file should move when that repository is created.
 - The LDAP and identity investigation docs read infrastructure and isolation-zone repositories from `tla_info.yaml`, which lists only application repositories. Those URLs now come from the `infrastructure` decision.
 - `investigation/phase-configuration-inventory.md` and the identity doc still name older schema fields, such as `scope.shared_services.key_vault`.
 - Flow's end state includes data migration, cutover, and decommissioning, but Flow doesn't define them yet. That is under Process improvements below.

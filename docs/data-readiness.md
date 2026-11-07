@@ -25,7 +25,7 @@ Adding a check means adding a catalog entry. Existing `readiness.yaml` files the
 
 ### Identity and authorization checks
 
-These checks are in `readiness-checks.yaml`. All are scope `environment`:
+These checks are in `../reference/readiness-checks.yaml`. All are scope `environment`:
 
 - `workload_identity`, with `detail.type`.
 - `graph_permission_grant`, with `detail.permissions` and `detail.admin_consent`.
@@ -37,7 +37,7 @@ These checks are in `readiness-checks.yaml`. All are scope `environment`:
 
 ### Connectivity and configuration checks
 
-These checks are in `readiness-checks.yaml`. All are scope `environment`:
+These checks are in `../reference/readiness-checks.yaml`. All are scope `environment`:
 
 - `certificates`, for the `target_state.networks` hostnames.
 - `firewall_requests`, for the `target_state.integrations` and `data_storage` flows.
