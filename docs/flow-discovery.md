@@ -31,6 +31,7 @@
 ## Readiness investigations. What parts have already been done?
 
 - Readiness investigations are skills in `skills/`. They can run at any time; their findings are evidence and may be cited by decision suggestions.
+- A post-deployment investigation is a discovery mode. It runs for an environment when the `infrastructure_deployed` check is `done`, and it writes only `evidence/deployed/<environment>.yaml`. See [Deployed evidence](data-target-state.md#deployed-evidence).
 
 ## Target state evolution. 
 
@@ -52,7 +53,7 @@ The target state evolves as decisions are made; each decision can alter the targ
 - A finding that changes a suggestion makes the affected decisions stale and returns discovery to the loop.
 
 ## Done when
-- all decisions are made and the target state has no unknowns. See [Discovery complete](data-phase-gate.md#discovery-complete).
+- all decisions are made, the target state has no unknowns, and every open question is closed. See [Discovery complete](data-phase-gate.md#discovery-complete).
 
 ## Decisions
 
@@ -62,6 +63,6 @@ The target state evolves as decisions are made; each decision can alter the targ
 - One decision, one file, one ticket. The ticket says a decision must be made and points to `data/<tla>/decisions/<decision>.json`, where it is made. A decision may hold many items (for example, one per config key).
 - The decision agent owns the `suggestions` in a file; humans and the decision tool own the `decisions`. Status (open, decided, stale, or obsolete) is derived by comparing the two, so a changed decision cascades to downstream suggestions. See [Decisions](data-decisions.md#decisions) for the rules.
 - Each decision records who made it in `decided_by`. A BSC team member commits it, and Git records when. The Git commit, not the ticket, is the decision.
-- A TLA pins the version of `reference/` it uses, so a rule change doesn't rerun finished TLAs until the pin moves. See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints).
+- `target_state.yaml` is recomputed from the current `reference/` on every run, so a rule change applies on the next run and may reopen the parts it affects. Completion is tracked per part and environment by the [phase gate](data-phase-gate.md#gate-scope).
 - TODO: The capability rules with configuration contracts and the decision catalog in `reference/`, and the tools in `tools/`, still need to be written.
 - Decisions can also arise in Planning and Transformation (including from readiness results). They use the same files and mechanism and return discovery to the loop; affected tickets are handled as described in the [Transformation phase](flow-transformation.md#transformation-phase).

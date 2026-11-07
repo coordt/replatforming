@@ -21,6 +21,6 @@ This information is stored per TLA in the following files under `data/<tla>/`:
 | `decisions/` | Human decisions about the discovered current state, one JSON file per decision, such as `config.json`. Each item has a suggestion written by the decision agent and a decision written by a human. The target state evolves as they are made. See [Decisions](data-decisions.md#decisions) |
 | `readiness.yaml` | Investigated status of external prerequisites for the target state, such as the Isolation Zone, app registration, certificates, and firewall requests. See [Readiness](data-readiness.md#readiness) |
 | `evidence/` | application-specific evidence submitted by humans or agents |
-| `reports/` | Agent-generated reports. You can regenerate these files if needed. |
+| `reports/` | Output for humans, written by the planning agent from `target_state` and the gate results. You can regenerate these files if needed. No agent, gate, or ticket reads them. |
 
 The files are split by group because different actors (the extraction agent, the decision agent, humans) write them at different times. Splitting avoids merge conflicts between parallel writers and keeps each file small as the number of repositories grows.

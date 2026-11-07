@@ -20,8 +20,20 @@ Each catalog entry has:
 - **discovery:** How the answer is found: `source` (the source of truth), `lookup` (the query or lookup to perform), and `performer` (`agent` or `human`).
 - **detail:** Optional check-specific fields to record, with allowed values.
 - **applies_when:** Optional condition. The check applies only when at least one item that is not `obsolete` matches `item`, an ID pattern, and any other fields named. For example, `{item: "config.*", destination: app_config}`. Without it, the check always applies.
+- **blocks:** The transformations that depend on the check, such as the deployment or verification tickets for the repositories or items the check covers. Planning orders them after the check passes. See [Relationship to planning](#relationship-to-planning).
 
-Adding a check means adding a catalog entry. Existing `readiness.yaml` files then fail the gate until the new check is investigated.
+The `blocks` values in the examples on this page are illustrative. The real mapping lives only in `reference/readiness-checks.yaml`, which does not exist yet. See [Deferred](data-deferred.md).
+
+The catalog is not pinned. Adding a check means adding a catalog entry, and existing `readiness.yaml` files then fail the gate on the next run until the new check is investigated. This may reopen the affected parts.
+
+### Infrastructure and registration checks
+
+These checks are in `../reference/readiness-checks.yaml`:
+
+- `infrastructure_repo`, scope `tla`, with `detail.strategy`. It records whether the infrastructure repository exists and how it is built. A `create` value for `infrastructure_repos` or `isolation_zone_repo` in `target_state` means the check is `not_started`.
+- `app_registration`, scope `environment`. It records whether the app registration exists in each environment.
+- `infrastructure_deployed`, scope `environment`. It records whether the target infrastructure is deployed in the environment. When it becomes `done`, it triggers the post-deployment investigation, which writes the [deployed evidence](data-target-state.md#deployed-evidence).
+- `infrastructure_endpoints`, scope `environment`. It passes when the deployed evidence file for the environment exists. It blocks `firewall_requests`. Data stores that stay on-prem are exempt from both checks, because their endpoints come from a human decision.
 
 ### Identity and authorization checks
 
@@ -40,14 +52,14 @@ These checks are in `../reference/readiness-checks.yaml`. All are scope `environ
 These checks are in `../reference/readiness-checks.yaml`. All are scope `environment`:
 
 - `certificates`, for the `target_state.networks` hostnames.
-- `firewall_requests`, for the `target_state.integrations` and `data_storage` flows.
+- `firewall_requests`, for the `target_state.flows`, which cover the target integrations and data stores that cross networks. It is blocked by `infrastructure_endpoints`.
 - `app_config`, which applies when a config item has `destination: app_config`.
 
 ## Readiness results
 
 ```yaml
 meta:
-  schema_version: 1.0
+  schema_version: "1.0"
 checks:
   infrastructure_repo:            # scope: tla
     status: done
@@ -76,3 +88,5 @@ For `environment`-scoped checks, the result is a map keyed by environment name. 
 ## Relationship to planning
 
 Planning maps the difference between `current_state` and `target_state` to transformations, and `readiness` tells it what to do about each prerequisite. For example, `app_registration.UAT: requested` produces a "follow up on request" ticket, and `not_started` produces a "create" ticket. A `create` value in `target_state` means the matching repository check is `not_started`.
+
+A check that has not passed blocks the transformations in its catalog `blocks` field, and planning orders those tickets after it. For example, `certificates` and `firewall_requests` block the deployment verification of the repositories that use the hostnames and flows, and `app_registration` blocks the transformations that create the secrets for it. Transformations not named in any unpassed check are not blocked.

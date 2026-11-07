@@ -3,7 +3,7 @@
 Example:
 ```yaml
 meta:
-  schema_version: 1.0
+  schema_version: "1.0"
 tla: TST
 apm_id: apm0000001
 business_unit: Testing
@@ -39,7 +39,7 @@ This data comes from static documents and describes the TLA and the work scope.
 - **health_notifications:** Name and email records for recipients of health notifications.
 - **application_repos:** A mapping of repository name to URL. The repository name is used in other sections.
 - **target_regions:** A list of target regions, or `unknown`. For example, `centralus`, `eastus2`. Copied to `target_state.regions`.
-- **target_networks:** A [network and naming](data-target-state.md#network-and-naming) record. Copied to `target_state.networks`.
+- **target_networks:** A map of environment name to the [network records](data-target-state.md#network-and-naming) known from the documents, such as `on_prem` networks and the application hostnames. It seeds `target_state.networks`. Cluster and Azure values are not known here and come from the [deployed evidence](data-target-state.md#deployed-evidence).
 
 Typical sources of evidence for this section are:
 

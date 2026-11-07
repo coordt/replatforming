@@ -1,12 +1,13 @@
 # Target State
 
-`target_state.yaml` is fully computed by the decision agent and never edited by hand. Every field comes from a [decision](data-decisions.md#decisions) or from `tla_info.yaml`. The file is rewritten on every run, and a field that depends on an `open` or `stale` item is `pending_decision`.
+`target_state.yaml` is fully computed by the decision agent and never edited by hand. Every field comes from a [decision](data-decisions.md#decisions), from `tla_info.yaml`, or, for `capabilities`, from the rules in `reference/` applied to the current state and the decisions. The file is rewritten on every run from the current `reference/`, so a rule change applies on the next run and may reopen the parts it affects. Completion is tracked per [part](#parts) and environment by the [phase gate](data-phase-gate.md#gate-scope). A field that depends on an `open` or `stale` item is `pending_decision`.
+
+The target state is rolled out in [parts](#parts), per environment, so its fields are not all available at once.
 
 Example:
 ```yaml
 meta:
-  schema_version: 1.0
-  reference_version: 1.0
+  schema_version: "1.0"
   fingerprints:
     infrastructure_repos: 3a91c0e2
     application_repos.reponame1: 71d4b8fa
@@ -24,11 +25,17 @@ application_repos:
     helm_values: ...
   reponame2:
     will_migrate: false
+  reponame3:
+    will_migrate: pending_decision
 target_platform: ckp
 environments:
   - DEV
   - UAT
   - PROD
+environment_mapping:
+  DEV: DEV
+  UAT: UAT
+  PROD: PROD
 regions:
   - centralus
   - eastus2
@@ -51,6 +58,7 @@ data_storage:
 integrations:
   - name: Nightly settlement file
     ...
+flows: ...
 workload_identity: ...
 authorization: ...
 runtime_profile:
@@ -72,14 +80,16 @@ runtime_profile:
             max: 4
 ```
 
-- **meta.reference_version:** The version of `reference/` the decision agent applied. See [Sections and fingerprints](#sections-and-fingerprints).
+## Fields
+
 - **meta.fingerprints:** A map of section name to fingerprint, written by the decision agent. See [Sections and fingerprints](#sections-and-fingerprints).
 - **infrastructure_repos:** A list of infrastructure repository URLs, or `create`, from the [infrastructure decision](data-decisions.md#infrastructure-decision).
 - **isolation_zone_repo:** The isolation zone repository URL, or `create`, from the [infrastructure decision](data-decisions.md#infrastructure-decision).
-- **networks:** A [network and naming](#network-and-naming) record, copied from `tla_info.target_networks`.
+- **networks:** A map of environment name to a list of [network records](#network-and-naming). On-prem records come from a human decision, and cluster and Azure records come from the [deployed evidence](#deployed-evidence).
 - **application_repos:** A mapping of application repository names to [application repo records](#application-repo-records).
 - **target_platform:** `aca` or `ckp`, from the [target platform decision](data-decisions.md#target-platform-decision).
-- **environments:** A list of environments used in the target state, from the [target platform decision](data-decisions.md#target-platform-decision). For example, `DEV`, `UAT`, `PROD`.
+- **environments:** A list of environments used in the target state, from the [target platform decision](data-decisions.md#target-platform-decision). For example, `DEV`, `UAT`, `PROD`. This is also the rollout order.
+- **environment_mapping:** A map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment.
 - **regions:** A list of target regions, copied from `tla_info.target_regions`.
 - **infrastructure:** Requirements for building the [infrastructure](#infrastructure), from the [infrastructure decision](data-decisions.md#infrastructure-decision).
 - **key_vault_secrets:** A list of [Key Vault secret](#target-configuration) records, computed from [config decisions](data-decisions.md#config-decisions).
@@ -88,8 +98,9 @@ runtime_profile:
 - **capabilities:** A list of [target capability](#target-capabilities) records, computed by applying the capability rules in `reference/` to the current state and the decisions.
 - **data_storage:** A list of [target data store](#target-data-stores) records, from the [data storage decision](data-decisions.md#data-storage-decision).
 - **integrations:** A list of [target integration](#target-integrations) records, from the [integrations decision](data-decisions.md#integrations-decision).
+- **flows:** A computed list of [network flows](#network-flows) covering the integrations and data stores that cross networks, in the [application part](#parts).
 - **workload_identity:** A map of environment name to the identity that calls the directory and other Azure services, from the [directory lookup decision](data-decisions.md#identity-and-authorization-decisions). See [Target identity and authorization](#target-identity-and-authorization).
-- **authorization:** Roles, claims, and APIM policy references, from `decisions/authorization.json`. See [Target identity and authorization](#target-identity-and-authorization).
+- **authorization:** The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity, from `decisions/authorization.json`. See [Target identity and authorization](#target-identity-and-authorization).
 - **runtime_profile:** A map of an environment name to a map of repository name to a target runtime profile record, from the [runtime profile decision](data-decisions.md#runtime-profile-decision). It has the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current state [runtime profile](data-current-state.md#runtime-profile), and its `assumptions` explain how the sizing was derived from the current state. It also has these target-only fields:
   - **storage:** Disk or persistent storage required, or `unknown`.
   - **autoscaling:** Optional record with `min` and `max` instance counts. If absent, `instances` is fixed.
@@ -101,7 +112,20 @@ A **section** is a top-level `target_state` field, except `application_repos`, w
 
 A section fingerprint is the hash of the section's canonical YAML. It includes `pending_decision` values, so a section that settles gets a new fingerprint.
 
-`meta.reference_version` records the version of `reference/` the decision agent applied. A TLA pins its version: a run uses the pinned version, and moving the pin is a decision for that TLA. A rule change in `reference/` therefore does not rerun finished TLAs until their pin moves.
+There is no version pin on `reference/`. Every run uses the current `reference/`, so a rule or catalog change applies on the next run.
+
+## Parts
+
+The target state has two parts per environment. Each part is tracked and gated separately, see the [phase gate](data-phase-gate.md#gate-scope).
+
+- **Infrastructure part:** `infrastructure_repos`, `isolation_zone_repo`, `infrastructure`, `data_storage`, `networks`, `workload_identity`, and `key_vault_secrets`.
+- **Application part:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`, `flows`, `authorization`, and `runtime_profile`.
+
+Environments are chained in the order of `target_state.environments`. The application part for an environment waits for that environment's infrastructure part to be deployed, and an environment waits for the previous environment to be finished. Planning takes these as dependencies. See [Planning](flow-planning.md).
+
+### Deployed evidence
+
+Once an environment's infrastructure is deployed, the `infrastructure_deployed` [readiness check](data-readiness.md#infrastructure-and-registration-checks) triggers a post-deployment investigation, a [discovery](flow-discovery.md) mode. It writes `evidence/deployed/<environment>.yaml` and nothing else. That file is the only source of the endpoints and the cluster and Azure network values for `networks` and `flows`. Until it exists, `flows` for that environment is `pending_evidence`, and the rest of the application part is computed as usual.
 
 ## Network and Naming
 
@@ -109,21 +133,33 @@ Example:
 ```yaml
 networks:
   DEV:
-    subscription: tst-dev-sub
-    hostnames:
-      - orders.dev.example.com
-    vnet: tst-dev-vnet
-    subnets: 
-        - tst-dev-app-subnet
+    - name: tst-dev-cluster
+      kind: cluster
+      subscription: tst-dev-sub
+      hostnames:
+        - orders.dev.example.com
+      egress_ranges: [10.30.0.0/24]
+    - name: tst-dev-vnet
+      kind: azure
+      subscription: tst-dev-sub
+      vnet: tst-dev-vnet
+      subnets: [tst-dev-data-subnet]
+      ranges: [10.20.2.0/24]
+    - name: corp-datacenter
+      kind: on_prem
+      ranges: [10.20.1.0/24]
 ```
 
 The target names and locations that [readiness](data-readiness.md#readiness) checks derive from. A value not yet found in the evidence is `unknown`, and any check that depends on it cannot be investigated.
-This is a map of environment name to a record. Keys must match `target_state.environments`.
+This is a map of environment name to a list of network records. Keys must match `target_state.environments`, and `name` is unique within an environment. Cluster and Azure records are filled from the [deployed evidence](#deployed-evidence), and on-prem records come from a human decision.
 
-- **subscription:** The target Azure subscription.
-- **hostnames:** Hostnames the application is reached at, which are the certificate subjects.
-- **vnet:** The target virtual network.
-- **subnets:** The target subnet, used as the source or destination of firewall flows.
+- **name:** The name flows use to refer to the network.
+- **kind:** `cluster`, `azure`, or `on_prem`.
+- **subscription:** The Azure subscription, for `cluster` and `azure`.
+- **hostnames:** On the `cluster` record, the hostnames the application is reached at, which are the certificate subjects.
+- **egress_ranges:** On the `cluster` record, the addresses the application's traffic comes from. They are the source of firewall flows.
+- **vnet, subnets:** For `azure`, the virtual network and its subnets.
+- **ranges:** The address ranges of the network.
 
 ## Target Configuration
 
@@ -252,13 +288,21 @@ authorization:
   claims: [oid, tid]
   apim_policies:
     - authorization.reponame1.orders-id.delete
+  identity_crosswalk:
+    from: employee_id
+    to: [oid, tid]
+  external_user_identity:
+    provider: ping
+    subject_claim: sub
 ```
 
 Both are computed from decisions and are not edited by hand. While any item they depend on is `open` or `stale`, they are `pending_decision`.
 
 - **workload_identity:** A map of environment name to a record with `type` and `permissions`, from the `directory_lookup` decision. Keys match `target_state.environments`. Absent when no attribute is an `approved_directory_lookup`.
 - **authorization.token_contract:** From the `token_contract` item. `issuer`, `audience`, and `tenant` are computed per environment.
-- **authorization.roles, claims, apim_policies:** Roles and claims from the `authorization` items. `apim_policies` lists the IDs of the items whose rules are enforced by an APIM policy.
+- **authorization.roles, claims, apim_policies:** Roles and claims from the `authorization` items. `apim_policies` lists the IDs of the items whose rules are enforced by an APIM policy. `claims` is fed by the `token_claim` targets of the [LDAP attributes decision](data-decisions.md#ldap-attributes), by `target_claim` values of the `authorization` items, and by the `oid` and `tid` claims that `identity_crosswalk` requires.
+- **authorization.identity_crosswalk:** From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.
+- **authorization.external_user_identity:** From the `external_user_identity` item, with the fields defined in the decision catalog. Absent when no action has `caller_type: external_user`.
 
 ## Application Repo Records
 
@@ -274,7 +318,7 @@ application_repos:
         environments: [DEV, UAT, PROD]
 ```
 
-- **will_migrate:** true/false on whether this repository will be migrated, from the [will migrate decision](data-decisions.md#will-migrate-decision). Some repos are for old or replaced infrastructure or dependencies and do not require migration.
+- **will_migrate:** true/false on whether this repository will be migrated, from the [will migrate decision](data-decisions.md#will-migrate-decision). It is `pending_decision` until that decision is `decided`, for every repository. Some repos are for old or replaced infrastructure or dependencies and do not require migration.
 - **mirror_repo_url:** The URL of the mirrored repository, or `create`, from the [will migrate decision](data-decisions.md#will-migrate-decision). Absent when `will_migrate` is false.
 - **helm_values:** The Helm values for this repository, from [target configuration](#target-configuration).
 
@@ -331,3 +375,26 @@ integrations:
 ```
 
 One record per [integration](data-current-state.md#integrations) that is not retired, computed from the [integrations decision](data-decisions.md#integrations-decision). `destinations` has the same shape as the current state record, with keys matching `target_state.environments`.
+
+## Network Flows
+
+Example:
+```yaml
+flows:
+  - environment: DEV
+    kind: integration
+    item: integrations.nightly-settlement-file
+    source_network: tst-dev-cluster
+    destination_network: corp-datacenter
+    destination:
+      ip: 10.20.1.5
+      ports: [22]
+```
+
+The input to the `firewall_requests` readiness check. It is computed, never edited by hand, with one record per environment for each target integration and each target data store that is not retired, and only where the source and destination networks differ.
+
+- **source_network:** The name of the `cluster` network record, whose `egress_ranges` are the source.
+- **destination_network:** The name of the network record containing the destination. For an on-prem destination, it is the record whose `ranges` contain the endpoint address.
+- **destination:** For an integration, the record in its `destinations`. For a data store moving to Azure, the endpoint and port from the [deployed evidence](#deployed-evidence). For a data store that stays on-prem, the endpoint from a human decision.
+
+Until the deployed evidence exists for the environment, the environment's flows are `pending_evidence`.

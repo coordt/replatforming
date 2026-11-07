@@ -31,7 +31,7 @@
 ## Shared context agents
 
 - Two agents maintain the shared context. Both use deterministic tools in `tools/` to validate, merge, and compute.
-    - Extraction agent: extracts data from evidence into data files. It runs on commits that touch `evidence/`, and writes `tla_info.yaml`, `current_state.yaml`, and `readiness.yaml`.
+    - Extraction agent: extracts data from evidence into data files. It runs on commits that touch `evidence/`, and writes `tla_info.yaml`, `current_state.yaml`, and `readiness.yaml`. It also runs for `readiness.yaml` when `target_state.environments` changes, because environment-scoped results are keyed by it. Those commits are not marked `[skip agents]`.
     - Decision agent: manages decisions and evolves the target state. It runs on commits that touch those three data files, `decisions/`, or `reference/`, and writes the `suggestions` in each decision file and `target_state.yaml`.
 - Runs
     - Only one run happens at a time per TLA. Commits that arrive during a run wait for it, and the next run reads the latest state.
