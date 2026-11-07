@@ -6,7 +6,7 @@
 - A transformation is triggered when a ticket is available for work (all blockers are done).
 - Transformations read concrete configuration names and stores from `target_state.yaml` and never invent them. Capability transformations (for example, LDAP → Microsoft Graph) and configuration or secret transformations read the same entries.
 - A transformation never extends the target state. A newly discovered need (for example, a missed consumer discovery) is written to `data/<tla>/evidence/` and returned as a blocker; the agents handle it through decisions.
-- When the target-state sections a ticket reads change, using the same fingerprint mechanism as decisions:
+- When the target-state sections a ticket reads change (the per part and environment [sections](data-target-state.md#sections-and-fingerprints)), using the same fingerprint mechanism as decisions:
     - an open ticket is marked stale and blocked
     - a done ticket gets a follow-up ticket
     - a ticket whose transformation is no longer required is marked obsolete

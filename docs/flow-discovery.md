@@ -42,7 +42,7 @@ The target state evolves as decisions are made; each decision can alter the targ
     - collects the configuration contracts of the target capabilities: logical settings with purpose, sensitivity hint, and required flag, never values
     - derives [retired configuration](data-target-state.md#retired-configuration): keys with at least one consumer, all of whose capabilities are retired, are suggested for removal
     - rewrites the suggestions in each decision file, using the triggers and suggestion definitions in the decision catalog
-    - writes `data/<tla>/target_state.yaml`; values derived from a decision cite its item ID, and each section's fingerprint goes in `meta.fingerprints`
+    - writes `data/<tla>/target_state.yaml`; values derived from a decision cite its item ID, and the fingerprint of each part and environment section goes in `meta.fingerprints`
     - opens and closes decision tickets
 - The config decision binds every current key to a concrete name and store (Helm values, App Config, or Key Vault), and confirms removals. Contract settings join it as new items. `target_state.yaml` is the single source of these names for every transformation.
 - A section of the target state is settled when the [phase gate](data-phase-gate.md#phase-gate) reports it settled. Parts of a TLA can move ahead while other decisions are open.

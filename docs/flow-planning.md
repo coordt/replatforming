@@ -11,5 +11,5 @@
     - `create` values in `target_state.yaml`: whatever is to be created comes before the tickets that use it (for example, `isolation_zone_repo: create` and `mirror_repo_url: create`, and the infrastructure before the app deploys that need it).
     - Readiness prerequisites: a check that has not passed blocks the transformations named in its catalog `blocks` field. See [Readiness check catalog](data-readiness.md#readiness-check-catalog).
     - The full planning method and the DAG it tracks are [deferred](data-deferred.md).
-- Create tickets for the transformations that include human or agent targets and the ticket relationships. Each ticket records the `target_state.yaml` [sections](data-target-state.md#sections-and-fingerprints) it reads and their fingerprints.
+- Create tickets for the transformations that include human or agent targets and the ticket relationships. Each ticket records the `target_state.yaml` [sections](data-target-state.md#sections-and-fingerprints) it reads, which are per part and environment, and their fingerprints.
 - Done when: every required transformation has a ticket, and the order is recorded as ticket relationships.

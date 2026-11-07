@@ -58,7 +58,7 @@ Status is derived by comparing the two maps. It is never stored.
 | `stale` | A decision whose `fingerprint` does not match its suggestion. A human clears it by confirming or changing the decision, which records the current fingerprint. |
 | `obsolete` | A decision with no suggestion and no `added_by_hand`: the trigger no longer fires, for example because the attribute is no longer consumed. It stays as a record, is not required, and consumers ignore it. |
 
-If a trigger fires again, the suggestion returns and the same comparison applies. A changed decision changes the inputs of downstream suggestions, so revisions cascade the same way. A run applies cascades for at most a fixed number of rounds. If the cap is reached, it stops and opens a question for a human.
+If a trigger fires again, the suggestion returns and the same comparison applies. A changed decision changes the inputs of downstream suggestions, so revisions cascade the same way. A run applies cascades for at most 3 rounds. If the cap is reached, it stops and opens a question for a human.
 
 An item with `added_by_hand: true` has no suggestion, so it is exempt from the rule that every current-state item needs a suggestion and from the `obsolete` check. It still follows the `will_migrate` rule below.
 
@@ -82,9 +82,21 @@ Triggers fire only for repositories where `will_migrate` is not `false`. Items f
 
 `decisions/target_platform.json` holds one TLA-level item, id `target_platform.<tla>`.
 
-- **target_platform:** `aca` or `ckp`. The suggestion is `ckp` unless the evidence rules it out.
+- **target_platform:** `aca`, `ckp`, or `aks`. The suggestion is `ckp` unless the evidence rules it out. A value of `ckp` or `aks` raises the [cluster decision](#cluster-decision).
 - **environments:** The target environments, which is also the rollout order. The suggestion is `current_state.environments`.
 - **environment_mapping:** A map of each target environment to the current environment it replaces, or `new`. The suggestion maps each current environment to itself.
+
+## Business unit decision
+
+`decisions/business_unit.json` holds one TLA-level item, id `business_unit.<tla>`. It is always raised, because the sources of the abbreviation disagree.
+
+- **business_unit_abbr:** The abbreviation used in tagging and CKP cluster assignment. The suggestion is `tla_info.business_unit_abbr`, with the other values found in the evidence listed in `raised_by`.
+
+## Cluster decision
+
+`decisions/cluster.json` holds one item per target environment, id `cluster.<environment>`. It is raised only when `target_platform` is `ckp` or `aks`, never for `aca`. The `cluster` network record comes from `reference/networks.yaml`, chosen using the [business unit decision](#business-unit-decision), so this decision waits for it.
+
+- **cluster:** The cluster the application runs on in that environment, supplied by a human.
 
 ## Infrastructure decision
 

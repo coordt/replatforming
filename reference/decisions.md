@@ -3,7 +3,9 @@
 One decision per file in `decisions/`, and one ticket per decision.
 
 - `will_migrate`: Which existing app repos are we migrating?
-- `target_platform`: To which Azure platform are we migrating, and with which environments?
+- `target_platform`: To which Azure platform (`aca`, `ckp`, or `aks`) are we migrating, and with which environments?
+- `business_unit`: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
+- `cluster`: Which cluster does the application run on in each environment? Raised only for `ckp` and `aks`.
 - `config`
     - Which ones are secret?
     - Which ones should be migrated?

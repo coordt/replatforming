@@ -35,6 +35,8 @@ These checks are in `../reference/readiness-checks.yaml`:
 - `infrastructure_deployed`, scope `environment`. It records whether the target infrastructure is deployed in the environment. When it becomes `done`, it triggers the post-deployment investigation, which writes the [deployed evidence](data-target-state.md#deployed-evidence).
 - `infrastructure_endpoints`, scope `environment`. It passes when the deployed evidence file for the environment exists. It blocks `firewall_requests`. Data stores that stay on-prem are exempt from both checks, because their endpoints come from a human decision.
 
+Both `infrastructure_*` checks apply to every environment in `target_state.environments`. They are not subject to the `will_migrate` skip, because the decided environments are always deployed.
+
 ### Identity and authorization checks
 
 These checks are in `../reference/readiness-checks.yaml`. All are scope `environment`:

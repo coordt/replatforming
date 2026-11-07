@@ -9,14 +9,15 @@ Example:
 meta:
   schema_version: "1.0"
   fingerprints:
-    infrastructure_repos: 3a91c0e2
-    application_repos.reponame1: 71d4b8fa
-    application_repos.reponame2: c05e19b3
-    key_vault_secrets: 5d2e7f10
-    # ...one entry per section
+    infrastructure.DEV: 3a91c0e2
+    infrastructure.PROD: 5d2e7f10
+    application.DEV.reponame1: 71d4b8fa
+    application.DEV.reponame2: c05e19b3
+    # ...one entry per part and environment, and per repository for the application part
 infrastructure_repos:
   - https://github.com/example/tst-infra
 isolation_zone_repo: create
+on_prem_access_required: true
 networks: ...
 application_repos:
   reponame1:
@@ -85,9 +86,10 @@ runtime_profile:
 - **meta.fingerprints:** A map of section name to fingerprint, written by the decision agent. See [Sections and fingerprints](#sections-and-fingerprints).
 - **infrastructure_repos:** A list of infrastructure repository URLs, or `create`, from the [infrastructure decision](data-decisions.md#infrastructure-decision).
 - **isolation_zone_repo:** The isolation zone repository URL, or `create`, from the [infrastructure decision](data-decisions.md#infrastructure-decision).
-- **networks:** A map of environment name to a list of [network records](#network-and-naming). On-prem records come from a human decision, and cluster and Azure records come from the [deployed evidence](#deployed-evidence).
+- **on_prem_access_required:** `true` or `false`, derived from the solution design document (SDD) evidence. It is `true` when the target state needs access to the on-prem network. When `true`, `networks` includes the `on_prem` record from `reference/networks.yaml`.
+- **networks:** A map of environment name to a list of [network records](#network-and-naming). Azure records come from `tla_info.deployed_networks` and the [deployed evidence](#deployed-evidence). The `on_prem` record comes from `reference/networks.yaml` when `on_prem_access_required` is `true`. The `cluster` record comes from `reference/networks.yaml` and the cluster decision, which a human makes when `target_platform` is `ckp` or `aks`.
 - **application_repos:** A mapping of application repository names to [application repo records](#application-repo-records).
-- **target_platform:** `aca` or `ckp`, from the [target platform decision](data-decisions.md#target-platform-decision).
+- **target_platform:** `aca`, `ckp`, or `aks`, from the [target platform decision](data-decisions.md#target-platform-decision).
 - **environments:** A list of environments used in the target state, from the [target platform decision](data-decisions.md#target-platform-decision). For example, `DEV`, `UAT`, `PROD`. This is also the rollout order.
 - **environment_mapping:** A map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment.
 - **regions:** A list of target regions, copied from `tla_info.target_regions`.
@@ -108,7 +110,7 @@ runtime_profile:
 
 ## Sections and fingerprints
 
-A **section** is a top-level `target_state` field, except `application_repos`, where each repository is its own section, named `application_repos.<repository>`. The decision agent writes each section's fingerprint to `meta.fingerprints` on every run. Tickets copy the fingerprints of the sections they read, which is how the [Transformation phase](flow-transformation.md#transformation-phase) tells a stale ticket from a current one.
+A **section** follows the [parts](#parts). Each environment has one infrastructure section, named `infrastructure.<environment>`, and one application section per repository, named `application.<environment>.<repository>`. A section covers the fields of its part, limited to that environment and repository, so a change in one environment's infrastructure does not change another environment's fingerprints. TLA-level fields such as `infrastructure_repos`, `environments`, and `regions` belong to every infrastructure section that reads them. The decision agent writes each section's fingerprint to `meta.fingerprints` on every run. Tickets copy the fingerprints of the sections they read, which is how the [Transformation phase](flow-transformation.md#transformation-phase) tells a stale ticket from a current one.
 
 A section fingerprint is the hash of the section's canonical YAML. It includes `pending_decision` values, so a section that settles gets a new fingerprint.
 
@@ -125,7 +127,7 @@ Environments are chained in the order of `target_state.environments`. The applic
 
 ### Deployed evidence
 
-Once an environment's infrastructure is deployed, the `infrastructure_deployed` [readiness check](data-readiness.md#infrastructure-and-registration-checks) triggers a post-deployment investigation, a [discovery](flow-discovery.md) mode. It writes `evidence/deployed/<environment>.yaml` and nothing else. That file is the only source of the endpoints and the cluster and Azure network values for `networks` and `flows`. Until it exists, `flows` for that environment is `pending_evidence`, and the rest of the application part is computed as usual.
+Once an environment's infrastructure is deployed, the `infrastructure_deployed` [readiness check](data-readiness.md#infrastructure-and-registration-checks) triggers a post-deployment investigation, a [discovery](flow-discovery.md) mode. It writes `evidence/deployed/<environment>.yaml` and nothing else. That file is the only source of the endpoints and the deployed Azure values for `networks` and `flows`, and it confirms the `tla_info.deployed_networks` entries. Until it exists, `flows` for that environment is `pending_evidence`, and the rest of the application part is computed as usual.
 
 ## Network and Naming
 
@@ -151,7 +153,13 @@ networks:
 ```
 
 The target names and locations that [readiness](data-readiness.md#readiness) checks derive from. A value not yet found in the evidence is `unknown`, and any check that depends on it cannot be investigated.
-This is a map of environment name to a list of network records. Keys must match `target_state.environments`, and `name` is unique within an environment. Cluster and Azure records are filled from the [deployed evidence](#deployed-evidence), and on-prem records come from a human decision.
+This is a map of environment name to a list of network records. Keys must match `target_state.environments`, and `name` is unique within an environment. Sources by kind:
+
+- `azure`: `tla_info.deployed_networks`, with values confirmed by the [deployed evidence](#deployed-evidence).
+- `on_prem`: `reference/networks.yaml`, present only when `on_prem_access_required` is `true`.
+- `cluster`: `reference/networks.yaml`, with the cluster information from the human [cluster decision](data-decisions.md#cluster-decision), which is triggered when `target_platform` is `ckp` or `aks`. There is no `cluster` record for `aca`.
+
+`reference/networks.yaml` is a shared catalog, not stored per TLA. `on_prem` records are keyed by target environment. `cluster` records are keyed by platform, then `business_unit_abbr` from the [business unit decision](data-decisions.md#business-unit-decision), then target environment. The file currently holds placeholder values only.
 
 - **name:** The name flows use to refer to the network.
 - **kind:** `cluster`, `azure`, or `on_prem`.

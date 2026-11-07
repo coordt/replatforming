@@ -12,7 +12,7 @@ A decision passes when its file validates against its catalog schema, no item is
 
 `will_migrate` is the first decision. While any of its items is not `decided`, the gate reports it as open for the whole TLA, and no later stage can finish.
 
-A `target_state` section is settled when every decision that feeds it passes, it has no empty, `unknown`, `pending_decision`, or `pending_evidence` values, and rerunning the decision agent changes nothing. A run applies cascades for at most a fixed number of rounds. If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates. `create` passes. Parts of a TLA can move ahead while other decisions are open.
+A `target_state` section is settled when every decision that feeds it passes, it has no empty, `unknown`, `pending_decision`, or `pending_evidence` values, and rerunning the decision agent changes nothing. A run applies cascades for at most 3 rounds. If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates. `create` passes. Parts of a TLA can move ahead while other decisions are open.
 
 ## Readiness stage
 
