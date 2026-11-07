@@ -140,7 +140,7 @@
 - A transformation is a series of steps to complete a specific outcome using the data in the `data/<tla>/` directory as inputs. Transformations are skills in `skills/`.
 - A transformation is triggered when a ticket is available for work (all blockers are done).
 - Transformations read concrete configuration names and stores from `target_state.yaml` and never invent them. Capability transformations (for example, LDAP → Microsoft Graph) and configuration or secret transformations read the same entries.
-- A transformation never extends the target state. A newly discovered need (for example, a consumer discovery missed) is written to `data/<tla>/evidence/` and returned as a blocker; the agents handle it through decisions.
+- A transformation never extends the target state. A newly discovered need (for example, a missed consumer discovery) is written to `data/<tla>/evidence/` and returned as a blocker; the agents handle it through decisions.
 - When the target-state sections a ticket reads change, using the same fingerprint mechanism as decisions:
     - an open ticket is marked stale and blocked
     - a done ticket gets a follow-up ticket
