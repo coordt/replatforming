@@ -1,0 +1,31 @@
+# Conventions
+
+## Unknown values
+
+`unknown` (lowercase) is a valid value for any field in `current_state` unless stated otherwise. The evidence files say where the value was looked for. Enumerated values are lowercase snake_case.
+
+`pending_decision` (lowercase) is a valid value for a `target_state` field that depends on a decision item that is `open` or `stale`. It is not unknown: the fact is known, and a human choice is outstanding. See [Decisions](data-decisions.md#decisions).
+
+`create` (lowercase) is a valid value for a `target_state` repository field when the decision is that the repository doesn't exist and must be created. Planning creates a ticket for it.
+
+A `target_state` field is never empty. It holds a value of `pending_decision` while waiting on a human, `unknown` while waiting on evidence, or `create`. A field is absent only when it is optional and doesn't apply, such as `autoscaling`.
+
+## Repository identity
+
+A repository's *name* is its identity. `tla_info.application_repos` seeds the list of repositories from static sources. `current_state.repositories` and `target_state.application_repos` are keyed by the same repository name. Other groups refer to repositories by that name and do not repeat repository details. The exception is `current_state.repositories.<name>.url`, kept so nobody has to work out how to reach the repository.
+
+## Value-free data
+
+`current_state`, `decisions/`, and `readiness.yaml` never contain configuration or secret values. They record names, locations (a file path, environment variable name, or vault path), and metadata only. A vault path such as `kv/tst/prod/db-password` is fine; the password is not. The Helm values files, App Config stores, and Key Vaults are the source of truth for values.
+
+## Environments and profiles
+
+An **environment** is a deployed place named in `current_state.environments`, such as `DEV`, `UAT`, or `PROD`. A **profile** is an application-level selector the code uses to choose a set of configuration, such as a Spring profile. A profile may be used in several environments, and an environment may use several profiles. Config items record both as lists: the environment says where the item is used, and the profile says which configuration set the application loads it from.
+
+## Evidence
+
+Data files hold normalized values only. They exist for reporting and to supply the values transformations need. The support for a value lives in the files under `evidence/`, not beside the value. When findings conflict, the evidence keeps both and flags the conflict rather than overwriting either side.
+
+## Metadata
+
+Every file has a `meta` section with a **schema_version** field: the version number of the schema used to generate the file. Git records when a file changed.

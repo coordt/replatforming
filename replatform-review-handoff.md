@@ -5,7 +5,7 @@ Date: 2026-11-06
 ## Status
 
 - The owner's answers are applied on the branch `docs/replatform-review-answers`. **Nothing is committed yet.**
-- Changed files: `replatform-flow.md` (Flow), `replatform-data.md` (Data), `readiness-checks.yaml`, `decisions.md`, and the three `investigation/` docs.
+- Changed files: the `docs/flow-*.md` files (Flow), the `docs/data-*.md` files (Data), `readiness-checks.yaml`, `decisions.md`, and the three `investigation/` docs.
 - All the mechanical fixes are done.
 - Checked: every Markdown link resolves, no heading is duplicated, and the JSON and YAML examples parse.
 - The [empty values](#empty-values) rule is applied.
@@ -60,7 +60,7 @@ Applying the answers needed details the answers didn't state. Each of these is i
 
 **Gate and readiness**
 
-18. There is now one [Phase gate](replatform-data.md#phase-gate) section with stages for decisions, readiness, and discovery complete. It no longer holds back `target_state.yaml`, which clears the deadlock. A repository with no decided `will_migrate` counts as migrating.
+18. There is now one [Phase gate](docs/data-phase-gate.md#phase-gate) section with stages for decisions, readiness, and discovery complete. It no longer holds back `target_state.yaml`, which clears the deadlock. A repository with no decided `will_migrate` counts as migrating.
 19. "Discovery complete" follows the owner's wording and adds the open questions check. It doesn't require the readiness stage. A readiness check that hasn't passed blocks only the transformations that depend on it.
 20. Open questions can't be tied to a section, so they block discovery complete only, not individual sections.
 21. Catalog entries gained `suggestion`, `sections`, and `rules`. The gate rules are still listed in Data as the seed catalog until `reference/` exists.
@@ -100,14 +100,14 @@ Target capabilities, configuration contracts, producer→consumer links, retired
 
 ### Design risks
 
-- **Accidental removal:** *Addressed by choice S4.* A key with no recorded consumers technically satisfies "only consumers are retired" (see `consumers` in [config items](replatform-data.md#repository-config-items)). Require at least one consumer with a capability.
+- **Accidental removal:** *Addressed by choice S4.* A key with no recorded consumers technically satisfies "only consumers are retired" (see `consumers` in [config items](docs/data-current-state.md#repository-config-items)). Require at least one consumer with a capability.
 - **Secrets in evidence:** the value-free rule doesn't cover `evidence/`, which stores raw material. Add a secret scan before commit.
 - **`reference/` changes:** *Addressed by choice S6.* A rule change reruns the decision agent for every TLA, including finished ones. Pin a reference version per TLA.
 
 ### Process improvements
 
 - **Prove it on a thin slice first.** The tools, rules, and catalogs don't exist yet. Run config only, on one TLA, end to end before finalizing the LDAP and authorization schemas.
-- **Define the back half.** Add environment promotion, data migration, cutover, rollback, and decommissioning. Reconsider deferring CI/CD and batch jobs ([Deferred](replatform-data.md#deferred)), since both can block a migration.
+- **Define the back half.** Add environment promotion, data migration, cutover, rollback, and decommissioning. Reconsider deferring CI/CD and batch jobs ([Deferred](docs/data-deferred.md#deferred)), since both can block a migration.
 - **Make verification concrete.** Each capability rule should define its own check. LDAP records are already a contract, so they could generate tests.
 - **Make discovery visible.** Investigations have no tickets. Add a ticket per investigation or a generated status report.
 - **Add bulk accept to the decision tool,** excluding any `is_secret: unknown` item. *Those items now have no destination suggestion, so bulk accept would skip them anyway.*
@@ -115,11 +115,11 @@ Target capabilities, configuration contracts, producer→consumer links, retired
 
 ## Schema gap choices
 
-The schema gap topic is applied in [Data](replatform-data.md) and Flow, and not yet committed. Each choice needs the owner's review.
+The schema gap topic is applied in [Data](docs/data-overview.md) and Flow, and not yet committed. Each choice needs the owner's review.
 
 **Capabilities and contracts**
 
-- **S1.** Target capabilities are a computed `capabilities` section in `target_state.yaml`, with `status` of `retained`, `replaced`, `retired`, or `new`. See [Target capabilities](replatform-data.md#target-capabilities).
+- **S1.** Target capabilities are a computed `capabilities` section in `target_state.yaml`, with `status` of `retained`, `replaced`, `retired`, or `new`. See [Target capabilities](docs/data-target-state.md#target-capabilities).
 - **S2.** A configuration contract is a `contract` list on a capability. Each setting has `setting`, `purpose`, `sensitivity` (`secret`, `not_secret`, `unknown`), `required`, and the `item` ID of the `new` config item that binds it. A required setting with no `item` fails the gate, through a new `config` catalog rule.
 
 **Links and removal**

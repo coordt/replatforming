@@ -1,0 +1,48 @@
+# TLA Info
+
+Example:
+```yaml
+meta:
+  schema_version: 1.0
+tla: TST
+apm_id: apm0000001
+business_unit: Testing
+business_unit_abbr: TEST
+cost_center: 1234
+dr_tier: 4
+app_owner: Alice Smith
+app_architect: Bob Chambers
+open_questions_url: https://github.com/example/replatforming/issues/30
+health_notifications:
+  - name: Alice Smith
+    email: alicesmith@example.com
+application_repos:
+  reponame1: https://github.com/example/reponame1
+  reponame2: https://github.com/example/reponame2
+target_regions:
+  - centralus
+  - eastus2
+target_networks: ...
+```
+
+This data comes from static documents and describes the TLA and the work scope.
+
+- **tla:** Three-letter acronym for the application portfolio.
+- **apm_id:** Application portfolio identifier.
+- **business_unit:** Owning business unit.
+- **business_unit_abbr:** Business unit abbreviation. This is used in tagging and CKP cluster assignment.
+- **cost_center:** Cost center code.
+- **dr_tier:** Disaster recovery tier from 0 to 4.
+- **app_owner:** Application owner.
+- **app_architect:** Application architect.
+- **open_questions_url:** Questions that require resolution before the target state can be fully populated and work can continue. The questions are tickets linked to the ticket at this URL. The [phase gate](data-phase-gate.md#phase-gate) checks that they are closed. Open question management is still experimental and will be addressed in a separate proposal.
+- **health_notifications:** Name and email records for recipients of health notifications.
+- **application_repos:** A mapping of repository name to URL. The repository name is used in other sections.
+- **target_regions:** A list of target regions, or `unknown`. For example, `centralus`, `eastus2`. Copied to `target_state.regions`.
+- **target_networks:** A [network and naming](data-target-state.md#network-and-naming) record. Copied to `target_state.networks`.
+
+Typical sources of evidence for this section are:
+
+- A Solution Design Document
+- A ServiceNow CMDB entry
+- A summary of a meeting
