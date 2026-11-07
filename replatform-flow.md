@@ -98,11 +98,11 @@
     - Readiness investigations are skills in `skills/`. They can run at any time; their findings are evidence and may be cited by decision suggestions.
 - Target state evolution. The target state evolves as decisions are made; each decision can alter the target state and open new decisions. See [Decisions](#decisions).
     - Each decision agent run:
-        - applies the capability rules in `reference/` to the current state and the human decisions to produce target capabilities (for example, "directory lookup: LDAP → Microsoft Graph")
+        - applies the capability rules in `reference/` to the current state and the human decisions to produce [target capabilities](replatform-data.md#target-capabilities) (for example, "directory lookup: LDAP → Microsoft Graph")
         - collects the configuration contracts of the target capabilities: logical settings with purpose, sensitivity hint, and required flag, never values
-        - derives retired keys: keys whose only consumers belong to retired capabilities are suggested for removal
+        - derives [retired configuration](replatform-data.md#retired-configuration): keys with at least one consumer, all of whose capabilities are retired, are suggested for removal
         - rewrites the suggestions in each decision file, using the triggers and suggestion definitions in the decision catalog
-        - writes `data/<tla>/target_state.yaml`; values derived from a decision cite its item ID
+        - writes `data/<tla>/target_state.yaml`; values derived from a decision cite its item ID, and each section's fingerprint goes in `meta.fingerprints`
         - opens and closes decision tickets
     - The config decision binds every current key to a concrete name and store (Helm values, App Config, or Key Vault), and confirms removals. Contract settings join it as new items. `target_state.yaml` is the single source of these names for every transformation.
     - A section of the target state is settled when the [phase gate](replatform-data.md#phase-gate) reports it settled. Parts of a TLA can move ahead while other decisions are open.
@@ -119,6 +119,7 @@
 - One decision, one file, one ticket. The ticket says a decision must be made and points to `data/<tla>/decisions/<decision>.json`, where it is made. A decision may hold many items (for example, one per config key).
 - The decision agent owns the `suggestions` in a file; humans and the decision tool own the `decisions`. Status (open, decided, stale, or obsolete) is derived by comparing the two, so a changed decision cascades to downstream suggestions. See [Decisions](replatform-data.md#decisions) for the rules.
 - Each decision records who made it in `decided_by`. A BSC team member commits it, and Git records when. The Git commit, not the ticket, is the decision.
+- A TLA pins the version of `reference/` it uses, so a rule change doesn't rerun finished TLAs until the pin moves. See [Sections and fingerprints](replatform-data.md#sections-and-fingerprints).
 - TODO: The capability rules with configuration contracts and the decision catalog in `reference/`, and the tools in `tools/`, still need to be written.
 - Decisions can also arise in Planning and Transformation (including from readiness results). They use the same files and mechanism and return discovery to the loop; affected tickets are handled as described in the [Transformation phase](#transformation-phase).
 
@@ -129,8 +130,8 @@
 - A ticket can be created once every target-state section it reads is settled.
 - Map the difference between current and target capabilities to transformations.
 - Use `readiness.yaml` to decide what each prerequisite needs. See [Relationship to planning](replatform-data.md#relationship-to-planning).
-- Determine the order of operations. Dependencies come only from runtime producer→consumer links recorded in `target_state.yaml` (for example, a Key Vault secret must exist before deployment verification of its consumer). Code transformations otherwise run in parallel, and a final verification ticket depends on all of them.
-- Create tickets for the transformations that include human or agent targets and the ticket relationships. Each ticket records the `target_state.yaml` sections it reads and their fingerprint.
+- Determine the order of operations. Dependencies come only from the runtime [producer→consumer links](replatform-data.md#producer-consumer-links) recorded in `target_state.yaml` (for example, a Key Vault secret must exist before deployment verification of its consumer). Code transformations otherwise run in parallel, and a final verification ticket depends on all of them.
+- Create tickets for the transformations that include human or agent targets and the ticket relationships. Each ticket records the `target_state.yaml` [sections](replatform-data.md#sections-and-fingerprints) it reads and their fingerprints.
 - Done when: every required transformation has a ticket, and the order is recorded as ticket relationships.
 
 ## Transformation phase

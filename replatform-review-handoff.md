@@ -74,7 +74,7 @@ The answer went further than wrapped values, so all evidence records came out of
 
 - `suggested.evidence` is gone. The decision tool shows `raised_by.inputs` instead, which already lists evidence files.
 - The readiness rule "every result has at least one evidence record" is gone. Results also no longer say why they are `not_needed` or `unknown`; the evidence files do.
-- The rule "`ntappsec: present` needs `kind: source_code` evidence" can't be checked by the gate any more. It is now a definition the extraction agent must follow.
+- The rule "`ntappsec: present` needs `kind: source_code` evidence" can't be checked by the gate anymore. It is now a definition the extraction agent must follow.
 - The evidence `kind` list and `date_checked` are gone. The investigation docs keep their own citations.
 
 If any of these should stay enforced, the check has to read `evidence/` directly.
@@ -92,31 +92,54 @@ The owner will come back to these. Notes in *italics* say what this round change
 
 ### Not in the schema, but Flow relies on them
 
+*Picked up on 2026-11-07. See [Schema gap choices](#schema-gap-choices) below.*
+
 Target capabilities, configuration contracts, producer→consumer links, retired keys, and section fingerprints.
 
 *`settled` is no longer a stored field: the gate reports it. Tickets still need somewhere to read section fingerprints from.*
 
 ### Design risks
 
-- **Lost updates:** *Fixed by the split between `suggestions` and `decisions`.*
-- **False staleness:** *Fixed. `date_checked` is gone from the data, and fingerprints cover suggested values only.*
-- **Accidental removal:** a key with no recorded consumers technically satisfies "only consumers are retired" (see `consumers` in [config items](replatform-data.md#repository-config-items)). Require at least one consumer with a capability. *The `file` shorthand is gone, which removes one way this happens.*
+- **Accidental removal:** *Addressed by choice S4.* A key with no recorded consumers technically satisfies "only consumers are retired" (see `consumers` in [config items](replatform-data.md#repository-config-items)). Require at least one consumer with a capability.
 - **Secrets in evidence:** the value-free rule doesn't cover `evidence/`, which stores raw material. Add a secret scan before commit.
-- **`reference/` changes:** a rule change reruns the decision agent for every TLA, including finished ones. Pin a reference version per TLA.
-- **Drift:** applications keep changing during a migration. Record the commit SHA in the evidence, and re-run investigations when it moves.
+- **`reference/` changes:** *Addressed by choice S6.* A rule change reruns the decision agent for every TLA, including finished ones. Pin a reference version per TLA.
 
 ### Process improvements
 
 - **Prove it on a thin slice first.** The tools, rules, and catalogs don't exist yet. Run config only, on one TLA, end to end before finalizing the LDAP and authorization schemas.
-- **Settle by section.** *Done.*
 - **Define the back half.** Add environment promotion, data migration, cutover, rollback, and decommissioning. Reconsider deferring CI/CD and batch jobs ([Deferred](replatform-data.md#deferred)), since both can block a migration.
 - **Make verification concrete.** Each capability rule should define its own check. LDAP records are already a contract, so they could generate tests.
 - **Make discovery visible.** Investigations have no tickets. Add a ticket per investigation or a generated status report.
 - **Add bulk accept to the decision tool,** excluding any `is_secret: unknown` item. *Those items now have no destination suggestion, so bulk accept would skip them anyway.*
 - **Start with Ariad's signed definition of done.** Ariad requires one before agents start, but Flow has no such step.
 
+## Schema gap choices
+
+The schema gap topic is applied in [Data](replatform-data.md) and Flow, and not yet committed. Each choice needs the owner's review.
+
+**Capabilities and contracts**
+
+- **S1.** Target capabilities are a computed `capabilities` section in `target_state.yaml`, with `status` of `retained`, `replaced`, `retired`, or `new`. See [Target capabilities](replatform-data.md#target-capabilities).
+- **S2.** A configuration contract is a `contract` list on a capability. Each setting has `setting`, `purpose`, `sensitivity` (`secret`, `not_secret`, `unknown`), `required`, and the `item` ID of the `new` config item that binds it. A required setting with no `item` fails the gate, through a new `config` catalog rule.
+
+**Links and removal**
+
+- **S3.** Producer→consumer links are `consumers` records, with `repository` and `capability`, on `key_vault_secrets` and `app_config_keys`. Helm values have none. They are computed from config item `consumers` and from contracts.
+- **S4.** Retired keys are a computed `retired_config` section, one record per `remove` decision. The decision agent suggests `remove` only for a key with at least one consumer that has a capability, all of them retired. A human can still decide `remove` with a `reason`, and a `remove` with neither a capability-backed consumer nor a `reason` fails the gate. This closes the accidental-removal risk.
+
+**Fingerprints**
+
+- **S5.** Section fingerprints are in `target_state.yaml` under `meta.fingerprints`, written by the decision agent. A section is a top-level field, except that each `application_repos.<repository>` is its own section. The fingerprint includes `pending_decision` values, so a section that settles changes it.
+- **S6.** `meta.reference_version` pins the `reference/` version a TLA uses. Moving the pin is a decision for that TLA. This closes the `reference/` risk, but a decision file for the pin isn't defined yet.
+
+**Still open**
+
+- The catalog entries for capabilities and the `reference/` layout don't exist yet, so `status`, `replaces`, and the contract rules are examples.
+- The pin decision (S6) needs a catalog entry, probably a `reference_version` item in `target_platform.json`.
+
 ## Suggested order of work
 
 1. Review the [choices](#choices-to-review), especially 6, 13, 17, and the evidence side effects.
 2. Commit the branch and open a PR.
-3. Pick up the [deferred topics](#deferred-topics), starting with the schema gaps and the back half of the process.
+3. Review the [schema gap choices](#schema-gap-choices), then commit.
+4. Pick up the remaining [deferred topics](#deferred-topics), starting with the back half of the process.

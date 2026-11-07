@@ -638,6 +638,13 @@ Example:
 ```yaml
 meta:
   schema_version: 1.0
+  reference_version: 1.0
+  fingerprints:
+    infrastructure_repos: 3a91c0e2
+    application_repos.reponame1: 71d4b8fa
+    application_repos.reponame2: c05e19b3
+    key_vault_secrets: 5d2e7f10
+    # ...one entry per section
 infrastructure_repos:
   - https://github.com/example/tst-infra
 isolation_zone_repo: create
@@ -665,6 +672,11 @@ key_vault_secrets:
 app_config_keys:
   - key: orders/feature-flags/new-checkout
     ...
+retired_config:
+  - item: config.reponame1.ldap-url
+    ...
+capabilities:
+  - ...
 data_storage:
   - name: tst-orders
     ...
@@ -692,6 +704,8 @@ runtime_profile:
             max: 4
 ```
 
+- **meta.reference_version:** The version of `reference/` the decision agent applied. See [Sections and fingerprints](#sections-and-fingerprints).
+- **meta.fingerprints:** A map of section name to fingerprint, written by the decision agent. See [Sections and fingerprints](#sections-and-fingerprints).
 - **infrastructure_repos:** A list of infrastructure repository URLs, or `create`, from the [infrastructure decision](#infrastructure-decision).
 - **isolation_zone_repo:** The isolation zone repository URL, or `create`, from the [infrastructure decision](#infrastructure-decision).
 - **networks:** A [network and naming](#network-and-naming) record, copied from `tla_info.target_networks`.
@@ -702,6 +716,8 @@ runtime_profile:
 - **infrastructure:** Requirements for building the [infrastructure](#infrastructure), from the [infrastructure decision](#infrastructure-decision).
 - **key_vault_secrets:** A list of [Key Vault secret](#target-configuration) records, computed from [config decisions](#config-decisions).
 - **app_config_keys:** A list of [App Config key](#target-configuration) records, computed from [config decisions](#config-decisions).
+- **retired_config:** A list of [retired configuration](#retired-configuration) records, computed from the `remove` [config decisions](#config-decisions).
+- **capabilities:** A list of [target capability](#target-capabilities) records, computed by applying the capability rules in `reference/` to the current state and the decisions.
 - **data_storage:** A list of [target data store](#target-data-stores) records, from the [data storage decision](#data-storage-decision).
 - **integrations:** A list of [target integration](#target-integrations) records, from the [integrations decision](#integrations-decision).
 - **workload_identity:** A map of environment name to the identity that calls the directory and other Azure services, from the [directory lookup decision](#identity-and-authorization-decisions). See [Target identity and authorization](#target-identity-and-authorization).
@@ -710,6 +726,14 @@ runtime_profile:
   - **storage:** Disk or persistent storage required, or `unknown`.
   - **autoscaling:** Optional record with `min` and `max` instance counts. If absent, `instances` is fixed.
   - **by_region:** Optional map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. If absent, the values apply to each region.
+
+### Sections and fingerprints
+
+A **section** is a top-level `target_state` field, except `application_repos`, where each repository is its own section, named `application_repos.<repository>`. The decision agent writes each section's fingerprint to `meta.fingerprints` on every run. Tickets copy the fingerprints of the sections they read, which is how the [Transformation phase](replatform-flow.md#transformation-phase) tells a stale ticket from a current one.
+
+A section fingerprint is the hash of the section's canonical YAML. It includes `pending_decision` values, so a section that settles gets a new fingerprint.
+
+`meta.reference_version` records the version of `reference/` the decision agent applied. A TLA pins its version: a run uses the pinned version, and moving the pin is a decision for that TLA. A rule change in `reference/` therefore does not rerun finished TLAs until their pin moves.
 
 ### Network and Naming
 
@@ -757,11 +781,85 @@ app_config_keys:
     environments: [DEV, UAT, PROD]
 ```
 
-All three lists are computed from the [config decisions](#config-decisions) and are not edited by hand. Each environment has its own Key Vault, App Config store, and Helm values, so a record applies to every environment in its `environments` list and keeps the same name in each. Environment names are matched to `target_state.environments`. A `remove` decision produces no record. While any config item is `open` or `stale`, `key_vault_secrets`, `app_config_keys`, and each `helm_values` are `pending_decision`.
+All three lists are computed from the [config decisions](#config-decisions) and are not edited by hand. `key_vault_secrets` and `app_config_keys` also record their [consumers](#producer-consumer-links). Each environment has its own Key Vault, App Config store, and Helm values, so a record applies to every environment in its `environments` list and keeps the same name in each. Environment names are matched to `target_state.environments`. A `remove` decision produces a [retired configuration](#retired-configuration) record instead. While any config item is `open` or `stale`, `key_vault_secrets`, `app_config_keys`, and each `helm_values` are `pending_decision`.
 
 - **helm_values:** Under each application repo. A list of records with `key` (the decision's `target_name`), `item` (the decision item ID), and `environments`.
-- **key_vault_secrets:** A TLA-level list of records with `name` (the decision's `target_name`), `delivery`, `items` (a list of decision item IDs, more than one when repositories share a secret), and `environments`.
-- **app_config_keys:** A TLA-level list of records with `key` (the decision's `target_name`), `items` (a list of decision item IDs, more than one when repositories share a key), and `environments`.
+- **key_vault_secrets:** A TLA-level list of records with `name` (the decision's `target_name`), `delivery`, `items` (a list of decision item IDs, more than one when repositories share a secret), `environments`, and `consumers`.
+- **app_config_keys:** A TLA-level list of records with `key` (the decision's `target_name`), `items` (a list of decision item IDs, more than one when repositories share a key), `environments`, and `consumers`.
+
+#### Producer-consumer links
+
+```yaml
+key_vault_secrets:
+  - name: tst-db-password
+    delivery: app_reads_vault
+    items: [config.reponame1.db-password]
+    environments: [DEV, UAT, PROD]
+    consumers:
+      - repository: reponame1
+        capability: data_access
+```
+
+`consumers` is the runtime producer→consumer link: the secret or key is the producer, and each record names a `repository` and the target `capability` that reads it. It is computed from the `consumers` of the config items in `items`, mapped to target capabilities, and from the [configuration contracts](#target-capabilities) for `new` items. Planning orders tickets only from these links, for example, a secret must exist before deployment verification of its consumer. Helm values ship with the repository's own deployment, so they need no link.
+
+#### Retired configuration
+
+```yaml
+retired_config:
+  - item: config.reponame1.ldap-url
+    retired_capabilities: [directory_lookup]
+    consumers:
+      - file: src/main/java/example/UserService.java
+        capability: directory_lookup
+```
+
+One record per `remove` config decision, computed from the decision.
+
+- **item:** The config decision item ID.
+- **retired_capabilities:** The capabilities that justify the removal.
+- **consumers:** The `file` and `capability` records copied from the config item, so a removal transformation knows which code to change.
+
+The decision agent suggests `remove` only when the item has at least one consumer with a `capability` and every such capability is retired. An item with no recorded consumers, or a consumer with no capability, is never suggested for removal, because it may be a gap in discovery. A human can still decide `remove`, with a `reason`.
+
+### Target Capabilities
+
+Example:
+```yaml
+capabilities:
+  - capability: directory_lookup
+    status: replaced
+    replaces: ldap_lookup
+    repositories: [reponame1]
+    decisions:
+      - directory_lookup.TST
+    contract:
+      - setting: graph_host
+        purpose: Microsoft Graph endpoint
+        sensitivity: not_secret
+        required: true
+        item: config.reponame1.graph-host
+  - capability: token_authentication
+    status: retired
+    repositories: [reponame1]
+    reason: Replaced by platform-validated Entra tokens.
+```
+
+What the code does in the target state, one record per capability. It is computed from the repository [capabilities](#repository-capabilities), the capability rules in `reference/`, and the decisions.
+
+- **capability:** An id from the capability catalog in `reference/`.
+- **status:** `retained`, `replaced`, `retired`, or `new`.
+- **replaces:** For `replaced` and `new` capabilities, the current capability it takes over from. Optional.
+- **repositories:** Repositories that provide or rely on the capability.
+- **decisions:** IDs of the decisions the status depends on. Optional.
+- **reason:** Required for `retired`.
+- **contract:** The configuration contract: the logical settings the capability needs, never values. Absent when the capability needs none. Each record has:
+  - **setting:** The logical name, from the capability rule in `reference/`.
+  - **purpose:** What it is for.
+  - **sensitivity:** `secret`, `not_secret`, or `unknown`. A hint, not a ruling: the human decides the destination in a [config decision](#config-decisions).
+  - **required:** `true` or `false`.
+  - **item:** The ID of the `new` config item that binds the setting to a concrete name and store.
+
+A required setting with no `item` is a gate failure, so a setting cannot be forgotten. Retired capabilities drive [retired configuration](#retired-configuration).
 
 ### Target Identity and Authorization
 
@@ -928,7 +1026,7 @@ Status is derived by comparing the two maps. It is never stored.
 
 If a trigger fires again, the suggestion returns and the same comparison applies. A changed decision changes the inputs of downstream suggestions, so revisions cascade the same way.
 
-A **fingerprint** is a hash of a record's canonical JSON. A suggestion's fingerprint covers every field except `raised_by`, so only a change in what is suggested can make an item stale. The same mechanism fingerprints `target_state` sections for tickets.
+A **fingerprint** is a hash of a record's canonical JSON. A suggestion's fingerprint covers every field except `raised_by`, so only a change in what is suggested can make an item stale. The same mechanism fingerprints `target_state` sections for tickets. See [Sections and fingerprints](#sections-and-fingerprints).
 
 A decision is made when every item that is not `obsolete` is `decided`. One ticket is opened per decision with `open` or `stale` items. It closes when none remain, or as "no longer required" when every item is `obsolete`. The Git commit, not the ticket, is the decision.
 
@@ -1104,6 +1202,8 @@ The decisions are defined in `reference/`, so the target-state rules can name th
 The seed catalog has these rules:
 
 - `config`: two items share a `target_name` and disagree on `destination` or `delivery`, so a secret shared by repositories cannot be ruled two ways.
+- `config`: a `discovered` item decided `remove` has no consumer with a `capability` and no `reason`.
+- `config`: a required setting in a target capability contract has no config item.
 - `will_migrate`: a repository with `will_migrate: true` has no value for `ldap_lookups`, `ntappsec`, or `authorization`.
 - `ldap_attributes`: an attribute in a lookup's `attributes_consumed` has no decision.
 - `directory_lookup`: a consumed attribute outside the `User.ReadBasic.All` set is `approved_directory_lookup` and `User.Read.All` is not in `permissions`, or `permissions` lists `Directory.Read.All` or any write permission.
