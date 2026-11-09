@@ -30,14 +30,12 @@ For each consumed attribute, record the approved plan's source decision only whe
 
 ## Write the report
 
-Use these sections: `Scope and provenance`, one `## <repository>` section per listed repository, `Cross-repository lookup flows`, `Lookup contracts`, `Consumed attribute lineage and source decisions`, `Target-state comparison`, `Unknowns and conflicts`, and `Downstream field resolution checklist`.
+Use these sections: `Scope and provenance`, one `## <repository>` section per listed repository, `Cross-repository lookup flows`, `Lookup contracts`, `Consumed attribute lineage and source decisions`, `Target-state comparison`, `Unknowns and conflicts`.
 
 - Use compact tables for lookup contracts and attribute lineage. Cite each distinct finding at its first useful mention using the normalized citation format in the investigation skill. Escape citation pipe characters as `\|` inside table cells.
 - Keep observed behavior separate from provisional target mappings and approved substitutions. Use approved discovery/planning inputs for targets; investigation records evidence and gaps and does not prescribe new application behavior.
 - Do not infer empty-result, missing-attribute, paging, retry, caching, or failure semantics where the application does not establish them.
 - Track directory setup, service provisioning, caller identity, permissions, and test identities as external prerequisites where relevant. Report their evidence/status without implying that provisioning is an application-repository change.
 - Record tests and missing parity coverage as evidence and risk. Keep post-merge/deployment validation separate from the repository transformation contract.
-- Include checklist rows for the currently mapped LDAP evidence fields when applicable: `identity_authorization.user_identity.lookups[].operation`, `identity_authorization.user_identity.lookups[].input_handling`, and `identity_authorization.user_identity.attribute_sources[].used_for_authorization`. Do not create a new discovery field or treat target `attribute_sources[].target_source` as source-derived evidence. If no LDAP lookup fields apply, state that explicitly rather than forcing a controlled value.
-- Always include the checklist section as a Markdown table with the shared investigation columns: `Field`, `Suggested value`, `Evidence summary`, `Primary source`, and `Next step if unresolved`. Include rows only for applicable mapped fields; when none apply, state that explicitly and leave the table without field rows.
 
 On rerun, refresh affected repository findings and citations, preserve unrelated findings, and flag unresolved conflicts rather than overwriting either side. The phase is complete when every in-scope application repository has findings, `none found in source`, or a named unknown, and relevant infrastructure evidence and target-state controls are accounted for. A missing approved target decision remains an explicit open item.

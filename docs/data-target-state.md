@@ -87,9 +87,9 @@ runtime_profile:
 - **infrastructure_repos:** A list of infrastructure repository URLs, or `create`, from the [infrastructure decision](data-decisions.md#infrastructure-decision).
 - **isolation_zone_repo:** The isolation zone repository URL, or `create`, from the [infrastructure decision](data-decisions.md#infrastructure-decision).
 - **on_prem_access_required:** `true` or `false`, derived from the solution design document (SDD) evidence. It is `true` when the target state needs access to the on-prem network. When `true`, `networks` includes the `on_prem` record from `reference/networks.yaml`.
-- **networks:** A map of environment name to a list of [network records](#network-and-naming). Azure records come from `tla_info.deployed_networks` and the [deployed evidence](#deployed-evidence). The `on_prem` record comes from `reference/networks.yaml` when `on_prem_access_required` is `true`. The `cluster` record comes from `reference/networks.yaml` and the cluster decision, which a human makes when `target_platform` is `ckp` or `aks`.
+- **networks:** A map of environment name to a list of [network records](#network-and-naming). Azure records come from `tla_info.deployed_networks` and the [deployed evidence](#deployed-evidence). The `on_prem` record comes from `reference/networks.yaml` when `on_prem_access_required` is `true`. The `ckp_cluster` record comes from `reference/networks.yaml` and the `ckp_cluster` decision, which a human makes when `target_platform` is `ckp`.
 - **application_repos:** A mapping of application repository names to [application repo records](#application-repo-records).
-- **target_platform:** `aca`, `ckp`, or `aks`, from the [target platform decision](data-decisions.md#target-platform-decision).
+- **target_platform:** `aca` or `ckp`, from the [target platform decision](data-decisions.md#target-platform-decision).
 - **environments:** A list of environments used in the target state, from the [target platform decision](data-decisions.md#target-platform-decision). For example, `DEV`, `UAT`, `PROD`. This is also the rollout order.
 - **environment_mapping:** A map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment.
 - **regions:** A list of target regions, copied from `tla_info.target_regions`.
@@ -136,7 +136,8 @@ Example:
 networks:
   DEV:
     - name: tst-dev-cluster
-      kind: cluster
+      kind: ckp_cluster
+      namespace: orders
       subscription: tst-dev-sub
       hostnames:
         - orders.dev.example.com
@@ -157,15 +158,16 @@ This is a map of environment name to a list of network records. Keys must match 
 
 - `azure`: `tla_info.deployed_networks`, with values confirmed by the [deployed evidence](#deployed-evidence).
 - `on_prem`: `reference/networks.yaml`, present only when `on_prem_access_required` is `true`.
-- `cluster`: `reference/networks.yaml`, with the cluster information from the human [cluster decision](data-decisions.md#cluster-decision), which is triggered when `target_platform` is `ckp` or `aks`. There is no `cluster` record for `aca`.
+- `ckp_cluster`: `reference/networks.yaml`, with the cluster, hostnames, and namespace from the human [ckp_cluster decision](data-decisions.md#ckp_cluster-decision), which is triggered when `target_platform` is `ckp`. There is no `ckp_cluster` record for `aca`, which deploys into the `azure` networks.
 
-`reference/networks.yaml` is a shared catalog, not stored per TLA. `on_prem` records are keyed by target environment. `cluster` records are keyed by platform, then `business_unit_abbr` from the [business unit decision](data-decisions.md#business-unit-decision), then target environment. The file currently holds placeholder values only.
+`reference/networks.yaml` is a shared catalog, not stored per TLA. `on_prem` records are keyed by target environment. `ckp_cluster` records are keyed by `business_unit_abbr` from the [business unit decision](data-decisions.md#business-unit-decision), then target environment, and each key holds a list of candidate clusters. The file currently holds placeholder values only.
 
 - **name:** The name flows use to refer to the network.
-- **kind:** `cluster`, `azure`, or `on_prem`.
-- **subscription:** The Azure subscription, for `cluster` and `azure`.
-- **hostnames:** On the `cluster` record, the hostnames the application is reached at, which are the certificate subjects.
-- **egress_ranges:** On the `cluster` record, the addresses the application's traffic comes from. They are the source of firewall flows.
+- **kind:** `ckp_cluster`, `azure`, or `on_prem`.
+- **subscription:** The Azure subscription, for `ckp_cluster` and `azure`.
+- **hostnames:** On the `ckp_cluster` record, the hostnames the application is reached at, which are the certificate subjects. From the `ckp_cluster` decision.
+- **namespace:** On the `ckp_cluster` record, the cluster namespace. From the `ckp_cluster` decision.
+- **egress_ranges:** On the `ckp_cluster` record, the addresses the application's traffic comes from. They are the source of firewall flows.
 - **vnet, subnets:** For `azure`, the virtual network and its subnets.
 - **ranges:** The address ranges of the network.
 
@@ -401,7 +403,7 @@ flows:
 
 The input to the `firewall_requests` readiness check. It is computed, never edited by hand, with one record per environment for each target integration and each target data store that is not retired, and only where the source and destination networks differ.
 
-- **source_network:** The name of the `cluster` network record, whose `egress_ranges` are the source.
+- **source_network:** The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.
 - **destination_network:** The name of the network record containing the destination. For an on-prem destination, it is the record whose `ranges` contain the endpoint address.
 - **destination:** For an integration, the record in its `destinations`. For a data store moving to Azure, the endpoint and port from the [deployed evidence](#deployed-evidence). For a data store that stays on-prem, the endpoint from a human decision.
 

@@ -5,7 +5,7 @@ description: "Investigate identity and authorization across a TLA's application 
 
 # Identity and authorization investigation
 
-Produce `data/<tla>/evidence/identity-authorization-findings.md`. This is evidence for `replatform-discovery`, not an approved security design or a change to `tla_info.yaml`. Use the identity and authorization section of `docs/agents/replatform-target-state-reference.md` for provisional target mappings; the policy document governs exceptions and approval.
+Produce `data/<tla>/evidence/identity-authorization-findings.md`. This is evidence for `replatform-discovery`, not an approved security design or a change to `tla_info.yaml`. Use `docs/data-current-state.md` and `docs/data-target-state.md` for the record shapes and provisional target mappings; the policy document governs exceptions and approval.
 
 ## Inputs and scope
 
@@ -43,7 +43,7 @@ Group endpoints only if they share the same evidenced rule. Keep source, configu
 
 ## Write the report
 
-Use the following sections in the TLA report: `Scope and provenance`, one `## <repository>` section per listed repo, `Cross-repository flows and dependencies`, `Target-state comparison`, `Unknowns and conflicts`, and `Downstream field resolution checklist`.
+Use the following sections in the TLA report: `Scope and provenance`, one `## <repository>` section per listed repo, `Cross-repository flows and dependencies`, `Target-state comparison`, `Unknowns and conflicts`.
 
 ### Keep findings concise
 
@@ -90,7 +90,7 @@ For each applicable legacy behavior provide the:
 
 Do not produce an implementation backlog or modify the canonical model.
 
-Use normalized citations for findings and checklist rows: `[source:<repo-file|tla-artifact|sdd|cmdb|user-statement|owner-decision>|path:<workspace-relative-path>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`. Cite non-secret references to sensitive configuration without quoting credential values, tokens, or personal data. Include a checklist table with `Field`, `Suggested value`, `Evidence summary`, `Primary source`, `Next step if unresolved`, using only currently declared downstream fields (`scope.shared_services.identity`, `non_lift_shift.identity_secrets.applies`, and applicable shared-service fields). Mark proposed schema fields in narrative only until approved.
+Use normalized citations for findings: `[source:<repo-file|tla-artifact|sdd|cmdb|user-statement|owner-decision>|path:<workspace-relative-path>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`. Cite non-secret references to sensitive configuration without quoting credential values, tokens, or personal data. Mark proposed schema fields in narrative only until approved.
 Escape citation pipe characters as `\|` inside Markdown table cells so each row retains its intended columns; outside tables use the normalized token unchanged.
 
 Do not remove or recommend removing NTAppSec dependencies or configuration based on unknown behavior. Record missing non-production allow/deny or control-parity tests as a risk; do not propose running both authorization systems in production. Keep post-merge/deployment validation separate from repository evidence and transformation acceptance.

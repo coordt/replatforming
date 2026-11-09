@@ -1,8 +1,8 @@
 # Network catalog. Placeholder values only: replace them with the real ranges and cluster names.
 # The decision agent copies a record into target_state.networks when it applies:
 #   on_prem: when target_state.on_prem_access_required is true.
-#   cluster: when target_state.target_platform is ckp or aks, selected by the cluster decision
-#            and the business unit decision.
+#   ckp_cluster: when target_state.target_platform is ckp. Each key holds a list of candidate clusters;
+#     the ckp_cluster decision picks one by name and supplies the hostnames and namespace.
 meta:
   schema_version: "1.0"
 on_prem:
@@ -19,19 +19,11 @@ on_prem:
     - name: PLACEHOLDER-on-prem-prod
       kind: on_prem
       ranges: [203.0.113.0/24]
-cluster:
-  # Keyed by platform, then business_unit_abbr, then the target environment name.
-  ckp:
-    PLACEHOLDER-BU:
-      DEV:
-        name: PLACEHOLDER-ckp-dev-cluster
-        kind: cluster
+ckp_cluster:
+  # Keyed by business_unit_abbr, then the target environment name.
+  PLACEHOLDER-BU:
+    DEV:
+      - name: PLACEHOLDER-ckp-dev-cluster
+        kind: ckp_cluster
         subscription: PLACEHOLDER-subscription
         egress_ranges: [192.0.2.128/25]
-  aks:
-    PLACEHOLDER-BU:
-      DEV:
-        name: PLACEHOLDER-aks-dev-cluster
-        kind: cluster
-        subscription: PLACEHOLDER-subscription
-        egress_ranges: [198.51.100.128/25]

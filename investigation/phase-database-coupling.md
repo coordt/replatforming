@@ -82,13 +82,4 @@ For each repository in the workspace, describe it using this template:
 
 <Describe the methodology for discovery>
 
-### Downstream field resolution checklist
-
-| Field | Suggested value | Evidence summary | Primary source | Next step if unresolved |
-| --- | --- | --- | --- | --- |
-| `scope.foundation.data_platform.in_place` | `<yes/no/not-sure>` | <short evidence summary> | <repo file/path> | <artifact or owner if still `not-sure`> |
-| `dbs_in_scope[].status` | `<in-azure/partial/on-prem-pcf/planned/shared/na>` | <short evidence summary> | <repo file/path> | <artifact or owner if still unresolved> |
-| `non_lift_shift.data_migration.applies` | `<yes/no/not-sure>` | <short evidence summary> | <repo file/path> | <artifact or owner if still `not-sure`> |
-| `container_readiness.checklist.stateless` | `<yes/no/not-sure>` | <short evidence summary> | <repo file/path> | <artifact or owner if still `not-sure`> |
-
 ```

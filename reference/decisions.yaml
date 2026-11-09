@@ -1,0 +1,35 @@
+# Decision catalog. One entry per decision; see docs/data-decisions.md#decision-catalog.
+# Only business_unit and ckp_cluster are written so far.
+meta:
+  schema_version: "1.0"
+decisions:
+  - id: business_unit
+    question: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
+    trigger: Always raised, once per TLA, because the sources of the abbreviation disagree.
+    item_id: business_unit.<tla>
+    schema:
+      business_unit_abbr: string, required
+    suggestion: >
+      tla_info.business_unit_abbr. The other values found in the evidence are listed in raised_by.
+    sections: [infrastructure.<environment> for every environment]
+    rules:
+      - applies_when: {target_platform: ckp}
+        check: business_unit_abbr is a key under ckp_cluster in reference/networks.yaml.
+
+  - id: ckp_cluster
+    question: Which cluster, hostnames, and namespace does the application use in each environment?
+    trigger: >
+      Per target environment, when target_platform is decided as ckp and business_unit_abbr is decided.
+      Never raised for aca.
+    item_id: ckp_cluster.<environment>
+    schema:
+      ckp_cluster: string, required; a candidate name in reference/networks.yaml under the decided business_unit_abbr and this environment
+      hostnames: list of strings, required, not empty; the certificate subjects
+      namespace: string, required
+    suggestion: >
+      ckp_cluster is the candidate when there is exactly one, and absent when there are several.
+      hostnames and namespace have no suggestion.
+    sections: [infrastructure.<environment>, field networks]
+    rules:
+      - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
+      - check: hostnames is not empty.

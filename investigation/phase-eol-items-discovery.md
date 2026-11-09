@@ -68,9 +68,8 @@ Completion check:
 1. Each in-scope repo has either EOL findings or an explicit no-findings statement.
 2. Every finding includes lifecycle evidence or marks lifecycle status as unknown.
 3. Version upgrades and architectural replacements are separated in the summary.
-4. Each repo section ends with a `Downstream field resolution checklist` table.
 
-Use normalized citations in findings and checklist rows:
+Use normalized citations in findings:
 
 `[source:<type>|path:<workspace-relative-path>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`
 
@@ -82,19 +81,3 @@ Allowed `type` values:
 - `cmdb`
 - `user-statement`
 - `owner-decision`
-
-Append this checklist table to each repo section:
-
-```markdown
-### Downstream field resolution checklist
-
-| Field | Suggested value | Evidence summary | Primary source | Next step if unresolved |
-| --- | --- | --- | --- | --- |
-| `eol.components[].component` | `<component name or not-sure>` | <short evidence summary> | <citation> | <artifact or owner if unresolved> |
-| `eol.components[].category` | `<runtime/framework/library/platform-coupling/operational-pattern/infrastructure-component/unknown>` | <short evidence summary> | <citation> | <artifact or owner if unresolved> |
-| `eol.components[].remediation_type` | `<upgrade/replace/retire/reconfigure/investigate>` | <short evidence summary> | <citation> | <artifact or owner if unresolved> |
-| `eol.components[].target_version_or_replacement` | `<value or Unknown>` | <short evidence summary> | <citation> | <artifact or owner if unresolved> |
-| `eol.components[].lifecycle_status` | `<supported/approaching-eos/eos/eol/unknown>` | <short evidence summary> | <citation> | <artifact or owner if unresolved> |
-| `eol.components[].remediation_status` | `<identified/planned/in-progress/blocked/completed/waived>` | <short evidence summary> | <citation> | <artifact or owner if unresolved> |
-| `eol.components[].evidence_refs` | `<list or not-sure>` | <short evidence summary> | <citation> | <artifact or owner if unresolved> |
-```

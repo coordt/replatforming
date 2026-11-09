@@ -2,11 +2,11 @@
 
 The result of this phase is a Markdown file called `configuration-findings.md` that is stored in `data/<tla>/evidence/`.
 
-If the document exists, do not rescan repositories already covered unless extending their previously unsupported runtime coverage. When resuming the artifact, normalize its existing key rows to the current value-free schema: remove any recorded values, set `Value handling` to `not-collected`, preserve only key/source/binding/profile metadata and citations, and give every checklist a unique heading before validating the full artifact. Existing findings are not rewritten solely because the skill has changed; older sections without an inventory status remain readable, but new or updated app sections must record one.
+If the document exists, do not rescan repositories already covered unless extending their previously unsupported runtime coverage. When resuming the artifact, normalize its existing key rows to the current value-free schema: remove any recorded values, set `Value handling` to `not-collected`, preserve only key/source/binding/profile metadata and citations, and before validating the full artifact. Existing findings are not rewritten solely because the skill has changed; older sections without an inventory status remain readable, but new or updated app sections must record one.
 
 Title the document `<TLA> configuration findings`
 
-This phase owns `container_readiness.checklist.config_externalized`. Later phases (database coupling, framework hazards, identity, shared services) should cite this file for configuration evidence instead of re-scanning.
+Later phases (database coupling, framework hazards, identity, shared services) should cite this file for configuration evidence instead of re-scanning.
 
 Record current state only. Do not recommend target-state homes (Key Vault, App Configuration, env vars) for keys; `replatform-discovery` owns target mapping.
 
@@ -108,14 +108,6 @@ For each supported Java/Spring, Python, or Node.js/TypeScript app repository:
 
 <Keys defined in multiple sources. List every definition location and state that precedence/value conflicts are not assessed because values were not collected. If none are found, say so explicitly.>
 
-### Downstream field resolution checklist (<repository slug>)
-
-| Field | Suggested value | Evidence summary | Primary source | Next step if unresolved |
-| --- | --- | --- | --- | --- |
-| `container_readiness.checklist.config_externalized` | `<yes/no/not-sure>` | <short evidence summary; no values> | <normalized citation> | <`Owner: <role/team>` or `Artifact: <name/path>` when `not-sure`> |
-| `non_lift_shift.identity_secrets.applies` | `<yes/no/not-sure>` | <secret-handling metadata; no values> | <normalized citation> | <`Owner: <role/team>` or `Artifact: <name/path>` when `not-sure`> |
-| `scope.shared_services.key_vault` | `<yes/no/not-sure>` | <Key Vault/CyberArk/Conjur source metadata; no values> | <normalized citation> | <`Owner: <role/team>` or `Artifact: <name/path>` when `not-sure`> |
-
 ```
 
 For each unsupported runtime or non-app repository:
@@ -124,12 +116,6 @@ For each unsupported runtime or non-app repository:
 ## <repository name>
 
 Not inventoried: unsupported runtime (<runtime or repo type>).
-
-### Downstream field resolution checklist (<repository slug>)
-
-| Field | Suggested value | Evidence summary | Primary source | Next step if unresolved |
-| --- | --- | --- | --- | --- |
-| `container_readiness.checklist.config_externalized` | `not-sure` | Outside configuration inventory scope | <normalized citation> | `Owner: App owner` |
 
 ```
 

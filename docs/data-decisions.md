@@ -82,7 +82,7 @@ Triggers fire only for repositories where `will_migrate` is not `false`. Items f
 
 `decisions/target_platform.json` holds one TLA-level item, id `target_platform.<tla>`.
 
-- **target_platform:** `aca`, `ckp`, or `aks`. The suggestion is `ckp` unless the evidence rules it out. A value of `ckp` or `aks` raises the [cluster decision](#cluster-decision).
+- **target_platform:** `aca` or `ckp` (`ckp` is the internal name for AKS). The suggestion is `ckp` unless the evidence rules it out. A value of `ckp` raises the [ckp_cluster decision](#ckp_cluster-decision). `aca` deploys into the Azure subnets in `tla_info.deployed_networks`.
 - **environments:** The target environments, which is also the rollout order. The suggestion is `current_state.environments`.
 - **environment_mapping:** A map of each target environment to the current environment it replaces, or `new`. The suggestion maps each current environment to itself.
 
@@ -90,155 +90,15 @@ Triggers fire only for repositories where `will_migrate` is not `false`. Items f
 
 `decisions/business_unit.json` holds one TLA-level item, id `business_unit.<tla>`. It is always raised, because the sources of the abbreviation disagree.
 
-- **business_unit_abbr:** The abbreviation used in tagging and CKP cluster assignment. The suggestion is `tla_info.business_unit_abbr`, with the other values found in the evidence listed in `raised_by`.
+- **business_unit_abbr:** The abbreviation used in tagging and CKP cluster assignment. The suggestion is `tla_info.business_unit_abbr`, with the other values found in the evidence listed in `raised_by`. A decided value drives the infrastructure part. When `target_platform` is `ckp`, it must be a key under `ckp_cluster` in `reference/networks.yaml`. See the catalog entry in `reference/decisions.yaml`.
 
-## Cluster decision
+## ckp_cluster decision
 
-`decisions/cluster.json` holds one item per target environment, id `cluster.<environment>`. It is raised only when `target_platform` is `ckp` or `aks`, never for `aca`. The `cluster` network record comes from `reference/networks.yaml`, chosen using the [business unit decision](#business-unit-decision), so this decision waits for it.
+`decisions/ckp_cluster.json` holds one item per target environment, id `ckp_cluster.<environment>`. It is raised only when `target_platform` is `ckp`, never for `aca`, and only once the `business_unit_abbr` is decided, because the candidate clusters in `reference/networks.yaml` are keyed by it. One cluster is chosen per environment; regions are checked by the `platform_onboarding` readiness check. It feeds the `networks` section of that environment's infrastructure part. See the catalog entry in `reference/decisions.yaml`.
 
-- **cluster:** The cluster the application runs on in that environment, supplied by a human.
-
-## Infrastructure decision
-
-`decisions/infrastructure.json` holds these items:
-
-- **`infrastructure.repositories`**, TLA-level, with `infrastructure_repos` and `isolation_zone_repo`. Each is a repository location or `create`.
-- **One per configuration**, id `infrastructure.<configuration>`, with `needed` and `rationale`. See [Infrastructure](data-target-state.md#infrastructure).
-
-## Runtime profile decision
-
-`decisions/runtime_profile.json` holds one item per environment and repository with `will_migrate: true`, id `runtime_profile.<environment>.<repository>`, with the target [runtime profile](data-target-state.md#fields) fields. The suggestion is sized from `current_state.runtime_profile`, which is extracted from evidence such as PCF configurations.
-
-## Data storage decision
-
-`decisions/data_storage.json` holds one item per [data store](data-current-state.md#data-stores) record, id `data_storage.<name>.<environment>`.
-
-- **disposition:** `migrate`, `keep` (stays where it is and is reached from the target platform), or `retire`.
-- **target_service, target_engine_version:** The target for a `migrate` item.
-- **migration_approach:** How the data moves. Required for `migrate`.
-- **reason:** Required for `keep` and `retire`.
-
-## Integrations decision
-
-`decisions/integrations.json` holds one item per [integration](data-current-state.md#integrations), id `integrations.<name>` with the name in lowercase kebab case.
-
-- **disposition:** `keep`, `reroute`, or `retire`.
-- **destinations:** The target per-environment map of `ip` and `ports`. Required unless `disposition` is `retire`.
-- **reason:** Required for `retire`.
-
-## Config decisions
-
-`decisions/config.json` holds one item for each [config item](data-current-state.md#repository-config-items), plus any new items. The human answers "what is this key, and where does it go on the target platform?" once per repository and key. The answer spans every environment and profile where the key is used, and the name is the same in each environment.
-
-```json
-{
-  "meta": { "schema_version": "1.0" },
-  "suggestions": {
-    "config.reponame1.db-password": {
-      "origin": "discovered",
-      "repository": "reponame1",
-      "name": "db-password",
-      "environments": ["DEV", "UAT", "PROD"],
-      "destination": "key_vault_secret",
-      "target_name": "tst-db-password",
-      "delivery": "app_reads_vault",
-      "raised_by": {
-        "trigger": "config_item",
-        "inputs": [
-          "current_state.repositories.reponame1.config_items.db-password",
-          "evidence/configuration-findings.md"
-        ]
-      }
-    },
-    "config.reponame1.log-level": {
-      "origin": "discovered",
-      "repository": "reponame1",
-      "name": "log-level",
-      "environments": ["DEV", "UAT", "PROD"],
-      "destination": "helm_value",
-      "target_name": "app.logLevel",
-      "raised_by": {
-        "trigger": "config_item",
-        "inputs": [
-          "current_state.repositories.reponame1.config_items.log-level",
-          "evidence/configuration-findings.md"
-        ]
-      }
-    }
-  },
-  "decisions": {
-    "config.reponame1.db-password": {
-      "origin": "discovered",
-      "repository": "reponame1",
-      "name": "db-password",
-      "environments": ["DEV", "UAT", "PROD"],
-      "destination": "key_vault_secret",
-      "target_name": "tst-db-password",
-      "delivery": "app_reads_vault",
-      "decided_by": "Alice Smith",
-      "fingerprint": "4be07a13"
-    },
-    "config.reponame1.app-registration-secret": {
-      "origin": "new",
-      "repository": "reponame1",
-      "name": "app-registration-secret",
-      "environments": ["DEV", "UAT", "PROD"],
-      "destination": "key_vault_secret",
-      "target_name": "tst-app-registration-secret",
-      "delivery": "env_var",
-      "reason": "Client secret for the app registration.",
-      "decided_by": "Alice Smith",
-      "added_by_hand": true
-    }
-  }
-}
-```
-
-The ID is `config.<repository>.<name>`. Every item has these fields, whatever its origin:
-
-- **origin:** `discovered` for an item that matches a current state config item, or `new` for an item with no current equivalent, such as an app registration client secret or a certificate. Humans add `new` items by hand, and the decision agent suggests them from capability configuration contracts. Every current state config item must have a suggestion, so a discovered item with no decision fails the gate.
-- **repository, name:** The repository the item belongs to and the key name. For a `discovered` item, this is the current state key.
-- **environments:** The environments the item applies to. For a `discovered` item, the suggestion copies them from the current state item.
-- **destination:** `helm_value`, `app_config`, `key_vault_secret`, or `remove`. `key_vault_secret` means the item is a secret.
-- **target_name:** The Helm value key path, the App Config key, or the Key Vault secret name. Required unless `destination` is `remove`.
-- **delivery:** Required for `key_vault_secret`: `env_var`, `mounted_file`, or `app_reads_vault` (the default). It replaces the injection that PCF service bindings provided.
-- **reason:** Required for `remove` and for `new` items. Explains why the item has no target equivalent or why it is added.
-
-The rule is applied per key, because a repository may use both a config server and files. The suggestion is `key_vault_secret` when `is_secret` is `true`. Otherwise, it is `app_config` when `kind` is `config_server`, and `helm_value` for any other kind. An item with `is_secret: unknown` gets no `destination` suggestion.
-
-Each environment has its own Key Vault, App Config store, and Helm values, so a decision does not vary by environment.
-
-The decision tool is a basic HTML page. The user opens a decision file, reviews the items, and downloads an updated file to replace it. The page needs no server and changes only `decisions`. If the decision agent ran in the meantime, its next run rewrites `suggestions` and status is derived again, so nothing is lost. A decision counts only once the file is committed and passes the [phase gate](data-phase-gate.md#phase-gate). For each config item the page shows the current source (`kind`, `location`, `access`, `consumers`), what happens when the item is missing and how config is loaded (from [config behavior](data-current-state.md#repository-config-behavior)), the suggestion with its `raised_by` inputs, and the resulting target in plain language, such as a Helm key path, an App Config key, or a Key Vault secret name and its delivery.
-
-## Identity and authorization decisions
-
-Three decisions hold the human choices about identity and authorization. The decision agent raises each item from the [LDAP lookups](data-current-state.md#repository-ldap-lookups) and [authorization](data-current-state.md#repository-authorization) records.
-
-### LDAP attributes
-
-`decisions/ldap_attributes.json` holds one item per consumed LDAP attribute, id `ldap.<repository>.<attribute>`. Every attribute in a lookup's `attributes_consumed` needs one.
-
-- **disposition:** `token_claim`, `approved_directory_lookup`, or `not_needed`.
-- **target:** The token claim or Microsoft Graph property. Not required for `not_needed`.
-
-### Directory lookup
-
-`decisions/directory_lookup.json` holds one TLA-level item, id `directory_lookup.<tla>`. It is required only when at least one attribute is `approved_directory_lookup`.
-
-- **mechanism:** `graph_users_api`.
-- **calling_identity.type:** Depends on the target platform: `workload_identity` for `ckp`, or `system_assigned` or `user_assigned` for `aca`.
-- **permissions:** Only `User.ReadBasic.All` and `User.Read.All`. `User.ReadBasic.All` covers only `id`, `displayName`, `givenName`, `surname`, `mail`, and `userPrincipalName`. Any other consumed property needs `User.Read.All`. The property-to-permission map lives in `reference/`.
-
-Once this item is decided, the decision agent suggests the new settings as `origin: new` [config items](#config-decisions), one set per repository with an approved lookup: the Graph host, authority, and scope, and the client ID only for `user_assigned`. They come from the target capability's configuration contract, and each has a `reason` naming `directory_lookup`.
-
-### Authorization
-
-`decisions/authorization.json` holds these items:
-
-- **One per resource and action**, id `authorization.<repository>.<resource>.<action>`, with `target_role` or `target_claim`, `apim_policy`, and `reason`. `reason` is required for any action that is not `representable_as_role: true`.
-- **`authorization.token_contract`**, TLA-level, with `token_type`, `token_version`, `allowed_callers`, and `required_roles` or `required_scopes`. `target_state` computes the per-environment `issuer`, `audience`, and `tenant`.
-- **`authorization.identity_crosswalk`**, TLA-level, mapping the old directory key to `oid` plus `tid`. Required only when a lookup consumes the directory key.
-- **`authorization.external_user_identity`**, TLA-level. Required only when some action has `caller_type: external_user`. Its fields are defined in the catalog.
+- **ckp_cluster:** The name of the cluster the application runs on in that environment, chosen from the candidates in `reference/networks.yaml`. The suggestion is the candidate when there is exactly one, and absent when there are several.
+- **hostnames:** The hostnames the application is reached at, which are the certificate subjects. Required, and must not be empty.
+- **namespace:** The cluster namespace. Required.
 
 The crosswalk and external user identity items feed `authorization.identity_crosswalk` and `authorization.external_user_identity` in `target_state`. See [Target identity and authorization](data-target-state.md#target-identity-and-authorization).
 

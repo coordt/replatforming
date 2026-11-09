@@ -3,7 +3,6 @@
 ## Known leftovers
 
 - The LDAP and identity investigation docs read infrastructure and isolation-zone repositories from `tla_info.yaml`, which lists only application repositories. Those URLs now come from the `infrastructure` decision.
-- `investigation/phase-configuration-inventory.md` and the identity doc still name older schema fields, such as `scope.shared_services.key_vault`.
 - Flow's end state includes data migration, cutover, and decommissioning, but Flow doesn't define them yet. That is under Process improvements below.
 - The catalog entries for capabilities and the `reference/` layout don't exist yet, so `status`, `replaces`, and the contract rules are examples.
 

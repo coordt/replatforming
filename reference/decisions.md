@@ -1,11 +1,13 @@
 # Decisions
 
+The full entries (trigger, schema, suggestion, sections, rules) are in [decisions.yaml](decisions.yaml), starting with `business_unit` and `ckp_cluster`.
+
 One decision per file in `decisions/`, and one ticket per decision.
 
 - `will_migrate`: Which existing app repos are we migrating?
-- `target_platform`: To which Azure platform (`aca`, `ckp`, or `aks`) are we migrating, and with which environments?
+- `target_platform`: To which Azure platform (`aca` or `ckp`) are we migrating, and with which environments?
 - `business_unit`: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
-- `cluster`: Which cluster does the application run on in each environment? Raised only for `ckp` and `aks`.
+- `ckp_cluster`: Which cluster, hostnames, and namespace does the application use in each environment? Raised only for `ckp`.
 - `config`
     - Which ones are secret?
     - Which ones should be migrated?
