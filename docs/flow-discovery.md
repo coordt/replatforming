@@ -57,12 +57,9 @@ The target state evolves as decisions are made; each decision can alter the targ
 
 ## Decisions
 
-- A decision is a choice a human must make about a discovered current state, for example, which configuration key holds a sensitive value. The decision agent may suggest an answer; the human has the final say.
-- Not the same as an open question (`open_questions_url`): open questions are gaps in discovery or investigation; decisions are choices about what was discovered.
-- Decisions are predictable and are defined in a catalog in `reference/`. Each catalog entry has a trigger (what indicates the decision is required), a schema, and how to compute the suggestion. Humans may add items by hand.
-- One decision, one file, one ticket. The ticket says a decision must be made and points to `data/<tla>/decisions/<decision>.json`, where it is made. A decision may hold many items (for example, one per config key).
-- The decision agent owns the `suggestions` in a file; humans and the decision tool own the `decisions`. Status (open, decided, stale, or obsolete) is derived by comparing the two, so a changed decision cascades to downstream suggestions. See [Decisions](data-decisions.md#decisions) for the rules.
-- Each decision records who made it in `decided_by`. A BSC team member commits it, and Git records when. The Git commit, not the ticket, is the decision.
+- A decision is a choice a human must make about a discovered current state. The decision agent may suggest an answer; the human has the final say. Open questions (`open_questions_url`) are gaps in discovery, not decisions.
+- Decisions are defined in the catalog, [reference/decisions.yaml](../reference/decisions.yaml). The files, statuses, fingerprints, and cascade cap are in [Decisions](data-decisions.md).
+- One decision, one file, one ticket. The Git commit, not the ticket, is the decision.
 - `target_state.yaml` is recomputed from the current `reference/` on every run, so a rule change applies on the next run and may reopen the parts it affects. Completion is tracked per part and environment by the [phase gate](data-phase-gate.md#gate-scope).
-- TODO: The capability rules with configuration contracts and the decision catalog in `reference/`, and the tools in `tools/`, still need to be written.
 - Decisions can also arise in Planning and Transformation (including from readiness results). They use the same files and mechanism and return discovery to the loop; affected tickets are handled as described in the [Transformation phase](flow-transformation.md#transformation-phase).
+- TODO: The capability rules with configuration contracts in `reference/`, and the tools in `tools/`, still need to be written.

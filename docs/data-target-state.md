@@ -84,26 +84,26 @@ runtime_profile:
 ## Fields
 
 - **meta.fingerprints:** A map of section name to fingerprint, written by the decision agent. See [Sections and fingerprints](#sections-and-fingerprints).
-- **infrastructure_repos:** A list of infrastructure repository URLs, or `create`, from the [infrastructure decision](data-decisions.md#infrastructure-decision).
-- **isolation_zone_repo:** The isolation zone repository URL, or `create`, from the [infrastructure decision](data-decisions.md#infrastructure-decision).
+- **infrastructure_repos:** A list of infrastructure repository URLs, or `create`, from the [infrastructure decision](../reference/decisions.yaml).
+- **isolation_zone_repo:** The isolation zone repository URL, or `create`, from the [infrastructure decision](../reference/decisions.yaml).
 - **on_prem_access_required:** `true` or `false`, derived from the solution design document (SDD) evidence. It is `true` when the target state needs access to the on-prem network. When `true`, `networks` includes the `on_prem` record from `reference/networks.yaml`.
 - **networks:** A map of environment name to a list of [network records](#network-and-naming). Azure records come from `tla_info.deployed_networks` and the [deployed evidence](#deployed-evidence). The `on_prem` record comes from `reference/networks.yaml` when `on_prem_access_required` is `true`. The `ckp_cluster` record comes from `reference/networks.yaml` and the `ckp_cluster` decision, which a human makes when `target_platform` is `ckp`.
 - **application_repos:** A mapping of application repository names to [application repo records](#application-repo-records).
-- **target_platform:** `aca` or `ckp`, from the [target platform decision](data-decisions.md#target-platform-decision).
-- **environments:** A list of environments used in the target state, from the [target platform decision](data-decisions.md#target-platform-decision). For example, `DEV`, `UAT`, `PROD`. This is also the rollout order.
+- **target_platform:** `aca` or `ckp`, from the [target platform decision](../reference/decisions.yaml).
+- **environments:** A list of environments used in the target state, from the [target platform decision](../reference/decisions.yaml). For example, `DEV`, `UAT`, `PROD`. This is also the rollout order.
 - **environment_mapping:** A map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment.
 - **regions:** A list of target regions, copied from `tla_info.target_regions`.
-- **infrastructure:** Requirements for building the [infrastructure](#infrastructure), from the [infrastructure decision](data-decisions.md#infrastructure-decision).
-- **key_vault_secrets:** A list of [Key Vault secret](#target-configuration) records, computed from [config decisions](data-decisions.md#config-decisions).
-- **app_config_keys:** A list of [App Config key](#target-configuration) records, computed from [config decisions](data-decisions.md#config-decisions).
-- **retired_config:** A list of [retired configuration](#retired-configuration) records, computed from the `remove` [config decisions](data-decisions.md#config-decisions).
+- **infrastructure:** Requirements for building the [infrastructure](#infrastructure), from the [infrastructure decision](../reference/decisions.yaml).
+- **key_vault_secrets:** A list of [Key Vault secret](#target-configuration) records, computed from [config decisions](../reference/decisions.yaml).
+- **app_config_keys:** A list of [App Config key](#target-configuration) records, computed from [config decisions](../reference/decisions.yaml).
+- **retired_config:** A list of [retired configuration](#retired-configuration) records, computed from the `remove` [config decisions](../reference/decisions.yaml).
 - **capabilities:** A list of [target capability](#target-capabilities) records, computed by applying the capability rules in `reference/` to the current state and the decisions.
-- **data_storage:** A list of [target data store](#target-data-stores) records, from the [data storage decision](data-decisions.md#data-storage-decision).
-- **integrations:** A list of [target integration](#target-integrations) records, from the [integrations decision](data-decisions.md#integrations-decision).
+- **data_storage:** A list of [target data store](#target-data-stores) records, from the [data storage decision](../reference/decisions.yaml).
+- **integrations:** A list of [target integration](#target-integrations) records, from the [integrations decision](../reference/decisions.yaml).
 - **flows:** A computed list of [network flows](#network-flows) covering the integrations and data stores that cross networks, in the [application part](#parts).
-- **workload_identity:** A map of environment name to the identity that calls the directory and other Azure services, from the [directory lookup decision](data-decisions.md#identity-and-authorization-decisions). See [Target identity and authorization](#target-identity-and-authorization).
+- **workload_identity:** A map of environment name to the identity that calls the directory and other Azure services, from the [directory lookup decision](../reference/decisions.yaml). See [Target identity and authorization](#target-identity-and-authorization).
 - **authorization:** The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity, from `decisions/authorization.json`. See [Target identity and authorization](#target-identity-and-authorization).
-- **runtime_profile:** A map of an environment name to a map of repository name to a target runtime profile record, from the [runtime profile decision](data-decisions.md#runtime-profile-decision). It has the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current state [runtime profile](data-current-state.md#runtime-profile), and its `assumptions` explain how the sizing was derived from the current state. It also has these target-only fields:
+- **runtime_profile:** A map of an environment name to a map of repository name to a target runtime profile record, from the [runtime profile decision](../reference/decisions.yaml). It has the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current state [runtime profile](data-current-state.md#runtime-profile), and its `assumptions` explain how the sizing was derived from the current state. It also has these target-only fields:
   - **storage:** Disk or persistent storage required, or `unknown`.
   - **autoscaling:** Optional record with `min` and `max` instance counts. If absent, `instances` is fixed.
   - **by_region:** Optional map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. If absent, the values apply to each region.
@@ -158,9 +158,9 @@ This is a map of environment name to a list of network records. Keys must match 
 
 - `azure`: `tla_info.deployed_networks`, with values confirmed by the [deployed evidence](#deployed-evidence).
 - `on_prem`: `reference/networks.yaml`, present only when `on_prem_access_required` is `true`.
-- `ckp_cluster`: `reference/networks.yaml`, with the cluster, hostnames, and namespace from the human [ckp_cluster decision](data-decisions.md#ckp_cluster-decision), which is triggered when `target_platform` is `ckp`. There is no `ckp_cluster` record for `aca`, which deploys into the `azure` networks.
+- `ckp_cluster`: `reference/networks.yaml`, with the cluster, hostnames, and namespace from the human [ckp_cluster decision](../reference/decisions.yaml), which is triggered when `target_platform` is `ckp`. There is no `ckp_cluster` record for `aca`, which deploys into the `azure` networks.
 
-`reference/networks.yaml` is a shared catalog, not stored per TLA. `on_prem` records are keyed by target environment. `ckp_cluster` records are keyed by `business_unit_abbr` from the [business unit decision](data-decisions.md#business-unit-decision), then target environment, and each key holds a list of candidate clusters. The file currently holds placeholder values only.
+`reference/networks.yaml` is a shared catalog, not stored per TLA. `on_prem` records are keyed by target environment. `ckp_cluster` records are keyed by `business_unit_abbr` from the [business unit decision](../reference/decisions.yaml), then target environment, and each key holds a list of candidate clusters. The file currently holds placeholder values only.
 
 - **name:** The name flows use to refer to the network.
 - **kind:** `ckp_cluster`, `azure`, or `on_prem`.
@@ -195,7 +195,7 @@ app_config_keys:
     environments: [DEV, UAT, PROD]
 ```
 
-All three lists are computed from the [config decisions](data-decisions.md#config-decisions) and are not edited by hand. `key_vault_secrets` and `app_config_keys` also record their [consumers](#producer-consumer-links). Each environment has its own Key Vault, App Config store, and Helm values, so a record applies to every environment in its `environments` list and keeps the same name in each. Environment names are matched to `target_state.environments`. A `remove` decision produces a [retired configuration](#retired-configuration) record instead. While any config item is `open` or `stale`, `key_vault_secrets`, `app_config_keys`, and each `helm_values` are `pending_decision`.
+All three lists are computed from the [config decisions](../reference/decisions.yaml) and are not edited by hand. `key_vault_secrets` and `app_config_keys` also record their [consumers](#producer-consumer-links). Each environment has its own Key Vault, App Config store, and Helm values, so a record applies to every environment in its `environments` list and keeps the same name in each. Environment names are matched to `target_state.environments`. A `remove` decision produces a [retired configuration](#retired-configuration) record instead. While any config item is `open` or `stale`, `key_vault_secrets`, `app_config_keys`, and each `helm_values` are `pending_decision`.
 
 - **helm_values:** Under each application repo. A list of records with `key` (the decision's `target_name`), `item` (the decision item ID), and `environments`.
 - **key_vault_secrets:** A TLA-level list of records with `name` (the decision's `target_name`), `delivery`, `items` (a list of decision item IDs, more than one when repositories share a secret), `environments`, and `consumers`.
@@ -269,7 +269,7 @@ What the code does in the target state, one record per capability. It is compute
 - **contract:** The configuration contract: the logical settings the capability needs, never values. Absent when the capability needs none. Each record has:
   - **setting:** The logical name, from the capability rule in `reference/`.
   - **purpose:** What it is for.
-  - **sensitivity:** `secret`, `not_secret`, or `unknown`. A hint, not a ruling: the human decides the destination in a [config decision](data-decisions.md#config-decisions).
+  - **sensitivity:** `secret`, `not_secret`, or `unknown`. A hint, not a ruling: the human decides the destination in a [config decision](../reference/decisions.yaml).
   - **required:** `true` or `false`.
   - **item:** The ID of the `new` config item that binds the setting to a concrete name and store.
 
@@ -288,16 +288,15 @@ authorization:
     token_type: access_token
     token_version: "2.0"
     allowed_callers: [reponame2]
-    required_roles: [Orders.Admin]
+    required_roles: [MMD.Admin]
     by_environment:
       PROD:
         issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
         audience: api://tst-orders
         tenant: <tenant-id>
-  roles: [Orders.Admin]
+  roles: [MMD.Admin]
   claims: [oid, tid]
-  apim_policies:
-    - authorization.reponame1.orders-id.delete
+  apim_policies: [issuer, audience, tenant, allowed_callers, required_roles]
   identity_crosswalk:
     from: employee_id
     to: [oid, tid]
@@ -310,9 +309,11 @@ Both are computed from decisions and are not edited by hand. While any item they
 
 - **workload_identity:** A map of environment name to a record with `type` and `permissions`, from the `directory_lookup` decision. Keys match `target_state.environments`. Absent when no attribute is an `approved_directory_lookup`.
 - **authorization.token_contract:** From the `token_contract` item. `issuer`, `audience`, and `tenant` are computed per environment.
-- **authorization.roles, claims, apim_policies:** Roles and claims from the `authorization` items. `apim_policies` lists the IDs of the items whose rules are enforced by an APIM policy. `claims` is fed by the `token_claim` targets of the [LDAP attributes decision](data-decisions.md#ldap-attributes), by `target_claim` values of the `authorization` items, and by the `oid` and `tid` claims that `identity_crosswalk` requires.
+- **authorization.roles:** The `app_role` of every `authorization` item decided `app_role`, from [App Role naming](../reference/app-role-naming.md) or a human override. Role definitions only. Assigning principals to roles happens in Entra after deployment and is a readiness concern.
+- **authorization.claims:** Fed by the `token_claim` targets of the [LDAP attributes decision](../reference/decisions.yaml) and by the `oid` and `tid` claims that `identity_crosswalk` requires.
+- **authorization.apim_policies:** The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.
 - **authorization.identity_crosswalk:** From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.
-- **authorization.external_user_identity:** From the `external_user_identity` item, with the fields defined in the decision catalog. Absent when no action has `caller_type: external_user`.
+- **authorization.external_user_identity:** From the `external_user_identity` item, with the fields defined in the [decision catalog](../reference/decisions.yaml), which are minimal and incomplete. Absent when no action has `caller_type: external_user`.
 
 ## Application Repo Records
 
@@ -328,8 +329,8 @@ application_repos:
         environments: [DEV, UAT, PROD]
 ```
 
-- **will_migrate:** true/false on whether this repository will be migrated, from the [will migrate decision](data-decisions.md#will-migrate-decision). It is `pending_decision` until that decision is `decided`, for every repository. Some repos are for old or replaced infrastructure or dependencies and do not require migration.
-- **mirror_repo_url:** The URL of the mirrored repository, or `create`, from the [will migrate decision](data-decisions.md#will-migrate-decision). Absent when `will_migrate` is false.
+- **will_migrate:** true/false on whether this repository will be migrated, from the [will migrate decision](../reference/decisions.yaml). It is `pending_decision` until that decision is `decided`, for every repository. Some repos are for old or replaced infrastructure or dependencies and do not require migration.
+- **mirror_repo_url:** The URL of the mirrored repository, or `create`, from the [will migrate decision](../reference/decisions.yaml). Absent when `will_migrate` is false.
 - **helm_values:** The Helm values for this repository, from [target configuration](#target-configuration).
 
 ## Infrastructure
@@ -367,7 +368,7 @@ data_storage:
     item: data_storage.tst-orders.PROD
 ```
 
-One record per [data store](data-current-state.md#data-stores) record that is not retired, computed from the [data storage decision](data-decisions.md#data-storage-decision).
+One record per [data store](data-current-state.md#data-stores) record that is not retired, computed from the [data storage decision](../reference/decisions.yaml).
 
 ## Target Integrations
 
@@ -384,7 +385,7 @@ integrations:
     item: integrations.nightly-settlement-file
 ```
 
-One record per [integration](data-current-state.md#integrations) that is not retired, computed from the [integrations decision](data-decisions.md#integrations-decision). `destinations` has the same shape as the current state record, with keys matching `target_state.environments`.
+One record per [integration](data-current-state.md#integrations) that is not retired, computed from the [integrations decision](../reference/decisions.yaml). `destinations` has the same shape as the current state record, with keys matching `target_state.environments`.
 
 ## Network Flows
 

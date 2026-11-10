@@ -30,7 +30,7 @@ This data comes from static documents and describes the TLA and the work scope.
 - **tla:** Three-letter acronym for the application portfolio.
 - **apm_id:** Application portfolio identifier.
 - **business_unit:** Owning business unit.
-- **business_unit_abbr:** Business unit abbreviation, used in tagging and CKP cluster assignment. The sources disagree, so a human always confirms it in the [business unit decision](data-decisions.md#business-unit-decision), and consumers read the decision, not this field.
+- **business_unit_abbr:** Business unit abbreviation, used in tagging and CKP cluster assignment. The sources disagree, so a human always confirms it in the [business unit decision](../reference/decisions.yaml), and consumers read the decision, not this field.
 - **cost_center:** Cost center code.
 - **dr_tier:** Disaster recovery tier from 0 to 4.
 - **app_owner:** Application owner.
@@ -39,7 +39,7 @@ This data comes from static documents and describes the TLA and the work scope.
 - **health_notifications:** Name and email records for recipients of health notifications.
 - **application_repos:** A mapping of repository name to URL. The repository name is used in other sections.
 - **target_regions:** A list of target regions, or `unknown`. For example, `centralus`, `eastus2`. Copied to `target_state.regions`.
-- **deployed_networks:** A map of environment name to the `azure` [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents. It seeds the `azure` records of `target_state.networks`, and the [deployed evidence](data-target-state.md#deployed-evidence) confirms it. It holds no `on_prem` or `cluster` records. Those come from `reference/networks.yaml`, see `target_state.on_prem_access_required` and the [cluster decision](data-decisions.md#cluster-decision).
+- **deployed_networks:** A map of environment name to the `azure` [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents. It seeds the `azure` records of `target_state.networks`, and the [deployed evidence](data-target-state.md#deployed-evidence) confirms it. It holds no `on_prem` or `ckp_cluster` records. Those come from `reference/networks.yaml`, see `target_state.on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
 
 Typical sources of evidence for this section are:
 

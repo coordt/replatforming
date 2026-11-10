@@ -56,11 +56,11 @@ Status is derived by comparing the two maps. It is never stored.
 | `open` | A suggestion with no decision. |
 | `decided` | A decision whose `fingerprint` matches its suggestion, or one with `added_by_hand: true`. |
 | `stale` | A decision whose `fingerprint` does not match its suggestion. A human clears it by confirming or changing the decision, which records the current fingerprint. |
-| `obsolete` | A decision with no suggestion and no `added_by_hand`: the trigger no longer fires, for example because the attribute is no longer consumed. It stays as a record, is not required, and consumers ignore it. |
+| `obsolete` | A decision with no suggestion and no `added_by_hand`: the trigger no longer fires, for example because the attribute is no longer consumed or the repository is no longer migrating. It stays as a record, is not required, and consumers ignore it. |
 
 If a trigger fires again, the suggestion returns and the same comparison applies. A changed decision changes the inputs of downstream suggestions, so revisions cascade the same way. A run applies cascades for at most 3 rounds. If the cap is reached, it stops and opens a question for a human.
 
-An item with `added_by_hand: true` has no suggestion, so it is exempt from the rule that every current-state item needs a suggestion and from the `obsolete` check. It still follows the `will_migrate` rule below.
+An item with `added_by_hand: true` has no suggestion, so it is exempt from the rule that every current-state item needs a suggestion and from the `obsolete` check. It still follows its catalog entry's `rules`.
 
 A **fingerprint** is a hash of a record's canonical JSON. A suggestion's fingerprint covers every field except `raised_by`, so only a change in what is suggested can make an item stale. The same mechanism fingerprints `target_state` sections for tickets. See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints).
 
@@ -68,56 +68,18 @@ A decision is made when every item that is not `obsolete` is `decided`. One tick
 
 Decisions may also be raised during planning and transformation, for example from readiness results. They use the same files, block the dependent tickets until decided, and re-open the gate only for the dependent sections.
 
-Triggers fire only for repositories where `will_migrate` is not `false`. Items for a repository with `will_migrate: false` are never raised and become `obsolete`, so nothing from that repository reaches `key_vault_secrets` or the other target sections.
+## Decision catalog
 
-## Will migrate decision
+Every decision is defined in [reference/decisions.yaml](../reference/decisions.yaml), so the target-state rules can name the decisions they depend on. A new decision needs no code change. Each entry has:
 
-`decisions/will_migrate.json` holds one item per repository in `tla_info.application_repos`, id `will_migrate.<repository>`. It is the first decision. `target_state` shows `pending_decision` for every repository's `will_migrate` until its item is `decided`.
+- **trigger:** `for_each` (a data path, or `tla`), `when` (conditions over data and decided values), `item_id` (the ID template), and a prose `description`. There is no `depends_on`: a decision that needs another's result has that decision as a `when` condition, so it opens when the data changes. When `when` stops holding, its items become `obsolete`. Repository-scoped decisions require `will_migrate.<repository>` to be decided `true`, so items for a repository that is not migrating are never raised and nothing from it reaches the target sections.
+- **schema:** The fields of each item, as JSON Schema (2020-12) written in YAML, with `if`/`then` for conditional requirements.
+- **suggestion:** How the decision agent computes the suggestion.
+- **sections:** The `target_state` sections the decision feeds.
+- **rules:** Cross-item and cross-file checks the [phase gate](data-phase-gate.md#phase-gate) runs for this decision, as prose `check:` lines.
 
-- **will_migrate:** `true` or `false`.
-- **mirror_repo_url:** The URL of the mirrored repository, or `create`. Required when `will_migrate` is `true`.
-- **reason:** Required when `will_migrate` is `false`.
-
-## Target platform decision
-
-`decisions/target_platform.json` holds one TLA-level item, id `target_platform.<tla>`.
-
-- **target_platform:** `aca` or `ckp` (`ckp` is the internal name for AKS). The suggestion is `ckp` unless the evidence rules it out. A value of `ckp` raises the [ckp_cluster decision](#ckp_cluster-decision). `aca` deploys into the Azure subnets in `tla_info.deployed_networks`.
-- **environments:** The target environments, which is also the rollout order. The suggestion is `current_state.environments`.
-- **environment_mapping:** A map of each target environment to the current environment it replaces, or `new`. The suggestion maps each current environment to itself.
-
-## Business unit decision
-
-`decisions/business_unit.json` holds one TLA-level item, id `business_unit.<tla>`. It is always raised, because the sources of the abbreviation disagree.
-
-- **business_unit_abbr:** The abbreviation used in tagging and CKP cluster assignment. The suggestion is `tla_info.business_unit_abbr`, with the other values found in the evidence listed in `raised_by`. A decided value drives the infrastructure part. When `target_platform` is `ckp`, it must be a key under `ckp_cluster` in `reference/networks.yaml`. See the catalog entry in `reference/decisions.yaml`.
-
-## ckp_cluster decision
-
-`decisions/ckp_cluster.json` holds one item per target environment, id `ckp_cluster.<environment>`. It is raised only when `target_platform` is `ckp`, never for `aca`, and only once the `business_unit_abbr` is decided, because the candidate clusters in `reference/networks.yaml` are keyed by it. One cluster is chosen per environment; regions are checked by the `platform_onboarding` readiness check. It feeds the `networks` section of that environment's infrastructure part. See the catalog entry in `reference/decisions.yaml`.
-
-- **ckp_cluster:** The name of the cluster the application runs on in that environment, chosen from the candidates in `reference/networks.yaml`. The suggestion is the candidate when there is exactly one, and absent when there are several.
-- **hostnames:** The hostnames the application is reached at, which are the certificate subjects. Required, and must not be empty.
-- **namespace:** The cluster namespace. Required.
+Item environment names are target names. The suggestion translates current names through `environment_mapping`, gives no value for an environment mapped to `new`, and raises no item for a current environment no target environment replaces.
 
 The crosswalk and external user identity items feed `authorization.identity_crosswalk` and `authorization.external_user_identity` in `target_state`. See [Target identity and authorization](data-target-state.md#target-identity-and-authorization).
 
-## Decision catalog
-
-The decisions are defined in `reference/`, so the target-state rules can name the decisions they depend on. Each catalog entry has:
-
-- **trigger:** What indicates the decision is required.
-- **schema:** The fields of each item.
-- **suggestion:** How the decision agent computes the suggestion.
-- **sections:** The `target_state` sections the decision feeds.
-- **rules:** Checks the [phase gate](data-phase-gate.md#phase-gate) runs for this decision, so a new capability needs no gate code change.
-
-The seed catalog has these rules:
-
-- `config`: two items share a `target_name` and disagree on `destination` or `delivery`, so a secret shared by repositories cannot be ruled two ways.
-- `config`: a `discovered` item decided `remove` has no consumer with a `capability` and no `reason`.
-- `config`: a required setting in a target capability contract has no config item.
-- `will_migrate`: a repository whose `will_migrate` item is `decided` as `true` has no value for `ldap_lookups`, `ntappsec`, or `authorization`. An undecided repository is skipped.
-- `ldap_attributes`: an attribute in a lookup's `attributes_consumed` has no decision.
-- `directory_lookup`: a consumed attribute outside the `User.ReadBasic.All` set is `approved_directory_lookup` and `User.Read.All` is not in `permissions`, or `permissions` lists `Directory.Read.All` or any write permission.
-- `authorization`: an item that is not `representable_as_role: true` has no `reason`.
+The decision tool is a basic HTML page. The user opens a decision file, reviews the items, and downloads an updated file to replace it. The page needs no server and changes only `decisions`. If the decision agent ran in the meantime, its next run rewrites `suggestions` and status is derived again, so nothing is lost. A decision counts only once the file is committed and passes the [phase gate](data-phase-gate.md#phase-gate).

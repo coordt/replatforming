@@ -10,4 +10,5 @@ These were considered and intentionally left for a later revision:
     - `vulnerability_scan`
 - Planning and its DAG. Spec out how planning orders transformations and the DAG it must track, built from producer→consumer links, `create` values, and readiness prerequisites. See [Planning](flow-planning.md).
 - Drafting `reference/readiness-checks.yaml` with the real `blocks` mapping. The `blocks` values in [Readiness](data-readiness.md) are illustrative until then.
-- The decision-catalog fields for `identity_crosswalk` and `external_user_identity`. The example values in [Target State](data-target-state.md#target-identity-and-authorization) are placeholders until then.
+- Completing `identity_crosswalk` and `external_user_identity`. [decisions.yaml](../reference/decisions.yaml) defines only minimal fields (`from` and `method` for the crosswalk, `provider` and `subject_claim` for external identity). Whatever else a human decides for external users is still open.
+- Completing `reference/infrastructure-configurations.yaml`. It lists only `key_vault` and `service_bus`. The rest come from the Opinionated Core Infra repository.

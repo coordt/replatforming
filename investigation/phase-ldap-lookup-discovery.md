@@ -26,7 +26,7 @@ Record each distinct lookup contract. Group lookups only when their evidenced be
 - Existing behavior for blank input, no match, multiple matches, missing attributes, filtering/exclusions, paging, and lookup failures. Cite source and tests; mark behavior not established by code or tests as unknown.
 - Input validation or escaping for user-supplied filter values and the exact behavior evidenced by source/tests. Do not prescribe replacement behavior.
 
-For each consumed attribute, record the approved plan's source decision only when the plan or owner decision is available: `token-claim`, `approved-directory-lookup`, `not-needed`, or unresolved. If unresolved is represented in canonical discovery data, retain the schema value `tbd`; “unresolved” is report wording, not a new enum. For an approved directory lookup, record the approved mechanism, caller identity, and permissions when evidenced. Do not treat an investigator suggestion or provisional target mapping as approval.
+For each consumed attribute, record the approved plan's source decision only when the plan or owner decision is available: `token-claim`, `approved-directory-lookup`, `not-needed`, or unresolved. Unresolved is report wording only: leave the disposition absent, because the `ldap_attributes` decision has no `tbd` value. For an approved directory lookup, record the approved mechanism, caller identity, and permissions when evidenced. Do not treat an investigator suggestion or provisional target mapping as approval.
 
 ## Write the report
 

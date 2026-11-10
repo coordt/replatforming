@@ -1,14 +1,103 @@
-# Decision catalog. One entry per decision; see docs/data-decisions.md#decision-catalog.
-# Only business_unit and ckp_cluster are written so far.
+# Decision catalog. One entry per decision. The mechanism (files, suggestions vs decisions,
+# status, fingerprints) is in docs/data-decisions.md. This file owns what each decision asks.
+#
+# Entry fields:
+#   id, question
+#   trigger:
+#     for_each:    data path whose members each get an item, or `tla` for one item per TLA.
+#     when:        list of conditions, all must hold. `decided: <item id>` with `field` and `equals`
+#                  means that item is decided (not open, not stale) with that value.
+#                  `data:` is a condition over current_state or tla_info. When `when` stops holding,
+#                  the item becomes obsolete.
+#     item_id:     template for the stable item id.
+#     description: the trigger in prose.
+#   schema:     JSON Schema (2020-12) for one item's fields. Conditional requirements use if/then.
+#   suggestion: how the decision agent computes the suggestion. A suggestion may leave fields absent.
+#   sections:   the target_state sections the decision feeds.
+#   rules:      cross-item and cross-file checks for the phase gate, as prose `check:` lines.
+#
+# Conventions:
+#   {repository}, {environment}, {name} in templates are bound by for_each.
+#   Every environment name in an item is a TARGET environment name (target_platform.environments).
+#   Suggestions translate current environment names through environment_mapping.
+#   A target environment mapped to `new` gets no suggested value. A current environment that no
+#   target environment replaces gets no item.
+#   Repo-scoped decisions share the will_migrate condition below (anchor `repo_migrates`).
 meta:
   schema_version: "1.0"
+
 decisions:
+  - id: will_migrate
+    question: Which existing app repos are we migrating?
+    trigger:
+      for_each: tla_info.application_repos
+      when: []
+      item_id: will_migrate.{repository}
+      description: One item per application repository. A new repository opens an item; a removed one makes it obsolete.
+    schema:
+      type: object
+      required: [will_migrate]
+      properties:
+        will_migrate: {type: boolean}
+        mirror_repo_url:
+          description: The mirrored repository, or the literal `create`.
+          oneOf:
+            - {const: create}
+            - {type: string, format: uri, pattern: "^https://"}
+        reason: {type: string, minLength: 1}
+      allOf:
+        - if: {properties: {will_migrate: {const: true}}, required: [will_migrate]}
+          then: {required: [mirror_repo_url]}
+        - if: {properties: {will_migrate: {const: false}}, required: [will_migrate]}
+          then: {required: [reason]}
+    suggestion: mirror_repo_url is `create`. will_migrate is left absent.
+    sections: [application_repos.<repository>.will_migrate, application_repos.<repository>.mirror_repo_url]
+    rules:
+      - check: A repository decided will_migrate false does not appear in target_state.application_repos.
+
+  - id: target_platform
+    question: To which Azure platform are we migrating, and with which environments?
+    trigger:
+      for_each: tla
+      when: []
+      item_id: target_platform.{tla}
+      description: Always raised, once per TLA.
+    schema:
+      type: object
+      required: [target_platform, environments, environment_mapping]
+      properties:
+        target_platform: {enum: [aca, ckp]}
+        environments:
+          description: Target environment names in rollout order.
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: string, minLength: 1}
+        environment_mapping:
+          description: Target environment to the current environment it replaces, or `new`.
+          type: object
+          additionalProperties: {type: string, minLength: 1}
+    suggestion: >
+      ckp unless the evidence rules it out. environments is current_state.environments.
+      environment_mapping maps each current environment to itself.
+    sections: [target_platform, environments, environment_mapping, networks]
+    rules:
+      - check: The keys of environment_mapping are exactly the values of environments.
+      - check: Each environment_mapping value is `new` or a name in current_state.environments.
+      - check: aca deploys into the Azure subnets in tla_info.deployed_networks, so no further decision is needed.
+
   - id: business_unit
     question: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
-    trigger: Always raised, once per TLA, because the sources of the abbreviation disagree.
-    item_id: business_unit.<tla>
+    trigger:
+      for_each: tla
+      when: []
+      item_id: business_unit.{tla}
+      description: Always raised, once per TLA, because the sources of the abbreviation disagree.
     schema:
-      business_unit_abbr: string, required
+      type: object
+      required: [business_unit_abbr]
+      properties:
+        business_unit_abbr: {type: string, minLength: 1}
     suggestion: >
       tla_info.business_unit_abbr. The other values found in the evidence are listed in raised_by.
     sections: [infrastructure.<environment> for every environment]
@@ -18,18 +107,379 @@ decisions:
 
   - id: ckp_cluster
     question: Which cluster, hostnames, and namespace does the application use in each environment?
-    trigger: >
-      Per target environment, when target_platform is decided as ckp and business_unit_abbr is decided.
-      Never raised for aca.
-    item_id: ckp_cluster.<environment>
+    trigger:
+      for_each: target_platform.environments
+      when:
+        - decided: {item: "target_platform.{tla}", field: target_platform, equals: ckp}
+        - decided: {item: "business_unit.{tla}", field: business_unit_abbr}
+      item_id: ckp_cluster.{environment}
+      description: Per target environment, once target_platform is decided as ckp and business_unit_abbr is decided. Never raised for aca.
     schema:
-      ckp_cluster: string, required; a candidate name in reference/networks.yaml under the decided business_unit_abbr and this environment
-      hostnames: list of strings, required, not empty; the certificate subjects
-      namespace: string, required
+      type: object
+      required: [ckp_cluster, hostnames, namespace]
+      properties:
+        ckp_cluster:
+          description: A candidate name in reference/networks.yaml under the decided business_unit_abbr and this environment.
+          type: string
+          minLength: 1
+        hostnames:
+          description: The certificate subjects.
+          type: array
+          minItems: 1
+          items: {type: string, minLength: 1}
+        namespace: {type: string, minLength: 1}
     suggestion: >
       ckp_cluster is the candidate when there is exactly one, and absent when there are several.
       hostnames and namespace have no suggestion.
     sections: [infrastructure.<environment>, field networks]
     rules:
       - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
-      - check: hostnames is not empty.
+      - check: Regions are checked by the platform_onboarding readiness check, not here.
+
+  - id: config
+    question: What is this config key, and where does it go on the target platform?
+    trigger:
+      for_each: current_state.repositories.{repository}.config_items
+      when:
+        - &repo_migrates
+          decided: {item: "will_migrate.{repository}", field: will_migrate, equals: true}
+        - decided: {item: "target_platform.{tla}", field: target_platform}
+      item_id: config.{repository}.{name}
+      description: >
+        One item per discovered config key per repository. The answer spans every environment where
+        the key is used. `new` items are added from capability configuration contracts (see suggestion)
+        and by hand, with id config.{repository}.{setting}.
+    schema:
+      type: object
+      required: [origin, repository, name, environments, destination]
+      properties:
+        origin: {enum: [discovered, new]}
+        repository: {type: string, minLength: 1}
+        name: {type: string, minLength: 1}
+        environments:
+          description: Target environment names where the item applies.
+          type: array
+          minItems: 1
+          items: {type: string, minLength: 1}
+        destination: {enum: [helm_value, app_config, key_vault_secret, remove]}
+        target_name:
+          description: The Helm value key path, App Config key, or Key Vault secret name.
+          type: string
+          minLength: 1
+        delivery: {enum: [env_var, mounted_file, app_reads_vault]}
+        reason: {type: string, minLength: 1}
+      allOf:
+        - if: {properties: {destination: {not: {const: remove}}}, required: [destination]}
+          then: {required: [target_name]}
+        - if: {properties: {destination: {const: key_vault_secret}}, required: [destination]}
+          then: {required: [delivery]}
+        - if: {properties: {destination: {const: remove}}, required: [destination]}
+          then: {required: [reason]}
+        - if: {properties: {origin: {const: new}}, required: [origin]}
+          then: {required: [reason]}
+    suggestion: >
+      destination: key_vault_secret when is_secret is true; else app_config when kind is config_server;
+      else helm_value. is_secret unknown gives no destination. remove only when the item has at least one
+      consumer with a capability and every such capability is retired.
+      environments translates the current environments through environment_mapping. Environments mapped to new
+      get no suggested membership.
+      origin new items are suggested only for required: true settings in a target capability contract, with a
+      reason naming the capability. Once directory_lookup is decided, the Graph host, authority, scope, and
+      client ID (user_assigned only) are suggested as new items per repository with an approved lookup.
+    sections: [key_vault_secrets, app_config_keys, retired_config, application_repos.<repository>.helm_values]
+    rules:
+      - check: A target_name does not appear under both key_vault_secret and app_config. delivery may differ per repository.
+      - check: A discovered item decided remove, with no consumer that has a capability, has a reason.
+      - check: Every required setting in a target capability contract has a config item.
+      - check: Every current_state config item of a migrating repository has an item.
+
+  - id: ldap_attributes
+    question: How does each consumed LDAP attribute reach the target application?
+    trigger:
+      for_each: current_state.repositories.{repository}.ldap_lookups.*.attributes_consumed (distinct per repository)
+      when: [*repo_migrates]
+      item_id: ldap.{repository}.{attribute}
+      description: One item per consumed attribute per repository. The same attribute in two lookups is one item.
+    schema:
+      type: object
+      required: [disposition]
+      properties:
+        disposition: {enum: [token_claim, approved_directory_lookup, not_needed]}
+        target:
+          description: The token claim or Microsoft Graph property.
+          type: string
+          minLength: 1
+      allOf:
+        - if: {properties: {disposition: {not: {const: not_needed}}}, required: [disposition]}
+          then: {required: [target]}
+    suggestion: >
+      Uses reference/ldap-attribute-map.yaml. A token claim exists: token_claim with that claim as target.
+      Only a Graph property exists: approved_directory_lookup with that property. Unmapped: no suggestion.
+      not_needed is never suggested.
+    sections: [authorization.claims, workload_identity, key_vault_secrets via new config items]
+    rules:
+      - check: Every attribute in a lookup's attributes_consumed has an item.
+
+  - id: directory_lookup
+    question: How do we call Microsoft Graph, and with which permissions?
+    trigger:
+      for_each: tla
+      when:
+        - data: any ldap_attributes item is decided with disposition approved_directory_lookup
+        - decided: {item: "target_platform.{tla}", field: target_platform}
+      item_id: directory_lookup.{tla}
+      description: One item, raised when at least one attribute is an approved_directory_lookup.
+    schema:
+      type: object
+      required: [calling_identity, permissions]
+      properties:
+        calling_identity:
+          type: object
+          required: [type]
+          properties:
+            type: {enum: [workload_identity, system_assigned, user_assigned]}
+        permissions:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {enum: [User.ReadBasic.All, User.Read.All]}
+    suggestion: >
+      calling_identity.type is workload_identity for ckp and system_assigned for aca.
+      permissions is computed from the consumed properties using reference/ldap-graph.md.
+    sections: [workload_identity]
+    rules:
+      - check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
+      - check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
+
+  - id: authorization
+    question: Which App Role replaces each OES authorization path?
+    trigger:
+      for_each: current_state.repositories.{repository}.authorization.oes_resource_url_map (distinct oes_path)
+      when: [*repo_migrates]
+      item_id: authorization.{repository}.{slug(oes_path)}
+      description: >
+        One item per distinct OES path per repository. url_paths, the URL paths that map to it, are read-only context.
+        Role definitions only: assigning principals to roles is done in Entra after deployment, a readiness concern.
+    schema:
+      type: object
+      required: [oes_path, disposition]
+      properties:
+        oes_path: {type: string, minLength: 1}
+        disposition: {enum: [app_role, drop]}
+        app_role: {type: string, minLength: 1}
+        reason: {type: string, minLength: 1}
+      allOf:
+        - if: {properties: {disposition: {const: app_role}}, required: [disposition]}
+          then: {required: [app_role]}
+        - if: {properties: {disposition: {const: drop}}, required: [disposition]}
+          then: {required: [reason]}
+    suggestion: >
+      disposition app_role, with app_role from the naming function in reference/app-role-naming.md.
+      The human may override app_role.
+    sections: [authorization.roles]
+    rules:
+      - check: Two items with different oes_path values do not end with the same app_role.
+      - check: The same oes_path in two repositories has the same app_role.
+
+  - id: token_contract
+    question: What token does this application's API accept?
+    trigger:
+      for_each: tla
+      when:
+        - data: any authorization item exists, or the target platform exposes an API
+      item_id: token_contract.{tla}
+      description: One item per TLA. issuer, audience, and tenant are not decided, they are computed per environment in target_state.
+    schema:
+      type: object
+      required: [token_type, token_version, allowed_callers]
+      properties:
+        token_type: {enum: [access_token, id_token]}
+        token_version: {enum: ["1.0", "2.0"]}
+        allowed_callers:
+          description: A repository name or `tla:<code>`.
+          type: array
+          minItems: 1
+          items: {type: string, minLength: 1}
+        required_roles: {type: array, items: {type: string}}
+        required_scopes: {type: array, items: {type: string}}
+      anyOf:
+        - required: [required_roles]
+        - required: [required_scopes]
+    suggestion: access_token, "2.0", required_roles as the union of the app_role values. allowed_callers has no suggestion.
+    sections: [authorization.token_contract, authorization.apim_policies]
+    rules:
+      - check: Every required_roles value is an app_role of an authorization item.
+    notes: APIM enforces only this contract. authorization.apim_policies is computed from it and needs no decision.
+
+  - id: identity_crosswalk
+    # Incomplete. Kept minimal; see docs/data-deferred.md.
+    question: How does the old directory key map to oid plus tid?
+    trigger:
+      for_each: tla
+      when:
+        - data: a lookup consumes the old directory key (see reference/ldap-entra-reference.md)
+      item_id: identity_crosswalk.{tla}
+      description: One item, raised only when a lookup consumes the old directory key.
+    schema:
+      type: object
+      required: [from, method]
+      properties:
+        from: {type: string, minLength: 1}
+        method: {enum: [graph_attribute_match, mapping_table]}
+        graph_property: {type: string, minLength: 1}
+      allOf:
+        - if: {properties: {method: {const: graph_attribute_match}}, required: [method]}
+          then: {required: [graph_property]}
+    suggestion: No suggestion. to is fixed at oid plus tid and is not an item field.
+    sections: [authorization.identity_crosswalk, authorization.claims]
+    rules: []
+
+  - id: external_user_identity
+    # Incomplete. Kept minimal; see docs/data-deferred.md.
+    question: How are external users identified?
+    trigger:
+      for_each: tla
+      when:
+        - data: some authorization record has caller_type external_user
+      item_id: external_user_identity.{tla}
+      description: One item, raised only when some action has caller_type external_user.
+    schema:
+      type: object
+      required: [provider, subject_claim]
+      properties:
+        provider: {type: string, minLength: 1}
+        subject_claim: {type: string, minLength: 1}
+    suggestion: No suggestion.
+    sections: [authorization.external_user_identity]
+    rules: []
+
+  - id: infrastructure
+    question: Which repositories and infrastructure configurations do we need?
+    trigger:
+      for_each: tla
+      when:
+        - decided: {item: "target_platform.{tla}", field: target_platform}
+      item_id: infrastructure.repositories and infrastructure.{configuration}
+      description: >
+        infrastructure.repositories is TLA-level and always raised. infrastructure.{configuration} is one item
+        per configuration listed in reference/infrastructure-configurations.yaml.
+    schema:
+      oneOf:
+        - description: infrastructure.repositories
+          type: object
+          required: [infrastructure_repos, isolation_zone_repo]
+          properties:
+            infrastructure_repos:
+              type: array
+              minItems: 1
+              items: {oneOf: [{const: create}, {type: string, pattern: "^https://"}]}
+            isolation_zone_repo: {oneOf: [{const: create}, {type: string, pattern: "^https://"}]}
+        - description: infrastructure.{configuration}
+          type: object
+          required: [needed, rationale]
+          properties:
+            needed: {type: boolean}
+            rationale: {type: string, minLength: 1}
+    suggestion: >
+      key_vault needed when any config item is decided key_vault_secret. service_bus needed when an
+      integration or the evidence indicates messaging. Other configurations have no suggestion.
+    sections: [infrastructure_repos, isolation_zone_repo, infrastructure.configurations]
+    rules:
+      - check: Every configuration in reference/infrastructure-configurations.yaml has an item.
+
+  - id: runtime_profile
+    question: How do we size each repository in each environment?
+    trigger:
+      for_each: target_platform.environments x current_state.repositories
+      when:
+        - *repo_migrates
+        - decided: {item: "target_platform.{tla}", field: target_platform}
+      item_id: runtime_profile.{environment}.{repository}
+      description: One item per target environment and migrating repository.
+    schema:
+      type: object
+      required: [instances, cpu, memory]
+      properties:
+        instances: {type: integer, minimum: 1}
+        cpu: {type: string, minLength: 1}
+        memory: {type: string, minLength: 1}
+        storage:
+          description: Disk or persistent storage required, or `unknown`.
+          type: string
+        autoscaling:
+          type: object
+          required: [min, max]
+          properties:
+            min: {type: integer, minimum: 1}
+            max: {type: integer, minimum: 1}
+        by_region:
+          description: Region name to {instances, autoscaling}. Keys match target_state.regions.
+          type: object
+        assumptions: {type: string}
+        notes: {type: string}
+    suggestion: >
+      Sized from current_state.runtime_profile for the current environment that environment_mapping names.
+      An environment mapped to new gets no suggestion. assumptions explains how the sizing was derived.
+    sections: [runtime_profile]
+    rules:
+      - check: autoscaling.min is not greater than autoscaling.max.
+      - check: Every by_region key is in target_state.regions.
+
+  - id: data_storage
+    question: Where does each data store go, and how does its data move?
+    trigger:
+      for_each: current_state data store records, translated to target environments
+      when: []
+      item_id: data_storage.{name}.{environment}
+      description: One item per data store record, with the environment translated through environment_mapping.
+    schema:
+      type: object
+      required: [disposition]
+      properties:
+        disposition: {enum: [migrate, keep, retire]}
+        target_service: {type: string, minLength: 1}
+        target_engine_version: {type: string, minLength: 1}
+        migration_approach: {type: string, minLength: 1}
+        reason: {type: string, minLength: 1}
+      allOf:
+        - if: {properties: {disposition: {const: migrate}}, required: [disposition]}
+          then: {required: [target_service, target_engine_version, migration_approach]}
+        - if: {properties: {disposition: {enum: [keep, retire]}}, required: [disposition]}
+          then: {required: [reason]}
+    suggestion: migrate for every store. keep means the store stays where it is and is reached from the target platform.
+    sections: [data_storage, flows]
+    rules: []
+
+  - id: integrations
+    question: Which integrations do we keep, reroute, or retire?
+    trigger:
+      for_each: current_state integration records
+      when: []
+      item_id: integrations.{name}
+      description: One item per integration. name is lowercase kebab case.
+    schema:
+      type: object
+      required: [disposition]
+      properties:
+        disposition: {enum: [keep, reroute, retire]}
+        destinations:
+          description: Target environment to its target address.
+          type: object
+          additionalProperties:
+            type: object
+            required: [ip, ports]
+            properties:
+              ip: {type: string, minLength: 1}
+              ports: {type: array, minItems: 1, items: {type: integer}}
+        reason: {type: string, minLength: 1}
+      allOf:
+        - if: {properties: {disposition: {not: {const: retire}}}, required: [disposition]}
+          then: {required: [destinations]}
+        - if: {properties: {disposition: {const: retire}}, required: [disposition]}
+          then: {required: [reason]}
+    suggestion: >
+      keep, with the current destinations copied across environment_mapping. Environments mapped to new
+      are left blank.
+    sections: [integrations, flows]
+    rules:
+      - check: Every key of destinations is a target environment.

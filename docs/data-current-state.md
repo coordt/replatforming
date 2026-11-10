@@ -255,13 +255,13 @@ repositories:
 
 Where runtime configuration and secrets come from today, found by a "config items" investigation pass. A record is identified by the repository and `name`, and it covers every environment and profile where the item is used. On the target platform configuration comes only from Helm values, App Config, and Key Vault, so a field a service binding exposes is recorded as its own item.
 
-- **name:** Name of the item. A [config decision](data-decisions.md#config-decisions) refers to it with the repository name.
+- **name:** Name of the item. A [config decision](../reference/decisions.yaml) refers to it with the repository name.
 - **kind:** `env_var`, `file`, `config_server`, `vault`, `cyberark`, `service_binding`, `other`, or `unknown`. When several sources define the key, `kind` is the one in effect under [config behavior](#repository-config-behavior) `precedence`. A repository may mix kinds, so `config_server` identifies each key its config server serves.
 - **location:** Where the item is read from today, such as the environment variable name, file path, or vault path, or `unknown`. Never the value.
 - **locations:** Optional map of environment name to `location`, only when it differs by environment.
 - **access:** How the code consumes it: `env_var`, `property_injection`, `file_read`, `sdk_call`, `service_binding`, or `unknown`.
-- **consumers:** Optional list of records with `file` (the code that consumes the item) and `capability` (the id of the [capability](#repository-capabilities) that code provides). This is the trace from each key to its consumers and from each consumer to its capability. A key whose only consumers belong to retired capabilities is suggested for removal in a [config decision](data-decisions.md#config-decisions).
-- **is_secret:** `true`, `false`, or `unknown`. This is what the investigation observed. The human ruling is the `destination` in a [decision](data-decisions.md#config-decisions).
+- **consumers:** Optional list of records with `file` (the code that consumes the item) and `capability` (the id of the [capability](#repository-capabilities) that code provides). This is the trace from each key to its consumers and from each consumer to its capability. A key whose only consumers belong to retired capabilities is suggested for removal in a [config decision](../reference/decisions.yaml).
+- **is_secret:** `true`, `false`, or `unknown`. This is what the investigation observed. The human ruling is the `destination` in a [decision](../reference/decisions.yaml).
 - **environments:** A list of names in `current_state.environments` where the item is used.
 - **profiles:** Optional list of profile names the item is defined in. See [Environments and profiles](data-conventions.md#environments-and-profiles).
 - **data_store:** Optional name of the [data store](#data-stores) this item provides a connection or credentials for. When the data store differs by environment, a map of environment name to data store name, each matching that data store's `hosting.environment`.
@@ -393,7 +393,8 @@ repositories:
 
 The authorization rules the repository enforces or depends on, such as OES policy, found by an "authorization" investigation pass. A value is `none` when nothing is found. Every field accepts `unknown`.
 
-- **resources:** A list of records with `resource` and `actions`.
+- **oes_resource_url_map:** A list of `{path, oes_path}` records, copied from the `oesResourceUrlMap` application property: each URL path and the OES authorization path it maps to. It is the one place authorization keeps a configuration value, because the `authorization` decision needs the OES paths and cannot derive them otherwise. Each distinct `oes_path` becomes an App Role.
+- **resources:** A list of records with `resource` and `actions`. Evidence only.
 - **actions:** A list of records with these fields:
   - **action:** The operation, such as an HTTP method or an OES action name.
   - **effect:** `allow` or `deny`.

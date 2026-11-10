@@ -1,0 +1,20 @@
+# LDAP attribute to target map. Used by the ldap_attributes suggestion in decisions.yaml.
+# claim: a token claim that exists by default or by documented configuration. Absent when none.
+# graph_property: the Microsoft Graph v1.0 user property. Absent when none.
+# Attributes missing from this map get no suggestion. See ldap-graph.md and ldap-entra-reference.md.
+meta:
+  schema_version: "1.0"
+attributes:
+  objectGUID: {claim: oid}
+  cn: {claim: name, graph_property: displayName}
+  displayName: {claim: name, graph_property: displayName}
+  givenName: {claim: given_name, graph_property: givenName}
+  sn: {claim: family_name, graph_property: surname}
+  mail: {claim: email, graph_property: mail}
+  userPrincipalName: {claim: preferred_username, graph_property: userPrincipalName}
+  sAMAccountName: {graph_property: onPremisesSamAccountName}
+  telephoneNumber: {graph_property: businessPhones}
+  mobile: {graph_property: mobilePhone}
+  department: {graph_property: department}
+  mailNickname: {graph_property: mailNickname}
+  memberOf: {claim: groups, graph_property: "/users/{id}/memberOf"}
