@@ -1,0 +1,270 @@
+# PCF app manifest attribute -> standard Kubernetes mapping, for target_platform ckp.
+# Source of attributes: reference/pcf-manifest-reference.md.
+# Input: current_state.deployment (declared attributes only). Output: the suggestion for the
+# `deployment` decision in reference/decisions.yaml.
+#
+# Row fields:
+#   attribute:   the PCF manifest key.
+#   scope:       app (app level) or process (also valid on a processes[] entry).
+#   pcf_default: what PCF does when the manifest omits it. `none` means no default.
+#   disposition: direct | transform | platform_provided | needs_decision | unsupported.
+#                direct             1:1 field copy.
+#                transform          needs the prose `rule`.
+#                platform_provided  Kubernetes or CKP does it, nothing is emitted.
+#                needs_decision     the target field is left absent so a human fills it.
+#                unsupported        no equivalent. Ignored: no gap is raised.
+#   target:      Kubernetes field path, or `none`.
+#   rule:        prose for transform rows.
+#   example:     before / after.
+#   notes:       caveats.
+# Sizing (instances, memory, disk_quota, cpu) is decided in runtime_profile; its rows say how
+# that sizing renders in Kubernetes. Manifest `env` and `services` belong to the config decision.
+meta:
+  schema_version: "1.0"
+
+attributes:
+  - attribute: name
+    scope: app
+    pcf_default: none
+    disposition: transform
+    target: Deployment.metadata.name
+    rule: Lowercase kebab case. For a process other than web, append the process type.
+    example: {before: "name: My_App (worker)", after: "my-app-worker"}
+    notes: Also set as the app.kubernetes.io/name label.
+
+  - attribute: version
+    scope: app
+    pcf_default: 1
+    disposition: platform_provided
+    target: none
+    notes: Manifest schema version only.
+
+  - attribute: buildpacks
+    scope: app
+    pcf_default: auto-detected
+    disposition: platform_provided
+    target: none
+    notes: The image is built by the mirror repo pipeline. The buildpack list informs the runtime upgrade transformations, not the workload.
+
+  - attribute: stack
+    scope: app
+    pcf_default: platform default
+    disposition: platform_provided
+    target: none
+    notes: The base image replaces the stack.
+
+  - attribute: path
+    scope: app
+    pcf_default: current directory
+    disposition: platform_provided
+    target: none
+    notes: Build input, not a runtime setting.
+
+  - attribute: lifecycle
+    scope: app
+    pcf_default: buildpack
+    disposition: needs_decision
+    target: Deployment.spec.template.spec.containers[].image
+    notes: buildpack needs nothing here (see buildpacks). cnb and docker change how the image is produced, so a human chooses.
+
+  - attribute: docker
+    scope: app
+    pcf_default: none
+    disposition: needs_decision
+    target: Deployment.spec.template.spec.containers[].image
+    notes: Image source and registry credentials (imagePullSecrets) are a human call. The password is never recorded.
+
+  - attribute: command
+    scope: process
+    pcf_default: buildpack start command
+    disposition: transform
+    target: Deployment.spec.template.spec.containers[].command and args
+    rule: >
+      Split the string into command ["/bin/sh", "-c"] and args [<string>]. Keep a leading `exec` so the
+      app receives termination signals. A null command produces neither field, so the image entrypoint runs.
+    example: {before: "command: exec java -jar app.jar", after: "command: [/bin/sh, -c]; args: ['exec java -jar app.jar']"}
+    notes: The image entrypoint may make this unnecessary; the human confirms.
+
+  - attribute: instances
+    scope: process
+    pcf_default: 1
+    disposition: direct
+    target: Deployment.spec.replicas
+    notes: Decided in runtime_profile. With autoscaling the HPA owns replicas.
+
+  - attribute: memory
+    scope: process
+    pcf_default: 1G
+    disposition: transform
+    target: containers[].resources.requests.memory and limits.memory
+    rule: Requests equal limits, as PCF enforces the limit. Convert M/MB to Mi and G/GB to Gi.
+    example: {before: "memory: 1G", after: "requests.memory: 1Gi; limits.memory: 1Gi"}
+    notes: Decided in runtime_profile.
+
+  - attribute: cpu
+    scope: process
+    pcf_default: share of memory
+    disposition: transform
+    target: containers[].resources.requests.cpu
+    rule: PCF manifests have no cpu attribute. Take runtime_profile.cpu as requests only, with no limit.
+    example: {before: "runtime_profile.cpu: 2 vCPU", after: "requests.cpu: 2"}
+    notes: Not a manifest attribute, listed so the rendering rule has a home.
+
+  - attribute: disk_quota
+    scope: process
+    pcf_default: 1G
+    disposition: transform
+    target: containers[].resources.limits.ephemeral-storage
+    rule: Convert to Gi. Persistent storage (PVC) is only used when a human decides so in runtime_profile.storage.
+    example: {before: "disk_quota: 1024M", after: "limits.ephemeral-storage: 1Gi"}
+
+  - attribute: health-check-type
+    scope: process
+    pcf_default: port
+    disposition: transform
+    target: containers[].livenessProbe and readinessProbe
+    rule: >
+      http gives httpGet on the container port and health-check-http-endpoint for both probes.
+      port gives tcpSocket on the container port for both probes. process gives no probe and is
+      needs_decision. A runtime_behavior probe found in the code replaces the suggestion.
+    example: {before: "health-check-type: http", after: "livenessProbe.httpGet.path: /health; readinessProbe.httpGet.path: /health"}
+    notes: readiness-health-check-* overrides the readiness probe when declared.
+
+  - attribute: health-check-http-endpoint
+    scope: process
+    pcf_default: /
+    disposition: direct
+    target: containers[].livenessProbe.httpGet.path
+    notes: Also the readiness path unless readiness-health-check-http-endpoint is declared.
+
+  - attribute: health-check-invocation-timeout
+    scope: process
+    pcf_default: 1
+    disposition: direct
+    target: containers[].livenessProbe.timeoutSeconds
+
+  - attribute: health-check-interval
+    scope: process
+    pcf_default: 30
+    disposition: direct
+    target: containers[].livenessProbe.periodSeconds
+
+  - attribute: timeout
+    scope: process
+    pcf_default: 60
+    disposition: transform
+    target: containers[].startupProbe
+    rule: >
+      Add a startup probe of the same type as the liveness probe, with periodSeconds 10 and
+      failureThreshold = ceil(timeout / 10), so the total allowance covers the PCF start timeout.
+    example: {before: "timeout: 120", after: "startupProbe.periodSeconds: 10; failureThreshold: 12"}
+
+  - attribute: readiness-health-check-type
+    scope: process
+    pcf_default: process
+    disposition: transform
+    target: containers[].readinessProbe
+    rule: Same mapping as health-check-type but only for the readiness probe. process means no override.
+
+  - attribute: readiness-health-check-http-endpoint
+    scope: process
+    pcf_default: /
+    disposition: direct
+    target: containers[].readinessProbe.httpGet.path
+
+  - attribute: readiness-health-check-invocation-timeout
+    scope: process
+    pcf_default: 1
+    disposition: direct
+    target: containers[].readinessProbe.timeoutSeconds
+
+  - attribute: readiness-health-check-interval
+    scope: process
+    pcf_default: none
+    disposition: direct
+    target: containers[].readinessProbe.periodSeconds
+
+  - attribute: processes
+    scope: app
+    pcf_default: a single web process
+    disposition: transform
+    target: one Deployment per process
+    rule: >
+      Each process becomes a workload. A process with routes (web) also gets a Service and an
+      Ingress. A process with no routes gets a Deployment only. Process attributes override app attributes.
+    example: {before: "processes: [{type: web}, {type: worker}]", after: "Deployment my-app; Deployment my-app-worker"}
+
+  - attribute: sidecars
+    scope: app
+    pcf_default: none
+    disposition: needs_decision
+    target: Deployment.spec.template.spec.containers[] of each workload in process_types
+    notes: Every sidecar needs a human. If kept, it is an extra container and its memory is that container's limit.
+
+  - attribute: routes
+    scope: app
+    pcf_default: generated from app name
+    disposition: transform
+    target: Ingress.spec.rules and Service
+    rule: >
+      An http route becomes an Ingress rule with host and path. The container port becomes the Service
+      port. protocol http2 becomes an ingress annotation. A tcp route is needs_decision.
+    example: {before: "route: my-app.example.com/api", after: "Ingress host my-app.example.com, path /api"}
+    notes: The ingress hostname may change with the platform; the human confirms it.
+
+  - attribute: routes.options
+    scope: app
+    pcf_default: round-robin
+    disposition: needs_decision
+    target: Ingress annotations
+    notes: Load balancing options depend on the ingress controller, so a human chooses.
+
+  - attribute: no-route
+    scope: app
+    pcf_default: false
+    disposition: transform
+    target: none
+    rule: No Service and no Ingress for the workload. Probes switch to what the process type needs (see health-check-type).
+    example: {before: "no-route: true", after: "Deployment only"}
+
+  - attribute: random-route
+    scope: app
+    pcf_default: false
+    disposition: unsupported
+    target: none
+    notes: Ignored.
+
+  - attribute: features
+    scope: app
+    pcf_default: platform default
+    disposition: unsupported
+    target: none
+    notes: ssh, revisions and the service-binding flags have no workload equivalent. Ignored.
+
+  - attribute: log-rate-limit-per-second
+    scope: process
+    pcf_default: 16K
+    disposition: unsupported
+    target: none
+    notes: Ignored.
+
+  - attribute: metadata
+    scope: app
+    pcf_default: none
+    disposition: direct
+    target: Deployment.metadata.labels and annotations
+    notes: Label values must be valid Kubernetes label values; invalid ones go to annotations.
+
+  - attribute: env
+    scope: app
+    pcf_default: none
+    disposition: platform_provided
+    target: none
+    notes: Handled by the config decision (helm_values, App Config, Key Vault). Not part of deployment.
+
+  - attribute: services
+    scope: app
+    pcf_default: none
+    disposition: platform_provided
+    target: none
+    notes: Handled by the config decision. Not part of deployment.

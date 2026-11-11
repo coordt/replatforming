@@ -21,6 +21,10 @@ runtime_profile:
   DEV: ...
   UAT: ...
   PROD: ...
+deployment:
+  DEV: ...
+  UAT: ...
+  PROD: ...
 ```
 
 - **repositories:** A map of application repository names to repository information records resulting from deep investigations into each repository. See [Repositories](#repositories).
@@ -29,6 +33,7 @@ runtime_profile:
 - **integrations:** A list of [integration](#integrations) records.
 - **environments:** A list of the current environments used by the app. For example, `DEV`, `UAT`, `PROD`.
 - **runtime_profile:** A map of an environment name to a map of repository name to a [runtime profile](#runtime-profile) record.
+- **deployment:** A map of an environment name to a map of repository name to a list of [deployment](#deployment) app records, read from the PCF app manifests.
 
 ## Repositories
 
@@ -526,3 +531,64 @@ Per-environment sizing and topology, used to size the target infrastructure. It 
 - **peak_load:** Observed peak load, such as requests per second or batch volume, or `unknown`.
 - **assumptions:** Performance assumptions made when sizing and anything that was not measured.
 - **notes:** Anything else notable about the environment.
+
+## Deployment
+
+Example:
+```yaml
+deployment:
+  PROD:
+    reponame1:
+      - app_name: my-app
+        manifest_path: manifest-prod.yml
+        normalized_from: [hosts, buildpack]
+        buildpacks: [java_buildpack]
+        stack: cflinuxfs4
+        command: exec java -jar app.jar
+        health_check:
+          type: http
+          http_endpoint: /health
+          invocation_timeout: 10
+          interval: 15
+          timeout: 120
+        readiness_health_check:
+          type: http
+          http_endpoint: /ready
+        routes:
+          - route: my-app.example.com/api
+            protocol: http1
+        processes:
+          - type: worker
+            command: start-worker.sh
+            instances: 2
+            memory: 256M
+        sidecars:
+          - name: authenticator
+            process_types: [web]
+            command: ./run-authenticator
+            memory: 800M
+        metadata:
+          labels: {tier: backend}
+          annotations: {contact: team@example.com}
+        config_refs: [log-level, db-binding]
+```
+
+The deployment facts the PCF manifests declare for each environment, found by reading the manifest files. The manifests are the only source; the record does not try to detect drift from the running app. It is always keyed by environment, then repository, then a list of app records, because a manifest can hold more than one application. A repository with one app has a one-item list.
+
+Only attributes the manifest declares are recorded, after `vars-file` substitution. An attribute the manifest does not declare is absent, and its PCF default lives in [`reference/pcf-to-k8s-mapping.yaml`](../reference/pcf-to-k8s-mapping.yaml). The `unknown` convention applies to a whole record only when the manifest could not be found.
+
+- **app_name:** The `name` in the manifest.
+- **manifest_path:** The path to the manifest in the repository. The `vars-file` path, if any, goes in the evidence file.
+- **normalized_from:** Optional list of deprecated attributes (`host`, `hosts`, `domain`, `domains`, `no-hostname`, `buildpack`, top-level attributes, inheritance) that were rewritten into the current forms below.
+- **lifecycle:** `buildpack`, `cnb`, or `docker`.
+- **buildpacks, stack, command, path, version:** As declared. `command` may be `null`, meaning "use the buildpack start command".
+- **docker:** `image` and `username`. Never the password.
+- **health_check:** `type`, `http_endpoint`, `invocation_timeout`, `interval`, and `timeout`, from the `health-check-*` attributes and `timeout`.
+- **readiness_health_check:** `type`, `http_endpoint`, `invocation_timeout`, and `interval`, from the `readiness-health-check-*` attributes.
+- **routes:** A list of `route`, optional `protocol`, and optional `options` (`loadbalancing`, `hash_header`, `hash_balance`). Also `no_route` and `random_route` when declared. Route hostnames are metadata, not configuration values.
+- **processes:** A list of process records with `type`, `command`, the same health check fields as above, `timeout`, and any of `instances`, `memory`, `disk_quota` declared on the process. App-level `instances`, `memory`, and `disk_quota` are recorded in [`runtime_profile`](#runtime-profile) only, not here.
+- **sidecars:** A list of `name`, `process_types`, `command`, and optional `memory`.
+- **features:** A map of feature name to boolean, as declared.
+- **metadata:** `labels` and `annotations`, as declared.
+- **log_rate_limit_per_second:** As declared.
+- **config_refs:** Names of the [config items](#repository-config-items) that came from this app's `env` and `services`. The values and the binding details stay in `config_items`; this record never copies manifest `env` or `services`.

@@ -79,6 +79,21 @@ runtime_profile:
           autoscaling:
             min: 2
             max: 4
+deployment:
+  PROD:
+    reponame1:
+      workloads:
+        - name: reponame1
+          process_type: web
+          image: pending_decision
+          ports: [8080]
+          probes:
+            liveness: {type: http, port: 8080, path: /health, period_seconds: 15, timeout_seconds: 10}
+            startup: {type: http, port: 8080, path: /health, period_seconds: 10, failure_threshold: 12}
+          ingress:
+            host: reponame1.example.com
+            path: /api
+            service_port: 8080
 ```
 
 ## Fields
@@ -107,6 +122,7 @@ runtime_profile:
   - **storage:** Disk or persistent storage required, or `unknown`.
   - **autoscaling:** Optional record with `min` and `max` instance counts. If absent, `instances` is fixed.
   - **by_region:** Optional map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. If absent, the values apply to each region.
+- **deployment:** A map of an environment name to a map of repository name to a [deployment record](#deployment), from the [deployment decision](../reference/decisions.yaml). Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`.
 
 ## Sections and fingerprints
 
@@ -121,7 +137,7 @@ There is no version pin on `reference/`. Every run uses the current `reference/`
 The target state has two parts per environment. Each part is tracked and gated separately, see the [phase gate](data-phase-gate.md#gate-scope).
 
 - **Infrastructure part:** `infrastructure_repos`, `isolation_zone_repo`, `infrastructure`, `data_storage`, `networks`, `workload_identity`, and `key_vault_secrets`.
-- **Application part:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`, `flows`, `authorization`, and `runtime_profile`.
+- **Application part:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`, `flows`, `authorization`, `runtime_profile`, and `deployment`.
 
 Environments are chained in the order of `target_state.environments`. The application part for an environment waits for that environment's infrastructure part to be deployed, and an environment waits for the previous environment to be finished. Planning takes these as dependencies. See [Planning](flow-planning.md).
 
@@ -332,6 +348,24 @@ application_repos:
 - **will_migrate:** true/false on whether this repository will be migrated, from the [will migrate decision](../reference/decisions.yaml). It is `pending_decision` until that decision is `decided`, for every repository. Some repos are for old or replaced infrastructure or dependencies and do not require migration.
 - **mirror_repo_url:** The URL of the mirrored repository, or `create`, from the [will migrate decision](../reference/decisions.yaml). Absent when `will_migrate` is false.
 - **helm_values:** The Helm values for this repository, from [target configuration](#target-configuration).
+
+## Deployment
+
+Example: see `deployment` under [Fields](#fields).
+
+Standard Kubernetes workloads for each repository in each environment, replacing the PCF manifest. It is computed from the `deployment` decision, which applies [`reference/pcf-to-k8s-mapping.yaml`](../reference/pcf-to-k8s-mapping.yaml) to the current state. It does not hold sizing (`runtime_profile`), configuration (`helm_values`, App Config, Key Vault), or the chart's value key paths; the Transformation phase maps this record to the chart. Each workload renders to a Deployment, plus a Service and Ingress when it has `ingress`. While the decision item is `open` or `stale`, the record is `pending_decision`.
+
+- **workloads:** A list of workload records.
+  - **name:** Unique within the repository.
+  - **process_type:** The PCF process type, such as `web` or `worker`.
+  - **image:** The container image, or `pending_decision` until the mirror repository's pipeline produces it.
+  - **command, args:** Container command and arguments. Absent when the image entrypoint runs.
+  - **ports:** Container ports. Defaults to `[8080]`.
+  - **probes:** Optional `liveness`, `readiness`, and `startup` records with `type` (`http` or `tcp`), `port`, `path` (http only), `period_seconds`, `timeout_seconds`, and `failure_threshold`.
+  - **containers:** Extra (sidecar) containers with `name`, `image`, `command`, and `memory`. Absent unless a human decided to keep a sidecar.
+  - **ingress:** Optional record with `host`, `path`, `service_port`, and `annotations`. Absent for a workload with no routes.
+  - **termination_grace_seconds:** Optional.
+  - **labels, annotations:** Optional maps, from the manifest `metadata`.
 
 ## Infrastructure
 

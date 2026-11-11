@@ -425,6 +425,94 @@ decisions:
       - check: autoscaling.min is not greater than autoscaling.max.
       - check: Every by_region key is in target_state.regions.
 
+  - id: deployment
+    question: How is each repository's PCF deployment configuration expressed as Kubernetes workloads?
+    trigger:
+      for_each: target_platform.environments x current_state.repositories
+      when:
+        - *repo_migrates
+        - decided: {item: "target_platform.{tla}", field: target_platform, equals: ckp}
+      item_id: deployment.{environment}.{repository}
+      description: One item per target environment and migrating repository, only when the target platform is ckp.
+    schema:
+      type: object
+      required: [workloads]
+      properties:
+        workloads:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [name, process_type, image, ports]
+            properties:
+              name: {type: string, minLength: 1}
+              process_type: {type: string, minLength: 1}
+              image:
+                description: The container image, or `pending_decision` until the mirror repo pipeline produces it.
+                type: string
+                minLength: 1
+              command: {type: array, items: {type: string}}
+              args: {type: array, items: {type: string}}
+              ports: {type: array, minItems: 1, items: {type: integer}}
+              probes:
+                type: object
+                properties:
+                  liveness: {$ref: "#/$defs/probe"}
+                  readiness: {$ref: "#/$defs/probe"}
+                  startup: {$ref: "#/$defs/probe"}
+              containers:
+                description: Extra containers (sidecars) in the workload's Pod.
+                type: array
+                items:
+                  type: object
+                  required: [name, image]
+                  properties:
+                    name: {type: string, minLength: 1}
+                    image: {type: string, minLength: 1}
+                    command: {type: array, items: {type: string}}
+                    memory: {type: string, minLength: 1}
+              ingress:
+                type: object
+                required: [host, service_port]
+                properties:
+                  host: {type: string, minLength: 1}
+                  path: {type: string}
+                  service_port: {type: integer}
+                  annotations: {type: object}
+              termination_grace_seconds: {type: integer, minimum: 0}
+              labels: {type: object}
+              annotations: {type: object}
+      $defs:
+        probe:
+          type: object
+          required: [type]
+          properties:
+            type: {enum: [http, tcp]}
+            port: {type: integer}
+            path: {type: string}
+            period_seconds: {type: integer, minimum: 1}
+            timeout_seconds: {type: integer, minimum: 1}
+            failure_threshold: {type: integer, minimum: 1}
+          allOf:
+            - if: {properties: {type: {const: http}}, required: [type]}
+              then: {required: [port, path]}
+            - if: {properties: {type: {const: tcp}}, required: [type]}
+              then: {required: [port]}
+    suggestion: >
+      Apply reference/pcf-to-k8s-mapping.yaml to current_state.deployment for the current environment that
+      environment_mapping names. Each process is one workload; a manifest with no processes gives one web
+      workload. image is `pending_decision` and ports is [8080]. Probes follow the mapping, and a probe found in
+      current_state runtime_behavior replaces the manifest-derived one. Attributes with disposition
+      needs_decision leave their field absent (sidecars give no containers, a process health check gives no probe,
+      a tcp route gives no ingress). Attributes with disposition unsupported are ignored. An environment mapped
+      to new gets no suggestion. Sizing is not part of this item; it comes from the runtime_profile decision.
+    sections: [deployment]
+    rules:
+      - check: Every port used by a probe or ingress is in the workload's ports; an ingress service_port is also in ports.
+      - check: A workload with ingress has a service_port.
+      - check: Every sidecar process_types entry in current_state.deployment names a workload in the item.
+      - check: No two workloads in one repository (across the item) share a name.
+
   - id: data_storage
     question: Where does each data store go, and how does its data move?
     trigger:
