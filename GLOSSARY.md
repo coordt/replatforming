@@ -23,3 +23,7 @@ _Avoid_: Patch, compatible change
 **Major version**:
 A schema version change that is breaking: files at an earlier major version must be migrated before tools accept them.
 _Avoid_: Breaking release
+
+**Reference file**:
+A file under `reference/` that guides or configures one tool or skill. It is not versioned by the schema version.
+_Avoid_: Catalog file, config file
