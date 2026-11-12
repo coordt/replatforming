@@ -15,3 +15,11 @@ _Avoid_: Legacy schema, archived schema
 **Migration**:
 A forward-only step that rewrites a data file from one schema version to the next.
 _Avoid_: Upgrade, conversion
+
+**Minor version**:
+A schema version change that is additive: files at earlier minor versions of the same major version remain valid.
+_Avoid_: Patch, compatible change
+
+**Major version**:
+A schema version change that is breaking: files at an earlier major version must be migrated before tools accept them.
+_Avoid_: Breaking release
