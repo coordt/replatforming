@@ -27,3 +27,7 @@ _Avoid_: Breaking release
 **Sentinel**:
 A reserved value (`unknown`, `pending_decision`, `create`) that stands in for a value a tool needs but the data does not yet hold. It is never a finding such as `none` or `absent`.
 _Avoid_: Placeholder, null, default
+
+**Reference file**:
+A file under `reference/` that guides or configures one tool or skill. It is not versioned by the schema version.
+_Avoid_: Catalog file, config file
