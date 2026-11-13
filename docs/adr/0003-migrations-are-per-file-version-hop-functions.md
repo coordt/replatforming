@@ -20,7 +20,7 @@ The runner owns everything else. It loads YAML with `ruamel.yaml` round-trip mod
 ## Considered Options
 
 - **Timestamped migration files with an applied-migrations record:** fits unordered, parallel migrations. Rejected because versions are one linear sequence and each file already carries its version, so a history table would only duplicate it.
-- **Dataset-level migrations:** rejected as the base unit because per-file hops compose with datasets at different versions. Cross-file migrations remain an open question.
+- **Dataset-level migrations:** rejected as the base unit because per-file hops compose with datasets at different versions. Cross-file changes are handled by declared field moves and an optional dataset hook (ADR 0007).
 
 ## Consequences
 
