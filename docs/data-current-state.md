@@ -3,7 +3,7 @@
 Example:
 ```yaml
 meta:
-  schema_version: "1.0"
+  schema_version: 1
 repositories: 
   reponame1: ...
   reponame2: ...

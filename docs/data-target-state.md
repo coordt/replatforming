@@ -7,7 +7,7 @@ The target state is rolled out in [parts](#parts), per environment, so its field
 Example:
 ```yaml
 meta:
-  schema_version: "1.0"
+  schema_version: 1
   fingerprints:
     infrastructure.DEV: 3a91c0e2
     infrastructure.PROD: 5d2e7f10

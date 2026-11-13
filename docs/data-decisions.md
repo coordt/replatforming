@@ -14,7 +14,7 @@ Each file has the standard `meta` section and two maps keyed by item ID. The ID 
 
 ```json
 {
-  "meta": { "schema_version": "1.0" },
+  "meta": { "schema_version": 1 },
   "suggestions": {
     "ldap.reponame1.department": {
       "disposition": "token_claim",

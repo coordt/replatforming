@@ -10,7 +10,7 @@ Before any transformation is planned, discovery must establish the *status* of t
 
 ## Readiness check catalog
 
-The catalog defines which checks exist and how to investigate each. It is shared by all TLAs, not stored per TLA, and is versioned with the schema in `reference/readiness-checks.yaml`.
+The catalog defines which checks exist and how to investigate each. It is shared by all TLAs, not stored per TLA, in `reference/readiness-checks.yaml`. `reference/` is outside the schema version (ADR 0005, 0010), so catalog changes apply on the next run.
 
 Each catalog entry has:
 
@@ -61,7 +61,7 @@ These checks are in `../reference/readiness-checks.yaml`. All are scope `environ
 
 ```yaml
 meta:
-  schema_version: "1.0"
+  schema_version: 1
 checks:
   infrastructure_repo:            # scope: tla
     status: done

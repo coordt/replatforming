@@ -28,4 +28,4 @@ Data files hold normalized values only. They exist for reporting and to supply t
 
 ## Metadata
 
-Every file has a `meta` section with a **schema_version** field: the version number of the schema used to generate the file, always a quoted string such as `"1.0"` in YAML and JSON. Git records when a file changed.
+Every file has a `meta` section with a **schema_version** field: the integer version of the schema used to generate the file, such as `1`. It is a bare integer, not a string, in YAML and JSON. Git records when a file changed.
