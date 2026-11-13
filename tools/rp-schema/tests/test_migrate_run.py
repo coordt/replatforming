@@ -5,8 +5,8 @@ import json
 import pytest
 import yaml
 
-from replatforming.migrate.cli import main
-from replatforming.migrate.runner import MigrationError, migrate_dataset
+from rp_schema.migrate.cli import main
+from rp_schema.migrate.runner import MigrationError, migrate_dataset
 
 TLA = {
     "meta": {"schema_version": 1},
@@ -26,12 +26,12 @@ TLA = {
 DECISIONS = {"meta": {"schema_version": 1}, "suggestions": {}, "decisions": {}}
 
 # Fixture hop: renames business_unit -> bu in the "old" layout.
-HOP = '''
+HOP = """
 def migrate(file_type, doc):
     if file_type == "tla_info":
         doc["business_unit"] = doc.pop("bu")
     return doc
-'''
+"""
 
 
 def at_v0(doc, **renames):

@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from replatforming import models
-from replatforming.models import SCHEMA_VERSION, export_schema
+from rp_schema import models
+from rp_schema.models import SCHEMA_VERSION, export_schema
 
 COMMITTED = Path(__file__).parent.parent / "schemas" / "data-model.json"
 FILES = ["TlaInfo", "CurrentState", "TargetState", "DecisionFile", "Readiness"]
@@ -117,13 +117,22 @@ def test_maybe_and_pending_compose_sentinels():
 
 
 def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
-    from replatforming.models import TlaInfo
+    from rp_schema.models import TlaInfo
 
     base = {
-        "meta": {"schema_version": 1}, "tla": "TST", "apm_id": "a", "business_unit": "b",
-        "business_unit_abbr": "B", "cost_center": 1, "dr_tier": 4, "app_owner": "o",
-        "app_architect": "a", "open_questions_url": "https://x", "health_notifications": [],
-        "application_repos": {}, "target_regions": "unknown",
+        "meta": {"schema_version": 1},
+        "tla": "TST",
+        "apm_id": "a",
+        "business_unit": "b",
+        "business_unit_abbr": "B",
+        "cost_center": 1,
+        "dr_tier": 4,
+        "app_owner": "o",
+        "app_architect": "a",
+        "open_questions_url": "https://x",
+        "health_notifications": [],
+        "application_repos": {},
+        "target_regions": "unknown",
     }
     assert TlaInfo(**base).target_regions == "unknown"
     with pytest.raises(ValidationError):
@@ -133,7 +142,7 @@ def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
 
 
 def test_schema_version_must_be_an_integer_not_a_quoted_string():
-    from replatforming.models import Meta
+    from rp_schema.models import Meta
 
     assert Meta(schema_version=1).schema_version == 1
     with pytest.raises(ValidationError):
@@ -143,11 +152,13 @@ def test_schema_version_must_be_an_integer_not_a_quoted_string():
 
 
 def test_readiness_status_has_unknown_via_sentinel_not_enum():
-    from replatforming.models import Readiness
+    from rp_schema.models import Readiness
 
     r = Readiness(
         meta={"schema_version": 1},
-        checks={"app_registration": {"DEV": {"status": "unknown"}, "UAT": {"status": "requested", "ticket": "https://t"}}},
+        checks={
+            "app_registration": {"DEV": {"status": "unknown"}, "UAT": {"status": "requested", "ticket": "https://t"}}
+        },
     )
     assert r.checks["app_registration"]["DEV"].status == "unknown"
     with pytest.raises(ValidationError):
@@ -155,7 +166,7 @@ def test_readiness_status_has_unknown_via_sentinel_not_enum():
 
 
 def test_target_state_accepts_pending_decision_and_create():
-    from replatforming.models import TargetState
+    from rp_schema.models import TargetState
 
     ts = TargetState(
         meta={"schema_version": 1},
@@ -174,31 +185,54 @@ def test_target_state_accepts_pending_decision_and_create():
 
 
 def test_decision_file_round_trip():
-    from replatforming.models import DecisionFile
+    from rp_schema.models import DecisionFile
 
     d = DecisionFile(
         meta={"schema_version": 1},
-        suggestions={"x": {"disposition": "token_claim", "target": "department",
-                           "raised_by": {"trigger": "attribute_consumed", "inputs": ["a"]}}},
+        suggestions={
+            "x": {
+                "disposition": "token_claim",
+                "target": "department",
+                "raised_by": {"trigger": "attribute_consumed", "inputs": ["a"]},
+            }
+        },
         decisions={"x": {"disposition": "token_claim", "decided_by": "A", "fingerprint": "9f2c41d7"}},
     )
     assert d.decisions["x"].fingerprint == "9f2c41d7"
 
 
 def test_current_state_accepts_doc_example_and_sentinels():
-    from replatforming.models import CurrentState
+    from rp_schema.models import CurrentState
 
     kwargs = {
         "meta": {"schema_version": 1},
-        "repositories": {"r": {
-            "url": "https://x",
-            "runtime_behavior": {"liveness_probe": {"port": 443, "path": "/health"},
-                                 "readiness_probe": "absent", "graceful_shutdown": "unknown"},
-            "config_items": [{"name": "n", "kind": "unknown", "location": "unknown",
-                              "access": "env_var", "is_secret": "unknown", "environments": ["DEV"]}],
-            "ldap_lookups": "none", "ntappsec": "unknown", "authorization": "unknown",
-        }},
-        "dependency_lifecycles": [], "data_storage": [], "integrations": [], "environments": ["DEV"],
+        "repositories": {
+            "r": {
+                "url": "https://x",
+                "runtime_behavior": {
+                    "liveness_probe": {"port": 443, "path": "/health"},
+                    "readiness_probe": "absent",
+                    "graceful_shutdown": "unknown",
+                },
+                "config_items": [
+                    {
+                        "name": "n",
+                        "kind": "unknown",
+                        "location": "unknown",
+                        "access": "env_var",
+                        "is_secret": "unknown",
+                        "environments": ["DEV"],
+                    }
+                ],
+                "ldap_lookups": "none",
+                "ntappsec": "unknown",
+                "authorization": "unknown",
+            }
+        },
+        "dependency_lifecycles": [],
+        "data_storage": [],
+        "integrations": [],
+        "environments": ["DEV"],
         "runtime_profile": {"DEV": {"r": {"instances": 1, "cpu": "unknown", "memory": "1 GB"}}},
         "deployment": {"DEV": {"r": [{"app_name": "a", "manifest_path": "m.yml", "command": None}]}},
     }
@@ -208,7 +242,7 @@ def test_current_state_accepts_doc_example_and_sentinels():
 
 
 def test_explicit_null_for_optional_field_is_rejected_but_absent_key_is_accepted():
-    from replatforming.models.base import TargetMeta
+    from rp_schema.models import TargetMeta
 
     assert TargetMeta.model_validate({"schema_version": 1}).fingerprints is None
     with pytest.raises(ValidationError):

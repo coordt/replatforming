@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 import yaml
 
-from replatforming.migrate.check import base_from_git, breaking_changes, check
-from replatforming.migrate.cli import main
-from replatforming.migrate.runner import MigrationError
-from replatforming.models import SCHEMA_VERSION, export_schema
+from rp_schema.migrate.check import base_from_git, breaking_changes, check
+from rp_schema.migrate.cli import main
+from rp_schema.migrate.runner import MigrationError
+from rp_schema.models import SCHEMA_VERSION, export_schema
 
 REPO = Path(__file__).parent.parent
 
@@ -172,7 +172,7 @@ def test_base_from_git_invalid_json_is_clean_error(tmp_path, capsys):
     git("init", "-q")
     (tmp_path / "schemas").mkdir()
     (tmp_path / "schemas" / "data-model.json").write_text("{broken")
-    init = tmp_path / "src" / "replatforming" / "models"
+    init = tmp_path / "src" / "rp_schema" / "models"
     init.mkdir(parents=True)
     (init / "__init__.py").write_text("SCHEMA_VERSION = 1\n")
     git("add", ".")
