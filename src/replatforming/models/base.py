@@ -1,0 +1,49 @@
+"""Shared base model and sentinels (ADR 0006).
+
+Sentinels are single-member enums, so the export defines each once under `$defs`.
+Optional fields are annotated with their plain type and default to None: an absent
+key is allowed, an explicit null is not. Dump with `exclude_none=True`.
+"""
+
+from enum import Enum
+from typing import TypeVar
+
+from pydantic import BaseModel, ConfigDict
+
+T = TypeVar("T")
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Unknown(str, Enum):
+    """Not found or not inspected. Allowed only where the data docs say so."""
+
+    unknown = "unknown"
+
+
+class PendingDecision(str, Enum):
+    """A human choice is outstanding. Appears only in target_state."""
+
+    pending_decision = "pending_decision"
+
+
+class Create(str, Enum):
+    """The repository does not exist and must be created. Three repo fields only."""
+
+    create = "create"
+
+
+Maybe = T | Unknown
+Pending = T | Unknown | PendingDecision
+
+
+class Meta(Model):
+    schema_version: int  # unquoted integer; strict so "1" and "1.0" are rejected
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class TargetMeta(Meta):
+    fingerprints: dict[str, str] = None

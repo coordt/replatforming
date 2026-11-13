@@ -1,0 +1,207 @@
+"""Seam: the public models package and its JSON Schema export (ADR 0006, 0009)."""
+
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from replatforming import models
+from replatforming.models import SCHEMA_VERSION, export_schema
+
+COMMITTED = Path(__file__).parent.parent / "schemas" / "data-model.json"
+FILES = ["TlaInfo", "CurrentState", "TargetState", "DecisionFile", "Readiness"]
+CREATE_FIELDS = {"infrastructure_repos", "isolation_zone_repo", "mirror_repo_url"}
+
+
+def _schema():
+    return export_schema()
+
+
+def _refs(node):
+    """Yield every $ref target name under node."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if k == "$ref":
+                yield v.rsplit("/", 1)[-1]
+            else:
+                yield from _refs(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _refs(v)
+
+
+def _reachable(defs, root):
+    seen, todo = set(), [root]
+    while todo:
+        name = todo.pop()
+        if name not in seen:
+            seen.add(name)
+            todo.extend(_refs(defs[name]))
+    return seen
+
+
+def test_schema_version_is_an_integer():
+    assert SCHEMA_VERSION == 1 and isinstance(SCHEMA_VERSION, int)
+
+
+def test_committed_export_matches_models():
+    assert json.loads(COMMITTED.read_text()) == _schema()
+
+
+def test_every_object_forbids_additional_properties():
+    defs = _schema()["$defs"]
+    for name, d in defs.items():
+        if d.get("type") == "object" and "properties" in d:
+            assert d.get("additionalProperties") is False, name
+
+
+def test_all_five_file_types_are_exported():
+    assert set(FILES) <= set(_schema()["$defs"])
+
+
+def _enum_values(node):
+    if isinstance(node, dict):
+        yield from node.get("enum", [])
+        if "const" in node:
+            yield node["const"]
+        for v in node.values():
+            yield from _enum_values(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _enum_values(v)
+
+
+def test_unknown_is_never_a_member_of_a_fields_own_enum():
+    defs = _schema()["$defs"]
+    for name, d in defs.items():
+        if name != "Unknown":
+            assert "unknown" not in set(_enum_values(d)), name
+
+
+def test_sentinels_are_single_member_shared_definitions():
+    defs = _schema()["$defs"]
+    assert defs["Unknown"]["enum"] == ["unknown"]
+    assert defs["PendingDecision"]["enum"] == ["pending_decision"]
+    assert defs["Create"]["enum"] == ["create"]
+
+
+def test_pending_decision_only_reachable_from_target_state():
+    defs = _schema()["$defs"]
+    for f in FILES:
+        reaches = "PendingDecision" in _reachable(defs, f)
+        assert reaches == (f == "TargetState"), f
+
+
+def _create_holders(defs):
+    """Property names whose schema reaches the Create sentinel."""
+    out = set()
+    for d in defs.values():
+        for prop, s in d.get("properties", {}).items():
+            if any(r == "Create" for r in _refs(s)):
+                out.add(prop)
+    return out
+
+
+def test_create_only_on_the_three_repo_fields():
+    defs = _schema()["$defs"]
+    assert _create_holders(defs) == CREATE_FIELDS
+    assert "Create" in _reachable(defs, "TargetState")
+    for f in set(FILES) - {"TargetState"}:
+        assert "Create" not in _reachable(defs, f), f
+
+
+def test_maybe_and_pending_compose_sentinels():
+    assert models.Maybe[int] == int | models.Unknown
+    assert models.Pending[int] == int | models.Unknown | models.PendingDecision
+
+
+def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
+    from replatforming.models import TlaInfo
+
+    base = {
+        "meta": {"schema_version": 1}, "tla": "TST", "apm_id": "a", "business_unit": "b",
+        "business_unit_abbr": "B", "cost_center": 1, "dr_tier": 4, "app_owner": "o",
+        "app_architect": "a", "open_questions_url": "https://x", "health_notifications": [],
+        "application_repos": {}, "target_regions": "unknown",
+    }
+    assert TlaInfo(**base).target_regions == "unknown"
+    with pytest.raises(ValidationError):
+        TlaInfo(**{**base, "tla": "unknown"} | {"dr_tier": "unknown"})
+    with pytest.raises(ValidationError):
+        TlaInfo(**base, surprise=1)
+
+
+def test_schema_version_must_be_an_integer_not_a_quoted_string():
+    from replatforming.models import Meta
+
+    assert Meta(schema_version=1).schema_version == 1
+    with pytest.raises(ValidationError):
+        Meta(schema_version="1.0")
+    with pytest.raises(ValidationError):
+        Meta(schema_version="1")
+
+
+def test_readiness_status_has_unknown_via_sentinel_not_enum():
+    from replatforming.models import Readiness
+
+    r = Readiness(
+        meta={"schema_version": 1},
+        checks={"app_registration": {"DEV": {"status": "unknown"}, "UAT": {"status": "requested", "ticket": "https://t"}}},
+    )
+    assert r.checks["app_registration"]["DEV"].status == "unknown"
+    with pytest.raises(ValidationError):
+        Readiness(meta={"schema_version": 1}, checks={"x": {"status": "bogus"}})
+
+
+def test_target_state_accepts_pending_decision_and_create():
+    from replatforming.models import TargetState
+
+    ts = TargetState(
+        meta={"schema_version": 1},
+        infrastructure_repos="create",
+        isolation_zone_repo="create",
+        on_prem_access_required=True,
+        application_repos={
+            "a": {"will_migrate": True, "mirror_repo_url": "create"},
+            "b": {"will_migrate": "pending_decision"},
+        },
+        target_platform="pending_decision",
+    )
+    assert ts.isolation_zone_repo == "create"
+    with pytest.raises(ValidationError):
+        TargetState(meta={"schema_version": 1}, target_platform="bogus")
+
+
+def test_decision_file_round_trip():
+    from replatforming.models import DecisionFile
+
+    d = DecisionFile(
+        meta={"schema_version": 1},
+        suggestions={"x": {"disposition": "token_claim", "target": "department",
+                           "raised_by": {"trigger": "attribute_consumed", "inputs": ["a"]}}},
+        decisions={"x": {"disposition": "token_claim", "decided_by": "A", "fingerprint": "9f2c41d7"}},
+    )
+    assert d.decisions["x"].fingerprint == "9f2c41d7"
+
+
+def test_current_state_accepts_doc_example_and_sentinels():
+    from replatforming.models import CurrentState
+
+    kwargs = {
+        "meta": {"schema_version": 1},
+        "repositories": {"r": {
+            "url": "https://x",
+            "runtime_behavior": {"liveness_probe": {"port": 443, "path": "/health"},
+                                 "readiness_probe": "absent", "graceful_shutdown": "unknown"},
+            "config_items": [{"name": "n", "kind": "unknown", "location": "unknown",
+                              "access": "env_var", "is_secret": "unknown", "environments": ["DEV"]}],
+            "ldap_lookups": "none", "ntappsec": "unknown", "authorization": "unknown",
+        }},
+        "dependency_lifecycles": [], "data_storage": [], "integrations": [], "environments": ["DEV"],
+        "runtime_profile": {"DEV": {"r": {"instances": 1, "cpu": "unknown", "memory": "1 GB"}}},
+        "deployment": {"DEV": {"r": [{"app_name": "a", "manifest_path": "m.yml", "command": None}]}},
+    }
+    assert CurrentState(**kwargs).repositories["r"].ntappsec == "unknown"
+    with pytest.raises(ValidationError):  # pending_decision is target_state only
+        CurrentState(**{**kwargs, "environments": "pending_decision"})

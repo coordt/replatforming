@@ -1,0 +1,4559 @@
+{
+  "$defs": {
+    "AppConfigKey": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "environments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "consumers": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/replatforming__models__target_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "items",
+        "environments"
+      ],
+      "title": "AppConfigKey",
+      "type": "object"
+    },
+    "ApplicationRepo": {
+      "additionalProperties": false,
+      "properties": {
+        "will_migrate": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "title": "Will Migrate"
+        },
+        "mirror_repo_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            },
+            {
+              "$ref": "#/$defs/Create"
+            }
+          ],
+          "default": null,
+          "title": "Mirror Repo Url"
+        },
+        "helm_values": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/HelmValue"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Helm Values"
+        }
+      },
+      "required": [
+        "will_migrate"
+      ],
+      "title": "ApplicationRepo",
+      "type": "object"
+    },
+    "AuthzAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Action"
+        },
+        "effect": {
+          "anyOf": [
+            {
+              "enum": [
+                "allow",
+                "deny"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Effect"
+        },
+        "subjects": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Subjects"
+        },
+        "exemptions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Exemptions"
+        },
+        "bypasses": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Bypasses"
+        },
+        "attribute_dependent": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Attribute Dependent"
+        },
+        "representable_as_role": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Representable As Role"
+        },
+        "enforcement_point": {
+          "anyOf": [
+            {
+              "enum": [
+                "gateway",
+                "api"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Enforcement Point"
+        },
+        "check_level": {
+          "anyOf": [
+            {
+              "enum": [
+                "url_resource",
+                "method",
+                "calling_service",
+                "user_interface"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Check Level"
+        },
+        "role_mapping": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Role Mapping"
+        },
+        "profiles": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Profiles"
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Tests"
+        },
+        "caller_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "internal_user",
+                "service",
+                "external_user"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Caller Type"
+        }
+      },
+      "required": [
+        "action",
+        "effect",
+        "subjects"
+      ],
+      "title": "AuthzAction",
+      "type": "object"
+    },
+    "AuthzResource": {
+      "additionalProperties": false,
+      "properties": {
+        "resource": {
+          "title": "Resource",
+          "type": "string"
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/AuthzAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "resource",
+        "actions"
+      ],
+      "title": "AuthzResource",
+      "type": "object"
+    },
+    "Autoscaling": {
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "title": "Min",
+          "type": "integer"
+        },
+        "max": {
+          "title": "Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "Autoscaling",
+      "type": "object"
+    },
+    "AzureNetwork": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "azure",
+          "title": "Kind",
+          "type": "string"
+        },
+        "subscription": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Subscription"
+        },
+        "vnet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Vnet"
+        },
+        "subnets": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Subnets"
+        },
+        "ranges": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Ranges"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "AzureNetwork",
+      "type": "object"
+    },
+    "Binding": {
+      "additionalProperties": false,
+      "properties": {
+        "service": {
+          "title": "Service",
+          "type": "string"
+        },
+        "is_user_provided": {
+          "title": "Is User Provided",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "service",
+        "is_user_provided"
+      ],
+      "title": "Binding",
+      "type": "object"
+    },
+    "CallingIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "workload_identity",
+            "system_assigned",
+            "user_assigned"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "CallingIdentity",
+      "type": "object"
+    },
+    "Capability": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "title": "Capability",
+          "type": "string"
+        },
+        "consumers": {
+          "items": {
+            "$ref": "#/$defs/replatforming__models__current_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "capability",
+        "consumers"
+      ],
+      "title": "Capability",
+      "type": "object"
+    },
+    "CheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "not_needed",
+                "not_started",
+                "requested",
+                "done"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Status"
+        },
+        "detail": {
+          "additionalProperties": true,
+          "default": null,
+          "title": "Detail",
+          "type": "object"
+        },
+        "ticket": {
+          "default": null,
+          "title": "Ticket",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "CkpClusterNetwork": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "ckp_cluster",
+          "title": "Kind",
+          "type": "string"
+        },
+        "namespace": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Namespace"
+        },
+        "subscription": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Subscription"
+        },
+        "hostnames": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Hostnames"
+        },
+        "egress_ranges": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Egress Ranges"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "CkpClusterNetwork",
+      "type": "object"
+    },
+    "ConfigBehavior": {
+      "additionalProperties": false,
+      "properties": {
+        "sources": {
+          "anyOf": [
+            {
+              "const": "none",
+              "type": "string"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/ConfigSource"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Sources"
+        },
+        "bootstrap": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Bootstrap"
+        },
+        "profile_resolution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Profile Resolution"
+        },
+        "precedence": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Precedence"
+        },
+        "refresh": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "restart",
+                "dynamic"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Refresh"
+        },
+        "defaults": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Defaults"
+        },
+        "missing_required": {
+          "anyOf": [
+            {
+              "enum": [
+                "fail_fast",
+                "silent_default"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Missing Required"
+        }
+      },
+      "title": "ConfigBehavior",
+      "type": "object"
+    },
+    "ConfigItem": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "env_var",
+                "file",
+                "config_server",
+                "vault",
+                "cyberark",
+                "service_binding",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Kind"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Location"
+        },
+        "locations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Locations",
+          "type": "object"
+        },
+        "access": {
+          "anyOf": [
+            {
+              "enum": [
+                "env_var",
+                "property_injection",
+                "file_read",
+                "sdk_call",
+                "service_binding"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Access"
+        },
+        "consumers": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/replatforming__models__current_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        },
+        "is_secret": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Is Secret"
+        },
+        "environments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "profiles": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Profiles",
+          "type": "array"
+        },
+        "data_store": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          ],
+          "default": null,
+          "title": "Data Store"
+        },
+        "binding": {
+          "$ref": "#/$defs/Binding",
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "location",
+        "access",
+        "is_secret",
+        "environments"
+      ],
+      "title": "ConfigItem",
+      "type": "object"
+    },
+    "ConfigSource": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "vcap_services",
+            "vcap_application",
+            "cf_env_library",
+            "other"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "description"
+      ],
+      "title": "ConfigSource",
+      "type": "object"
+    },
+    "Container": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "image": {
+          "title": "Image",
+          "type": "string"
+        },
+        "command": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Command",
+          "type": "array"
+        },
+        "memory": {
+          "default": null,
+          "title": "Memory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "image"
+      ],
+      "title": "Container",
+      "type": "object"
+    },
+    "ContractSetting": {
+      "additionalProperties": false,
+      "properties": {
+        "setting": {
+          "title": "Setting",
+          "type": "string"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        },
+        "sensitivity": {
+          "anyOf": [
+            {
+              "enum": [
+                "secret",
+                "not_secret"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Sensitivity"
+        },
+        "required": {
+          "title": "Required",
+          "type": "boolean"
+        },
+        "item": {
+          "default": null,
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "setting",
+        "purpose",
+        "sensitivity",
+        "required"
+      ],
+      "title": "ContractSetting",
+      "type": "object"
+    },
+    "Create": {
+      "description": "The repository does not exist and must be created. Three repo fields only.",
+      "enum": [
+        "create"
+      ],
+      "title": "Create",
+      "type": "string"
+    },
+    "CurrentState": {
+      "additionalProperties": false,
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta"
+        },
+        "repositories": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Repository"
+          },
+          "title": "Repositories",
+          "type": "object"
+        },
+        "dependency_lifecycles": {
+          "items": {
+            "$ref": "#/$defs/DependencyLifecycle"
+          },
+          "title": "Dependency Lifecycles",
+          "type": "array"
+        },
+        "data_storage": {
+          "items": {
+            "$ref": "#/$defs/replatforming__models__current_state__DataStore"
+          },
+          "title": "Data Storage",
+          "type": "array"
+        },
+        "integrations": {
+          "items": {
+            "$ref": "#/$defs/replatforming__models__current_state__Integration"
+          },
+          "title": "Integrations",
+          "type": "array"
+        },
+        "environments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "runtime_profile": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "$ref": "#/$defs/RuntimeProfile"
+            },
+            "type": "object"
+          },
+          "title": "Runtime Profile",
+          "type": "object"
+        },
+        "deployment": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/$defs/DeploymentApp"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "title": "Deployment",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "repositories",
+        "dependency_lifecycles",
+        "data_storage",
+        "integrations",
+        "environments",
+        "runtime_profile",
+        "deployment"
+      ],
+      "title": "CurrentState",
+      "type": "object"
+    },
+    "DataCoupling": {
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "default": null,
+          "title": "Summary",
+          "type": "string"
+        },
+        "checked_files": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Checked Files",
+          "type": "array"
+        },
+        "notable_observations": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Notable Observations",
+          "type": "array"
+        },
+        "configuration": {
+          "default": null,
+          "title": "Configuration",
+          "type": "string"
+        },
+        "db_entry_points": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Db Entry Points",
+          "type": "array"
+        },
+        "other_db_use": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/OtherDbUse"
+          },
+          "title": "Other Db Use",
+          "type": "array"
+        },
+        "discovery_methodology": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Discovery Methodology",
+          "type": "array"
+        }
+      },
+      "title": "DataCoupling",
+      "type": "object"
+    },
+    "DecisionFile": {
+      "additionalProperties": false,
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta"
+        },
+        "suggestions": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DecisionItem"
+          },
+          "title": "Suggestions",
+          "type": "object"
+        },
+        "decisions": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DecisionItem"
+          },
+          "title": "Decisions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "suggestions",
+        "decisions"
+      ],
+      "title": "DecisionFile",
+      "type": "object"
+    },
+    "DecisionItem": {
+      "additionalProperties": false,
+      "properties": {
+        "raised_by": {
+          "$ref": "#/$defs/RaisedBy",
+          "default": null
+        },
+        "decided_by": {
+          "default": null,
+          "title": "Decided By",
+          "type": "string"
+        },
+        "fingerprint": {
+          "default": null,
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "added_by_hand": {
+          "default": null,
+          "title": "Added By Hand",
+          "type": "boolean"
+        },
+        "reason": {
+          "default": null,
+          "title": "Reason",
+          "type": "string"
+        },
+        "will_migrate": {
+          "default": null,
+          "title": "Will Migrate",
+          "type": "boolean"
+        },
+        "mirror_repo_url": {
+          "default": null,
+          "title": "Mirror Repo Url",
+          "type": "string"
+        },
+        "target_platform": {
+          "default": null,
+          "enum": [
+            "aca",
+            "ckp"
+          ],
+          "title": "Target Platform",
+          "type": "string"
+        },
+        "environments": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "environment_mapping": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Environment Mapping",
+          "type": "object"
+        },
+        "business_unit_abbr": {
+          "default": null,
+          "title": "Business Unit Abbr",
+          "type": "string"
+        },
+        "ckp_cluster": {
+          "default": null,
+          "title": "Ckp Cluster",
+          "type": "string"
+        },
+        "hostnames": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Hostnames",
+          "type": "array"
+        },
+        "namespace": {
+          "default": null,
+          "title": "Namespace",
+          "type": "string"
+        },
+        "origin": {
+          "default": null,
+          "enum": [
+            "discovered",
+            "new"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "repository": {
+          "default": null,
+          "title": "Repository",
+          "type": "string"
+        },
+        "name": {
+          "default": null,
+          "title": "Name",
+          "type": "string"
+        },
+        "destination": {
+          "default": null,
+          "enum": [
+            "helm_value",
+            "app_config",
+            "key_vault_secret",
+            "remove"
+          ],
+          "title": "Destination",
+          "type": "string"
+        },
+        "target_name": {
+          "default": null,
+          "title": "Target Name",
+          "type": "string"
+        },
+        "delivery": {
+          "default": null,
+          "enum": [
+            "env_var",
+            "mounted_file",
+            "app_reads_vault"
+          ],
+          "title": "Delivery",
+          "type": "string"
+        },
+        "disposition": {
+          "default": null,
+          "enum": [
+            "token_claim",
+            "approved_directory_lookup",
+            "not_needed",
+            "app_role",
+            "drop",
+            "migrate",
+            "keep",
+            "retire",
+            "reroute"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "target": {
+          "default": null,
+          "title": "Target",
+          "type": "string"
+        },
+        "calling_identity": {
+          "$ref": "#/$defs/CallingIdentity",
+          "default": null
+        },
+        "permissions": {
+          "default": null,
+          "items": {
+            "enum": [
+              "User.ReadBasic.All",
+              "User.Read.All"
+            ],
+            "type": "string"
+          },
+          "title": "Permissions",
+          "type": "array"
+        },
+        "oes_path": {
+          "default": null,
+          "title": "Oes Path",
+          "type": "string"
+        },
+        "app_role": {
+          "default": null,
+          "title": "App Role",
+          "type": "string"
+        },
+        "token_type": {
+          "default": null,
+          "enum": [
+            "access_token",
+            "id_token"
+          ],
+          "title": "Token Type",
+          "type": "string"
+        },
+        "token_version": {
+          "default": null,
+          "enum": [
+            "1.0",
+            "2.0"
+          ],
+          "title": "Token Version",
+          "type": "string"
+        },
+        "allowed_callers": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Callers",
+          "type": "array"
+        },
+        "required_roles": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Roles",
+          "type": "array"
+        },
+        "required_scopes": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Scopes",
+          "type": "array"
+        },
+        "from": {
+          "default": null,
+          "title": "From",
+          "type": "string"
+        },
+        "method": {
+          "default": null,
+          "enum": [
+            "graph_attribute_match",
+            "mapping_table"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "graph_property": {
+          "default": null,
+          "title": "Graph Property",
+          "type": "string"
+        },
+        "provider": {
+          "default": null,
+          "title": "Provider",
+          "type": "string"
+        },
+        "subject_claim": {
+          "default": null,
+          "title": "Subject Claim",
+          "type": "string"
+        },
+        "instances": {
+          "default": null,
+          "title": "Instances",
+          "type": "integer"
+        },
+        "cpu": {
+          "default": null,
+          "title": "Cpu",
+          "type": "string"
+        },
+        "memory": {
+          "default": null,
+          "title": "Memory",
+          "type": "string"
+        },
+        "storage": {
+          "default": null,
+          "title": "Storage",
+          "type": "string"
+        },
+        "autoscaling": {
+          "$ref": "#/$defs/Autoscaling",
+          "default": null
+        },
+        "by_region": {
+          "additionalProperties": true,
+          "default": null,
+          "title": "By Region",
+          "type": "object"
+        },
+        "assumptions": {
+          "default": null,
+          "title": "Assumptions",
+          "type": "string"
+        },
+        "notes": {
+          "default": null,
+          "title": "Notes",
+          "type": "string"
+        },
+        "workloads": {
+          "default": null,
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Workloads",
+          "type": "array"
+        },
+        "target_service": {
+          "default": null,
+          "title": "Target Service",
+          "type": "string"
+        },
+        "target_engine_version": {
+          "default": null,
+          "title": "Target Engine Version",
+          "type": "string"
+        },
+        "migration_approach": {
+          "default": null,
+          "title": "Migration Approach",
+          "type": "string"
+        },
+        "destinations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Destination"
+          },
+          "default": null,
+          "title": "Destinations",
+          "type": "object"
+        }
+      },
+      "title": "DecisionItem",
+      "type": "object"
+    },
+    "DependencyLifecycle": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "repositories_affected": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Repositories Affected",
+          "type": "array"
+        },
+        "lifecycle": {
+          "anyOf": [
+            {
+              "enum": [
+                "end_of_life",
+                "end_of_support",
+                "outdated",
+                "current"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Lifecycle"
+        },
+        "target_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Target Version"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "repositories_affected",
+        "lifecycle",
+        "target_version"
+      ],
+      "title": "DependencyLifecycle",
+      "type": "object"
+    },
+    "DeployedNetwork": {
+      "additionalProperties": false,
+      "description": "An `azure` network record known from the documents.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "azure",
+          "title": "Kind",
+          "type": "string"
+        },
+        "subscription": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Subscription"
+        },
+        "vnet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Vnet"
+        },
+        "subnets": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Subnets"
+        },
+        "ranges": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Ranges"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "DeployedNetwork",
+      "type": "object"
+    },
+    "DeploymentApp": {
+      "additionalProperties": false,
+      "properties": {
+        "app_name": {
+          "title": "App Name",
+          "type": "string"
+        },
+        "manifest_path": {
+          "title": "Manifest Path",
+          "type": "string"
+        },
+        "normalized_from": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Normalized From",
+          "type": "array"
+        },
+        "lifecycle": {
+          "default": null,
+          "enum": [
+            "buildpack",
+            "cnb",
+            "docker"
+          ],
+          "title": "Lifecycle",
+          "type": "string"
+        },
+        "buildpacks": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Buildpacks",
+          "type": "array"
+        },
+        "stack": {
+          "default": null,
+          "title": "Stack",
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "path": {
+          "default": null,
+          "title": "Path",
+          "type": "string"
+        },
+        "version": {
+          "default": null,
+          "title": "Version",
+          "type": "string"
+        },
+        "docker": {
+          "$ref": "#/$defs/DockerSpec",
+          "default": null
+        },
+        "health_check": {
+          "$ref": "#/$defs/HealthCheck",
+          "default": null
+        },
+        "readiness_health_check": {
+          "$ref": "#/$defs/HealthCheck",
+          "default": null
+        },
+        "routes": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/Route"
+          },
+          "title": "Routes",
+          "type": "array"
+        },
+        "no_route": {
+          "default": null,
+          "title": "No Route",
+          "type": "boolean"
+        },
+        "random_route": {
+          "default": null,
+          "title": "Random Route",
+          "type": "boolean"
+        },
+        "processes": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/Process"
+          },
+          "title": "Processes",
+          "type": "array"
+        },
+        "sidecars": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/Sidecar"
+          },
+          "title": "Sidecars",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "default": null,
+          "title": "Features",
+          "type": "object"
+        },
+        "metadata": {
+          "$ref": "#/$defs/Metadata",
+          "default": null
+        },
+        "log_rate_limit_per_second": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "default": null,
+          "title": "Log Rate Limit Per Second"
+        },
+        "config_refs": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Config Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "app_name",
+        "manifest_path"
+      ],
+      "title": "DeploymentApp",
+      "type": "object"
+    },
+    "Description": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Type"
+        },
+        "runtime": {
+          "default": null,
+          "title": "Runtime",
+          "type": "string"
+        },
+        "framework": {
+          "default": null,
+          "title": "Framework",
+          "type": "string"
+        },
+        "summary": {
+          "default": null,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "title": "Description",
+      "type": "object"
+    },
+    "Destination": {
+      "additionalProperties": false,
+      "properties": {
+        "ip": {
+          "title": "Ip",
+          "type": "string"
+        },
+        "ports": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ports",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ip",
+        "ports"
+      ],
+      "title": "Destination",
+      "type": "object"
+    },
+    "DockerSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "image": {
+          "title": "Image",
+          "type": "string"
+        },
+        "username": {
+          "default": null,
+          "title": "Username",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "title": "DockerSpec",
+      "type": "object"
+    },
+    "ExternalUserIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "subject_claim": {
+          "title": "Subject Claim",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "subject_claim"
+      ],
+      "title": "ExternalUserIdentity",
+      "type": "object"
+    },
+    "FileConsumer": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "capability": {
+          "title": "Capability",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "capability"
+      ],
+      "title": "FileConsumer",
+      "type": "object"
+    },
+    "Flow": {
+      "additionalProperties": false,
+      "properties": {
+        "environment": {
+          "title": "Environment",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "integration",
+            "data_store"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "item": {
+          "title": "Item",
+          "type": "string"
+        },
+        "source_network": {
+          "title": "Source Network",
+          "type": "string"
+        },
+        "destination_network": {
+          "title": "Destination Network",
+          "type": "string"
+        },
+        "destination": {
+          "$ref": "#/$defs/Destination"
+        }
+      },
+      "required": [
+        "environment",
+        "kind",
+        "item",
+        "source_network",
+        "destination_network",
+        "destination"
+      ],
+      "title": "Flow",
+      "type": "object"
+    },
+    "HealthCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "default": null,
+          "title": "Type",
+          "type": "string"
+        },
+        "http_endpoint": {
+          "default": null,
+          "title": "Http Endpoint",
+          "type": "string"
+        },
+        "invocation_timeout": {
+          "default": null,
+          "title": "Invocation Timeout",
+          "type": "integer"
+        },
+        "interval": {
+          "default": null,
+          "title": "Interval",
+          "type": "integer"
+        },
+        "timeout": {
+          "default": null,
+          "title": "Timeout",
+          "type": "integer"
+        }
+      },
+      "title": "HealthCheck",
+      "type": "object"
+    },
+    "HealthNotification": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "email": {
+          "title": "Email",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "email"
+      ],
+      "title": "HealthNotification",
+      "type": "object"
+    },
+    "HelmValue": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "title": "Key"
+        },
+        "item": {
+          "title": "Item",
+          "type": "string"
+        },
+        "environments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "item",
+        "environments"
+      ],
+      "title": "HelmValue",
+      "type": "object"
+    },
+    "Hosting": {
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "title": "Provider",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Location"
+        },
+        "environment": {
+          "title": "Environment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "location",
+        "environment"
+      ],
+      "title": "Hosting",
+      "type": "object"
+    },
+    "IdentityCrosswalk": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "To",
+          "type": "array"
+        },
+        "method": {
+          "default": null,
+          "enum": [
+            "graph_attribute_match",
+            "mapping_table"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "graph_property": {
+          "default": null,
+          "title": "Graph Property",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "title": "IdentityCrosswalk",
+      "type": "object"
+    },
+    "InfraConfiguration": {
+      "additionalProperties": false,
+      "properties": {
+        "needed": {
+          "title": "Needed",
+          "type": "boolean"
+        },
+        "rationale": {
+          "default": null,
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "needed"
+      ],
+      "title": "InfraConfiguration",
+      "type": "object"
+    },
+    "Infrastructure": {
+      "additionalProperties": false,
+      "properties": {
+        "configurations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/InfraConfiguration"
+          },
+          "title": "Configurations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "configurations"
+      ],
+      "title": "Infrastructure",
+      "type": "object"
+    },
+    "Ingress": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "title": "Host",
+          "type": "string"
+        },
+        "service_port": {
+          "title": "Service Port",
+          "type": "integer"
+        },
+        "path": {
+          "default": null,
+          "title": "Path",
+          "type": "string"
+        },
+        "annotations": {
+          "additionalProperties": true,
+          "default": null,
+          "title": "Annotations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "host",
+        "service_port"
+      ],
+      "title": "Ingress",
+      "type": "object"
+    },
+    "KeyVaultSecret": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "delivery": {
+          "enum": [
+            "env_var",
+            "mounted_file",
+            "app_reads_vault"
+          ],
+          "title": "Delivery",
+          "type": "string"
+        },
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "environments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "consumers": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/replatforming__models__target_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "delivery",
+        "items",
+        "environments"
+      ],
+      "title": "KeyVaultSecret",
+      "type": "object"
+    },
+    "LdapLookup": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "entrypoint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Entrypoint"
+        },
+        "caller": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Caller"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Purpose"
+        },
+        "search_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Search Key"
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Filter"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Scope"
+        },
+        "base_dn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Base Dn"
+        },
+        "bind_identity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Bind Identity"
+        },
+        "config_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Config Source"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "enum": [
+                "current_user",
+                "supplied_id",
+                "both"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Subject"
+        },
+        "authorization_check": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Authorization Check"
+        },
+        "attributes_requested": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Attributes Requested"
+        },
+        "attributes_consumed": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Attributes Consumed"
+        },
+        "result_limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Result Limit"
+        },
+        "reads_past_first_page": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Reads Past First Page"
+        },
+        "ordering": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Ordering"
+        },
+        "paging": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Paging"
+        },
+        "input_handling": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Input Handling"
+        },
+        "outcomes": {
+          "$ref": "#/$defs/Outcomes",
+          "default": null
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Tests"
+        },
+        "consumers": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/replatforming__models__current_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "LdapLookup",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Labels",
+          "type": "object"
+        },
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Annotations",
+          "type": "object"
+        }
+      },
+      "title": "Metadata",
+      "type": "object"
+    },
+    "OnPremNetwork": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "on_prem",
+          "title": "Kind",
+          "type": "string"
+        },
+        "ranges": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Ranges"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "OnPremNetwork",
+      "type": "object"
+    },
+    "OtherDbUse": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "title": "Description",
+          "type": "string"
+        },
+        "file": {
+          "title": "File",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "file"
+      ],
+      "title": "OtherDbUse",
+      "type": "object"
+    },
+    "Outcomes": {
+      "additionalProperties": false,
+      "properties": {
+        "match": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Match"
+        },
+        "no_match": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "No Match"
+        },
+        "multiple": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Multiple"
+        },
+        "truncated": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Truncated"
+        },
+        "missing_attributes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Missing Attributes"
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Failure"
+        }
+      },
+      "title": "Outcomes",
+      "type": "object"
+    },
+    "PendingDecision": {
+      "description": "A human choice is outstanding. Appears only in target_state.",
+      "enum": [
+        "pending_decision"
+      ],
+      "title": "PendingDecision",
+      "type": "string"
+    },
+    "Probes": {
+      "additionalProperties": false,
+      "properties": {
+        "liveness": {
+          "$ref": "#/$defs/replatforming__models__target_state__Probe",
+          "default": null
+        },
+        "readiness": {
+          "$ref": "#/$defs/replatforming__models__target_state__Probe",
+          "default": null
+        },
+        "startup": {
+          "$ref": "#/$defs/replatforming__models__target_state__Probe",
+          "default": null
+        }
+      },
+      "title": "Probes",
+      "type": "object"
+    },
+    "Process": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "default": null,
+          "title": "Type",
+          "type": "string"
+        },
+        "http_endpoint": {
+          "default": null,
+          "title": "Http Endpoint",
+          "type": "string"
+        },
+        "invocation_timeout": {
+          "default": null,
+          "title": "Invocation Timeout",
+          "type": "integer"
+        },
+        "interval": {
+          "default": null,
+          "title": "Interval",
+          "type": "integer"
+        },
+        "timeout": {
+          "default": null,
+          "title": "Timeout",
+          "type": "integer"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "instances": {
+          "default": null,
+          "title": "Instances",
+          "type": "integer"
+        },
+        "memory": {
+          "default": null,
+          "title": "Memory",
+          "type": "string"
+        },
+        "disk_quota": {
+          "default": null,
+          "title": "Disk Quota",
+          "type": "string"
+        }
+      },
+      "title": "Process",
+      "type": "object"
+    },
+    "RaisedBy": {
+      "additionalProperties": false,
+      "properties": {
+        "trigger": {
+          "title": "Trigger",
+          "type": "string"
+        },
+        "inputs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "trigger",
+        "inputs"
+      ],
+      "title": "RaisedBy",
+      "type": "object"
+    },
+    "Readiness": {
+      "additionalProperties": false,
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta"
+        },
+        "checks": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CheckResult"
+              },
+              {
+                "additionalProperties": {
+                  "$ref": "#/$defs/CheckResult"
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "title": "Checks",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "checks"
+      ],
+      "title": "Readiness",
+      "type": "object"
+    },
+    "RegionProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "instances": {
+          "default": null,
+          "title": "Instances",
+          "type": "integer"
+        },
+        "autoscaling": {
+          "$ref": "#/$defs/Autoscaling",
+          "default": null
+        }
+      },
+      "title": "RegionProfile",
+      "type": "object"
+    },
+    "Repository": {
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "title": "Url",
+          "type": "string"
+        },
+        "description": {
+          "$ref": "#/$defs/Description",
+          "default": null
+        },
+        "dependencies": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Dependencies",
+          "type": "object"
+        },
+        "runtime_behavior": {
+          "$ref": "#/$defs/RuntimeBehavior",
+          "default": null
+        },
+        "vulnerability_scan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VulnerabilityCounts"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Vulnerability Scan"
+        },
+        "data_coupling": {
+          "$ref": "#/$defs/DataCoupling",
+          "default": null
+        },
+        "config_behavior": {
+          "$ref": "#/$defs/ConfigBehavior",
+          "default": null
+        },
+        "config_items": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/ConfigItem"
+          },
+          "title": "Config Items",
+          "type": "array"
+        },
+        "capabilities": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "ldap_lookups": {
+          "anyOf": [
+            {
+              "const": "none",
+              "type": "string"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/LdapLookup"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Ldap Lookups"
+        },
+        "ntappsec": {
+          "anyOf": [
+            {
+              "enum": [
+                "present",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Ntappsec"
+        },
+        "authorization": {
+          "anyOf": [
+            {
+              "const": "none",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/replatforming__models__current_state__Authorization"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Authorization"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Repository",
+      "type": "object"
+    },
+    "RetiredConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "item": {
+          "title": "Item",
+          "type": "string"
+        },
+        "retired_capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Retired Capabilities",
+          "type": "array"
+        },
+        "consumers": {
+          "items": {
+            "$ref": "#/$defs/FileConsumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "item",
+        "retired_capabilities",
+        "consumers"
+      ],
+      "title": "RetiredConfig",
+      "type": "object"
+    },
+    "Route": {
+      "additionalProperties": false,
+      "properties": {
+        "route": {
+          "title": "Route",
+          "type": "string"
+        },
+        "protocol": {
+          "default": null,
+          "title": "Protocol",
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Options",
+          "type": "object"
+        }
+      },
+      "required": [
+        "route"
+      ],
+      "title": "Route",
+      "type": "object"
+    },
+    "RuntimeBehavior": {
+      "additionalProperties": false,
+      "properties": {
+        "logging_destination": {
+          "anyOf": [
+            {
+              "enum": [
+                "stdout",
+                "file",
+                "both",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Logging Destination"
+        },
+        "liveness_probe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/replatforming__models__current_state__Probe"
+            },
+            {
+              "const": "absent",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Liveness Probe"
+        },
+        "readiness_probe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/replatforming__models__current_state__Probe"
+            },
+            {
+              "const": "absent",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Readiness Probe"
+        },
+        "startup_probe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/replatforming__models__current_state__Probe"
+            },
+            {
+              "const": "absent",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Startup Probe"
+        },
+        "graceful_shutdown": {
+          "anyOf": [
+            {
+              "enum": [
+                "handled",
+                "not_handled"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Graceful Shutdown"
+        },
+        "local_filesystem_state": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Local Filesystem State"
+        },
+        "is_container_ready": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "not_applicable",
+              "type": "string"
+            }
+          ],
+          "default": null,
+          "title": "Is Container Ready"
+        }
+      },
+      "title": "RuntimeBehavior",
+      "type": "object"
+    },
+    "RuntimeProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "instances": {
+          "title": "Instances",
+          "type": "integer"
+        },
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Cpu"
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Memory"
+        },
+        "utilization": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Utilization"
+        },
+        "peak_load": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "title": "Peak Load"
+        },
+        "assumptions": {
+          "default": null,
+          "title": "Assumptions",
+          "type": "string"
+        },
+        "notes": {
+          "default": null,
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instances",
+        "cpu",
+        "memory"
+      ],
+      "title": "RuntimeProfile",
+      "type": "object"
+    },
+    "Sidecar": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "process_types": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Process Types",
+          "type": "array"
+        },
+        "command": {
+          "title": "Command",
+          "type": "string"
+        },
+        "memory": {
+          "default": null,
+          "title": "Memory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "process_types",
+        "command"
+      ],
+      "title": "Sidecar",
+      "type": "object"
+    },
+    "TargetCapability": {
+      "additionalProperties": false,
+      "properties": {
+        "capability": {
+          "title": "Capability",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "retained",
+            "replaced",
+            "retired",
+            "new"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "replaces": {
+          "default": null,
+          "title": "Replaces",
+          "type": "string"
+        },
+        "repositories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Repositories",
+          "type": "array"
+        },
+        "decisions": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Decisions",
+          "type": "array"
+        },
+        "reason": {
+          "default": null,
+          "title": "Reason",
+          "type": "string"
+        },
+        "contract": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/ContractSetting"
+          },
+          "title": "Contract",
+          "type": "array"
+        }
+      },
+      "required": [
+        "capability",
+        "status",
+        "repositories"
+      ],
+      "title": "TargetCapability",
+      "type": "object"
+    },
+    "TargetDeployment": {
+      "additionalProperties": false,
+      "properties": {
+        "workloads": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Workload"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "title": "Workloads"
+        }
+      },
+      "required": [
+        "workloads"
+      ],
+      "title": "TargetDeployment",
+      "type": "object"
+    },
+    "TargetMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "fingerprints": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Fingerprints",
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema_version"
+      ],
+      "title": "TargetMeta",
+      "type": "object"
+    },
+    "TargetRuntimeProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "instances": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "title": "Instances"
+        },
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "title": "Cpu"
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "title": "Memory"
+        },
+        "storage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "title": "Storage"
+        },
+        "autoscaling": {
+          "$ref": "#/$defs/Autoscaling",
+          "default": null
+        },
+        "by_region": {
+          "additionalProperties": {
+            "$ref": "#/$defs/RegionProfile"
+          },
+          "default": null,
+          "title": "By Region",
+          "type": "object"
+        },
+        "assumptions": {
+          "default": null,
+          "title": "Assumptions",
+          "type": "string"
+        },
+        "notes": {
+          "default": null,
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instances",
+        "cpu",
+        "memory",
+        "storage"
+      ],
+      "title": "TargetRuntimeProfile",
+      "type": "object"
+    },
+    "TargetState": {
+      "additionalProperties": false,
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/TargetMeta"
+        },
+        "infrastructure_repos": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            },
+            {
+              "$ref": "#/$defs/Create"
+            }
+          ],
+          "default": null,
+          "title": "Infrastructure Repos"
+        },
+        "isolation_zone_repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            },
+            {
+              "$ref": "#/$defs/Create"
+            }
+          ],
+          "default": null,
+          "title": "Isolation Zone Repo"
+        },
+        "on_prem_access_required": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "On Prem Access Required"
+        },
+        "networks": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "discriminator": {
+                    "mapping": {
+                      "azure": "#/$defs/AzureNetwork",
+                      "ckp_cluster": "#/$defs/CkpClusterNetwork",
+                      "on_prem": "#/$defs/OnPremNetwork"
+                    },
+                    "propertyName": "kind"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/AzureNetwork"
+                    },
+                    {
+                      "$ref": "#/$defs/OnPremNetwork"
+                    },
+                    {
+                      "$ref": "#/$defs/CkpClusterNetwork"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Networks"
+        },
+        "application_repos": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ApplicationRepo"
+          },
+          "default": null,
+          "title": "Application Repos",
+          "type": "object"
+        },
+        "target_platform": {
+          "anyOf": [
+            {
+              "enum": [
+                "aca",
+                "ckp"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Target Platform"
+        },
+        "environments": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Environments"
+        },
+        "environment_mapping": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Environment Mapping"
+        },
+        "regions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Regions"
+        },
+        "infrastructure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Infrastructure"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Infrastructure"
+        },
+        "key_vault_secrets": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/KeyVaultSecret"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Key Vault Secrets"
+        },
+        "app_config_keys": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AppConfigKey"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "App Config Keys"
+        },
+        "retired_config": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RetiredConfig"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Retired Config"
+        },
+        "capabilities": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TargetCapability"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Capabilities"
+        },
+        "data_storage": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/replatforming__models__target_state__DataStore"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Data Storage"
+        },
+        "integrations": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/replatforming__models__target_state__Integration"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Integrations"
+        },
+        "flows": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Flow"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            },
+            {
+              "const": "pending_evidence",
+              "type": "string"
+            }
+          ],
+          "default": null,
+          "title": "Flows"
+        },
+        "workload_identity": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/WorkloadIdentity"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Workload Identity"
+        },
+        "authorization": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/replatforming__models__target_state__Authorization"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Authorization"
+        },
+        "runtime_profile": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/TargetRuntimeProfile"
+                },
+                "type": "object"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Runtime Profile"
+        },
+        "deployment": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/TargetDeployment"
+                },
+                "type": "object"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Deployment"
+        }
+      },
+      "required": [
+        "meta"
+      ],
+      "title": "TargetState",
+      "type": "object"
+    },
+    "TlaInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta"
+        },
+        "tla": {
+          "title": "Tla",
+          "type": "string"
+        },
+        "apm_id": {
+          "title": "Apm Id",
+          "type": "string"
+        },
+        "business_unit": {
+          "title": "Business Unit",
+          "type": "string"
+        },
+        "business_unit_abbr": {
+          "title": "Business Unit Abbr",
+          "type": "string"
+        },
+        "cost_center": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Cost Center"
+        },
+        "dr_tier": {
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "title": "Dr Tier",
+          "type": "integer"
+        },
+        "app_owner": {
+          "title": "App Owner",
+          "type": "string"
+        },
+        "app_architect": {
+          "title": "App Architect",
+          "type": "string"
+        },
+        "open_questions_url": {
+          "title": "Open Questions Url",
+          "type": "string"
+        },
+        "health_notifications": {
+          "items": {
+            "$ref": "#/$defs/HealthNotification"
+          },
+          "title": "Health Notifications",
+          "type": "array"
+        },
+        "application_repos": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Application Repos",
+          "type": "object"
+        },
+        "target_regions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Target Regions"
+        },
+        "deployed_networks": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/DeployedNetwork"
+            },
+            "type": "array"
+          },
+          "default": null,
+          "title": "Deployed Networks",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "tla",
+        "apm_id",
+        "business_unit",
+        "business_unit_abbr",
+        "cost_center",
+        "dr_tier",
+        "app_owner",
+        "app_architect",
+        "open_questions_url",
+        "health_notifications",
+        "application_repos",
+        "target_regions"
+      ],
+      "title": "TlaInfo",
+      "type": "object"
+    },
+    "TokenContract": {
+      "additionalProperties": false,
+      "properties": {
+        "token_type": {
+          "enum": [
+            "access_token",
+            "id_token"
+          ],
+          "title": "Token Type",
+          "type": "string"
+        },
+        "token_version": {
+          "enum": [
+            "1.0",
+            "2.0"
+          ],
+          "title": "Token Version",
+          "type": "string"
+        },
+        "allowed_callers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Callers",
+          "type": "array"
+        },
+        "required_roles": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Roles",
+          "type": "array"
+        },
+        "required_scopes": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Scopes",
+          "type": "array"
+        },
+        "by_environment": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "default": null,
+          "title": "By Environment",
+          "type": "object"
+        }
+      },
+      "required": [
+        "token_type",
+        "token_version",
+        "allowed_callers"
+      ],
+      "title": "TokenContract",
+      "type": "object"
+    },
+    "Unknown": {
+      "description": "Not found or not inspected. Allowed only where the data docs say so.",
+      "enum": [
+        "unknown"
+      ],
+      "title": "Unknown",
+      "type": "string"
+    },
+    "UrlMapping": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        },
+        "oes_path": {
+          "title": "Oes Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "oes_path"
+      ],
+      "title": "UrlMapping",
+      "type": "object"
+    },
+    "VulnerabilityCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "critical": {
+          "title": "Critical",
+          "type": "integer"
+        },
+        "high": {
+          "title": "High",
+          "type": "integer"
+        },
+        "medium": {
+          "title": "Medium",
+          "type": "integer"
+        },
+        "low": {
+          "title": "Low",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "critical",
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "VulnerabilityCounts",
+      "type": "object"
+    },
+    "Workload": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "process_type": {
+          "title": "Process Type",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "title": "Image"
+        },
+        "command": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Command",
+          "type": "array"
+        },
+        "args": {
+          "default": null,
+          "items": {
+            "type": "string"
+          },
+          "title": "Args",
+          "type": "array"
+        },
+        "ports": {
+          "default": null,
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ports",
+          "type": "array"
+        },
+        "probes": {
+          "$ref": "#/$defs/Probes",
+          "default": null
+        },
+        "containers": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/Container"
+          },
+          "title": "Containers",
+          "type": "array"
+        },
+        "ingress": {
+          "$ref": "#/$defs/Ingress",
+          "default": null
+        },
+        "termination_grace_seconds": {
+          "default": null,
+          "title": "Termination Grace Seconds",
+          "type": "integer"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Labels",
+          "type": "object"
+        },
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "title": "Annotations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "process_type",
+        "image"
+      ],
+      "title": "Workload",
+      "type": "object"
+    },
+    "WorkloadIdentity": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "permissions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Permissions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "permissions"
+      ],
+      "title": "WorkloadIdentity",
+      "type": "object"
+    },
+    "replatforming__models__current_state__Authorization": {
+      "additionalProperties": false,
+      "properties": {
+        "oes_resource_url_map": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/UrlMapping"
+          },
+          "title": "Oes Resource Url Map",
+          "type": "array"
+        },
+        "resources": {
+          "default": null,
+          "items": {
+            "$ref": "#/$defs/AuthzResource"
+          },
+          "title": "Resources",
+          "type": "array"
+        }
+      },
+      "title": "Authorization",
+      "type": "object"
+    },
+    "replatforming__models__current_state__Consumer": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "title": "File",
+          "type": "string"
+        },
+        "capability": {
+          "default": null,
+          "title": "Capability",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "Consumer",
+      "type": "object"
+    },
+    "replatforming__models__current_state__DataStore": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "relational",
+            "key_value",
+            "document",
+            "object",
+            "file",
+            "search",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "engine": {
+          "title": "Engine",
+          "type": "string"
+        },
+        "engine_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Engine Version"
+        },
+        "hosting": {
+          "$ref": "#/$defs/Hosting"
+        },
+        "purpose": {
+          "title": "Purpose",
+          "type": "string"
+        },
+        "owner": {
+          "title": "Owner",
+          "type": "string"
+        },
+        "access": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "enum": [
+                  "read_only",
+                  "read_write"
+                ],
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/Unknown"
+              }
+            ]
+          },
+          "title": "Access",
+          "type": "object"
+        },
+        "schema_migration": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Schema Migration"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "engine",
+        "engine_version",
+        "hosting",
+        "purpose",
+        "owner",
+        "access",
+        "schema_migration"
+      ],
+      "title": "DataStore",
+      "type": "object"
+    },
+    "replatforming__models__current_state__Integration": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "direction": {
+          "enum": [
+            "inbound",
+            "outbound"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "counterparty": {
+          "title": "Counterparty",
+          "type": "string"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "title": "Protocol"
+        },
+        "repositories_affected": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Repositories Affected",
+          "type": "array"
+        },
+        "destinations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Destination"
+          },
+          "title": "Destinations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "direction",
+        "counterparty",
+        "protocol",
+        "repositories_affected",
+        "destinations"
+      ],
+      "title": "Integration",
+      "type": "object"
+    },
+    "replatforming__models__current_state__Probe": {
+      "additionalProperties": false,
+      "properties": {
+        "port": {
+          "title": "Port",
+          "type": "integer"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "port",
+        "path"
+      ],
+      "title": "Probe",
+      "type": "object"
+    },
+    "replatforming__models__target_state__Authorization": {
+      "additionalProperties": false,
+      "properties": {
+        "token_contract": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenContract"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Token Contract"
+        },
+        "roles": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Roles"
+        },
+        "claims": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Claims"
+        },
+        "apim_policies": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Apim Policies"
+        },
+        "identity_crosswalk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdentityCrosswalk"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "Identity Crosswalk"
+        },
+        "external_user_identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalUserIdentity"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "title": "External User Identity"
+        }
+      },
+      "title": "Authorization",
+      "type": "object"
+    },
+    "replatforming__models__target_state__Consumer": {
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "title": "Repository",
+          "type": "string"
+        },
+        "capability": {
+          "title": "Capability",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "capability"
+      ],
+      "title": "Consumer",
+      "type": "object"
+    },
+    "replatforming__models__target_state__DataStore": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "source_environment": {
+          "title": "Source Environment",
+          "type": "string"
+        },
+        "disposition": {
+          "enum": [
+            "migrate",
+            "keep"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "target_service": {
+          "default": null,
+          "title": "Target Service",
+          "type": "string"
+        },
+        "target_engine_version": {
+          "default": null,
+          "title": "Target Engine Version",
+          "type": "string"
+        },
+        "migration_approach": {
+          "default": null,
+          "title": "Migration Approach",
+          "type": "string"
+        },
+        "item": {
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "source_environment",
+        "disposition",
+        "item"
+      ],
+      "title": "DataStore",
+      "type": "object"
+    },
+    "replatforming__models__target_state__Integration": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "disposition": {
+          "enum": [
+            "keep",
+            "reroute"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "destinations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Destination"
+          },
+          "default": null,
+          "title": "Destinations",
+          "type": "object"
+        },
+        "item": {
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "disposition",
+        "item"
+      ],
+      "title": "Integration",
+      "type": "object"
+    },
+    "replatforming__models__target_state__Probe": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "http",
+            "tcp"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "port": {
+          "title": "Port",
+          "type": "integer"
+        },
+        "path": {
+          "default": null,
+          "title": "Path",
+          "type": "string"
+        },
+        "period_seconds": {
+          "default": null,
+          "title": "Period Seconds",
+          "type": "integer"
+        },
+        "timeout_seconds": {
+          "default": null,
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "failure_threshold": {
+          "default": null,
+          "title": "Failure Threshold",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "port"
+      ],
+      "title": "Probe",
+      "type": "object"
+    }
+  },
+  "title": "data-model",
+  "description": "Replatforming data model, schema version 1."
+}

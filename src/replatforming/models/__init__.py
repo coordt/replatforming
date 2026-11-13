@@ -1,0 +1,41 @@
+"""Source of truth for the data model (ADR 0009). Bump SCHEMA_VERSION only in a bump PR."""
+
+from pydantic.json_schema import models_json_schema
+
+from .base import Create, Maybe, Meta, Pending, PendingDecision, Unknown
+from .current_state import CurrentState
+from .decisions import DecisionFile
+from .readiness import Readiness
+from .target_state import TargetState
+from .tla_info import TlaInfo
+
+SCHEMA_VERSION = 1
+
+FILE_MODELS = [TlaInfo, CurrentState, TargetState, DecisionFile, Readiness]
+
+__all__ = [
+    "FILE_MODELS",
+    "SCHEMA_VERSION",
+    "Create",
+    "CurrentState",
+    "DecisionFile",
+    "Maybe",
+    "Meta",
+    "Pending",
+    "PendingDecision",
+    "Readiness",
+    "TargetState",
+    "TlaInfo",
+    "Unknown",
+    "export_schema",
+]
+
+
+def export_schema() -> dict:
+    """One JSON Schema document; each file type is a named entry under `$defs`."""
+    _, schema = models_json_schema(
+        [(m, "validation") for m in FILE_MODELS],
+        title="data-model",
+        description=f"Replatforming data model, schema version {SCHEMA_VERSION}.",
+    )
+    return schema
