@@ -136,3 +136,12 @@ def test_target_state_and_evidence_are_untouched(tmp_path):
     assert run(tmp_path) == 0
     assert (ds / "target_state.yaml").read_text() == "meta: {schema_version: 0}\n"
     assert (ds / "evidence" / "n.yaml").read_text() == "meta: {schema_version: 0}\n"
+
+
+@pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
+def test_malformed_file_meta_is_an_error_not_a_crash(tmp_path, meta):
+    ds = setup(tmp_path)
+    (ds / "decisions" / "config.json").write_text(json.dumps({"meta": meta, "suggestions": {}, "decisions": {}}))
+    before = snapshot(ds)
+    assert run(tmp_path) == 1
+    assert snapshot(ds) == before

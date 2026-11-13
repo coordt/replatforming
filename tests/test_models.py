@@ -205,3 +205,11 @@ def test_current_state_accepts_doc_example_and_sentinels():
     assert CurrentState(**kwargs).repositories["r"].ntappsec == "unknown"
     with pytest.raises(ValidationError):  # pending_decision is target_state only
         CurrentState(**{**kwargs, "environments": "pending_decision"})
+
+
+def test_explicit_null_for_optional_field_is_rejected_but_absent_key_is_accepted():
+    from replatforming.models.base import TargetMeta
+
+    assert TargetMeta.model_validate({"schema_version": 1}).fingerprints is None
+    with pytest.raises(ValidationError):
+        TargetMeta.model_validate({"schema_version": 1, "fingerprints": None})

@@ -2,12 +2,15 @@
 
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
-from replatforming.migrate.check import breaking_changes, check
+from replatforming.migrate.check import base_from_git, breaking_changes, check
 from replatforming.migrate.cli import main
+from replatforming.migrate.runner import MigrationError
 from replatforming.models import SCHEMA_VERSION, export_schema
 
 REPO = Path(__file__).parent.parent
@@ -121,3 +124,69 @@ def test_data_must_be_current_and_valid(tmp_path):
     for name in ("old.json", "bad.json", "readiness.yaml", "tla_info.yaml"):
         assert any(name in x for x in problems), name
     assert not any("ok.json" in x for x in problems)
+
+
+# --- malformed input -------------------------------------------------------
+
+
+def test_breaking_changes_tolerates_malformed_nodes():
+    good = obj({"x": S}, ["x"])
+    for bad in (
+        {"properties": None},
+        {"properties": [1]},
+        {"properties": {"x": "str"}},
+        {"$defs": 5},
+        {"required": None},
+        {"required": "x"},
+        {"required": 3},
+        {"required": [{"a": 1}]},
+        {"enum": 5},
+        {"anyOf": 5},
+        {"anyOf": [1, None]},
+    ):
+        for old, new in ((good, bad), (bad, good), (bad, bad)):
+            breaking_changes(old, new)  # must not raise
+        assert breaking_changes(good, bad), bad
+
+
+def test_non_dict_schema_nodes_are_breaking():
+    assert breaking_changes(None, {}) and breaking_changes([], {}) and breaking_changes({}, "x")
+
+
+def test_invalid_committed_schema_is_a_problem_not_a_crash(tmp_path):
+    root = make_root(tmp_path)
+    p = root / "schemas" / "data-model.json"
+    for text in ("{not json", "[]", "null"):
+        p.write_text(text)
+        assert any("data-model.json" in x for x in check(root))
+    p.unlink()
+    assert any("data-model.json" in x for x in check(root))
+
+
+def test_base_from_git_invalid_json_is_clean_error(tmp_path, capsys):
+    def git(*a):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True
+        )
+
+    git("init", "-q")
+    (tmp_path / "schemas").mkdir()
+    (tmp_path / "schemas" / "data-model.json").write_text("{broken")
+    init = tmp_path / "src" / "replatforming" / "models"
+    init.mkdir(parents=True)
+    (init / "__init__.py").write_text("SCHEMA_VERSION = 1\n")
+    git("add", ".")
+    git("commit", "-qm", "x")
+    with pytest.raises(MigrationError):
+        base_from_git(tmp_path, "HEAD")
+    assert main(["check", "--root", str(tmp_path), "--base", "HEAD"]) == 1
+    assert "Traceback" not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
+def test_malformed_file_meta_is_reported_by_check(tmp_path, meta):
+    root = make_root(tmp_path)
+    ds = root / "data" / "abc"
+    ds.mkdir(parents=True)
+    (ds / "readiness.yaml").write_text(yaml.safe_dump({"meta": meta}))
+    assert any("readiness.yaml" in x for x in check(root))

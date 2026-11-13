@@ -1,7 +1,7 @@
 [project]
 name = "replatforming"
 version = "0.1.0"
-description = "Add your description here"
+description = "Schemas, models and migration tooling for replatforming application data"
 authors = [
     { name = "Corey Oordt", email = "coreyoordt@gmail.com" }
 ]

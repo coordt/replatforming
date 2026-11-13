@@ -33,11 +33,18 @@ def breaking_changes(old, new, path="$") -> list[str]:
         elif k not in old:
             out.append(f"{here}: added")  # new properties/$defs are not keys of a schema node
         elif k in ("properties", "$defs"):
+            if not (isinstance(old[k], dict) and isinstance(new[k], dict)):
+                if old[k] != new[k]:
+                    out.append(f"{here}: changed")
+                continue
             for name in old[k]:
                 if name not in new[k]:
                     out.append(f"{here}.{name}: removed")
                 else:
                     out += breaking_changes(old[k][name], new[k][name], f"{here}.{name}")
+        elif k in ("enum", "anyOf", "required") and not (isinstance(old[k], list) and isinstance(new[k], list)):
+            if old[k] != new[k]:
+                out.append(f"{here}: changed")
         elif k == "enum":
             if not set(map(json.dumps, old[k])) <= set(map(json.dumps, new[k])):
                 out.append(f"{here}: enum value removed")
@@ -45,7 +52,7 @@ def breaking_changes(old, new, path="$") -> list[str]:
             if not _covers(old[k], new[k]):
                 out.append(f"{here}: member removed or changed")
         elif k == "required":
-            if sorted(old[k]) != sorted(new[k]):
+            if sorted(map(json.dumps, old[k])) != sorted(map(json.dumps, new[k])):
                 out.append(f"{here}: required set changed")
         elif isinstance(old[k], dict):
             out += breaking_changes(old[k], new[k], here)
@@ -66,13 +73,24 @@ def base_from_git(root: Path, ref: str):
     if schema.returncode or init.returncode:
         return None
     m = re.search(r"^SCHEMA_VERSION\s*=\s*(\d+)", init.stdout, re.MULTILINE)
-    return json.loads(schema.stdout), int(m.group(1))
+    try:
+        parsed = json.loads(schema.stdout)
+    except ValueError as e:
+        raise MigrationError(f"base ref {ref!r}: schemas/data-model.json is not valid JSON: {e}") from e
+    if not isinstance(parsed, dict) or not m:
+        raise MigrationError(f"base ref {ref!r}: schemas/data-model.json or SCHEMA_VERSION is malformed")
+    return parsed, int(m.group(1))
 
 
 def check(root: Path, base=None, target: int = models.SCHEMA_VERSION) -> list[str]:
     root = Path(root)
     problems = []
-    committed = json.loads((root / "schemas" / "data-model.json").read_text())
+    try:
+        committed = json.loads((root / "schemas" / "data-model.json").read_text())
+    except (OSError, ValueError) as e:
+        return [f"schemas/data-model.json is missing or not valid JSON: {e}"]
+    if not isinstance(committed, dict):
+        return ["schemas/data-model.json is not a JSON object"]
     current = models.export_schema()
 
     if committed != current:
