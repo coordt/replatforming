@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0009
 ---
 
 # Pydantic models are the schema source of truth; exported JSON Schemas are frozen per version

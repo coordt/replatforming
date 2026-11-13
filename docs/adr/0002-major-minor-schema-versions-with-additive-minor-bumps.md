@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0009
 ---
 
 # Schema versions are `major.minor`; every schema change bumps, and minor bumps are additive

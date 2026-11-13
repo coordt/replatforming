@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: accepted (classification amended by ADR 0009)
 ---
 
 # Sentinels are shared single-member types composed into field types

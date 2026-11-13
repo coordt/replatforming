@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0010
 ---
 
 # Migrations are tested by the runner's checks and reviewed dataset diffs, with optional hop fixtures

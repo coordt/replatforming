@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0010
 ---
 
 # Migrations are per-file version-hop functions run by a runner that owns I/O

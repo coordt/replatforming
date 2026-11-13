@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0011
 ---
 
 # Tools refuse or block on version mismatch and never migrate implicitly; migrations write sentinels, not guesses
