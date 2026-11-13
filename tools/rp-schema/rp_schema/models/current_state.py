@@ -6,16 +6,16 @@ Fields are optional because investigation passes fill a repository in over time.
 
 from typing import Literal
 
-from .base import Maybe, Meta, Model
+from .base import Maybe, Meta, Model, Opt
 
 # ---- repositories ----
 
 
 class Description(Model):
-    type: Maybe[str] = None
-    runtime: str = None
-    framework: str = None
-    summary: str = None
+    type: Opt[Maybe[str]] = None
+    runtime: Opt[str] = None
+    framework: Opt[str] = None
+    summary: Opt[str] = None
 
 
 class Probe(Model):
@@ -27,13 +27,13 @@ ProbeValue = Maybe[Probe | Literal["absent"]]
 
 
 class RuntimeBehavior(Model):
-    logging_destination: Maybe[Literal["stdout", "file", "both", "other"]] = None
-    liveness_probe: ProbeValue = None
-    readiness_probe: ProbeValue = None
-    startup_probe: ProbeValue = None
-    graceful_shutdown: Maybe[Literal["handled", "not_handled"]] = None
-    local_filesystem_state: Maybe[bool] = None
-    is_container_ready: bool | Literal["not_applicable"] = None
+    logging_destination: Opt[Maybe[Literal["stdout", "file", "both", "other"]]] = None
+    liveness_probe: Opt[ProbeValue] = None
+    readiness_probe: Opt[ProbeValue] = None
+    startup_probe: Opt[ProbeValue] = None
+    graceful_shutdown: Opt[Maybe[Literal["handled", "not_handled"]]] = None
+    local_filesystem_state: Opt[Maybe[bool]] = None
+    is_container_ready: Opt[bool | Literal["not_applicable"]] = None
 
 
 class VulnerabilityCounts(Model):
@@ -50,14 +50,14 @@ class OtherDbUse(Model):
 
 class DataCoupling(Model):
     # no coupling found
-    summary: str = None
-    checked_files: list[str] = None
+    summary: Opt[str] = None
+    checked_files: Opt[list[str]] = None
     # coupling found
-    notable_observations: list[str] = None
-    configuration: str = None
-    db_entry_points: list[str] = None
-    other_db_use: list[OtherDbUse] = None
-    discovery_methodology: list[str] = None
+    notable_observations: Opt[list[str]] = None
+    configuration: Opt[str] = None
+    db_entry_points: Opt[list[str]] = None
+    other_db_use: Opt[list[OtherDbUse]] = None
+    discovery_methodology: Opt[list[str]] = None
 
 
 class ConfigSource(Model):
@@ -66,18 +66,18 @@ class ConfigSource(Model):
 
 
 class ConfigBehavior(Model):
-    sources: Maybe[Literal["none"] | list[ConfigSource]] = None
-    bootstrap: Maybe[str] = None
-    profile_resolution: Maybe[str] = None
-    precedence: Maybe[list[str]] = None
-    refresh: Maybe[Literal["none", "restart", "dynamic"]] = None
-    defaults: Maybe[str] = None
-    missing_required: Maybe[Literal["fail_fast", "silent_default"]] = None
+    sources: Opt[Maybe[Literal["none"] | list[ConfigSource]]] = None
+    bootstrap: Opt[Maybe[str]] = None
+    profile_resolution: Opt[Maybe[str]] = None
+    precedence: Opt[Maybe[list[str]]] = None
+    refresh: Opt[Maybe[Literal["none", "restart", "dynamic"]]] = None
+    defaults: Opt[Maybe[str]] = None
+    missing_required: Opt[Maybe[Literal["fail_fast", "silent_default"]]] = None
 
 
 class Consumer(Model):
     file: str
-    capability: str = None
+    capability: Opt[str] = None
 
 
 class Binding(Model):
@@ -87,20 +87,16 @@ class Binding(Model):
 
 class ConfigItem(Model):
     name: str
-    kind: Maybe[
-        Literal["env_var", "file", "config_server", "vault", "cyberark", "service_binding", "other"]
-    ]
+    kind: Maybe[Literal["env_var", "file", "config_server", "vault", "cyberark", "service_binding", "other"]]
     location: Maybe[str]
-    locations: dict[str, str] = None
-    access: Maybe[
-        Literal["env_var", "property_injection", "file_read", "sdk_call", "service_binding"]
-    ]
-    consumers: list[Consumer] = None
+    locations: Opt[dict[str, str]] = None
+    access: Maybe[Literal["env_var", "property_injection", "file_read", "sdk_call", "service_binding"]]
+    consumers: Opt[list[Consumer]] = None
     is_secret: Maybe[bool]
     environments: list[str]
-    profiles: list[str] = None
-    data_store: str | dict[str, str] = None
-    binding: Binding = None
+    profiles: Opt[list[str]] = None
+    data_store: Opt[str | dict[str, str]] = None
+    binding: Opt[Binding] = None
 
 
 class Capability(Model):
@@ -109,37 +105,37 @@ class Capability(Model):
 
 
 class Outcomes(Model):
-    match: Maybe[str] = None
-    no_match: Maybe[str] = None
-    multiple: Maybe[str] = None
-    truncated: Maybe[str] = None
-    missing_attributes: Maybe[str] = None
-    failure: Maybe[str] = None
+    match: Opt[Maybe[str]] = None
+    no_match: Opt[Maybe[str]] = None
+    multiple: Opt[Maybe[str]] = None
+    truncated: Opt[Maybe[str]] = None
+    missing_attributes: Opt[Maybe[str]] = None
+    failure: Opt[Maybe[str]] = None
 
 
 class LdapLookup(Model):
     name: str
-    entrypoint: Maybe[str] = None
-    caller: Maybe[str] = None
-    purpose: Maybe[str] = None
-    search_key: Maybe[str] = None
-    filter: Maybe[str] = None
-    scope: Maybe[str] = None
-    base_dn: Maybe[str] = None
-    bind_identity: Maybe[str] = None
-    config_source: Maybe[str] = None
-    subject: Maybe[Literal["current_user", "supplied_id", "both"]] = None
-    authorization_check: Maybe[str] = None  # a description, or `none`
-    attributes_requested: Maybe[list[str]] = None
-    attributes_consumed: Maybe[list[str]] = None
-    result_limit: Maybe[int] = None
-    reads_past_first_page: Maybe[bool] = None
-    ordering: Maybe[str] = None
-    paging: Maybe[str] = None
-    input_handling: Maybe[str] = None
-    outcomes: Outcomes = None
-    tests: Maybe[list[str]] = None
-    consumers: list[Consumer] = None
+    entrypoint: Opt[Maybe[str]] = None
+    caller: Opt[Maybe[str]] = None
+    purpose: Opt[Maybe[str]] = None
+    search_key: Opt[Maybe[str]] = None
+    filter: Opt[Maybe[str]] = None
+    scope: Opt[Maybe[str]] = None
+    base_dn: Opt[Maybe[str]] = None
+    bind_identity: Opt[Maybe[str]] = None
+    config_source: Opt[Maybe[str]] = None
+    subject: Opt[Maybe[Literal["current_user", "supplied_id", "both"]]] = None
+    authorization_check: Opt[Maybe[str]] = None  # a description, or `none`
+    attributes_requested: Opt[Maybe[list[str]]] = None
+    attributes_consumed: Opt[Maybe[list[str]]] = None
+    result_limit: Opt[Maybe[int]] = None
+    reads_past_first_page: Opt[Maybe[bool]] = None
+    ordering: Opt[Maybe[str]] = None
+    paging: Opt[Maybe[str]] = None
+    input_handling: Opt[Maybe[str]] = None
+    outcomes: Opt[Outcomes] = None
+    tests: Opt[Maybe[list[str]]] = None
+    consumers: Opt[list[Consumer]] = None
 
 
 class UrlMapping(Model):
@@ -151,16 +147,16 @@ class AuthzAction(Model):
     action: Maybe[str]
     effect: Maybe[Literal["allow", "deny"]]
     subjects: Maybe[list[str]]
-    exemptions: Maybe[list[str]] = None
-    bypasses: Maybe[list[str]] = None
-    attribute_dependent: Maybe[bool] = None
-    representable_as_role: Maybe[bool] = None
-    enforcement_point: Maybe[Literal["gateway", "api"]] = None
-    check_level: Maybe[Literal["url_resource", "method", "calling_service", "user_interface"]] = None
-    role_mapping: Maybe[str] = None
-    profiles: Maybe[list[str]] = None
-    tests: Maybe[list[str]] = None
-    caller_type: Maybe[Literal["internal_user", "service", "external_user"]] = None
+    exemptions: Opt[Maybe[list[str]]] = None
+    bypasses: Opt[Maybe[list[str]]] = None
+    attribute_dependent: Opt[Maybe[bool]] = None
+    representable_as_role: Opt[Maybe[bool]] = None
+    enforcement_point: Opt[Maybe[Literal["gateway", "api"]]] = None
+    check_level: Opt[Maybe[Literal["url_resource", "method", "calling_service", "user_interface"]]] = None
+    role_mapping: Opt[Maybe[str]] = None
+    profiles: Opt[Maybe[list[str]]] = None
+    tests: Opt[Maybe[list[str]]] = None
+    caller_type: Opt[Maybe[Literal["internal_user", "service", "external_user"]]] = None
 
 
 class AuthzResource(Model):
@@ -169,23 +165,23 @@ class AuthzResource(Model):
 
 
 class Authorization(Model):
-    oes_resource_url_map: list[UrlMapping] = None
-    resources: list[AuthzResource] = None
+    oes_resource_url_map: Opt[list[UrlMapping]] = None
+    resources: Opt[list[AuthzResource]] = None
 
 
 class Repository(Model):
     url: str
-    description: Description = None
-    dependencies: dict[str, str] = None
-    runtime_behavior: RuntimeBehavior = None
-    vulnerability_scan: Maybe[VulnerabilityCounts] = None
-    data_coupling: DataCoupling = None
-    config_behavior: ConfigBehavior = None
-    config_items: list[ConfigItem] = None
-    capabilities: list[Capability] = None
-    ldap_lookups: Maybe[Literal["none"] | list[LdapLookup]] = None
-    ntappsec: Maybe[Literal["present", "none"]] = None
-    authorization: Maybe[Literal["none"] | Authorization] = None
+    description: Opt[Description] = None
+    dependencies: Opt[dict[str, str]] = None
+    runtime_behavior: Opt[RuntimeBehavior] = None
+    vulnerability_scan: Opt[Maybe[VulnerabilityCounts]] = None
+    data_coupling: Opt[DataCoupling] = None
+    config_behavior: Opt[ConfigBehavior] = None
+    config_items: Opt[list[ConfigItem]] = None
+    capabilities: Opt[list[Capability]] = None
+    ldap_lookups: Opt[Maybe[Literal["none"] | list[LdapLookup]]] = None
+    ntappsec: Opt[Maybe[Literal["present", "none"]]] = None
+    authorization: Opt[Maybe[Literal["none"] | Authorization]] = None
 
 
 # ---- top-level lists and maps ----
@@ -235,72 +231,72 @@ class RuntimeProfile(Model):
     instances: int
     cpu: Maybe[str]
     memory: Maybe[str]
-    utilization: Maybe[str] = None
-    peak_load: Maybe[str] = None
-    assumptions: str = None
-    notes: str = None
+    utilization: Opt[Maybe[str]] = None
+    peak_load: Opt[Maybe[str]] = None
+    assumptions: Opt[str] = None
+    notes: Opt[str] = None
 
 
 class HealthCheck(Model):
-    type: str = None
-    http_endpoint: str = None
-    invocation_timeout: int = None
-    interval: int = None
-    timeout: int = None
+    type: Opt[str] = None
+    http_endpoint: Opt[str] = None
+    invocation_timeout: Opt[int] = None
+    interval: Opt[int] = None
+    timeout: Opt[int] = None
 
 
 class Route(Model):
     route: str
-    protocol: str = None
-    options: dict[str, str] = None
+    protocol: Opt[str] = None
+    options: Opt[dict[str, str]] = None
 
 
 class Process(HealthCheck):
     command: str | None = None
-    instances: int = None
-    memory: str = None
-    disk_quota: str = None
+    instances: Opt[int] = None
+    memory: Opt[str] = None
+    disk_quota: Opt[str] = None
 
 
 class Sidecar(Model):
     name: str
     process_types: list[str]
     command: str
-    memory: str = None
+    memory: Opt[str] = None
 
 
 class DockerSpec(Model):
     image: str
-    username: str = None  # never the password
+    username: Opt[str] = None  # never the password
 
 
 class Metadata(Model):
-    labels: dict[str, str] = None
-    annotations: dict[str, str] = None
+    labels: Opt[dict[str, str]] = None
+    annotations: Opt[dict[str, str]] = None
 
 
 class DeploymentApp(Model):
     app_name: str
     manifest_path: str
-    normalized_from: list[str] = None
-    lifecycle: Literal["buildpack", "cnb", "docker"] = None
-    buildpacks: list[str] = None
-    stack: str = None
+    normalized_from: Opt[list[str]] = None
+    lifecycle: Opt[Literal["buildpack", "cnb", "docker"]] = None
+    buildpacks: Opt[list[str]] = None
+    stack: Opt[str] = None
     command: str | None = None  # null means "use the buildpack start command"
-    path: str = None
-    version: str = None
-    docker: DockerSpec = None
-    health_check: HealthCheck = None
-    readiness_health_check: HealthCheck = None
-    routes: list[Route] = None
-    no_route: bool = None
-    random_route: bool = None
-    processes: list[Process] = None
-    sidecars: list[Sidecar] = None
-    features: dict[str, bool] = None
-    metadata: Metadata = None
-    log_rate_limit_per_second: str | int = None
-    config_refs: list[str] = None
+    path: Opt[str] = None
+    version: Opt[str] = None
+    docker: Opt[DockerSpec] = None
+    health_check: Opt[HealthCheck] = None
+    readiness_health_check: Opt[HealthCheck] = None
+    routes: Opt[list[Route]] = None
+    no_route: Opt[bool] = None
+    random_route: Opt[bool] = None
+    processes: Opt[list[Process]] = None
+    sidecars: Opt[list[Sidecar]] = None
+    features: Opt[dict[str, bool]] = None
+    metadata: Opt[Metadata] = None
+    log_rate_limit_per_second: Opt[str | int] = None
+    config_refs: Opt[list[str]] = None
 
 
 class CurrentState(Model):

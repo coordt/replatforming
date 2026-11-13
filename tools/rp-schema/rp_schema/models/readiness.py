@@ -2,15 +2,15 @@
 
 from typing import Any, Literal
 
-from .base import Maybe, Meta, Model
+from .base import Maybe, Meta, Model, Opt
 
 
 class CheckResult(Model):
     # `unknown` is the shared sentinel, never a member of this enum (ADR 0006).
     status: Maybe[Literal["not_needed", "not_started", "requested", "done"]]
     # ponytail: detail is free-form here; reference/readiness-checks.yaml owns its allowed values.
-    detail: dict[str, Any] = None
-    ticket: str = None
+    detail: Opt[dict[str, Any]] = None
+    ticket: Opt[str] = None
 
 
 class Readiness(Model):

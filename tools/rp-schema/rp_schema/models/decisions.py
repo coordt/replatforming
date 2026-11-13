@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from .base import Meta, Model
+from .base import Meta, Model, Opt
 
 
 class RaisedBy(Model):
@@ -33,67 +33,76 @@ class CallingIdentity(Model):
 
 class DecisionItem(Model):
     # envelope
-    raised_by: RaisedBy = None  # suggestions only
-    decided_by: str = None  # decisions only
-    fingerprint: str = None
-    added_by_hand: bool = None
-    reason: str = None
+    raised_by: Opt[RaisedBy] = None  # suggestions only
+    decided_by: Opt[str] = None  # decisions only
+    fingerprint: Opt[str] = None
+    added_by_hand: Opt[bool] = None
+    reason: Opt[str] = None
     # will_migrate
-    will_migrate: bool = None
-    mirror_repo_url: str = None  # https URL or the literal `create`, checked by the catalog
+    will_migrate: Opt[bool] = None
+    mirror_repo_url: Opt[str] = None  # https URL or the literal `create`, checked by the catalog
     # target_platform
-    target_platform: Literal["aca", "ckp"] = None
-    environments: list[str] = None
-    environment_mapping: dict[str, str] = None
+    target_platform: Opt[Literal["aca", "ckp"]] = None
+    environments: Opt[list[str]] = None
+    environment_mapping: Opt[dict[str, str]] = None
     # business_unit, ckp_cluster
-    business_unit_abbr: str = None
-    ckp_cluster: str = None
-    hostnames: list[str] = None
-    namespace: str = None
+    business_unit_abbr: Opt[str] = None
+    ckp_cluster: Opt[str] = None
+    hostnames: Opt[list[str]] = None
+    namespace: Opt[str] = None
     # config
-    origin: Literal["discovered", "new"] = None
-    repository: str = None
-    name: str = None
-    destination: Literal["helm_value", "app_config", "key_vault_secret", "remove"] = None
-    target_name: str = None
-    delivery: Literal["env_var", "mounted_file", "app_reads_vault"] = None
+    origin: Opt[Literal["discovered", "new"]] = None
+    repository: Opt[str] = None
+    name: Opt[str] = None
+    destination: Opt[Literal["helm_value", "app_config", "key_vault_secret", "remove"]] = None
+    target_name: Opt[str] = None
+    delivery: Opt[Literal["env_var", "mounted_file", "app_reads_vault"]] = None
     # ldap_attributes, data_storage, integrations
-    disposition: Literal[
-        "token_claim", "approved_directory_lookup", "not_needed",
-        "app_role", "drop", "migrate", "keep", "retire", "reroute",
+    disposition: Opt[
+        Literal[
+            "token_claim",
+            "approved_directory_lookup",
+            "not_needed",
+            "app_role",
+            "drop",
+            "migrate",
+            "keep",
+            "retire",
+            "reroute",
+        ]
     ] = None
-    target: str = None
+    target: Opt[str] = None
     # directory_lookup
-    calling_identity: CallingIdentity = None
-    permissions: list[Literal["User.ReadBasic.All", "User.Read.All"]] = None
+    calling_identity: Opt[CallingIdentity] = None
+    permissions: Opt[list[Literal["User.ReadBasic.All", "User.Read.All"]]] = None
     # authorization, token_contract
-    oes_path: str = None
-    app_role: str = None
-    token_type: Literal["access_token", "id_token"] = None
-    token_version: Literal["1.0", "2.0"] = None
-    allowed_callers: list[str] = None
-    required_roles: list[str] = None
-    required_scopes: list[str] = None
+    oes_path: Opt[str] = None
+    app_role: Opt[str] = None
+    token_type: Opt[Literal["access_token", "id_token"]] = None
+    token_version: Opt[Literal["1.0", "2.0"]] = None
+    allowed_callers: Opt[list[str]] = None
+    required_roles: Opt[list[str]] = None
+    required_scopes: Opt[list[str]] = None
     # identity_crosswalk, external_user_identity
-    from_: str = Field(default=None, alias="from")  # `from` is a Python keyword
-    method: Literal["graph_attribute_match", "mapping_table"] = None
-    graph_property: str = None
-    provider: str = None
-    subject_claim: str = None
+    from_: Opt[str] = Field(default=None, alias="from")  # `from` is a Python keyword
+    method: Opt[Literal["graph_attribute_match", "mapping_table"]] = None
+    graph_property: Opt[str] = None
+    provider: Opt[str] = None
+    subject_claim: Opt[str] = None
     # runtime_profile, deployment, data_storage, integrations: nested and catalog-validated
-    instances: int = None
-    cpu: str = None
-    memory: str = None
-    storage: str = None
-    autoscaling: Autoscaling = None
-    by_region: dict[str, Any] = None
-    assumptions: str = None
-    notes: str = None
-    workloads: list[dict[str, Any]] = None
-    target_service: str = None
-    target_engine_version: str = None
-    migration_approach: str = None
-    destinations: dict[str, Destination] = None
+    instances: Opt[int] = None
+    cpu: Opt[str] = None
+    memory: Opt[str] = None
+    storage: Opt[str] = None
+    autoscaling: Opt[Autoscaling] = None
+    by_region: Opt[dict[str, Any]] = None
+    assumptions: Opt[str] = None
+    notes: Opt[str] = None
+    workloads: Opt[list[dict[str, Any]]] = None
+    target_service: Opt[str] = None
+    target_engine_version: Opt[str] = None
+    migration_approach: Opt[str] = None
+    destinations: Opt[dict[str, Destination]] = None
 
 
 class DecisionFile(Model):

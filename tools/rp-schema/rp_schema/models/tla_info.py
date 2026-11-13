@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from .base import Maybe, Meta, Model
+from .base import Maybe, Meta, Model, Opt
 
 
 class HealthNotification(Model):
@@ -15,10 +15,10 @@ class DeployedNetwork(Model):
 
     name: str
     kind: Literal["azure"]
-    subscription: Maybe[str] = None
-    vnet: Maybe[str] = None
-    subnets: Maybe[list[str]] = None
-    ranges: Maybe[list[str]] = None
+    subscription: Opt[Maybe[str]] = None
+    vnet: Opt[Maybe[str]] = None
+    subnets: Opt[Maybe[list[str]]] = None
+    ranges: Opt[Maybe[list[str]]] = None
 
 
 class TlaInfo(Model):
@@ -35,4 +35,4 @@ class TlaInfo(Model):
     health_notifications: list[HealthNotification]
     application_repos: dict[str, str]
     target_regions: Maybe[list[str]]
-    deployed_networks: dict[str, list[DeployedNetwork]] = None
+    deployed_networks: Opt[dict[str, list[DeployedNetwork]]] = None

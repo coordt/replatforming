@@ -168,20 +168,31 @@ def test_readiness_status_has_unknown_via_sentinel_not_enum():
 def test_target_state_accepts_pending_decision_and_create():
     from rp_schema.models import TargetState
 
-    ts = TargetState(
-        meta={"schema_version": 1},
-        infrastructure_repos="create",
-        isolation_zone_repo="create",
-        on_prem_access_required=True,
-        application_repos={
+    required = [
+        "networks", "environments", "environment_mapping", "regions", "infrastructure",
+        "key_vault_secrets", "app_config_keys", "retired_config", "capabilities",
+        "data_storage", "integrations", "flows", "workload_identity", "authorization",
+        "runtime_profile",
+    ]  # fmt: skip
+    data = {
+        "meta": {"schema_version": 1},
+        "infrastructure_repos": "create",
+        "isolation_zone_repo": "create",
+        "on_prem_access_required": True,
+        "application_repos": {
             "a": {"will_migrate": True, "mirror_repo_url": "create"},
             "b": {"will_migrate": "pending_decision"},
         },
-        target_platform="pending_decision",
-    )
+        "target_platform": "pending_decision",
+        **dict.fromkeys(required, "pending_decision"),
+    }
+    ts = TargetState.model_validate(data)
     assert ts.isolation_zone_repo == "create"
+    assert ts.deployment is None  # the one optional top-level field
     with pytest.raises(ValidationError):
-        TargetState(meta={"schema_version": 1}, target_platform="bogus")
+        TargetState.model_validate({**data, "target_platform": "bogus"})
+    with pytest.raises(ValidationError):  # required: absent is not allowed
+        TargetState.model_validate({k: v for k, v in data.items() if k != "regions"})
 
 
 def test_decision_file_round_trip():

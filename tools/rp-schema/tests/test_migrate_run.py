@@ -99,6 +99,12 @@ def test_missing_hop_is_an_error_and_writes_nothing(tmp_path):
     assert snapshot(ds) == before
 
 
+def test_unloadable_hop_is_a_migration_error(tmp_path, monkeypatch):
+    setup(tmp_path)
+    monkeypatch.setattr("importlib.util.spec_from_file_location", lambda *a, **k: None)
+    assert run(tmp_path) == 1
+
+
 def test_non_integer_version_is_an_error(tmp_path):
     setup(tmp_path, decisions={"meta": {"schema_version": "1.0"}, "suggestions": {}, "decisions": {}})
     assert run(tmp_path) == 1

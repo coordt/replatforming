@@ -42,6 +42,8 @@ def load_hop(migrations: Path, n: int):
     if not path.is_file():
         raise MigrationError(f"missing hop {path.name}")
     spec = importlib.util.spec_from_file_location(f"_hop_v{n}_to_v{n + 1}", path)
+    if spec is None or spec.loader is None:
+        raise MigrationError(f"cannot load hop {path.name}")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod.migrate

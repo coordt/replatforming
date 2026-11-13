@@ -6,7 +6,7 @@ key is allowed, an explicit null is not. Dump with `exclude_none=True`.
 """
 
 from enum import Enum
-from typing import TypeVar
+from typing import TYPE_CHECKING, Annotated, TypeVar
 
 from pydantic import BaseModel, ConfigDict
 
@@ -35,6 +35,12 @@ class Create(str, Enum):
     create = "create"
 
 
+if TYPE_CHECKING:
+    Opt = T | None
+else:
+    # Runtime type is plain T: the key may be absent, an explicit null is rejected,
+    # and the exported schema has no null branch. Checkers see `T | None`.
+    Opt = Annotated[T, "optional"]
 Maybe = T | Unknown
 Pending = T | Unknown | PendingDecision
 
@@ -46,4 +52,4 @@ class Meta(Model):
 
 
 class TargetMeta(Meta):
-    fingerprints: dict[str, str] = None
+    fingerprints: Opt[dict[str, str]] = None

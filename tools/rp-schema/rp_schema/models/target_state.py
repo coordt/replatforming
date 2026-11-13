@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field
 
-from .base import Create, Maybe, Model, Pending, TargetMeta
+from .base import Create, Maybe, Model, Opt, Pending, TargetMeta
 
 # ---- networks ----
 
@@ -16,25 +16,25 @@ from .base import Create, Maybe, Model, Pending, TargetMeta
 class AzureNetwork(Model):
     name: str
     kind: Literal["azure"]
-    subscription: Pending[str] = None
-    vnet: Pending[str] = None
-    subnets: Pending[list[str]] = None
-    ranges: Pending[list[str]] = None
+    subscription: Opt[Pending[str]] = None
+    vnet: Opt[Pending[str]] = None
+    subnets: Opt[Pending[list[str]]] = None
+    ranges: Opt[Pending[list[str]]] = None
 
 
 class OnPremNetwork(Model):
     name: str
     kind: Literal["on_prem"]
-    ranges: Pending[list[str]] = None
+    ranges: Opt[Pending[list[str]]] = None
 
 
 class CkpClusterNetwork(Model):
     name: str
     kind: Literal["ckp_cluster"]
-    namespace: Pending[str] = None
-    subscription: Pending[str] = None
-    hostnames: Pending[list[str]] = None
-    egress_ranges: Pending[list[str]] = None
+    namespace: Opt[Pending[str]] = None
+    subscription: Opt[Pending[str]] = None
+    hostnames: Opt[Pending[list[str]]] = None
+    egress_ranges: Opt[Pending[list[str]]] = None
 
 
 Network = Annotated[AzureNetwork | OnPremNetwork | CkpClusterNetwork, Field(discriminator="kind")]
@@ -58,14 +58,14 @@ class KeyVaultSecret(Model):
     delivery: Literal["env_var", "mounted_file", "app_reads_vault"]
     items: list[str]
     environments: list[str]
-    consumers: list[Consumer] = None
+    consumers: Opt[list[Consumer]] = None
 
 
 class AppConfigKey(Model):
     key: str
     items: list[str]
     environments: list[str]
-    consumers: list[Consumer] = None
+    consumers: Opt[list[Consumer]] = None
 
 
 class FileConsumer(Model):
@@ -84,23 +84,23 @@ class ContractSetting(Model):
     purpose: str
     sensitivity: Maybe[Literal["secret", "not_secret"]]  # a hint, not a ruling
     required: bool
-    item: str = None
+    item: Opt[str] = None
 
 
 class TargetCapability(Model):
     capability: str
     status: Literal["retained", "replaced", "retired", "new"]
-    replaces: str = None
+    replaces: Opt[str] = None
     repositories: list[str]
-    decisions: list[str] = None
-    reason: str = None
-    contract: list[ContractSetting] = None
+    decisions: Opt[list[str]] = None
+    reason: Opt[str] = None
+    contract: Opt[list[ContractSetting]] = None
 
 
 class ApplicationRepo(Model):
     will_migrate: Pending[bool]
-    mirror_repo_url: Pending[str] | Create = None
-    helm_values: Pending[list[HelmValue]] = None
+    mirror_repo_url: Opt[Pending[str] | Create] = None
+    helm_values: Opt[Pending[list[HelmValue]]] = None
 
 
 # ---- data, integrations, flows ----
@@ -110,9 +110,9 @@ class DataStore(Model):
     name: str
     source_environment: str
     disposition: Literal["migrate", "keep"]
-    target_service: str = None
-    target_engine_version: str = None
-    migration_approach: str = None
+    target_service: Opt[str] = None
+    target_engine_version: Opt[str] = None
+    migration_approach: Opt[str] = None
     item: str
 
 
@@ -124,7 +124,7 @@ class Destination(Model):
 class Integration(Model):
     name: str
     disposition: Literal["keep", "reroute"]
-    destinations: dict[str, Destination] = None
+    destinations: Opt[dict[str, Destination]] = None
     item: str
 
 
@@ -149,16 +149,16 @@ class TokenContract(Model):
     token_type: Literal["access_token", "id_token"]
     token_version: Literal["1.0", "2.0"]
     allowed_callers: list[str]
-    required_roles: list[str] = None
-    required_scopes: list[str] = None
-    by_environment: dict[str, dict[str, str]] = None  # issuer, audience, tenant
+    required_roles: Opt[list[str]] = None
+    required_scopes: Opt[list[str]] = None
+    by_environment: Opt[dict[str, dict[str, str]]] = None  # issuer, audience, tenant
 
 
 class IdentityCrosswalk(Model):
     from_: str = Field(alias="from")
-    to: list[str] = None
-    method: Literal["graph_attribute_match", "mapping_table"] = None
-    graph_property: str = None
+    to: Opt[list[str]] = None
+    method: Opt[Literal["graph_attribute_match", "mapping_table"]] = None
+    graph_property: Opt[str] = None
 
 
 class ExternalUserIdentity(Model):
@@ -167,12 +167,12 @@ class ExternalUserIdentity(Model):
 
 
 class Authorization(Model):
-    token_contract: Pending[TokenContract] = None
-    roles: Pending[list[str]] = None
-    claims: Pending[list[str]] = None
-    apim_policies: Pending[list[str]] = None
-    identity_crosswalk: Pending[IdentityCrosswalk] = None
-    external_user_identity: Pending[ExternalUserIdentity] = None
+    token_contract: Opt[Pending[TokenContract]] = None
+    roles: Opt[Pending[list[str]]] = None
+    claims: Opt[Pending[list[str]]] = None
+    apim_policies: Opt[Pending[list[str]]] = None
+    identity_crosswalk: Opt[Pending[IdentityCrosswalk]] = None
+    external_user_identity: Opt[Pending[ExternalUserIdentity]] = None
 
 
 # ---- sizing and deployment ----
@@ -184,8 +184,8 @@ class Autoscaling(Model):
 
 
 class RegionProfile(Model):
-    instances: int = None
-    autoscaling: Autoscaling = None
+    instances: Opt[int] = None
+    autoscaling: Opt[Autoscaling] = None
 
 
 class TargetRuntimeProfile(Model):
@@ -193,54 +193,54 @@ class TargetRuntimeProfile(Model):
     cpu: Pending[str]
     memory: Pending[str]
     storage: Pending[str]
-    autoscaling: Autoscaling = None
-    by_region: dict[str, RegionProfile] = None
-    assumptions: str = None
-    notes: str = None
+    autoscaling: Opt[Autoscaling] = None
+    by_region: Opt[dict[str, RegionProfile]] = None
+    assumptions: Opt[str] = None
+    notes: Opt[str] = None
 
 
 class Probe(Model):
     type: Literal["http", "tcp"]
     port: int
-    path: str = None
-    period_seconds: int = None
-    timeout_seconds: int = None
-    failure_threshold: int = None
+    path: Opt[str] = None
+    period_seconds: Opt[int] = None
+    timeout_seconds: Opt[int] = None
+    failure_threshold: Opt[int] = None
 
 
 class Probes(Model):
-    liveness: Probe = None
-    readiness: Probe = None
-    startup: Probe = None
+    liveness: Opt[Probe] = None
+    readiness: Opt[Probe] = None
+    startup: Opt[Probe] = None
 
 
 class Container(Model):
     name: str
     image: str
-    command: list[str] = None
-    memory: str = None
+    command: Opt[list[str]] = None
+    memory: Opt[str] = None
 
 
 class Ingress(Model):
     host: str
     service_port: int
-    path: str = None
-    annotations: dict[str, Any] = None
+    path: Opt[str] = None
+    annotations: Opt[dict[str, Any]] = None
 
 
 class Workload(Model):
     name: str
     process_type: str
     image: Pending[str]
-    command: list[str] = None
-    args: list[str] = None
-    ports: list[int] = None
-    probes: Probes = None
-    containers: list[Container] = None
-    ingress: Ingress = None
-    termination_grace_seconds: int = None
-    labels: dict[str, str] = None
-    annotations: dict[str, str] = None
+    command: Opt[list[str]] = None
+    args: Opt[list[str]] = None
+    ports: Opt[list[int]] = None
+    probes: Opt[Probes] = None
+    containers: Opt[list[Container]] = None
+    ingress: Opt[Ingress] = None
+    termination_grace_seconds: Opt[int] = None
+    labels: Opt[dict[str, str]] = None
+    annotations: Opt[dict[str, str]] = None
 
 
 class TargetDeployment(Model):
@@ -249,7 +249,7 @@ class TargetDeployment(Model):
 
 class InfraConfiguration(Model):
     needed: bool
-    rationale: str = None
+    rationale: Opt[str] = None
 
 
 class Infrastructure(Model):
@@ -258,24 +258,24 @@ class Infrastructure(Model):
 
 class TargetState(Model):
     meta: TargetMeta
-    infrastructure_repos: Pending[list[str]] | Create = None
-    isolation_zone_repo: Pending[str] | Create = None
-    on_prem_access_required: Pending[bool] = None
-    networks: Pending[dict[str, list[Network]]] = None
-    application_repos: dict[str, ApplicationRepo] = None
-    target_platform: Pending[Literal["aca", "ckp"]] = None
-    environments: Pending[list[str]] = None
-    environment_mapping: Pending[dict[str, str]] = None
-    regions: Pending[list[str]] = None
-    infrastructure: Pending[Infrastructure] = None
-    key_vault_secrets: Pending[list[KeyVaultSecret]] = None
-    app_config_keys: Pending[list[AppConfigKey]] = None
-    retired_config: Pending[list[RetiredConfig]] = None
-    capabilities: Pending[list[TargetCapability]] = None
-    data_storage: Pending[list[DataStore]] = None
-    integrations: Pending[list[Integration]] = None
-    flows: Pending[list[Flow]] | Literal["pending_evidence"] = None
-    workload_identity: Pending[dict[str, WorkloadIdentity]] = None
-    authorization: Pending[Authorization] = None
-    runtime_profile: Pending[dict[str, dict[str, TargetRuntimeProfile]]] = None
-    deployment: Pending[dict[str, dict[str, TargetDeployment]]] = None
+    infrastructure_repos: Pending[list[str]] | Create
+    isolation_zone_repo: Pending[str] | Create
+    on_prem_access_required: Pending[bool]
+    networks: Pending[dict[str, list[Network]]]
+    application_repos: dict[str, ApplicationRepo]
+    target_platform: Pending[Literal["aca", "ckp"]]
+    environments: Pending[list[str]]
+    environment_mapping: Pending[dict[str, str]]
+    regions: Pending[list[str]]
+    infrastructure: Pending[Infrastructure]
+    key_vault_secrets: Pending[list[KeyVaultSecret]]
+    app_config_keys: Pending[list[AppConfigKey]]
+    retired_config: Pending[list[RetiredConfig]]
+    capabilities: Pending[list[TargetCapability]]
+    data_storage: Pending[list[DataStore]]
+    integrations: Pending[list[Integration]]
+    flows: Pending[list[Flow]] | Literal["pending_evidence"]
+    workload_identity: Pending[dict[str, WorkloadIdentity]]
+    authorization: Pending[Authorization]
+    runtime_profile: Pending[dict[str, dict[str, TargetRuntimeProfile]]]
+    deployment: Opt[Pending[dict[str, dict[str, TargetDeployment]]]] = None
