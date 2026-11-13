@@ -1,0 +1,138 @@
+"""Seam: `migrate run` via cli.main (ADR 0010). SCHEMA_VERSION is 1, so fixture hops are v0_to_v1."""
+
+import json
+
+import pytest
+import yaml
+
+from replatforming.migrate.cli import main
+from replatforming.migrate.runner import MigrationError, migrate_dataset
+
+TLA = {
+    "meta": {"schema_version": 1},
+    "tla": "abc",
+    "apm_id": "APM1",
+    "business_unit": "Bu",
+    "business_unit_abbr": "B",
+    "cost_center": 1,
+    "dr_tier": 1,
+    "app_owner": "o",
+    "app_architect": "a",
+    "open_questions_url": "https://x",
+    "health_notifications": [],
+    "application_repos": {},
+    "target_regions": "unknown",
+}
+DECISIONS = {"meta": {"schema_version": 1}, "suggestions": {}, "decisions": {}}
+
+# Fixture hop: renames business_unit -> bu in the "old" layout.
+HOP = '''
+def migrate(file_type, doc):
+    if file_type == "tla_info":
+        doc["business_unit"] = doc.pop("bu")
+    return doc
+'''
+
+
+def at_v0(doc, **renames):
+    d = json.loads(json.dumps(doc))
+    d["meta"]["schema_version"] = 0
+    for new, old in renames.items():
+        d[old] = d.pop(new)
+    return d
+
+
+def setup(tmp_path, decisions=None, hop=HOP):
+    ds = tmp_path / "data" / "abc"
+    (ds / "decisions").mkdir(parents=True)
+    (ds / "tla_info.yaml").write_text(yaml.safe_dump(at_v0(TLA, business_unit="bu"), sort_keys=False))
+    (ds / "decisions" / "config.json").write_text(json.dumps(decisions or at_v0(DECISIONS)) + "\n")
+    (tmp_path / "migrations").mkdir()
+    if hop:
+        (tmp_path / "migrations" / "v0_to_v1.py").write_text(hop)
+    return ds
+
+
+def run(tmp_path, *extra):
+    return main(["run", "--root", str(tmp_path), *extra])
+
+
+def snapshot(ds):
+    return {p: p.read_text() for p in ds.rglob("*") if p.is_file()}
+
+
+def test_hops_stamps_and_writes_every_file(tmp_path):
+    ds = setup(tmp_path)
+    assert run(tmp_path) == 0
+    tla = yaml.safe_load((ds / "tla_info.yaml").read_text())
+    assert tla["business_unit"] == "Bu" and "bu" not in tla
+    assert tla["meta"]["schema_version"] == 1
+    assert json.loads((ds / "decisions" / "config.json").read_text())["meta"]["schema_version"] == 1
+
+
+def test_idempotent_second_run_changes_nothing(tmp_path):
+    ds = setup(tmp_path)
+    run(tmp_path)
+    before = snapshot(ds)
+    assert run(tmp_path) == 0
+    assert snapshot(ds) == before
+
+
+def test_dataset_untouched_when_any_file_fails_validation(tmp_path):
+    ds = setup(tmp_path, decisions=at_v0(DECISIONS) | {"surprise": 1})
+    before = snapshot(ds)
+    assert run(tmp_path) == 1
+    assert snapshot(ds) == before
+
+
+def test_newer_version_is_an_error(tmp_path):
+    ds = setup(tmp_path, decisions={"meta": {"schema_version": 2}, "suggestions": {}, "decisions": {}})
+    before = snapshot(ds)
+    assert run(tmp_path) == 1
+    assert snapshot(ds) == before
+
+
+def test_missing_hop_is_an_error_and_writes_nothing(tmp_path):
+    ds = setup(tmp_path, hop=None)
+    before = snapshot(ds)
+    assert run(tmp_path) == 1
+    assert snapshot(ds) == before
+
+
+def test_non_integer_version_is_an_error(tmp_path):
+    setup(tmp_path, decisions={"meta": {"schema_version": "1.0"}, "suggestions": {}, "decisions": {}})
+    assert run(tmp_path) == 1
+
+
+def test_dataset_flag_limits_scope(tmp_path):
+    ds = setup(tmp_path)
+    other = tmp_path / "data" / "other"
+    other.mkdir()
+    (other / "tla_info.yaml").write_text(yaml.safe_dump(at_v0(TLA, business_unit="bu"), sort_keys=False))
+    before = snapshot(other)
+    assert run(tmp_path, "--dataset", "abc") == 0
+    assert snapshot(other) == before
+    assert yaml.safe_load((ds / "tla_info.yaml").read_text())["meta"]["schema_version"] == 1
+
+
+def test_multi_hop_chain_runs_each_file_from_its_own_version(tmp_path):
+    ds = setup(tmp_path)  # tla at v0, decisions at v0
+    cur = json.loads((ds / "decisions" / "config.json").read_text()) | {"meta": {"schema_version": 1}}
+    (ds / "decisions" / "later.json").write_text(json.dumps(cur))  # already past v0
+    (tmp_path / "migrations" / "v1_to_v2.py").write_text(
+        "def migrate(t, d):\n    d['meta']['hopped_1_to_2'] = True\n    return d\n"
+    )
+    # Meta forbids extra keys, so assert order via failure: v1_to_v2 ran on both files.
+    with pytest.raises(MigrationError, match="hopped_1_to_2"):
+        migrate_dataset(ds, tmp_path / "migrations", 2)
+    assert "hopped" not in (ds / "tla_info.yaml").read_text()
+
+
+def test_target_state_and_evidence_are_untouched(tmp_path):
+    ds = setup(tmp_path)
+    (ds / "target_state.yaml").write_text("meta: {schema_version: 0}\n")
+    (ds / "evidence").mkdir()
+    (ds / "evidence" / "n.yaml").write_text("meta: {schema_version: 0}\n")
+    assert run(tmp_path) == 0
+    assert (ds / "target_state.yaml").read_text() == "meta: {schema_version: 0}\n"
+    assert (ds / "evidence" / "n.yaml").read_text() == "meta: {schema_version: 0}\n"
