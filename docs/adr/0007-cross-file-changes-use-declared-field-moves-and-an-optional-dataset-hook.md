@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR 0010
 ---
 
 # Cross-file changes use declared field moves and an optional dataset hook
