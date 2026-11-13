@@ -24,7 +24,7 @@
 #   target environment replaces gets no item.
 #   Repo-scoped decisions share the will_migrate condition below (anchor `repo_migrates`).
 meta:
-  schema_version: "1.0"
+  version: "1.0"
 
 decisions:
   - id: will_migrate

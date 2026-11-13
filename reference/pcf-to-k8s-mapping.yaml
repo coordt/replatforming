@@ -20,7 +20,7 @@
 # Sizing (instances, memory, disk_quota, cpu) is decided in runtime_profile; its rows say how
 # that sizing renders in Kubernetes. Manifest `env` and `services` belong to the config decision.
 meta:
-  schema_version: "1.0"
+  version: "1.0"
 
 attributes:
   - attribute: name

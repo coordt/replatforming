@@ -3,7 +3,7 @@
 # graph_property: the Microsoft Graph v1.0 user property. Absent when none.
 # Attributes missing from this map get no suggestion. See ldap-graph.md and ldap-entra-reference.md.
 meta:
-  schema_version: "1.0"
+  version: "1.0"
 attributes:
   objectGUID: {claim: oid}
   cn: {claim: name, graph_property: displayName}
