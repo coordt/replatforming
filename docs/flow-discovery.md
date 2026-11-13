@@ -1,65 +1,122 @@
 # Discovery phase
 
-- Actors: the Application Team and automated investigations provide evidence; the extraction agent extracts data from it; the decision agent manages decisions and the target state; BSC engineers run and maintain the investigations.
-- Output: structured data files in `data/<tla>/` describing the application, its current state, its readiness, and its target state.
+Discovery turns raw evidence about an application into a settled target state. It produces structured data files in `data/<tla>/` that describe the application, its current state, its readiness, and its target state.
+
+## The big picture
+
+Discovery is a loop with four stages:
+
+1. **Collect evidence.** People and automated investigations put raw material into `data/<tla>/evidence/`.
+2. **Extract the current state.** The extraction agent turns the evidence into structured data.
+3. **Evolve the target state.** The decision agent applies the capability rules and the human decisions to the current state, and produces the target state and the decisions that remain open.
+4. **Assess readiness.** As target-state sections settle, readiness evidence is compared against them. A finding that changes a suggestion makes the affected decisions stale and returns discovery to stage 3.
+
+Discovery is done when all decisions are made, the target state has no unknowns, and every open question is closed. See [Discovery complete](data-phase-gate.md#discovery-complete).
+
+```mermaid
+flowchart TD
+    SRC["External sources and repo investigations"] --> EV["evidence/"]
+    EV -->|"extraction agent"| CS["tla_info.yaml and current_state.yaml"]
+    CS --> DA["Decision agent"]
+    REF["reference/: capability rules and decision catalog"] --> DA
+    DA --> TS["target_state.yaml"]
+    DA --> DEC["decisions/ with suggestions"]
+    DEC -->|"human decides, Git commit"| DA
+    TS --> GATE{"Phase gate: section settled?"}
+    GATE -->|"no"| DA
+    GATE -->|"yes"| NEXT["Section available to planning"]
+    NEXT --> RA["Readiness assessment"]
+    EV -->|"extraction agent"| RD["readiness.yaml"]
+    RD --> RA
+    RA -.->|"finding changes a suggestion: decisions go stale"| DA
+```
+
+### Who does what
+
+- The Application Team and automated investigations provide evidence.
+- The extraction agent extracts data from evidence.
+- The decision agent manages decisions and the target state.
+- BSC engineers run and maintain the investigations.
+
+The sections below explain each stage in more detail.
 
 ## Process
 
-- Evidence is stored raw in `data/<tla>/evidence`.
-- Evidence comes from known external sources and automated investigations.
-- The extraction agent extracts data from the evidence into structured data files.
+Evidence is stored raw in `data/<tla>/evidence`. It comes from known external sources and from automated investigations. The extraction agent extracts data from it into structured data files.
 
 ## Current state discovery
 
-- Ingest external evidence, for example
-    - Solution Design Document (SDD)
-    - ServiceNow CMDB record
-    - Permit to Build
-    - Configuration keys for App Config
-    - Vulnerability Scan
-- Trigger repo investigations, for example
-    - Description and summary
-    - Dependencies
-    - Database coupling
-    - Configuration keys
-    - Runtime behavior
-- Repository investigations write their findings into `data/<tla>/evidence`.
-- Data is extracted into
-    - `data/<tla>/tla_info.yaml`, including the target regions and networks named in the Solution Design Document
-    - `data/<tla>/current_state.yaml`, including a trace from each configuration key to its consumers and from each consumer to its capability
+### Evidence sources
 
-## Readiness investigations. What parts have already been done?
+External evidence is ingested as supplied. Examples:
 
-- Readiness investigations are skills in `skills/`. They can run at any time; their findings are evidence and may be cited by decision suggestions.
-- A post-deployment investigation is a discovery mode. It runs for an environment when the `infrastructure_deployed` check is `done`, and it writes only `evidence/deployed/<environment>.yaml`. See [Deployed evidence](data-target-state.md#deployed-evidence).
+- the Solution Design Document (SDD)
+- the ServiceNow CMDB record
+- the Permit to Build
+- configuration keys for App Config
+- a vulnerability scan
 
-## Target state evolution. 
+Repository investigations are triggered to produce evidence the external sources do not contain. Examples:
 
-The target state evolves as decisions are made; each decision can alter the target state and open new decisions. See [Decisions](#decisions).
+- a description and summary of the application
+- its dependencies
+- database coupling
+- configuration keys
+- runtime behavior
 
-- Each decision agent run:
-    - applies the capability rules in `reference/` to the current state and the human decisions to produce [target capabilities](data-target-state.md#target-capabilities) (for example, "directory lookup: LDAP → Microsoft Graph")
-    - collects the configuration contracts of the target capabilities: logical settings with purpose, sensitivity hint, and required flag, never values
-    - derives [retired configuration](data-target-state.md#retired-configuration): keys with at least one consumer, all of whose capabilities are retired, are suggested for removal
-    - rewrites the suggestions in each decision file, using the triggers and suggestion definitions in the decision catalog
-    - writes `data/<tla>/target_state.yaml`; values derived from a decision cite its item ID, and the fingerprint of each part and environment section goes in `meta.fingerprints`
-    - opens and closes decision tickets
-- The config decision binds every current key to a concrete name and store (Helm values, App Config, or Key Vault), and confirms removals. Contract settings join it as new items. `target_state.yaml` is the single source of these names for every transformation.
-- A section of the target state is settled when the [phase gate](data-phase-gate.md#phase-gate) reports it settled. Parts of a TLA can move ahead while other decisions are open.
+Repository investigations write their findings into `data/<tla>/evidence`, like any other evidence.
 
-## Readiness assessment. As sections settle, compare readiness evidence against them.
+### Extracted data
 
-- Data is extracted into `data/<tla>/readiness.yaml`
-- A finding that changes a suggestion makes the affected decisions stale and returns discovery to the loop.
+The extraction agent writes two files at this stage:
 
-## Done when
-- all decisions are made, the target state has no unknowns, and every open question is closed. See [Discovery complete](data-phase-gate.md#discovery-complete).
+- `data/<tla>/tla_info.yaml` records information about the application, including the target regions and networks named in the Solution Design Document.
+- `data/<tla>/current_state.yaml` records the current state, including a trace from each configuration key to its consumers and from each consumer to its capability.
+
+The key-to-consumer-to-capability trace is what later allows the flow to tell which configuration is still needed and which can be retired.
+
+## Readiness investigations
+
+Readiness investigations answer the question "what has already been done?" They are skills in `skills/` and can run at any time. Their findings are evidence, and decision suggestions may cite them.
+
+A post-deployment investigation is a discovery mode. It runs for an environment when that environment's `infrastructure_deployed` check is `done`, and it writes only `evidence/deployed/<environment>.yaml`. See [Deployed evidence](data-target-state.md#deployed-evidence).
+
+## Target state evolution
+
+The target state changes as decisions are made. Each decision can alter the target state and open new decisions. See [Decisions](#decisions) below.
+
+### What a decision agent run does
+
+Each run of the decision agent:
+
+1. Applies the capability rules in `../reference` to the current state and the human decisions, to produce [target capabilities](../data-target-state.md#target-capabilities). An example is "directory lookup: LDAP → Microsoft Graph".
+2. Collects the configuration contracts of the target capabilities. A contract lists logical settings, each with a purpose, a sensitivity hint, and a required flag. A contract never contains values.
+3. Derives [retired configuration](data-target-state.md#retired-configuration). A key that has at least one consumer, where every one of its capabilities is retired, is suggested for removal.
+4. Rewrites the suggestions in each decision file, using the triggers and suggestion definitions in the decision catalog.
+5. Writes `data/<tla>/target_state.yaml`. A value derived from a decision cites that decision's item ID, and the fingerprint of each part and environment section goes in `meta.fingerprints`.
+6. Opens and closes decision tickets.
+
+### Configuration
+
+The config decision binds every current key to a concrete name and store: Helm values, App Config, or Key Vault. It also confirms removals. Contract settings join it as new items. `target_state.yaml` is the single source of these names for every transformation.
+
+### When a section is settled
+
+A section of the target state is settled when the [phase gate](data-phase-gate.md#phase-gate) reports it settled. Parts of a TLA can move ahead while other decisions remain open.
+
+## Readiness assessment
+
+As sections settle, the readiness evidence is compared against them. The result is extracted into `data/<tla>/readiness.yaml`. A finding that changes a suggestion makes the affected decisions stale and returns discovery to the target-state loop. Planning later uses `readiness.yaml` to decide what each prerequisite needs.
 
 ## Decisions
 
-- A decision is a choice a human must make about a discovered current state. The decision agent may suggest an answer; the human has the final say. Open questions (`open_questions_url`) are gaps in discovery, not decisions.
+A decision is a choice a human must make about a discovered current state. The decision agent may suggest an answer, but the human has the final say. Open questions (`open_questions_url`) are different: they are gaps in discovery, not decisions.
+
 - Decisions are defined in the catalog, [reference/decisions.yaml](../reference/decisions.yaml). The files, statuses, fingerprints, and cascade cap are in [Decisions](data-decisions.md).
-- One decision, one file, one ticket. The Git commit, not the ticket, is the decision.
-- `target_state.yaml` is recomputed from the current `reference/` on every run, so a rule change applies on the next run and may reopen the parts it affects. Completion is tracked per part and environment by the [phase gate](data-phase-gate.md#gate-scope).
-- Decisions can also arise in Planning and Transformation (including from readiness results). They use the same files and mechanism and return discovery to the loop; affected tickets are handled as described in the [Transformation phase](flow-transformation.md#transformation-phase).
-- TODO: The capability rules with configuration contracts in `reference/`, and the tools in `tools/`, still need to be written.
+- One decision has one file and one ticket. The Git commit, not the ticket, is the decision.
+- `target_state.yaml` is recomputed from the current `../reference` on every run. A rule change therefore applies on the next run and may reopen the parts it affects. The [phase gate](../data-phase-gate.md#gate-scope) tracks completion per part and environment.
+- Decisions can also arise in planning and transformation, including from readiness results. They use the same files and mechanism and return discovery to the loop. Affected tickets are handled as described in the [transformation document](flow-transformation.md#when-the-target-state-changes).
+
+## What is not built yet
+
+The capability rules with configuration contracts in `../reference`, and the tools in `tools/`, still need to be written.

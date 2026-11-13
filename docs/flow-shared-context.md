@@ -1,40 +1,63 @@
 # A shared context
 
-## Problem
+## The problem
 
-- What data and tasks are required to completely move an application from an on-prem platform to an Azure platform?
-- Our understanding of the "replatforming problem" is still evolving.
-- Multiple teams are discovering new aspects of the problem at the same time, so we need a place to collaborate.
-- We also want to work in parallel. In Ariad, workflows can be developed in parallel but have no shared context, and each workflow has one developer. Workspaces have shared context but can be managed by only one person.
+Moving an application from an on-prem platform to Azure involves a large set of data and tasks, and the team's understanding of that "replatforming problem" is still changing. Several teams are discovering new aspects of it at the same time, so they need one place to collaborate.
 
-## Proposal
+They also need to work in parallel. In Ariad, workflows can be developed in parallel, but they share no context and each workflow has one developer. Workspaces do share context, but only one person can manage one.
 
-- Use Ariad, and open up collaboration and shared context by storing them in a Git repository.
-- A Git repository is used to store evidence, data, tools, reference material, skills, and any other instructions for use by humans and agents.
-    - This shared context is used as input for workflows.
-    - It provides an easy method of collaboration as our understanding of the replatforming problem deepens.
+## The approach
 
-## Structure
+The flow uses Ariad and moves collaboration and shared context into a Git repository. The repository stores evidence, data, tools, reference material, skills, and any other instructions that humans and agents use. Workflows take this shared context as input. Because it is a Git repository, people can work on it together as their understanding of the problem improves.
 
-- `data/`
-    - `<tla>/` one directory per TLA
-        - `evidence/` application-specific evidence submitted by humans or agents
-        - `reports/` Agent-generated reports. You can regenerate these files if needed.
-        - `decisions/` Human decisions about the discovered current state, one JSON file per decision (for example `directory_lookup.json`, `config.json`). See [Decisions](flow-discovery.md#decisions).
-        - `{structured data files}` Structured data extracted from evidence.
-- `docs/` Agent and human documentation about how things work
-- `reference/` Reference material used by skills or agents, including the capability rules used to determine the target state, their configuration contracts, and the decision catalog. A human or automated process can update it.
-- `skills/` Agent skills to provide guidance on how to perform specific tasks, including readiness checks and transformations
-- `tools/` Custom tools to deterministically accomplish some tasks
-- `workspace/` A directory whose contents Git ignores. Meant to be used as a place to clone other repositories temporarily.
+## Repository structure
 
-## Shared context agents
+| Path | Contents |
+|---|---|
+| `data/<tla>/` | One directory per TLA (the application's three-letter identifier). |
+| `data/<tla>/evidence/` | Application-specific evidence submitted by humans or agents. |
+| `data/<tla>/reports/` | Agent-generated reports. They can be regenerated if needed. |
+| `data/<tla>/decisions/` | Human decisions about the discovered current state, one JSON file per decision (for example `directory_lookup.json` or `config.json`). See [Decisions](flow-discovery.md#decisions). |
+| `data/<tla>/*.yaml` | Structured data extracted from evidence. |
+| `` | Documentation for agents and humans about how things work. |
+| `../reference` | Material used by skills and agents: the capability rules that determine the target state, their configuration contracts, and the decision catalog. A human or an automated process can update it. |
+| `skills/` | Agent skills that guide specific tasks, including readiness checks and transformations. |
+| `tools/` | Custom tools that complete some tasks deterministically. |
+| `workspace/` | A directory whose contents Git ignores, meant for temporarily cloning other repositories. |
 
-- Two agents maintain the shared context. Both use deterministic tools in `tools/` to validate, merge, and compute.
-    - Extraction agent: extracts data from evidence into data files. It runs on commits that touch `evidence/`, and writes `tla_info.yaml`, `current_state.yaml`, and `readiness.yaml`. It also runs for `readiness.yaml` when `target_state.environments` changes, because environment-scoped results are keyed by it. Those commits are not marked `[skip agents]`.
-    - Decision agent: manages decisions and evolves the target state. It runs on commits that touch those three data files, `decisions/`, or `reference/`, and writes the `suggestions` in each decision file and `target_state.yaml`.
-- Runs
-    - Only one run happens at a time per TLA. Commits that arrive during a run wait for it, and the next run reads the latest state.
-    - A run that changes nothing makes no commit.
-    - A commit whose message contains `[skip agents]` triggers no run, like GitHub's `[skip ci]`. The next run still reads the whole tree, so it picks up the skipped changes.
-    - The decision agent's own commits carry `[skip agents]`, because it writes to paths it watches. The extraction agent's commits do not, because they are the decision agent's input.
+> **TODO (diagram): annotated repository tree.** Render the table above as a tree (`data/<tla>/` with `evidence/`, `reports/`, `decisions/`, and the YAML files; ``; `reference/`; `skills/`; `tools/`; `workspace/`). Mark who writes each location (humans, extraction agent, decision agent, nobody/Git-ignored) and which paths trigger which agent. Lower priority than the agent diagram below, since the table already covers the content.
+
+## The shared context agents
+
+Two agents maintain the shared context. Both use the deterministic tools in `tools/` to validate, merge, and compute.
+
+**The extraction agent** extracts data from evidence into data files. It runs on commits that touch `evidence/` and writes `tla_info.yaml`, `current_state.yaml`, and `readiness.yaml`. It also runs for `readiness.yaml` when `target_state.environments` changes, because environment-scoped results are keyed by environment. Its commits are not marked `[skip agents]`, because they are the decision agent's input.
+
+**The decision agent** manages decisions and evolves the target state. It runs on commits that touch the three data files above, `decisions/`, or `../reference`. It writes the `suggestions` in each decision file and writes `target_state.yaml`. Its own commits carry `[skip agents]`, because it writes to paths it watches.
+
+```mermaid
+flowchart LR
+    EV["evidence/"] --> EA["Extraction agent"]
+    EA --> TLA["tla_info.yaml"]
+    EA --> CUR["current_state.yaml"]
+    EA --> RDY["readiness.yaml"]
+    TLA --> DA["Decision agent"]
+    CUR --> DA
+    RDY --> DA
+    DEC["decisions/ (human decides)"] --> DA
+    REF["reference/"] --> DA
+    DA --> SUG["decisions/ (ai suggestions)"]
+    SUG --> DEC
+    DA --> TS["target_state.yaml"]
+    TS -.->|"environments changed"| EA
+```
+
+### How runs behave
+
+- Only one run happens at a time per TLA. A commit that arrives during a run waits for it, and the next run reads the latest state.
+- A run that changes nothing makes no commit.
+- A commit whose message contains `[skip agents]` triggers no run, in the same way that `[skip ci]` works on GitHub. The next run still reads the whole tree, so it picks up the skipped changes.
+
+## What is not built yet
+
+The capability rules with configuration contracts in `../reference`, and the tools in `tools/`, still need to be written. See [What is not built yet](flow-discovery.md#what-is-not-built-yet) in the discovery document.
