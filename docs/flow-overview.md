@@ -1,17 +1,47 @@
-# Replatforming Flow
+# Replatforming flow
 
-## Purpose
+This document is the entry point to the replatforming flow. It gives the whole flow in one page. Each phase has its own document with the details, and those documents link onward to the data specifications. The terse outline versions are the `docs/flow-*.md` files.
 
-- Goal: move an application from an on-prem platform to Azure, using Ariad to orchestrate people and agents working together.
-- End state: the application's target state has been reached and verified, and every ticket for the effort is closed with results recorded.
+## What the flow does
 
-## Phases
+The flow moves an application from an on-prem platform to Azure. Ariad orchestrates the work, and people and agents do it together (see [Observable communication](flow-communication.md#parties-involved)). The flow ends when the application's target state has been reached and verified, and every ticket for the effort is closed with its results recorded.
 
-- Discovery: gather evidence of the current state, then evolve the target state through decisions, section by section, until it settles
-- Planning & orchestration: map the difference between the current and target state to transformations, order them, and create the tickets for them
-- Transformation: carry out the transformations and verify the target state was reached
+## The three phases
 
-## Principles
+The flow has three phases, and each one produces the input for the next.
 
-- Coordinate only through data. Transformations never reference or call each other; they coordinate through `evidence/`, `decisions/`, `target_state.yaml`, and ticket relationships.
-- Configuration is a concept separate from the configuration transformation. Capability rules declare the configuration they need, decisions bind it to concrete names and stores, and transformations only apply the result.
+1. **Discovery** gathers evidence of the application's current state, then evolves the target state through decisions, section by section, until it settles. Its output is a set of structured data files for the application. See [Discovery](flow-discovery.md).
+2. **Planning and orchestration** maps the difference between the current state and the target state to transformations, puts them in order, and creates a ticket for each one. See [Planning and orchestration](flow-planning.md).
+3. **Transformation** carries out the tickets and then verifies that the target state was reached. See [Transformation](flow-transformation.md).
+
+The phases are not strictly sequential. A section of the target state can settle while other decisions are still open, and planning can create a ticket as soon as every section it reads is settled. Decisions can also arise during planning and transformation, in which case they send the affected part back to discovery.
+
+```mermaid
+flowchart LR
+    D["Discovery"] -->|"each section, once settled"| P["Planning and orchestration"]
+    P -->|"tickets"| T["Transformation"]
+    P -.->|"new decision"| D
+    T -.->|"new evidence or decision"| D
+```
+
+## What holds it together
+
+All three phases work against one Git repository, described in [A shared context](flow-shared-context.md). The repository stores evidence, extracted data, decisions, reference material, skills, and tools. Two agents keep the derived data consistent as people commit changes. The customer's ticketing system and Git webhooks carry work and status between people and agents, as described in [Observable communication](flow-communication.md).
+
+## Two principles
+
+**Coordinate only through data.** Transformations never reference or call each other. They coordinate through four things: `evidence/`, `decisions/`, `target_state.yaml`, and ticket relationships. Two transformations that depend on each other are linked by a ticket relationship or by a value in `target_state.yaml`, never by one invoking the other.
+
+**Configuration is separate from the configuration transformation.** Capability rules declare the configuration a capability needs. Decisions bind that configuration to concrete names and stores. Transformations only apply the result. A transformation that needs a configuration name reads it from the target state and does not choose one.
+
+> **TODO (diagram): worked example of one change, end to end.** Trace the LDAP → Microsoft Graph example through every stage as a single left-to-right chain: the current-state consumer of a config key in `current_state.yaml`; the capability rule in `../reference`; the target capability in `target_state.yaml`; the configuration contract setting it adds; the config decision that binds it to a concrete name and store; the ticket planning creates for it; and the transformation that reads that name from `target_state.yaml`. Label each hop with the file that carries the data, to show that nothing is passed between stages except through data.
+
+## Where to read next
+
+| To understand | Read |
+|---|---|
+| How the repository and the two shared-context agents work | [A shared context](flow-shared-context.md) |
+| How evidence becomes a settled target state | [Discovery](flow-discovery.md) |
+| How target-state differences become ordered tickets | [Planning and orchestration](flow-planning.md) |
+| How tickets are executed and verified | [Transformation](flow-transformation.md) |
+| How people and Ariad see and trigger work | [Observable communication](flow-communication.md) |
