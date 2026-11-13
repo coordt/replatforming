@@ -39,3 +39,7 @@ _Avoid_: Placeholder, null, default
 **Reference file**:
 A file under `reference/` that guides or configures one tool or skill. It is not versioned by the schema version.
 _Avoid_: Catalog file, config file
+
+**Hop fixture**:
+A worked example of one migration: a small dataset at the source schema version paired with the dataset it must become at the target version. It is optional, written only for a branch of the hop that no real dataset exercises.
+_Avoid_: Test data, sample data, golden file
