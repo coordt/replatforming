@@ -233,3 +233,6 @@ arg-type-hints-in-docstring = false
 check-return-types = false
 skip-checking-raises = true
 quiet = true
+
+[tool.ty.environment]
+python = ".venv"
