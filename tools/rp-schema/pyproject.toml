@@ -111,6 +111,9 @@ quiet = false
 whitelist-regex = []
 color = true
 
+[tool.ty.src]
+exclude = ["tests"]
+
 [tool.ruff]
 exclude = [
     ".bzr",

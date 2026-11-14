@@ -20,35 +20,11 @@ repos:
       - id: check-symlinks
       - id: check-toml
       - id: check-yaml
-        exclude: test.*|mkdocs.yml
         args: [--allow-multiple-documents]
       - id: debug-statements
       - id: end-of-file-fixer
-        exclude: "^tests/resources/"
       - id: fix-byte-order-marker
-  - repo: https://github.com/asottile/pyupgrade
-    rev: v3.22.0
-    hooks:
-      - id: pyupgrade
-        args: ["--keep-runtime-typing", ]
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.4.1
-    hooks:
-      - id: mypy
-        args: [--no-strict-optional, --ignore-missing-imports]
-        additional_dependencies: ["toml"]
-  - repo: https://github.com/jsh9/pydoclint
-    rev: 0.12.0
-    hooks:
-      - id: pydoclint
-        args:
-          - "--config=.pydoclint-config.toml"
-        exclude: test.*
-#  - repo: https://github.com/econchick/interrogate
-#    rev: 1.7.0
-#    hooks:
-#      - id: interrogate
-#        exclude: test.*
+
   - repo: https://github.com/python-jsonschema/check-jsonschema
     rev: 0.39.0
     hooks:

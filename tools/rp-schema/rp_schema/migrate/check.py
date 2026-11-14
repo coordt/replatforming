@@ -4,74 +4,184 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from typing import Any
 
 from .. import models
 from . import dataio
 from .runner import MigrationError, file_version, versioned_files
 
+# ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
+
 IGNORED = {"title", "description"}  # changes here are additive
 
 
-def _covers(old_members, new_members) -> bool:
+def _covers(old_members: Any, new_members: Any) -> bool:
+    """
+    Determine whether every member of a collection is covered by at least one member in a new collection.
+
+    A member is considered covered when it can be matched with a new member that does not introduce a
+    breaking change relative to it.
+
+    Args:
+        old_members: Existing members that must each be matched against the new members.
+        new_members: New members used as candidates for compatibility matching.
+
+    Returns:
+        True if every existing member has at least one compatible new member; otherwise, False.
+    """
     return all(any(not breaking_changes(o, n) for n in new_members) for o in old_members)
 
 
-def breaking_changes(old, new, path="$") -> list[str]:
-    """Differences that are not on the additive allowlist (ADR 0009).
+def _compare_named_schemas(old: Any, new: Any, path: str) -> list[str]:
+    """
+    Compares named schema mappings and identifies differences between corresponding entries.
 
-    Allowed: new optional property, new enum value, new anyOf member (a sentinel),
-    new $defs entry, title/description edits. Everything else, including anything not
-    recognised, is breaking.
+    Non-mapping values are compared directly, while mapping values are
+    checked for removed names and delegated comparison of shared names.
+
+    Args:
+        old: Previous schema value or mapping to compare.
+        new: Current schema value or mapping to compare.
+        path: Location label used to qualify reported changes.
+
+    Returns:
+        Descriptions of detected breaking changes.
+
+    Raises:
+        Exception: Propagates exceptions raised while comparing shared schema entries.
     """
     if not (isinstance(old, dict) and isinstance(new, dict)):
         return [] if old == new else [f"{path}: changed"]
-    out = []
-    for k in sorted((old.keys() | new.keys()) - IGNORED):
-        here = f"{path}.{k}"
-        if k not in new:
-            out.append(f"{here}: removed")
-        elif k not in old:
-            out.append(f"{here}: added")  # new properties/$defs are not keys of a schema node
-        elif k in ("properties", "$defs"):
-            if not (isinstance(old[k], dict) and isinstance(new[k], dict)):
-                if old[k] != new[k]:
-                    out.append(f"{here}: changed")
-                continue
-            for name in old[k]:
-                if name not in new[k]:
-                    out.append(f"{here}.{name}: removed")
-                else:
-                    out += breaking_changes(old[k][name], new[k][name], f"{here}.{name}")
-        elif k in ("enum", "anyOf", "required") and not (isinstance(old[k], list) and isinstance(new[k], list)):
-            if old[k] != new[k]:
-                out.append(f"{here}: changed")
-        elif k == "enum":
-            if not set(map(json.dumps, old[k])) <= set(map(json.dumps, new[k])):
-                out.append(f"{here}: enum value removed")
-        elif k == "anyOf":
-            if not _covers(old[k], new[k]):
-                out.append(f"{here}: member removed or changed")
-        elif k == "required":
-            if sorted(map(json.dumps, old[k])) != sorted(map(json.dumps, new[k])):
-                out.append(f"{here}: required set changed")
-        elif isinstance(old[k], dict):
-            out += breaking_changes(old[k], new[k], here)
-        elif old[k] != new[k]:
-            out.append(f"{here}: changed")
-    return out
+
+    changes = []
+    for name in old:
+        name_path = f"{path}.{name}"
+        if name not in new:
+            changes.append(f"{name_path}: removed")
+        else:
+            changes.extend(breaking_changes(old[name], new[name], name_path))
+    return changes
 
 
-def base_from_git(root: Path, ref: str):
-    """(schema, SCHEMA_VERSION) at `ref`, or None if the export isn't there yet."""
+def _compare_collection(keyword: str, old: Any, new: Any, path: str) -> list[str]:
+    """
+    Compares old and new collection-related schema keyword values.
 
-    def show(p):
+    The comparison applies keyword-specific compatibility rules when both values are
+    lists. Non-list values are compared directly and reported as changed when they
+    differ. Supported list comparisons detect removed enum values, changed union
+    members, and changes to required entries. Returned messages include the provided
+    path so callers can identify where each difference occurred.
+
+    Args:
+        keyword: Schema keyword that determines which comparison rule is applied.
+        old: Previous value associated with the keyword.
+        new: Current value associated with the keyword.
+        path: Location label used as the prefix for reported differences.
+
+    Returns:
+        Human-readable difference messages. An empty list indicates that no relevant
+        difference was detected.
+
+    Raises:
+        TypeError: If a value cannot be serialized while performing set-based comparisons.
+    """
+    if not (isinstance(old, list) and isinstance(new, list)):
+        return [] if old == new else [f"{path}: changed"]
+
+    if keyword == "enum":
+        if not set(map(json.dumps, old)) <= set(map(json.dumps, new)):
+            return [f"{path}: enum value removed"]
+    elif keyword == "anyOf":
+        if not _covers(old, new):
+            return [f"{path}: member removed or changed"]
+    elif keyword == "required" and sorted(map(json.dumps, old)) != sorted(map(json.dumps, new)):
+        return [f"{path}: required set changed"]
+    return []
+
+
+def breaking_changes(old: Any, new: Any, path: str = "$") -> list[str]:
+    """Report compatibility-impacting differences between schema nodes.
+
+    The comparison recursively evaluates dictionary nodes while ignoring configured keys.
+    It treats removals as breaking changes, records additions at schema-node level, compares
+    selected collection-based keywords with specialized compatibility rules, and reports
+    direct value changes for all other comparable entries.
+
+    Allowed: new optional property, new enum value, new anyOf member (a sentinel),
+    new $defs entry, title/description edits. Everything else, including anything not
+    recognized, is breaking.
+
+    Args:
+        old: Previous schema-like value to compare.
+        new: Current schema-like value to compare.
+        path: Location label used to identify where each detected difference occurs.
+
+    Returns:
+        Descriptions of detected breaking changes.
+
+    Raises:
+        NameError: If required module-level dependencies are unavailable.
+        TypeError: If compared values cannot be serialized or compared as required.
+    """
+    if not (isinstance(old, dict) and isinstance(new, dict)):
+        return [] if old == new else [f"{path}: changed"]
+
+    changes = []
+    for keyword in sorted((old.keys() | new.keys()) - IGNORED):
+        keyword_path = f"{path}.{keyword}"
+        if keyword not in new:
+            changes.append(f"{keyword_path}: removed")
+            continue
+        if keyword not in old:
+            changes.append(f"{keyword_path}: added")
+            continue
+        old_value, new_value = old[keyword], new[keyword]
+        if keyword in ("properties", "$defs"):
+            changes.extend(_compare_named_schemas(old_value, new_value, keyword_path))
+        elif keyword in ("enum", "anyOf", "required"):
+            changes.extend(_compare_collection(keyword, old_value, new_value, keyword_path))
+        elif isinstance(old_value, dict):
+            changes.extend(breaking_changes(old_value, new_value, keyword_path))
+        elif old_value != new_value:
+            changes.append(f"{keyword_path}: changed")
+    return changes
+
+
+def base_from_git(root: Path, ref: str) -> tuple[dict[str, Any], int] | None:
+    """
+    Loads baseline schema metadata from a Git reference for migration comparison.
+
+    The function reads the required baseline files from the specified revision,
+    validates that the revision can be resolved, parses the schema content, extracts
+    the schema version declaration, and reports when either required file is not
+    present at that revision.
+
+    Args:
+        root: Repository working tree where Git commands are executed.
+        ref: Git revision containing the baseline files to inspect.
+
+    Returns:
+        The parsed baseline schema content paired with its schema version when both
+        required files exist at the revision, or None when either required file is
+        absent.
+
+    Raises:
+        MigrationError: The revision cannot be resolved, the schema file cannot be
+            parsed as JSON, or the schema content or schema version declaration is
+            malformed.
+    """
+
+    def show(p: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(["git", "show", f"{ref}:{p}"], check=False, cwd=root, capture_output=True, text=True)
 
     if subprocess.run(["git", "rev-parse", "--verify", ref], check=False, cwd=root, capture_output=True).returncode:
         raise MigrationError(f"base ref {ref!r} not found (fetch it?)")
+
     schema, init = show("schemas/data-model.json"), show("src/replatforming/models/__init__.py")
     if schema.returncode or init.returncode:
         return None
+
     m = re.search(r"^SCHEMA_VERSION\s*=\s*(\d+)", init.stdout, re.MULTILINE)
     try:
         parsed = json.loads(schema.stdout)
@@ -82,7 +192,30 @@ def base_from_git(root: Path, ref: str):
     return parsed, int(m.group(1))
 
 
-def check(root: Path, base=None, target: int = models.SCHEMA_VERSION) -> list[str]:
+def check(root: Path, base: tuple[dict, int] | None = None, target: int = models.SCHEMA_VERSION) -> list[str]:
+    """
+    Checks schema drift, migration coverage, and versioned data file validity.
+
+    Verifies that the committed data model schema exists, is valid JSON, is a JSON object,
+    and matches the schema exported by the current models. When a baseline schema is
+    provided, detects breaking changes and reports missing schema version bumps. The check
+    also confirms that each required migration file exists and validates discovered
+    versioned data files against the expected schema version and associated model.
+
+    Args:
+        root: Project root containing schema, migration, and data directories.
+        base: Baseline schema and version used to detect breaking changes that require a
+            schema version bump.
+        target: Expected schema version for migration coverage and versioned data files.
+
+    Returns:
+        Human-readable validation problem messages. An empty list indicates that no
+        problems were detected.
+
+    Raises:
+        RuntimeError: If an underlying schema export, migration inspection, file discovery,
+            or model validation dependency raises an uncaught runtime error.
+    """
     root = Path(root)
     problems = []
     try:
@@ -91,7 +224,7 @@ def check(root: Path, base=None, target: int = models.SCHEMA_VERSION) -> list[st
         return [f"schemas/data-model.json is missing or not valid JSON: {e}"]
     if not isinstance(committed, dict):
         return ["schemas/data-model.json is not a JSON object"]
-    current = models.export_schema()
+    current: dict = models.export_schema()
 
     if committed != current:
         problems.append("drift: schemas/data-model.json differs from the models' export")
@@ -104,20 +237,22 @@ def check(root: Path, base=None, target: int = models.SCHEMA_VERSION) -> list[st
                 f"breaking change without a bump (SCHEMA_VERSION must be {base_version + 1}): " + "; ".join(diffs)
             )
 
-    for n in range(1, target):
-        if not (root / "migrations" / f"v{n}_to_v{n + 1}.py").is_file():
-            problems.append(f"bump without a migration: migrations/v{n}_to_v{n + 1}.py is missing")
+    problems.extend(
+        f"bump without a migration: migrations/v{n}_to_v{n + 1}.py is missing"
+        for n in range(1, target)
+        if not (root / "migrations" / f"v{n}_to_v{n + 1}.py").is_file()
+    )
 
     data = root / "data"
     for dataset in sorted(data.iterdir()) if data.is_dir() else []:
         for path, _, model in versioned_files(dataset):
-            try:
+            try:  # ruff: ignore[too-many-statements-in-try-clause]
                 doc = dataio.read(path)
                 v = file_version(doc)
                 if v != target:
                     problems.append(f"data: {path} is at version {v}, expected {target}")
                 else:
                     model.model_validate(doc)
-            except Exception as e:  # noqa: BLE001 - malformed files are reported, never crash the check
+            except Exception as e:  # ruff: ignore[blind-except] - malformed files are reported, never crash the check
                 problems.append(f"data: {path}: {e}")
     return problems

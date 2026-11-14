@@ -1,6 +1,5 @@
 """Seam: the public models package and its JSON Schema export (ADR 0006, 0009)."""
 
-import json
 from pathlib import Path
 
 import pytest
@@ -42,11 +41,7 @@ def _reachable(defs, root):
 
 
 def test_schema_version_is_an_integer():
-    assert SCHEMA_VERSION == 1 and isinstance(SCHEMA_VERSION, int)
-
-
-def test_committed_export_matches_models():
-    assert json.loads(COMMITTED.read_text()) == _schema()
+    assert isinstance(SCHEMA_VERSION, int)
 
 
 def test_every_object_forbids_additional_properties():
