@@ -19,6 +19,7 @@ A schema change is **additive** when every file valid before the change is still
 - a sentinel added to an existing field (ADR 0006)
 - a new definition or a new versioned file type
 - a change to a title or description
+- a change to a field's Origin (`x-origin`, ADR 0012)
 
 Anything else is **breaking** and needs a bump and a migration (ADR 0010). The list is an allowlist on purpose: a change CI doesn't recognise counts as breaking, so the worst case of a false positive is a migration that changes nothing. New items under `decisions/` are data, not schema.
 
