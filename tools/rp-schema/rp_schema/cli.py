@@ -14,6 +14,7 @@ ROOT = click.Path(exists=True, file_okay=False, path_type=Path)
 
 
 @click.group()
+@click.version_option(package_name="rp_schema")
 def cli() -> None:
     """Schema, migration and export tooling for replatforming data."""
 
