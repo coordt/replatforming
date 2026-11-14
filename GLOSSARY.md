@@ -36,6 +36,18 @@ _Avoid_: Data flow map, field mapping, traceability matrix
 Where a target-state field's value comes from: Direct (a current-state or TLA info path), Decision (a named decision item), Rule (a rule in `reference/`), or Derived (other target-state fields).
 _Avoid_: Source, provenance, lineage
 
+**Rule**:
+A definition in `reference/` that computes or looks up a target-state value from its inputs, such as the on-prem network table or the capability rules. A file that only suggests a decision's answer is not a Rule.
+_Avoid_: Policy, mapping
+
+**Capability**:
+What a repository's code does, not the library that does it, named by an id from the capability catalog. In the target state it is kept, retired, replaced, or new.
+_Avoid_: Feature, function
+
+**Current state**:
+What discovery finds as it is now, including infrastructure already deployed for the move.
+_Avoid_: Before state, source state
+
 **Gap**:
 A target-state field with no defined Origin. A field waiting on an undecided decision is not a Gap.
 _Avoid_: Missing mapping, orphan field
