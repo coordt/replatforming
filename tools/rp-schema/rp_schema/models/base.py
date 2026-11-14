@@ -14,6 +14,8 @@ T = TypeVar("T")
 
 
 class Model(BaseModel):
+    """Shared base model for RP Schema models."""
+
     model_config = ConfigDict(extra="forbid")
 
 
@@ -46,10 +48,20 @@ Pending = T | Unknown | PendingDecision
 
 
 class Meta(Model):
+    """Represents metadata that identifies the schema version for a model."""
+
     schema_version: int  # unquoted integer; strict so "1" and "1.0" are rejected
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
 class TargetMeta(Meta):
+    """
+    Stores metadata associated with a target.
+
+    Provides a structured container for target-related metadata that may include
+    fingerprint information used to identify, verify, or compare the target across
+    metadata processing workflows.
+    """
+
     fingerprints: Opt[dict[str, str]] = None

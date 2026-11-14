@@ -1,2 +1,1 @@
-def hello() -> str:
-    return "Hello from rp_schema!"
+"""The rp_schema package."""
