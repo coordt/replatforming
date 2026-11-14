@@ -2,7 +2,7 @@
 
 ## Schema bump
 
-Complete only if this PR changes `SCHEMA_VERSION` (see `docs/specs/schema-versioning-spec.md`). CI (`migrate check`) covers drift, missing bumps, missing hops and stale data; this checklist covers what CI cannot.
+Complete only if this PR changes `SCHEMA_VERSION` (see `docs/specs/schema-versioning-spec.md`). CI (`rp-schema check`) covers drift, missing bumps, missing hops and stale data; this checklist covers what CI cannot.
 
 - [ ] Sentinel support: the hop docstring names any sentinel values, and downstream code handles them.
 - [ ] Explicit defaults: every default the hop fills in is stated in its docstring, not guessed.

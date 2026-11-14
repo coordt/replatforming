@@ -1,11 +1,12 @@
-"""Seam: `migrate run` via cli.main (ADR 0010). SCHEMA_VERSION is 1, so fixture hops are v0_to_v1."""
+"""Seam: `rp-schema migrate` via cli (ADR 0010). SCHEMA_VERSION is 1, so fixture hops are v0_to_v1."""
 
 import json
 
 import pytest
 import yaml
+from click.testing import CliRunner
 
-from rp_schema.migrate.cli import main
+from rp_schema.cli import cli
 from rp_schema.migrate.runner import MigrationError, migrate_dataset
 
 TLA = {
@@ -54,7 +55,7 @@ def setup(tmp_path, decisions=None, hop=HOP):
 
 
 def run(tmp_path, *extra):
-    return main(["run", "--root", str(tmp_path), *extra])
+    return CliRunner().invoke(cli, ["migrate", "--root", str(tmp_path), *extra]).exit_code
 
 
 def snapshot(ds):

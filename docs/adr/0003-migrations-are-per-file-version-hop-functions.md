@@ -15,7 +15,7 @@ The runner owns everything else. It loads YAML with `ruamel.yaml` round-trip mod
 
 ## CLI
 
-`uv run migrate` with `generate --minor|--major` (writes the next hop and an empty fixtures directory), `run [--dataset ...] [--to ...] [--dry-run]`, and `check [--strict]` (read-only; fails on invalid, other-major or unknown-version files, warns on same-major lag, `--strict` fails on any lag). The tool never bumps `SCHEMA_VERSION` or exports schemas; a human does that in the bump PR (ADR 0002).
+`uv run --project tools/rp-schema rp-schema` with `migrate [--dataset ...] [--to ...] [--dry-run]`, `check [--strict]`, and a planned, not yet built, hop-scaffolding subcommand with `--minor|--major` (writes the next hop and an empty fixtures directory; unrelated to `rp-schema generate`, which exports the data-model schema). `check` (read-only; fails on invalid, other-major or unknown-version files, warns on same-major lag, `--strict` fails on any lag). `migrate` and `check` never bump `SCHEMA_VERSION` or export schemas; a human does that (with `rp-schema generate`) in the bump PR (ADR 0002).
 
 ## Considered Options
 

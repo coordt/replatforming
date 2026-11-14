@@ -1,4 +1,4 @@
-"""Seams: `migrate check` (cli.main) and the additive-change allowlist (breaking_changes), ADR 0009."""
+"""Seams: `rp-schema check` (cli) and the additive-change allowlist (breaking_changes), ADR 0009."""
 
 import json
 import subprocess
@@ -6,9 +6,10 @@ from pathlib import Path
 
 import pytest
 import yaml
+from click.testing import CliRunner
 
+from rp_schema.cli import cli
 from rp_schema.migrate.check import breaking_changes, check
-from rp_schema.migrate.cli import main
 from rp_schema.models import SCHEMA_VERSION, export_schema
 
 # ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
@@ -179,7 +180,7 @@ def test_invalid_committed_schema_is_a_problem_not_a_crash(tmp_path):
     assert any("data-model.json" in x for x in check(root))
 
 
-def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path, capsys):
+def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path):
     def git(*a):
         subprocess.run(
             ["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True
@@ -188,13 +189,14 @@ def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path, capsys):
     git("init", "-q")
     (tmp_path / "schemas").mkdir()
     (tmp_path / "schemas" / "data-model.json").write_text("{broken")
-    init = tmp_path / "src" / "rp_schema" / "models"
+    init = tmp_path / "tools" / "rp-schema" / "rp_schema" / "models"
     init.mkdir(parents=True)
     (init / "__init__.py").write_text("SCHEMA_VERSION = 1\n")
     git("add", ".")
     git("commit", "-qm", "x")
-    assert main(["check", "--root", str(tmp_path), "--base", "HEAD"]) == 1
-    assert "Traceback" not in capsys.readouterr().err
+    result = CliRunner().invoke(cli, ["check", "--root", str(tmp_path), "--base", "HEAD"])
+    assert result.exit_code == 1
+    assert "Traceback" not in result.stderr
 
 
 @pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
@@ -204,3 +206,11 @@ def test_malformed_file_meta_is_reported_by_check(tmp_path, meta):
     ds.mkdir(parents=True)
     (ds / "readiness.yaml").write_text(yaml.safe_dump({"meta": meta}))
     assert any("readiness.yaml" in x for x in check(root))
+
+
+def test_generate_writes_default_and_rejects_non_json(tmp_path: Path):
+    (tmp_path / "schemas").mkdir()
+    assert CliRunner().invoke(cli, ["generate", "--root", str(tmp_path)]).exit_code == 0
+    assert json.loads((tmp_path / "schemas" / "data-model.json").read_text()) == export_schema()
+    bad = CliRunner().invoke(cli, ["generate", "--root", str(tmp_path), "--output", str(tmp_path / "x.txt")])
+    assert bad.exit_code == 2

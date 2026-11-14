@@ -1,4 +1,4 @@
-"""`migrate check`: the one required CI step (ADR 0009, 0010). Returns a list of problems."""
+"""`rp-schema check`: the one required CI step (ADR 0009, 0010). Returns a list of problems."""
 
 import json
 import re
@@ -178,7 +178,7 @@ def base_from_git(root: Path, ref: str) -> tuple[dict[str, Any], int] | None:
     if subprocess.run(["git", "rev-parse", "--verify", ref], check=False, cwd=root, capture_output=True).returncode:
         raise MigrationError(f"base ref {ref!r} not found (fetch it?)")
 
-    schema, init = show("schemas/data-model.json"), show("src/replatforming/models/__init__.py")
+    schema, init = show("schemas/data-model.json"), show("tools/rp-schema/rp_schema/models/__init__.py")
     if schema.returncode or init.returncode:
         return None
 

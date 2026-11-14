@@ -23,10 +23,10 @@ All run through `uv run` and are required:
 3. **Schema change without bump:** the models' in-memory export differs from the latest frozen schema while `SCHEMA_VERSION` is unchanged.
 4. **Bump without migration:** `SCHEMA_VERSION` changed but the hop module or frozen schema is missing.
 5. **Changelog entry** exists for `SCHEMA_VERSION`.
-6. **`migrate check`**, which is `--strict` when `SCHEMA_VERSION` changes (ADR 0003).
+6. **`rp-schema check`**, which is `--strict` when `SCHEMA_VERSION` changes (ADR 0003).
 7. **The fixture harness**, which passes when no fixtures exist.
 
-Gates 3 and 4 are subchecks of `migrate check`, so there is one entry point.
+Gates 3 and 4 are subchecks of `rp-schema check`, so there is one entry point.
 
 ## Bump PR
 

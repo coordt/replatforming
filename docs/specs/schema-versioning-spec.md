@@ -29,7 +29,7 @@ Summary of how the data model's schema is versioned, changed and migrated. The A
 - One hop per bump: `migrations/v{N}_to_v{N+1}.py` defining `migrate(file_type, doc) -> doc` on plain dicts. Hops never import the models.
 - Per file, not per dataset: after a branch merge a dataset can hold files at different versions, and each hops from its own.
 - No cross-file mechanism until a real cross-file change needs one.
-- `uv run migrate run [--dataset ...]` applies hops to each file, stamps it, validates the result against the models, and writes a dataset only if all its files pass. Idempotent, no state file, forward only; git is the rollback. A version newer than `SCHEMA_VERSION` or a missing hop is an error.
+- `uv run --project tools/rp-schema rp-schema migrate [--dataset ...]` applies hops to each file, stamps it, validates the result against the models, and writes a dataset only if all its files pass. Idempotent, no state file, forward only; git is the rollback. A version newer than `SCHEMA_VERSION` or a missing hop is an error.
 - One shared I/O module for the runner and agents: PyYAML `safe_load`/`safe_dump(sort_keys=False)`, stdlib `json` with a fixed indent.
 
 ## Sentinels (ADR 0006, ADR 0010)
@@ -44,7 +44,7 @@ Summary of how the data model's schema is versioned, changed and migrated. The A
 | File version | Agent does |
 |---|---|
 | Current | Proceeds |
-| Older | Runs `migrate run --dataset <tla>`, commits it on its own, then proceeds; stops if it fails |
+| Older | Runs `rp-schema migrate --dataset <tla>`, commits it on its own, then proceeds; stops if it fails |
 | Newer than the tooling, or not a number | Refuses |
 
 - Agents never bump `SCHEMA_VERSION`, edit models, write hops, or edit a stamp by hand.
@@ -53,7 +53,7 @@ Summary of how the data model's schema is versioned, changed and migrated. The A
 
 ## CI and the bump PR (ADR 0009, ADR 0010)
 
-`uv run migrate check` is the one required CI step:
+`uv run --project tools/rp-schema rp-schema check` is the one required CI step:
 
 1. **Drift:** the models' export equals `schemas/data-model.json`.
 2. **Breaking change without a bump:** a non-additive difference from the base branch's export requires `SCHEMA_VERSION` + 1.
@@ -66,7 +66,7 @@ Hop tests are ordinary pytest tests, written only for branches no real dataset e
 
 ## Reference files (ADR 0005)
 
-- `../../reference` files may carry an optional tool-owned `meta.version`. The runner and `migrate check` ignore them.
+- `../../reference` files may carry an optional tool-owned `meta.version`. The runner and `rp-schema check` ignore them.
 - No reference change is a schema bump. Fingerprints, the `target_state.yaml` rewrite and gate revalidation carry the effect; a human re-confirms invalid decision items.
 
 ## Prior art
@@ -75,7 +75,7 @@ Hop tests are ordinary pytest tests, written only for branches no real dataset e
 
 ## Follow-up work (separate efforts)
 
-1. Build the migration CLI and runner, including the additive-change allowlist in `migrate check`.
+1. Build the migration CLI and runner, including the additive-change allowlist in `rp-schema check`.
 2. Write the Pydantic models and commit the first export.
 3. Migrate existing datasets to the first version, and rename `meta.schema_version` to `meta.version` in `../../reference` files (ADR 0005).
 4. Update the data docs: `meta.schema_version` examples and `../data-conventions.md` still show a quoted `"1.0"`, and `../data-readiness.md` still says the readiness catalog is "versioned with the schema".

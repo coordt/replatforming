@@ -23,7 +23,7 @@ For what declarations can't express (key renames, restructures), a hop module ma
 
 ## Runner order and checks
 
-Per hop: per-file `migrate`, then `add_field`/`populate_from`, then `migrate_dataset`, then `drop_field`; then stamp and validate every file against the hop's target schema. All of it happens in memory under the existing all-or-nothing write, so the intermediate states are never written and need no frozen schema. If a dataset's versioned files are not all at the hop's source version, the runner errors naming them, and `migrate check` reports the mismatch. `target_state.yaml` is outside the hook's input (regenerated).
+Per hop: per-file `migrate`, then `add_field`/`populate_from`, then `migrate_dataset`, then `drop_field`; then stamp and validate every file against the hop's target schema. All of it happens in memory under the existing all-or-nothing write, so the intermediate states are never written and need no frozen schema. If a dataset's versioned files are not all at the hop's source version, the runner errors naming them, and `rp-schema check` reports the mismatch. `target_state.yaml` is outside the hook's input (regenerated).
 
 ## `generate`
 

@@ -13,6 +13,7 @@ authors = [
 requires-python = ">=3.14"
 
 dependencies = [
+    "click>=8.5.1",
     "pydantic>=2.14.3",
     "pyyaml>=6.0.3",
 ]
@@ -35,7 +36,7 @@ test = [
 ]
 
 [project.scripts]
-rp-schema = "rp_schema.migrate.cli:cli"
+rp-schema = "rp_schema.cli:cli"
 
 [tool.uv.build-backend]
 module-name = "rp_schema"
