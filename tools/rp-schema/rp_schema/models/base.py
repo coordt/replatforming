@@ -8,7 +8,7 @@ key is allowed, an explicit null is not. Dump with `exclude_none=True`.
 from enum import Enum
 from typing import TYPE_CHECKING, Annotated, TypeVar
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 T = TypeVar("T")
 
@@ -50,7 +50,10 @@ Pending = T | Unknown | PendingDecision
 class Meta(Model):
     """Represents metadata that identifies the schema version for a model."""
 
-    schema_version: int  # unquoted integer; strict so "1" and "1.0" are rejected
+    schema_version: int = Field(
+        description="Integer version of the schema used to generate the file. A bare integer, not a string.",
+        examples=[1],
+    )  # strict so "1" and "1.0" are rejected
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -64,4 +67,12 @@ class TargetMeta(Meta):
     metadata processing workflows.
     """
 
-    fingerprints: Opt[dict[str, str]] = None
+    fingerprints: Opt[dict[str, str]] = Field(
+        default=None,
+        description=(
+            "Map of section name to fingerprint, written by the decision agent on every run. "
+            "Sections are `infrastructure.<environment>` and `application.<environment>.<repository>`. "
+            "Tickets copy these to tell a stale ticket from a current one."
+        ),
+        examples=[{"infrastructure.DEV": "3a91c0e2", "application.DEV.reponame1": "71d4b8fa"}],
+    )
