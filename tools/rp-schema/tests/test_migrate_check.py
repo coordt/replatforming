@@ -1,0 +1,216 @@
+"""Seams: `rp-schema check` (cli) and the additive-change allowlist (breaking_changes), ADR 0009."""
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+from click.testing import CliRunner
+
+from rp_schema.cli import cli
+from rp_schema.migrate.check import breaking_changes, check
+from rp_schema.models import SCHEMA_VERSION, export_schema
+
+# ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
+
+REPO = Path(__file__).parent.parent
+
+
+def obj(props, required=()):
+    return {"type": "object", "properties": props, "required": list(required), "additionalProperties": False}
+
+
+S = {"type": "string"}
+BASE = {"$defs": {"A": obj({"x": S}, ["x"])}}
+
+
+def with_def(**kw):
+    return {"$defs": {"A": obj(**kw)}}
+
+
+# --- allowlist -------------------------------------------------------------
+
+
+def test_additive_changes_are_not_breaking():
+    new_optional = with_def(props={"x": S, "y": S}, required=["x"])
+    new_def = {"$defs": BASE["$defs"] | {"B": obj({})}}
+    retitled = {"$defs": {"A": BASE["$defs"]["A"] | {"title": "New", "description": "d"}}}
+    assert breaking_changes(BASE, new_optional) == []
+    assert breaking_changes(BASE, new_def) == []
+    assert breaking_changes(BASE, retitled) == []
+
+
+def test_new_enum_value_and_new_sentinel_member_are_additive():
+    old = {"a": {"enum": ["p"]}, "b": {"anyOf": [S]}}
+    new = {"a": {"enum": ["p", "q"]}, "b": {"anyOf": [S, {"$ref": "#/$defs/Unknown"}]}}
+    assert breaking_changes(old, new) == []
+
+
+def test_everything_else_is_breaking():
+    cases = {
+        "new required property": with_def(props={"x": S, "y": S}, required=["x", "y"]),
+        "removed property": with_def(props={}),
+        "type change": with_def(props={"x": {"type": "integer"}}, required=["x"]),
+        "required relaxed": with_def(props={"x": S}),
+        "new constraint": with_def(props={"x": S | {"minLength": 1}}, required=["x"]),
+        "removed def": {"$defs": {}},
+    }
+    for name, new in cases.items():
+        assert breaking_changes(BASE, new), name
+    assert breaking_changes({"enum": ["p", "q"]}, {"enum": ["p"]})
+    assert breaking_changes({"anyOf": [S, {"type": "null"}]}, {"anyOf": [S]})
+
+
+# --- check -----------------------------------------------------------------
+
+
+def make_root(tmp_path: Path):
+    """
+    Creates a root directory structure containing a serialized data model schema.
+
+    The generated schema is exported, encoded as JSON, and written to a
+    deterministic schema file location within the root directory. The root
+    directory is then returned so it can be reused by callers that need a
+    prepared schema layout.
+    """
+    schema_dir = tmp_path / "schemas"
+    schema_dir.mkdir()
+    schema_path = schema_dir / "data-model.json"
+    schema = export_schema()
+    schema_path.write_text(json.dumps(schema))
+
+    return tmp_path
+
+
+def test_clean_root_has_no_problems(tmp_path):
+    assert check(make_root(tmp_path)) == []
+
+
+def test_drift_is_reported(tmp_path):
+    root = make_root(tmp_path)
+    p = root / "schemas" / "data-model.json"
+    schema = json.loads(p.read_text())
+    schema["title"] = "edited by hand"
+    p.write_text(json.dumps(schema))
+    assert any(x.startswith("drift") for x in check(root))
+
+
+def test_breaking_change_needs_exactly_one_bump(tmp_path):
+    root = make_root(tmp_path)
+    base = export_schema()
+    base["$defs"]["TlaInfo"]["properties"]["gone"] = S  # base had a property the models dropped
+    assert any("breaking change without a bump" in x for x in check(root, base=(base, SCHEMA_VERSION)))
+    assert not any("breaking" in x for x in check(root, base=(base, SCHEMA_VERSION - 1)))
+
+
+def test_additive_change_needs_no_bump(tmp_path):
+    base = export_schema()
+    del base["$defs"]["TlaInfo"]["properties"]["deployed_networks"]  # models gained an optional property
+    assert check(make_root(tmp_path), base=(base, SCHEMA_VERSION)) == []
+
+
+def test_bump_without_hop_is_reported(tmp_path):
+    root = make_root(tmp_path)
+    (root / "migrations").mkdir()
+    (root / "migrations" / "v1_to_v2.py").write_text("def migrate(t, d):\n    return d\n")
+    problems = check(root, target=3)
+    assert any("v2_to_v3" in x for x in problems) and not any("v1_to_v2" in x for x in problems)
+
+
+def test_data_must_be_current_and_valid(tmp_path: Path):
+    """
+    Validate that dataset files are accepted only when current and schema-compliant.
+
+    Creates a temporary repository structure containing a valid decision file,
+    verifies that it produces no validation problems, then adds stale or malformed
+    decision and YAML metadata files. Confirms that each invalid file is reported
+    while the valid decision file remains unreported.
+    """
+    root = make_root(tmp_path)
+    ds = root / "data" / "abc"
+    (ds / "decisions").mkdir(parents=True)
+    ok = {"meta": {"schema_version": SCHEMA_VERSION}, "suggestions": {}, "decisions": {}}
+    (ds / "decisions" / "ok.json").write_text(json.dumps(ok))
+    assert check(root) == []
+    (ds / "decisions" / "old.json").write_text(json.dumps(ok | {"meta": {"schema_version": 0}}))
+    (ds / "decisions" / "bad.json").write_text(json.dumps(ok | {"extra": 1}))
+    (ds / "readiness.yaml").write_text(yaml.safe_dump({"meta": {"schema_version": "1.0"}}))
+    (ds / "tla_info.yaml").write_text("- not a mapping\n")
+    problems = check(root)
+    for name in ("old.json", "bad.json", "readiness.yaml", "tla_info.yaml"):
+        assert any(name in x for x in problems), name
+    assert not any("ok.json" in x for x in problems)
+
+
+# --- malformed input -------------------------------------------------------
+
+
+def test_breaking_changes_tolerates_malformed_nodes():
+    good = obj({"x": S}, ["x"])
+    for bad in (
+        {"properties": None},
+        {"properties": [1]},
+        {"properties": {"x": "str"}},
+        {"$defs": 5},
+        {"required": None},
+        {"required": "x"},
+        {"required": 3},
+        {"required": [{"a": 1}]},
+        {"enum": 5},
+        {"anyOf": 5},
+        {"anyOf": [1, None]},
+    ):
+        for old, new in ((good, bad), (bad, good), (bad, bad)):
+            breaking_changes(old, new)  # must not raise
+        assert breaking_changes(good, bad), bad
+
+
+def test_non_dict_schema_nodes_are_breaking():
+    assert breaking_changes(None, {}) and breaking_changes([], {}) and breaking_changes({}, "x")
+
+
+def test_invalid_committed_schema_is_a_problem_not_a_crash(tmp_path):
+    root = make_root(tmp_path)
+    p = root / "schemas" / "data-model.json"
+    for text in ("{not json", "[]", "null"):
+        p.write_text(text)
+        assert any("data-model.json" in x for x in check(root))
+    p.unlink()
+    assert any("data-model.json" in x for x in check(root))
+
+
+def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path):
+    def git(*a):
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True
+        )
+
+    git("init", "-q")
+    (tmp_path / "schemas").mkdir()
+    (tmp_path / "schemas" / "data-model.json").write_text("{broken")
+    init = tmp_path / "tools" / "rp-schema" / "rp_schema" / "models"
+    init.mkdir(parents=True)
+    (init / "__init__.py").write_text("SCHEMA_VERSION = 1\n")
+    git("add", ".")
+    git("commit", "-qm", "x")
+    result = CliRunner().invoke(cli, ["check", "--root", str(tmp_path), "--base", "HEAD"])
+    assert result.exit_code == 1
+    assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
+def test_malformed_file_meta_is_reported_by_check(tmp_path, meta):
+    root = make_root(tmp_path)
+    ds = root / "data" / "abc"
+    ds.mkdir(parents=True)
+    (ds / "readiness.yaml").write_text(yaml.safe_dump({"meta": meta}))
+    assert any("readiness.yaml" in x for x in check(root))
+
+
+def test_generate_writes_default_and_rejects_non_json(tmp_path: Path):
+    (tmp_path / "schemas").mkdir()
+    assert CliRunner().invoke(cli, ["generate", "--root", str(tmp_path)]).exit_code == 0
+    assert json.loads((tmp_path / "schemas" / "data-model.json").read_text()) == export_schema()
+    bad = CliRunner().invoke(cli, ["generate", "--root", str(tmp_path), "--output", str(tmp_path / "x.txt")])
+    assert bad.exit_code == 2

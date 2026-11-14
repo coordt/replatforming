@@ -3,7 +3,7 @@
 # (https://github.com/northerntrust-internal/apm0003302-azr-opinionated-core-infra).
 # INCOMPLETE: only the configurations the docs already name are listed. Add the rest from that repository.
 meta:
-  schema_version: "1.0"
+  version: "1.0"
 configurations:
   - name: key_vault
     suggested_needed_when: any config item is decided key_vault_secret

@@ -12,7 +12,7 @@ The unit is one file, not one dataset, because a dataset can be mixed. A branch 
 
 ## Runner
 
-`uv run migrate run [--dataset ...]`:
+`uv run --project tools/rp-schema rp-schema migrate [--dataset ...]`:
 
 - Finds the versioned files of each dataset: `tla_info.yaml`, `current_state.yaml`, `readiness.yaml` and `decisions/*.json`. `target_state.yaml` is regenerated at the current version, not migrated; `evidence/` and `reports/` are untouched; `reference/` is outside the schema version (ADR 0005).
 - For each file, applies the hops from its version to `SCHEMA_VERSION` in order, then stamps it. A version newer than `SCHEMA_VERSION`, or a missing hop, is an error.

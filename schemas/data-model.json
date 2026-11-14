@@ -1,0 +1,6036 @@
+{
+  "$defs": {
+    "AppConfigKey": {
+      "additionalProperties": false,
+      "description": "An App Config key, computed from config decisions.\n\nApplies to every environment in `environments` and keeps the same name in each.",
+      "properties": {
+        "key": {
+          "description": "The decision's `target_name`.",
+          "examples": [
+            "orders/feature-flags/new-checkout"
+          ],
+          "title": "Key",
+          "type": "string"
+        },
+        "items": {
+          "description": "Decision item IDs. More than one when repositories share a key.",
+          "examples": [
+            [
+              "config.reponame1.new-checkout"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "environments": {
+          "description": "Target environments the key applies to.",
+          "examples": [
+            [
+              "DEV",
+              "UAT",
+              "PROD"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "consumers": {
+          "default": null,
+          "description": "Runtime producer-to-consumer links: the key is the producer. Planning orders tickets only from these links.",
+          "items": {
+            "$ref": "#/$defs/rp_schema__models__target_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "items",
+        "environments"
+      ],
+      "title": "AppConfigKey",
+      "type": "object"
+    },
+    "ApplicationRepo": {
+      "additionalProperties": false,
+      "description": "Target state for one application repository.",
+      "properties": {
+        "will_migrate": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Whether this repository will be migrated, from the will migrate decision. `pending_decision` until that decision is decided. Some repositories are for old or replaced infrastructure or dependencies and do not require migration.",
+          "title": "Will Migrate"
+        },
+        "mirror_repo_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            },
+            {
+              "$ref": "#/$defs/Create"
+            }
+          ],
+          "default": null,
+          "description": "The URL of the mirrored repository, or `create`, from the will migrate decision. Absent when `will_migrate` is false.",
+          "examples": [
+            "https://github.com/example/reponame1-mirror"
+          ],
+          "title": "Mirror Repo Url"
+        },
+        "helm_values": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/HelmValue"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The Helm values for this repository, from target configuration.",
+          "title": "Helm Values"
+        }
+      },
+      "required": [
+        "will_migrate"
+      ],
+      "title": "ApplicationRepo",
+      "type": "object"
+    },
+    "AuthzAction": {
+      "additionalProperties": false,
+      "description": "One authorization rule for an action on a resource.",
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "The operation, such as an HTTP method or an OES action name.",
+          "examples": [
+            "DELETE"
+          ],
+          "title": "Action"
+        },
+        "effect": {
+          "anyOf": [
+            {
+              "enum": [
+                "allow",
+                "deny"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Whether the rule allows or denies.",
+          "title": "Effect"
+        },
+        "subjects": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Who the rule applies to, such as roles, groups, or users.",
+          "examples": [
+            [
+              "order-admin"
+            ]
+          ],
+          "title": "Subjects"
+        },
+        "exemptions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Subjects or conditions that skip the rule.",
+          "title": "Exemptions"
+        },
+        "bypasses": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Subjects or conditions that skip the rule.",
+          "title": "Bypasses"
+        },
+        "attribute_dependent": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Whether the decision depends on user or resource attributes.",
+          "title": "Attribute Dependent"
+        },
+        "representable_as_role": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Whether the rule can be expressed as an Entra role.",
+          "title": "Representable As Role"
+        },
+        "enforcement_point": {
+          "anyOf": [
+            {
+              "enum": [
+                "gateway",
+                "api"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Where the rule is enforced.",
+          "title": "Enforcement Point"
+        },
+        "check_level": {
+          "anyOf": [
+            {
+              "enum": [
+                "url_resource",
+                "method",
+                "calling_service",
+                "user_interface"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The level at which the check is made.",
+          "title": "Check Level"
+        },
+        "role_mapping": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The role or group the subjects map to today, if any.",
+          "title": "Role Mapping"
+        },
+        "profiles": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Profiles in which the rule applies.",
+          "examples": [
+            [
+              "prod"
+            ]
+          ],
+          "title": "Profiles"
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Test files that cover the rule.",
+          "title": "Tests"
+        },
+        "caller_type": {
+          "anyOf": [
+            {
+              "enum": [
+                "internal_user",
+                "service",
+                "external_user"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The type of caller the rule applies to.",
+          "title": "Caller Type"
+        }
+      },
+      "required": [
+        "action",
+        "effect",
+        "subjects"
+      ],
+      "title": "AuthzAction",
+      "type": "object"
+    },
+    "AuthzResource": {
+      "additionalProperties": false,
+      "description": "A resource and the authorization rules on it. Evidence only.",
+      "properties": {
+        "resource": {
+          "description": "The protected resource.",
+          "examples": [
+            "/orders/{id}"
+          ],
+          "title": "Resource",
+          "type": "string"
+        },
+        "actions": {
+          "description": "Authorization rules on the resource.",
+          "items": {
+            "$ref": "#/$defs/AuthzAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "resource",
+        "actions"
+      ],
+      "title": "AuthzResource",
+      "type": "object"
+    },
+    "AzureNetwork": {
+      "additionalProperties": false,
+      "description": "An `azure` network record. From `tla_info.deployed_networks`, confirmed by the deployed evidence.",
+      "properties": {
+        "name": {
+          "description": "The name flows use to refer to the network.",
+          "examples": [
+            "tst-dev-vnet"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "azure",
+          "description": "Network kind.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "subscription": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The Azure subscription.",
+          "examples": [
+            "tst-dev-sub"
+          ],
+          "title": "Subscription"
+        },
+        "vnet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The virtual network.",
+          "examples": [
+            "tst-dev-vnet"
+          ],
+          "title": "Vnet"
+        },
+        "subnets": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "Subnets of the virtual network.",
+          "examples": [
+            [
+              "tst-dev-data-subnet"
+            ]
+          ],
+          "title": "Subnets"
+        },
+        "ranges": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The address ranges of the network.",
+          "examples": [
+            [
+              "10.20.2.0/24"
+            ]
+          ],
+          "title": "Ranges"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "AzureNetwork",
+      "type": "object"
+    },
+    "Binding": {
+      "additionalProperties": false,
+      "description": "Details of a service binding. Only for config items of kind `service_binding`.",
+      "properties": {
+        "service": {
+          "description": "The bound service name.",
+          "examples": [
+            "tst-orders-db"
+          ],
+          "title": "Service",
+          "type": "string"
+        },
+        "is_user_provided": {
+          "description": "`true` for a user-provided service, which holds credentials registered by hand rather than a managed service.",
+          "title": "Is User Provided",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "service",
+        "is_user_provided"
+      ],
+      "title": "Binding",
+      "type": "object"
+    },
+    "CallingIdentity": {
+      "additionalProperties": false,
+      "description": "The identity that calls the directory and other Azure services.",
+      "properties": {
+        "type": {
+          "description": "Kind of Azure identity the caller uses.",
+          "enum": [
+            "workload_identity",
+            "system_assigned",
+            "user_assigned"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "CallingIdentity",
+      "type": "object"
+    },
+    "Capability": {
+      "additionalProperties": false,
+      "description": "A capability the repository provides or relies on.\n\nA capability is what the code does, not the library that does it.",
+      "properties": {
+        "capability": {
+          "description": "An id from the capability catalog in `reference/`. Other capabilities, such as `directory_lookup` and `data_access`, are added to the catalog as needed.",
+          "examples": [
+            "token_authentication",
+            "directory_lookup"
+          ],
+          "title": "Capability",
+          "type": "string"
+        },
+        "consumers": {
+          "description": "Records with `file`: the code that provides or relies on the capability.",
+          "items": {
+            "$ref": "#/$defs/rp_schema__models__current_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "capability",
+        "consumers"
+      ],
+      "title": "Capability",
+      "type": "object"
+    },
+    "CheckResult": {
+      "additionalProperties": false,
+      "description": "The result of one readiness check.",
+      "properties": {
+        "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "not_needed",
+                "not_started",
+                "requested",
+                "done"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Where the prerequisite stands. The evidence files say why a result is `unknown` or `not_needed`.",
+          "title": "Status"
+        },
+        "detail": {
+          "additionalProperties": true,
+          "default": null,
+          "description": "Check-specific fields defined by the catalog entry in `reference/readiness-checks.yaml`.",
+          "examples": [
+            {
+              "strategy": "brownfield"
+            }
+          ],
+          "title": "Detail",
+          "type": "object"
+        },
+        "ticket": {
+          "default": null,
+          "description": "URL of the request tracking the work. Expected when status is `requested`.",
+          "examples": [
+            "https://github.com/example/replatforming/issues/41"
+          ],
+          "title": "Ticket",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "CheckResult",
+      "type": "object"
+    },
+    "CkpClusterNetwork": {
+      "additionalProperties": false,
+      "description": "A `ckp_cluster` network record.\n\nFrom `reference/networks.yaml` and the human `ckp_cluster` decision, made when `target_platform` is `ckp`.",
+      "properties": {
+        "name": {
+          "description": "The name flows use to refer to the network.",
+          "examples": [
+            "tst-dev-cluster"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "ckp_cluster",
+          "description": "Network kind.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "namespace": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The cluster namespace. From the `ckp_cluster` decision.",
+          "examples": [
+            "orders"
+          ],
+          "title": "Namespace"
+        },
+        "subscription": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The Azure subscription.",
+          "examples": [
+            "tst-dev-sub"
+          ],
+          "title": "Subscription"
+        },
+        "hostnames": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The hostnames the application is reached at, which are the certificate subjects. From the `ckp_cluster` decision.",
+          "examples": [
+            [
+              "orders.dev.example.com"
+            ]
+          ],
+          "title": "Hostnames"
+        },
+        "egress_ranges": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The addresses the application's traffic comes from. They are the source of firewall flows.",
+          "examples": [
+            [
+              "10.30.0.0/24"
+            ]
+          ],
+          "title": "Egress Ranges"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "CkpClusterNetwork",
+      "type": "object"
+    },
+    "ConfigBehavior": {
+      "additionalProperties": false,
+      "description": "How the repository loads configuration, from the \"config behavior\" pass.\n\nLets a reviewer build a mental model of the loading chain before deciding on individual items.",
+      "properties": {
+        "sources": {
+          "anyOf": [
+            {
+              "const": "none",
+              "type": "string"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/ConfigSource"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "PCF-specific ways the code obtains configuration, which must be replaced on the target platform. Each item found should have a matching config item.",
+          "title": "Sources"
+        },
+        "bootstrap": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "How configuration is loaded at startup.",
+          "examples": [
+            "Spring Boot reads application.yml, then PCF service bindings through java-cfenv."
+          ],
+          "title": "Bootstrap"
+        },
+        "profile_resolution": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "How the active profile is chosen.",
+          "examples": [
+            "SPRING_PROFILES_ACTIVE is set in the PCF manifest."
+          ],
+          "title": "Profile Resolution"
+        },
+        "precedence": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Ordered list of sources, highest priority first.",
+          "examples": [
+            [
+              "vcap_services",
+              "env_var",
+              "application-{profile}.yml",
+              "application.yml"
+            ]
+          ],
+          "title": "Precedence"
+        },
+        "refresh": {
+          "anyOf": [
+            {
+              "enum": [
+                "none",
+                "restart",
+                "dynamic"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "How configuration changes take effect.",
+          "title": "Refresh"
+        },
+        "defaults": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Whether and where in-code or packaged defaults exist.",
+          "title": "Defaults"
+        },
+        "missing_required": {
+          "anyOf": [
+            {
+              "enum": [
+                "fail_fast",
+                "silent_default"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "What happens when a required setting is absent.",
+          "title": "Missing Required"
+        }
+      },
+      "title": "ConfigBehavior",
+      "type": "object"
+    },
+    "ConfigItem": {
+      "additionalProperties": false,
+      "description": "Where one runtime configuration value or secret comes from today. Never the value.\n\nIdentified by the repository and `name`, and covers every environment and profile where the item is used.",
+      "properties": {
+        "name": {
+          "description": "Name of the item. A config decision refers to it with the repository name.",
+          "examples": [
+            "db-password"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "anyOf": [
+            {
+              "enum": [
+                "env_var",
+                "file",
+                "config_server",
+                "vault",
+                "cyberark",
+                "service_binding",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Kind of source. When several sources define the key, the one in effect under config behavior `precedence`. A repository may mix kinds, so `config_server` identifies each key its config server serves.",
+          "title": "Kind"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Where the item is read from today, such as the environment variable name, file path, or vault path. Never the value.",
+          "examples": [
+            "VCAP_SERVICES/tst-orders-db/credentials/password",
+            "src/main/resources/application.yml"
+          ],
+          "title": "Location"
+        },
+        "locations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Map of environment name to `location`, only when it differs by environment.",
+          "examples": [
+            {
+              "PROD": "src/main/resources/application-prod.yml"
+            }
+          ],
+          "title": "Locations",
+          "type": "object"
+        },
+        "access": {
+          "anyOf": [
+            {
+              "enum": [
+                "env_var",
+                "property_injection",
+                "file_read",
+                "sdk_call",
+                "service_binding"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "How the code consumes the item.",
+          "title": "Access"
+        },
+        "consumers": {
+          "default": null,
+          "description": "Records tracing the item to the code that consumes it and the capability that code provides. A key whose only consumers belong to retired capabilities is suggested for removal in a config decision.",
+          "items": {
+            "$ref": "#/$defs/rp_schema__models__current_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        },
+        "is_secret": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "What the investigation observed. The human ruling is the `destination` in a decision.",
+          "title": "Is Secret"
+        },
+        "environments": {
+          "description": "Names in `current_state.environments` where the item is used.",
+          "examples": [
+            [
+              "DEV",
+              "UAT",
+              "PROD"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "profiles": {
+          "default": null,
+          "description": "Profile names the item is defined in.",
+          "examples": [
+            [
+              "prod"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Profiles",
+          "type": "array"
+        },
+        "data_store": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          ],
+          "default": null,
+          "description": "Name of the data store this item provides a connection or credentials for. When the data store differs by environment, a map of environment name to data store name, each matching that data store's `hosting.environment`.",
+          "examples": [
+            "tst-orders"
+          ],
+          "title": "Data Store"
+        },
+        "binding": {
+          "$ref": "#/$defs/Binding",
+          "default": null,
+          "description": "Binding details, only when `kind` is `service_binding`."
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "location",
+        "access",
+        "is_secret",
+        "environments"
+      ],
+      "title": "ConfigItem",
+      "type": "object"
+    },
+    "ConfigSource": {
+      "additionalProperties": false,
+      "description": "A PCF-specific way the code obtains configuration.",
+      "properties": {
+        "source": {
+          "description": "Kind of PCF configuration source.",
+          "enum": [
+            "vcap_services",
+            "vcap_application",
+            "cf_env_library",
+            "other"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "description": {
+          "description": "What the code reads from the source.",
+          "examples": [
+            "Reads the tst-orders-db binding in DataSourceConfig."
+          ],
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "description"
+      ],
+      "title": "ConfigSource",
+      "type": "object"
+    },
+    "Container": {
+      "additionalProperties": false,
+      "description": "An extra (sidecar) container. Absent unless a human decided to keep a sidecar.",
+      "properties": {
+        "name": {
+          "description": "Container name.",
+          "title": "Name",
+          "type": "string"
+        },
+        "image": {
+          "description": "Container image.",
+          "title": "Image",
+          "type": "string"
+        },
+        "command": {
+          "default": null,
+          "description": "Container command.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Command",
+          "type": "array"
+        },
+        "memory": {
+          "default": null,
+          "description": "Container memory.",
+          "title": "Memory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "image"
+      ],
+      "title": "Container",
+      "type": "object"
+    },
+    "ContractSetting": {
+      "additionalProperties": false,
+      "description": "A logical setting a capability needs. Never a value.",
+      "properties": {
+        "setting": {
+          "description": "The logical name, from the capability rule in `reference/`.",
+          "examples": [
+            "graph_host"
+          ],
+          "title": "Setting",
+          "type": "string"
+        },
+        "purpose": {
+          "description": "What the setting is for.",
+          "examples": [
+            "Microsoft Graph endpoint"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "sensitivity": {
+          "anyOf": [
+            {
+              "enum": [
+                "secret",
+                "not_secret"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "A hint, not a ruling: the human decides the destination in a config decision.",
+          "title": "Sensitivity"
+        },
+        "required": {
+          "description": "Whether the capability needs the setting. A required setting with no `item` fails the gate.",
+          "title": "Required",
+          "type": "boolean"
+        },
+        "item": {
+          "default": null,
+          "description": "The ID of the `new` config item that binds the setting to a concrete name and store.",
+          "examples": [
+            "config.reponame1.graph-host"
+          ],
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "setting",
+        "purpose",
+        "sensitivity",
+        "required"
+      ],
+      "title": "ContractSetting",
+      "type": "object"
+    },
+    "Create": {
+      "description": "The repository does not exist and must be created. Three repo fields only.",
+      "enum": [
+        "create"
+      ],
+      "title": "Create",
+      "type": "string"
+    },
+    "CurrentState": {
+      "additionalProperties": false,
+      "description": "What the application looks like today, from discovery and investigation.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta",
+          "description": "Standard metadata section carrying the schema version."
+        },
+        "repositories": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Repository"
+          },
+          "description": "Map of application repository name to repository information from deep investigations. The key is the name used for all repository lookups.",
+          "title": "Repositories",
+          "type": "object"
+        },
+        "dependency_lifecycles": {
+          "description": "Analysis of all the repository dependencies, their current lifecycle state, and current versions.",
+          "items": {
+            "$ref": "#/$defs/DependencyLifecycle"
+          },
+          "title": "Dependency Lifecycles",
+          "type": "array"
+        },
+        "data_storage": {
+          "description": "Data stores used by the application.",
+          "items": {
+            "$ref": "#/$defs/rp_schema__models__current_state__DataStore"
+          },
+          "title": "Data Storage",
+          "type": "array"
+        },
+        "integrations": {
+          "description": "Inbound and outbound connections the migration must preserve or re-route.",
+          "items": {
+            "$ref": "#/$defs/rp_schema__models__current_state__Integration"
+          },
+          "title": "Integrations",
+          "type": "array"
+        },
+        "environments": {
+          "description": "The current environments used by the app.",
+          "examples": [
+            [
+              "DEV",
+              "UAT",
+              "PROD"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "runtime_profile": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "$ref": "#/$defs/RuntimeProfile"
+            },
+            "type": "object"
+          },
+          "description": "Map of environment name to a map of repository name to runtime profile.",
+          "title": "Runtime Profile",
+          "type": "object"
+        },
+        "deployment": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/$defs/DeploymentApp"
+              },
+              "type": "array"
+            },
+            "type": "object"
+          },
+          "description": "Map of environment name to a map of repository name to a list of deployment app records, read from the PCF app manifests. A manifest can hold more than one application.",
+          "title": "Deployment",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "repositories",
+        "dependency_lifecycles",
+        "data_storage",
+        "integrations",
+        "environments",
+        "runtime_profile",
+        "deployment"
+      ],
+      "title": "CurrentState",
+      "type": "object"
+    },
+    "DataCoupling": {
+      "additionalProperties": false,
+      "description": "Evidence for database coupling in code and configuration.\n\nTwo forms: the first shows no coupling (`summary`, `checked_files`); the second describes\nwhere coupling was found (the remaining fields).",
+      "properties": {
+        "summary": {
+          "default": null,
+          "description": "No coupling form: that nothing was found and how it was looked for.",
+          "title": "Summary",
+          "type": "string"
+        },
+        "checked_files": {
+          "default": null,
+          "description": "No coupling form: the files checked.",
+          "examples": [
+            [
+              "path/to/the/Application.java"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Checked Files",
+          "type": "array"
+        },
+        "notable_observations": {
+          "default": null,
+          "description": "Coupling form: observations that would make migrating easier or more difficult, including dialect-specific constructs and Flyway/Liquibase migration artifacts.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Notable Observations",
+          "type": "array"
+        },
+        "configuration": {
+          "default": null,
+          "description": "Coupling form: a summary of configuration discoveries.",
+          "title": "Configuration",
+          "type": "string"
+        },
+        "db_entry_points": {
+          "default": null,
+          "description": "Coupling form: files that access a database.",
+          "examples": [
+            [
+              "path/to/the/dao/repository/ExampleRepository.java"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Db Entry Points",
+          "type": "array"
+        },
+        "other_db_use": {
+          "default": null,
+          "description": "Coupling form: other ways code or configuration access a database.",
+          "items": {
+            "$ref": "#/$defs/OtherDbUse"
+          },
+          "title": "Other Db Use",
+          "type": "array"
+        },
+        "discovery_methodology": {
+          "default": null,
+          "description": "Coupling form: descriptions of how the discoveries were found.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Discovery Methodology",
+          "type": "array"
+        }
+      },
+      "title": "DataCoupling",
+      "type": "object"
+    },
+    "DecisionFile": {
+      "additionalProperties": false,
+      "description": "One decision: a ticket-sized file holding many items keyed by stable item ID.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta",
+          "description": "Standard metadata section carrying the schema version."
+        },
+        "suggestions": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DecisionItem"
+          },
+          "description": "Owned by the decision agent, which rewrites this map on every run and never writes to `decisions`. Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation.",
+          "examples": [
+            {
+              "ldap.reponame1.department": {
+                "disposition": "token_claim",
+                "target": "department"
+              }
+            }
+          ],
+          "title": "Suggestions",
+          "type": "object"
+        },
+        "decisions": {
+          "additionalProperties": {
+            "$ref": "#/$defs/DecisionItem"
+          },
+          "description": "Owned by humans and the decision tool. Keyed by the same item ID as `suggestions`. Accepting a suggestion means copying its fields here. Consumers read only this map.",
+          "title": "Decisions",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "suggestions",
+        "decisions"
+      ],
+      "title": "DecisionFile",
+      "type": "object"
+    },
+    "DecisionItem": {
+      "additionalProperties": false,
+      "description": "One decision item: the union of every catalog item property.\n\nWhich fields apply depends on the decision; `reference/decisions.yaml` defines them and\nthe phase gate enforces which are required.",
+      "properties": {
+        "raised_by": {
+          "$ref": "#/$defs/RaisedBy",
+          "default": null,
+          "description": "Suggestions only: the trigger that fired and the inputs behind it."
+        },
+        "decided_by": {
+          "default": null,
+          "description": "Decisions only: the person who made the decision. A BSC team member records it by committing, so the commit author may be someone else. When it was made comes from Git history.",
+          "examples": [
+            "Alice Smith"
+          ],
+          "title": "Decided By",
+          "type": "string"
+        },
+        "fingerprint": {
+          "default": null,
+          "description": "Fingerprint of the suggestion the decision answers. Absent when `added_by_hand` is true.",
+          "examples": [
+            "9f2c41d7"
+          ],
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "added_by_hand": {
+          "default": null,
+          "description": "`true` for an item a human added, which has no suggestion and no `fingerprint`.",
+          "title": "Added By Hand",
+          "type": "boolean"
+        },
+        "reason": {
+          "default": null,
+          "description": "Why the choice was made, for example a human `remove`.",
+          "title": "Reason",
+          "type": "string"
+        },
+        "will_migrate": {
+          "default": null,
+          "description": "Whether the repository will be migrated.",
+          "title": "Will Migrate",
+          "type": "boolean"
+        },
+        "mirror_repo_url": {
+          "default": null,
+          "description": "The URL of the mirrored repository, or the literal `create`. Checked by the catalog.",
+          "examples": [
+            "https://github.com/example/reponame1-mirror",
+            "create"
+          ],
+          "title": "Mirror Repo Url",
+          "type": "string"
+        },
+        "target_platform": {
+          "default": null,
+          "description": "The target platform.",
+          "enum": [
+            "aca",
+            "ckp"
+          ],
+          "title": "Target Platform",
+          "type": "string"
+        },
+        "environments": {
+          "default": null,
+          "description": "Environment names the item applies to.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "environment_mapping": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Map of each target environment name to the current environment it replaces, or `new`.",
+          "examples": [
+            {
+              "DEV": "DEV",
+              "PROD": "PROD",
+              "UAT": "UAT"
+            }
+          ],
+          "title": "Environment Mapping",
+          "type": "object"
+        },
+        "business_unit_abbr": {
+          "default": null,
+          "description": "Confirmed business unit abbreviation.",
+          "examples": [
+            "TEST"
+          ],
+          "title": "Business Unit Abbr",
+          "type": "string"
+        },
+        "ckp_cluster": {
+          "default": null,
+          "description": "The CKP cluster chosen from the candidates.",
+          "title": "Ckp Cluster",
+          "type": "string"
+        },
+        "hostnames": {
+          "default": null,
+          "description": "Hostnames the application is reached at, which are the certificate subjects.",
+          "examples": [
+            [
+              "orders.dev.example.com"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Hostnames",
+          "type": "array"
+        },
+        "namespace": {
+          "default": null,
+          "description": "The cluster namespace.",
+          "examples": [
+            "orders"
+          ],
+          "title": "Namespace",
+          "type": "string"
+        },
+        "origin": {
+          "default": null,
+          "description": "Whether the config item was found in the current state or is new.",
+          "enum": [
+            "discovered",
+            "new"
+          ],
+          "title": "Origin",
+          "type": "string"
+        },
+        "repository": {
+          "default": null,
+          "description": "Repository name the item belongs to.",
+          "title": "Repository",
+          "type": "string"
+        },
+        "name": {
+          "default": null,
+          "description": "Name of the item.",
+          "title": "Name",
+          "type": "string"
+        },
+        "destination": {
+          "default": null,
+          "description": "Where the config item goes in the target state, or `remove`.",
+          "enum": [
+            "helm_value",
+            "app_config",
+            "key_vault_secret",
+            "remove"
+          ],
+          "title": "Destination",
+          "type": "string"
+        },
+        "target_name": {
+          "default": null,
+          "description": "The item's name in the target store.",
+          "title": "Target Name",
+          "type": "string"
+        },
+        "delivery": {
+          "default": null,
+          "description": "How a Key Vault secret is delivered to the application.",
+          "enum": [
+            "env_var",
+            "mounted_file",
+            "app_reads_vault"
+          ],
+          "title": "Delivery",
+          "type": "string"
+        },
+        "disposition": {
+          "default": null,
+          "description": "What happens to the item. Allowed values depend on the decision.",
+          "enum": [
+            "token_claim",
+            "approved_directory_lookup",
+            "not_needed",
+            "app_role",
+            "drop",
+            "migrate",
+            "keep",
+            "retire",
+            "reroute"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "target": {
+          "default": null,
+          "description": "The target the disposition points at.",
+          "examples": [
+            "department"
+          ],
+          "title": "Target",
+          "type": "string"
+        },
+        "calling_identity": {
+          "$ref": "#/$defs/CallingIdentity",
+          "default": null
+        },
+        "permissions": {
+          "default": null,
+          "description": "Graph permissions the calling identity needs.",
+          "items": {
+            "enum": [
+              "User.ReadBasic.All",
+              "User.Read.All"
+            ],
+            "type": "string"
+          },
+          "title": "Permissions",
+          "type": "array"
+        },
+        "oes_path": {
+          "default": null,
+          "description": "The OES authorization path.",
+          "title": "Oes Path",
+          "type": "string"
+        },
+        "app_role": {
+          "default": null,
+          "description": "App Role name, from App Role naming or a human override.",
+          "examples": [
+            "MMD.Admin"
+          ],
+          "title": "App Role",
+          "type": "string"
+        },
+        "token_type": {
+          "default": null,
+          "description": "Type of token.",
+          "enum": [
+            "access_token",
+            "id_token"
+          ],
+          "title": "Token Type",
+          "type": "string"
+        },
+        "token_version": {
+          "default": null,
+          "description": "Token version.",
+          "enum": [
+            "1.0",
+            "2.0"
+          ],
+          "title": "Token Version",
+          "type": "string"
+        },
+        "allowed_callers": {
+          "default": null,
+          "description": "Callers allowed to use the token contract.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Callers",
+          "type": "array"
+        },
+        "required_roles": {
+          "default": null,
+          "description": "Roles the token must carry.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Roles",
+          "type": "array"
+        },
+        "required_scopes": {
+          "default": null,
+          "description": "Scopes the token must carry.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Scopes",
+          "type": "array"
+        },
+        "from": {
+          "default": null,
+          "description": "The old directory key the crosswalk maps from.",
+          "examples": [
+            "employee_id"
+          ],
+          "title": "From",
+          "type": "string"
+        },
+        "method": {
+          "default": null,
+          "description": "How the crosswalk is performed.",
+          "enum": [
+            "graph_attribute_match",
+            "mapping_table"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "graph_property": {
+          "default": null,
+          "description": "The Graph property matched against.",
+          "title": "Graph Property",
+          "type": "string"
+        },
+        "provider": {
+          "default": null,
+          "description": "External identity provider.",
+          "examples": [
+            "ping"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "subject_claim": {
+          "default": null,
+          "description": "Claim that carries the external user's subject.",
+          "examples": [
+            "sub"
+          ],
+          "title": "Subject Claim",
+          "type": "string"
+        },
+        "instances": {
+          "default": null,
+          "description": "Number of running instances.",
+          "title": "Instances",
+          "type": "integer"
+        },
+        "cpu": {
+          "default": null,
+          "description": "CPU allocation.",
+          "examples": [
+            "2 vCPU"
+          ],
+          "title": "Cpu",
+          "type": "string"
+        },
+        "memory": {
+          "default": null,
+          "description": "Memory allocation.",
+          "examples": [
+            "4 GB"
+          ],
+          "title": "Memory",
+          "type": "string"
+        },
+        "storage": {
+          "default": null,
+          "description": "Disk or persistent storage required.",
+          "examples": [
+            "20 GB"
+          ],
+          "title": "Storage",
+          "type": "string"
+        },
+        "autoscaling": {
+          "$ref": "#/$defs/rp_schema__models__decisions__Autoscaling",
+          "default": null,
+          "description": "Instance-count bounds. If absent, instances are fixed."
+        },
+        "by_region": {
+          "additionalProperties": true,
+          "default": null,
+          "description": "Map of region name to per-region sizing. Validated by the catalog.",
+          "title": "By Region",
+          "type": "object"
+        },
+        "assumptions": {
+          "default": null,
+          "description": "Assumptions made when sizing.",
+          "title": "Assumptions",
+          "type": "string"
+        },
+        "notes": {
+          "default": null,
+          "description": "Anything else notable.",
+          "title": "Notes",
+          "type": "string"
+        },
+        "workloads": {
+          "default": null,
+          "description": "Kubernetes workload records for the deployment. Validated by the catalog.",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Workloads",
+          "type": "array"
+        },
+        "target_service": {
+          "default": null,
+          "description": "Target service for a data store.",
+          "examples": [
+            "Azure Database for PostgreSQL"
+          ],
+          "title": "Target Service",
+          "type": "string"
+        },
+        "target_engine_version": {
+          "default": null,
+          "description": "Target engine version.",
+          "examples": [
+            "16"
+          ],
+          "title": "Target Engine Version",
+          "type": "string"
+        },
+        "migration_approach": {
+          "default": null,
+          "description": "How the data moves.",
+          "examples": [
+            "Dump and restore during the cutover window."
+          ],
+          "title": "Migration Approach",
+          "type": "string"
+        },
+        "destinations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/rp_schema__models__decisions__Destination"
+          },
+          "default": null,
+          "description": "Map of environment name to the endpoint `ip` and `ports`.",
+          "title": "Destinations",
+          "type": "object"
+        }
+      },
+      "title": "DecisionItem",
+      "type": "object"
+    },
+    "DependencyLifecycle": {
+      "additionalProperties": false,
+      "description": "The lifecycle state of one dependency name and version combination across repositories.\n\nA dependency can have several entries when repositories require different versions.",
+      "properties": {
+        "name": {
+          "description": "The name of the dependency.",
+          "examples": [
+            "lombok"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "description": "The pinned version from the repository dependency list.",
+          "examples": [
+            "1.18.22"
+          ],
+          "title": "Version",
+          "type": "string"
+        },
+        "repositories_affected": {
+          "description": "Repository names impacted by this dependency.",
+          "examples": [
+            [
+              "reponame1",
+              "reponame2"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Repositories Affected",
+          "type": "array"
+        },
+        "lifecycle": {
+          "anyOf": [
+            {
+              "enum": [
+                "end_of_life",
+                "end_of_support",
+                "outdated",
+                "current"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Current lifecycle state of the version.",
+          "title": "Lifecycle"
+        },
+        "target_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "The latest supported version or the organization's targeted version.",
+          "examples": [
+            "1.18.48"
+          ],
+          "title": "Target Version"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "repositories_affected",
+        "lifecycle",
+        "target_version"
+      ],
+      "title": "DependencyLifecycle",
+      "type": "object"
+    },
+    "DeployedNetwork": {
+      "additionalProperties": false,
+      "description": "An `azure` network record known from the documents.\n\nSeeds the `azure` records of `target_state.networks`; the deployed evidence confirms it.",
+      "properties": {
+        "name": {
+          "description": "The name flows use to refer to the network.",
+          "examples": [
+            "tst-dev-vnet"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "azure",
+          "description": "Network kind. Only `azure` records are known from the documents.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "subscription": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The Azure subscription.",
+          "examples": [
+            "tst-dev-sub"
+          ],
+          "title": "Subscription"
+        },
+        "vnet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The virtual network.",
+          "examples": [
+            "tst-dev-vnet"
+          ],
+          "title": "Vnet"
+        },
+        "subnets": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Subnets of the virtual network.",
+          "examples": [
+            [
+              "tst-dev-data-subnet"
+            ]
+          ],
+          "title": "Subnets"
+        },
+        "ranges": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Address ranges of the network.",
+          "examples": [
+            [
+              "10.20.2.0/24"
+            ]
+          ],
+          "title": "Ranges"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "DeployedNetwork",
+      "type": "object"
+    },
+    "DeploymentApp": {
+      "additionalProperties": false,
+      "description": "The deployment facts one PCF manifest app declares.\n\nOnly attributes the manifest declares are recorded, after `vars-file` substitution. An attribute\nthe manifest does not declare is absent; its PCF default lives in `reference/pcf-to-k8s-mapping.yaml`.",
+      "properties": {
+        "app_name": {
+          "description": "The `name` in the manifest.",
+          "examples": [
+            "my-app"
+          ],
+          "title": "App Name",
+          "type": "string"
+        },
+        "manifest_path": {
+          "description": "The path to the manifest in the repository.",
+          "examples": [
+            "manifest-prod.yml"
+          ],
+          "title": "Manifest Path",
+          "type": "string"
+        },
+        "normalized_from": {
+          "default": null,
+          "description": "Deprecated attributes (`host`, `hosts`, `domain`, `domains`, `no-hostname`, `buildpack`, top-level attributes, inheritance) that were rewritten into the current forms.",
+          "examples": [
+            [
+              "hosts",
+              "buildpack"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Normalized From",
+          "type": "array"
+        },
+        "lifecycle": {
+          "default": null,
+          "description": "App lifecycle, as declared.",
+          "enum": [
+            "buildpack",
+            "cnb",
+            "docker"
+          ],
+          "title": "Lifecycle",
+          "type": "string"
+        },
+        "buildpacks": {
+          "default": null,
+          "description": "Buildpacks, as declared.",
+          "examples": [
+            [
+              "java_buildpack"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Buildpacks",
+          "type": "array"
+        },
+        "stack": {
+          "default": null,
+          "description": "Stack, as declared.",
+          "examples": [
+            "cflinuxfs4"
+          ],
+          "title": "Stack",
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Start command, as declared. `null` means \"use the buildpack start command\".",
+          "examples": [
+            "exec java -jar app.jar"
+          ],
+          "title": "Command"
+        },
+        "path": {
+          "default": null,
+          "description": "Path, as declared.",
+          "title": "Path",
+          "type": "string"
+        },
+        "version": {
+          "default": null,
+          "description": "Version, as declared.",
+          "title": "Version",
+          "type": "string"
+        },
+        "docker": {
+          "$ref": "#/$defs/DockerSpec",
+          "default": null,
+          "description": "Docker image and username. Never the password."
+        },
+        "health_check": {
+          "$ref": "#/$defs/HealthCheck",
+          "default": null,
+          "description": "From the `health-check-*` attributes and `timeout`."
+        },
+        "readiness_health_check": {
+          "$ref": "#/$defs/HealthCheck",
+          "default": null,
+          "description": "From the `readiness-health-check-*` attributes."
+        },
+        "routes": {
+          "default": null,
+          "description": "Routes declared for the app.",
+          "items": {
+            "$ref": "#/$defs/Route"
+          },
+          "title": "Routes",
+          "type": "array"
+        },
+        "no_route": {
+          "default": null,
+          "description": "When declared.",
+          "title": "No Route",
+          "type": "boolean"
+        },
+        "random_route": {
+          "default": null,
+          "description": "When declared.",
+          "title": "Random Route",
+          "type": "boolean"
+        },
+        "processes": {
+          "default": null,
+          "description": "Process records. App-level `instances`, `memory`, and `disk_quota` are recorded in `runtime_profile` only, not here.",
+          "items": {
+            "$ref": "#/$defs/Process"
+          },
+          "title": "Processes",
+          "type": "array"
+        },
+        "sidecars": {
+          "default": null,
+          "description": "Sidecars declared for the app.",
+          "items": {
+            "$ref": "#/$defs/Sidecar"
+          },
+          "title": "Sidecars",
+          "type": "array"
+        },
+        "features": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "default": null,
+          "description": "Map of feature name to boolean, as declared.",
+          "title": "Features",
+          "type": "object"
+        },
+        "metadata": {
+          "$ref": "#/$defs/Metadata",
+          "default": null,
+          "description": "Labels and annotations, as declared."
+        },
+        "log_rate_limit_per_second": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "default": null,
+          "description": "As declared.",
+          "title": "Log Rate Limit Per Second"
+        },
+        "config_refs": {
+          "default": null,
+          "description": "Names of the config items that came from this app's `env` and `services`. Values and binding details stay in `config_items`; this record never copies manifest `env` or `services`.",
+          "examples": [
+            [
+              "log-level",
+              "db-binding"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Config Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "app_name",
+        "manifest_path"
+      ],
+      "title": "DeploymentApp",
+      "type": "object"
+    },
+    "Description": {
+      "additionalProperties": false,
+      "description": "High-level summary of a repository, from the \"description\" investigation pass.",
+      "properties": {
+        "type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Classification of the repository, such as `app_service`, `infrastructure`, `library`, or `configuration`.",
+          "examples": [
+            "app_service"
+          ],
+          "title": "Type"
+        },
+        "runtime": {
+          "default": null,
+          "description": "Java/Typescript/Python/etc. and the targeted version, if applicable.",
+          "examples": [
+            "Java 8"
+          ],
+          "title": "Runtime",
+          "type": "string"
+        },
+        "framework": {
+          "default": null,
+          "description": "Spring Boot/Django/React/etc. and the targeted version, if applicable.",
+          "examples": [
+            "Spring Boot 3.2"
+          ],
+          "title": "Framework",
+          "type": "string"
+        },
+        "summary": {
+          "default": null,
+          "description": "Short description of the repository's use. Highlights anything that could impact deploying in the cloud, including libraries dedicated to running in PCF.",
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "title": "Description",
+      "type": "object"
+    },
+    "DockerSpec": {
+      "additionalProperties": false,
+      "description": "Docker image details. Never the password.",
+      "properties": {
+        "image": {
+          "description": "The Docker image.",
+          "title": "Image",
+          "type": "string"
+        },
+        "username": {
+          "default": null,
+          "description": "Registry username. Never the password.",
+          "title": "Username",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image"
+      ],
+      "title": "DockerSpec",
+      "type": "object"
+    },
+    "ExternalUserIdentity": {
+      "additionalProperties": false,
+      "description": "From the `external_user_identity` item. Absent when no action has `caller_type: external_user`.",
+      "properties": {
+        "provider": {
+          "description": "External identity provider.",
+          "examples": [
+            "ping"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "subject_claim": {
+          "description": "Claim that carries the external user's subject.",
+          "examples": [
+            "sub"
+          ],
+          "title": "Subject Claim",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "subject_claim"
+      ],
+      "title": "ExternalUserIdentity",
+      "type": "object"
+    },
+    "FileConsumer": {
+      "additionalProperties": false,
+      "description": "Code that consumed a retired config item.",
+      "properties": {
+        "file": {
+          "description": "The code that consumed the item.",
+          "examples": [
+            "src/main/java/example/UserService.java"
+          ],
+          "title": "File",
+          "type": "string"
+        },
+        "capability": {
+          "description": "The capability that code provides.",
+          "examples": [
+            "directory_lookup"
+          ],
+          "title": "Capability",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "capability"
+      ],
+      "title": "FileConsumer",
+      "type": "object"
+    },
+    "Flow": {
+      "additionalProperties": false,
+      "description": "A network flow for the `firewall_requests` readiness check.\n\nOne record per environment for each target integration and each target data store that is not\nretired, and only where the source and destination networks differ.",
+      "properties": {
+        "environment": {
+          "description": "Target environment.",
+          "examples": [
+            "DEV"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "kind": {
+          "description": "What the flow serves.",
+          "enum": [
+            "integration",
+            "data_store"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "item": {
+          "description": "The decision item ID of the integration or data store.",
+          "examples": [
+            "integrations.nightly-settlement-file"
+          ],
+          "title": "Item",
+          "type": "string"
+        },
+        "source_network": {
+          "description": "The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.",
+          "examples": [
+            "tst-dev-cluster"
+          ],
+          "title": "Source Network",
+          "type": "string"
+        },
+        "destination_network": {
+          "description": "The name of the network record containing the destination. For an on-prem destination, the record whose `ranges` contain the endpoint address.",
+          "examples": [
+            "corp-datacenter"
+          ],
+          "title": "Destination Network",
+          "type": "string"
+        },
+        "destination": {
+          "$ref": "#/$defs/rp_schema__models__target_state__Destination",
+          "description": "For an integration, the record in its `destinations`. For a data store moving to Azure, the endpoint and port from the deployed evidence. For a data store that stays on-prem, the endpoint from a human decision."
+        }
+      },
+      "required": [
+        "environment",
+        "kind",
+        "item",
+        "source_network",
+        "destination_network",
+        "destination"
+      ],
+      "title": "Flow",
+      "type": "object"
+    },
+    "HealthCheck": {
+      "additionalProperties": false,
+      "description": "A PCF health check, from the `health-check-*` attributes.",
+      "properties": {
+        "type": {
+          "default": null,
+          "description": "Health check type.",
+          "examples": [
+            "http"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "http_endpoint": {
+          "default": null,
+          "description": "Endpoint the health check calls.",
+          "examples": [
+            "/health"
+          ],
+          "title": "Http Endpoint",
+          "type": "string"
+        },
+        "invocation_timeout": {
+          "default": null,
+          "description": "Invocation timeout, as declared.",
+          "examples": [
+            10
+          ],
+          "title": "Invocation Timeout",
+          "type": "integer"
+        },
+        "interval": {
+          "default": null,
+          "description": "Interval between checks, as declared.",
+          "examples": [
+            15
+          ],
+          "title": "Interval",
+          "type": "integer"
+        },
+        "timeout": {
+          "default": null,
+          "description": "Timeout, as declared.",
+          "examples": [
+            120
+          ],
+          "title": "Timeout",
+          "type": "integer"
+        }
+      },
+      "title": "HealthCheck",
+      "type": "object"
+    },
+    "HealthNotification": {
+      "additionalProperties": false,
+      "description": "A recipient of health notifications.",
+      "properties": {
+        "name": {
+          "description": "Recipient name.",
+          "examples": [
+            "Alice Smith"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "email": {
+          "description": "Recipient email address.",
+          "examples": [
+            "alicesmith@example.com"
+          ],
+          "title": "Email",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "email"
+      ],
+      "title": "HealthNotification",
+      "type": "object"
+    },
+    "HelmValue": {
+      "additionalProperties": false,
+      "description": "A Helm value for one repository.",
+      "properties": {
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "The decision's `target_name`.",
+          "examples": [
+            "app.logLevel"
+          ],
+          "title": "Key"
+        },
+        "item": {
+          "description": "The decision item ID.",
+          "examples": [
+            "config.reponame1.log-level"
+          ],
+          "title": "Item",
+          "type": "string"
+        },
+        "environments": {
+          "description": "Target environments the value applies to.",
+          "examples": [
+            [
+              "DEV",
+              "UAT",
+              "PROD"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "key",
+        "item",
+        "environments"
+      ],
+      "title": "HelmValue",
+      "type": "object"
+    },
+    "Hosting": {
+      "additionalProperties": false,
+      "description": "Where to access a data store.",
+      "properties": {
+        "provider": {
+          "description": "Hosting provider.",
+          "examples": [
+            "on-prem"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Host name or IP address, and port if non-default.",
+          "examples": [
+            "dbhost01.example.com:5433"
+          ],
+          "title": "Location"
+        },
+        "environment": {
+          "description": "One of the names in `current_state.environments`. A data store that differs by environment is recorded as one data store record per environment.",
+          "examples": [
+            "PROD"
+          ],
+          "title": "Environment",
+          "type": "string"
+        }
+      },
+      "required": [
+        "provider",
+        "location",
+        "environment"
+      ],
+      "title": "Hosting",
+      "type": "object"
+    },
+    "IdentityCrosswalk": {
+      "additionalProperties": false,
+      "description": "From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.",
+      "properties": {
+        "from": {
+          "description": "The old directory key.",
+          "examples": [
+            "employee_id"
+          ],
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "default": null,
+          "description": "The target claims it maps to.",
+          "examples": [
+            [
+              "oid",
+              "tid"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "To",
+          "type": "array"
+        },
+        "method": {
+          "default": null,
+          "description": "How the crosswalk is performed.",
+          "enum": [
+            "graph_attribute_match",
+            "mapping_table"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "graph_property": {
+          "default": null,
+          "description": "The Graph property matched against.",
+          "title": "Graph Property",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "title": "IdentityCrosswalk",
+      "type": "object"
+    },
+    "InfraConfiguration": {
+      "additionalProperties": false,
+      "description": "Whether one infrastructure configuration is needed, and why.",
+      "properties": {
+        "needed": {
+          "description": "Whether this configuration is required by the infrastructure.",
+          "title": "Needed",
+          "type": "boolean"
+        },
+        "rationale": {
+          "default": null,
+          "description": "Any notes on why `needed` is true or false.",
+          "examples": [
+            "Holds the secrets listed in `key_vault_secrets`."
+          ],
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "needed"
+      ],
+      "title": "InfraConfiguration",
+      "type": "object"
+    },
+    "Infrastructure": {
+      "additionalProperties": false,
+      "description": "Requirements for building the infrastructure, from the infrastructure decision.",
+      "properties": {
+        "configurations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/InfraConfiguration"
+          },
+          "description": "Map of configuration name to configuration record, indicating if and why the configuration is needed. Based on the Opinionated Core Infra repository.",
+          "examples": [
+            {
+              "key_vault": {
+                "needed": true
+              },
+              "service_bus": {
+                "needed": false
+              }
+            }
+          ],
+          "title": "Configurations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "configurations"
+      ],
+      "title": "Infrastructure",
+      "type": "object"
+    },
+    "Ingress": {
+      "additionalProperties": false,
+      "description": "Ingress for a workload. Absent for a workload with no routes.",
+      "properties": {
+        "host": {
+          "description": "Ingress host.",
+          "examples": [
+            "reponame1.example.com"
+          ],
+          "title": "Host",
+          "type": "string"
+        },
+        "service_port": {
+          "description": "Service port the ingress targets.",
+          "examples": [
+            8080
+          ],
+          "title": "Service Port",
+          "type": "integer"
+        },
+        "path": {
+          "default": null,
+          "description": "Ingress path.",
+          "examples": [
+            "/api"
+          ],
+          "title": "Path",
+          "type": "string"
+        },
+        "annotations": {
+          "additionalProperties": true,
+          "default": null,
+          "description": "Ingress annotations.",
+          "title": "Annotations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "host",
+        "service_port"
+      ],
+      "title": "Ingress",
+      "type": "object"
+    },
+    "KeyVaultSecret": {
+      "additionalProperties": false,
+      "description": "A Key Vault secret, computed from config decisions.\n\nApplies to every environment in `environments` and keeps the same name in each.",
+      "properties": {
+        "name": {
+          "description": "The decision's `target_name`.",
+          "examples": [
+            "tst-db-password"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "delivery": {
+          "description": "How the secret is delivered to the application.",
+          "enum": [
+            "env_var",
+            "mounted_file",
+            "app_reads_vault"
+          ],
+          "title": "Delivery",
+          "type": "string"
+        },
+        "items": {
+          "description": "Decision item IDs. More than one when repositories share a secret.",
+          "examples": [
+            [
+              "config.reponame1.db-password"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "environments": {
+          "description": "Target environments the secret applies to.",
+          "examples": [
+            [
+              "DEV",
+              "UAT",
+              "PROD"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "consumers": {
+          "default": null,
+          "description": "Runtime producer-to-consumer links: the secret is the producer. Planning orders tickets only from these links.",
+          "items": {
+            "$ref": "#/$defs/rp_schema__models__target_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "delivery",
+        "items",
+        "environments"
+      ],
+      "title": "KeyVaultSecret",
+      "type": "object"
+    },
+    "LdapLookup": {
+      "additionalProperties": false,
+      "description": "One directory lookup the repository makes.\n\nA lookup is the contract the target replacement must preserve.",
+      "properties": {
+        "name": {
+          "description": "Name of the lookup. Unique within the repository.",
+          "examples": [
+            "find-user-by-sam"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "entrypoint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The method or endpoint that starts the lookup.",
+          "examples": [
+            "UserService.findUser"
+          ],
+          "title": "Entrypoint"
+        },
+        "caller": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The code or service that calls it.",
+          "examples": [
+            "OrderController"
+          ],
+          "title": "Caller"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Why the lookup is made.",
+          "examples": [
+            "Resolve display name and email for an order owner"
+          ],
+          "title": "Purpose"
+        },
+        "search_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The attribute the search is keyed on.",
+          "examples": [
+            "sAMAccountName"
+          ],
+          "title": "Search Key"
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The search filter.",
+          "examples": [
+            "(&(objectClass=user)(sAMAccountName={id}))"
+          ],
+          "title": "Filter"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The search scope.",
+          "examples": [
+            "subtree"
+          ],
+          "title": "Scope"
+        },
+        "base_dn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The base DN.",
+          "examples": [
+            "OU=Users,DC=example,DC=com"
+          ],
+          "title": "Base Dn"
+        },
+        "bind_identity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The name of the identity the lookup binds as. Never a credential.",
+          "examples": [
+            "svc-tst-ldap"
+          ],
+          "title": "Bind Identity"
+        },
+        "config_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The name of the config item that supplies the connection settings.",
+          "examples": [
+            "ldap-url"
+          ],
+          "title": "Config Source"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "enum": [
+                "current_user",
+                "supplied_id",
+                "both"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Whose data is read.",
+          "title": "Subject"
+        },
+        "authorization_check": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The authorization check made before or after the lookup, or `none`.",
+          "title": "Authorization Check"
+        },
+        "attributes_requested": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The attributes the query asks for.",
+          "examples": [
+            [
+              "displayName",
+              "mail",
+              "department"
+            ]
+          ],
+          "title": "Attributes Requested"
+        },
+        "attributes_consumed": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The attributes the code actually uses.",
+          "examples": [
+            [
+              "displayName",
+              "mail"
+            ]
+          ],
+          "title": "Attributes Consumed"
+        },
+        "result_limit": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "How the result set is bounded: the maximum results.",
+          "title": "Result Limit"
+        },
+        "reads_past_first_page": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Whether the code reads past the first page of results.",
+          "title": "Reads Past First Page"
+        },
+        "ordering": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "How the result set is ordered.",
+          "examples": [
+            "none"
+          ],
+          "title": "Ordering"
+        },
+        "paging": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "How the result set is paged.",
+          "examples": [
+            "none"
+          ],
+          "title": "Paging"
+        },
+        "input_handling": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "How input is validated or escaped.",
+          "examples": [
+            "Escapes filter characters before searching."
+          ],
+          "title": "Input Handling"
+        },
+        "outcomes": {
+          "$ref": "#/$defs/Outcomes",
+          "default": null,
+          "description": "What the code does in each outcome."
+        },
+        "tests": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Test files that cover the lookup.",
+          "examples": [
+            [
+              "src/test/java/example/UserServiceTest.java"
+            ]
+          ],
+          "title": "Tests"
+        },
+        "consumers": {
+          "default": null,
+          "description": "Records with `file` and `capability`.",
+          "items": {
+            "$ref": "#/$defs/rp_schema__models__current_state__Consumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "LdapLookup",
+      "type": "object"
+    },
+    "Meta": {
+      "additionalProperties": false,
+      "description": "Represents metadata that identifies the schema version for a model.",
+      "properties": {
+        "schema_version": {
+          "description": "Integer version of the schema used to generate the file. A bare integer, not a string.",
+          "examples": [
+            1
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version"
+      ],
+      "title": "Meta",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "description": "Manifest metadata, as declared.",
+      "properties": {
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Labels, as declared.",
+          "examples": [
+            {
+              "tier": "backend"
+            }
+          ],
+          "title": "Labels",
+          "type": "object"
+        },
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Annotations, as declared.",
+          "examples": [
+            {
+              "contact": "team@example.com"
+            }
+          ],
+          "title": "Annotations",
+          "type": "object"
+        }
+      },
+      "title": "Metadata",
+      "type": "object"
+    },
+    "OnPremNetwork": {
+      "additionalProperties": false,
+      "description": "An `on_prem` network record.\n\nFrom `reference/networks.yaml`, present only when `on_prem_access_required` is true.",
+      "properties": {
+        "name": {
+          "description": "The name flows use to refer to the network.",
+          "examples": [
+            "corp-datacenter"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "const": "on_prem",
+          "description": "Network kind.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "ranges": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The address ranges of the network.",
+          "examples": [
+            [
+              "10.20.1.0/24"
+            ]
+          ],
+          "title": "Ranges"
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "OnPremNetwork",
+      "type": "object"
+    },
+    "OtherDbUse": {
+      "additionalProperties": false,
+      "description": "Another way code or configuration accesses a database.",
+      "properties": {
+        "description": {
+          "description": "What the access is.",
+          "examples": [
+            "Datasource config"
+          ],
+          "title": "Description",
+          "type": "string"
+        },
+        "file": {
+          "description": "File containing the access.",
+          "examples": [
+            "path/to/the/dao/DataSourceConfig.java"
+          ],
+          "title": "File",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "file"
+      ],
+      "title": "OtherDbUse",
+      "type": "object"
+    },
+    "Outcomes": {
+      "additionalProperties": false,
+      "description": "What the code does in each lookup outcome, each a description.",
+      "properties": {
+        "match": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "What the code does when one entry matches.",
+          "examples": [
+            "Returns the user."
+          ],
+          "title": "Match"
+        },
+        "no_match": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "What the code does when nothing matches.",
+          "examples": [
+            "Throws UserNotFound."
+          ],
+          "title": "No Match"
+        },
+        "multiple": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "What the code does when several entries match.",
+          "examples": [
+            "Uses the first result."
+          ],
+          "title": "Multiple"
+        },
+        "truncated": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "What the code does when the result set is truncated.",
+          "title": "Truncated"
+        },
+        "missing_attributes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "What the code does when requested attributes are missing.",
+          "examples": [
+            "Returns null fields."
+          ],
+          "title": "Missing Attributes"
+        },
+        "failure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "What the code does when the lookup fails.",
+          "examples": [
+            "Propagates the exception."
+          ],
+          "title": "Failure"
+        }
+      },
+      "title": "Outcomes",
+      "type": "object"
+    },
+    "PendingDecision": {
+      "description": "A human choice is outstanding. Appears only in target_state.",
+      "enum": [
+        "pending_decision"
+      ],
+      "title": "PendingDecision",
+      "type": "string"
+    },
+    "Probes": {
+      "additionalProperties": false,
+      "description": "The probes of a workload.",
+      "properties": {
+        "liveness": {
+          "$ref": "#/$defs/rp_schema__models__target_state__Probe",
+          "default": null,
+          "description": "Liveness probe."
+        },
+        "readiness": {
+          "$ref": "#/$defs/rp_schema__models__target_state__Probe",
+          "default": null,
+          "description": "Readiness probe."
+        },
+        "startup": {
+          "$ref": "#/$defs/rp_schema__models__target_state__Probe",
+          "default": null,
+          "description": "Startup probe."
+        }
+      },
+      "title": "Probes",
+      "type": "object"
+    },
+    "Process": {
+      "additionalProperties": false,
+      "description": "A process declared on the app. Carries the same health check fields as the app.",
+      "properties": {
+        "type": {
+          "default": null,
+          "description": "Health check type.",
+          "examples": [
+            "http"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "http_endpoint": {
+          "default": null,
+          "description": "Endpoint the health check calls.",
+          "examples": [
+            "/health"
+          ],
+          "title": "Http Endpoint",
+          "type": "string"
+        },
+        "invocation_timeout": {
+          "default": null,
+          "description": "Invocation timeout, as declared.",
+          "examples": [
+            10
+          ],
+          "title": "Invocation Timeout",
+          "type": "integer"
+        },
+        "interval": {
+          "default": null,
+          "description": "Interval between checks, as declared.",
+          "examples": [
+            15
+          ],
+          "title": "Interval",
+          "type": "integer"
+        },
+        "timeout": {
+          "default": null,
+          "description": "Timeout, as declared.",
+          "examples": [
+            120
+          ],
+          "title": "Timeout",
+          "type": "integer"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Process start command.",
+          "examples": [
+            "start-worker.sh"
+          ],
+          "title": "Command"
+        },
+        "instances": {
+          "default": null,
+          "description": "Instances, when declared on the process.",
+          "examples": [
+            2
+          ],
+          "title": "Instances",
+          "type": "integer"
+        },
+        "memory": {
+          "default": null,
+          "description": "Memory, when declared on the process.",
+          "examples": [
+            "256M"
+          ],
+          "title": "Memory",
+          "type": "string"
+        },
+        "disk_quota": {
+          "default": null,
+          "description": "Disk quota, when declared on the process.",
+          "title": "Disk Quota",
+          "type": "string"
+        }
+      },
+      "title": "Process",
+      "type": "object"
+    },
+    "RaisedBy": {
+      "additionalProperties": false,
+      "description": "The catalog trigger that fired a suggestion and the inputs behind it.",
+      "properties": {
+        "trigger": {
+          "description": "The catalog trigger that fired.",
+          "examples": [
+            "attribute_consumed"
+          ],
+          "title": "Trigger",
+          "type": "string"
+        },
+        "inputs": {
+          "description": "Inputs behind the suggestion: other item IDs, current-state fields, or evidence files.",
+          "examples": [
+            [
+              "current_state.repositories.reponame1.ldap_lookups.find-user-by-sam"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Inputs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "trigger",
+        "inputs"
+      ],
+      "title": "RaisedBy",
+      "type": "object"
+    },
+    "Readiness": {
+      "additionalProperties": false,
+      "description": "Readiness results keyed by check id.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta",
+          "description": "Standard metadata section carrying the schema version."
+        },
+        "checks": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CheckResult"
+              },
+              {
+                "additionalProperties": {
+                  "$ref": "#/$defs/CheckResult"
+                },
+                "type": "object"
+              }
+            ]
+          },
+          "description": "Map of check id, from the readiness check catalog, to its result. A `tla`-scoped check has one result. An `environment`-scoped check is a map of environment name to result, with keys matching `target_state.environments`.",
+          "title": "Checks",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "checks"
+      ],
+      "title": "Readiness",
+      "type": "object"
+    },
+    "RegionProfile": {
+      "additionalProperties": false,
+      "description": "Sizing for one region. Keys of the parent map must match `regions`.",
+      "properties": {
+        "instances": {
+          "default": null,
+          "description": "Number of running instances in the region.",
+          "examples": [
+            2
+          ],
+          "title": "Instances",
+          "type": "integer"
+        },
+        "autoscaling": {
+          "$ref": "#/$defs/rp_schema__models__target_state__Autoscaling",
+          "default": null,
+          "description": "Instance-count bounds in the region."
+        }
+      },
+      "title": "RegionProfile",
+      "type": "object"
+    },
+    "Repository": {
+      "additionalProperties": false,
+      "description": "Findings from focused investigation passes into one repository.\n\nThe key in `CurrentState.repositories` is the name used for all repository lookups.",
+      "properties": {
+        "url": {
+          "description": "The URL to the repository.",
+          "examples": [
+            "https://github.com/example/reponame1"
+          ],
+          "title": "Url",
+          "type": "string"
+        },
+        "description": {
+          "$ref": "#/$defs/Description",
+          "default": null,
+          "description": "High-level summary of the repository."
+        },
+        "dependencies": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Mapping of dependency name to version, for every dependency the repository requires.",
+          "examples": [
+            {
+              "lombok": "1.18.22"
+            }
+          ],
+          "title": "Dependencies",
+          "type": "object"
+        },
+        "runtime_behavior": {
+          "$ref": "#/$defs/RuntimeBehavior",
+          "default": null,
+          "description": "Structured cloud-readiness answers: logging, probes, shutdown, and filesystem state."
+        },
+        "vulnerability_scan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VulnerabilityCounts"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Finding counts by severity from the scan report provided as evidence, or `unknown` if none was provided.",
+          "title": "Vulnerability Scan"
+        },
+        "data_coupling": {
+          "$ref": "#/$defs/DataCoupling",
+          "default": null,
+          "description": "Evidence for database coupling in code and configuration."
+        },
+        "config_behavior": {
+          "$ref": "#/$defs/ConfigBehavior",
+          "default": null,
+          "description": "How the repository loads configuration."
+        },
+        "config_items": {
+          "default": null,
+          "description": "Where runtime configuration and secrets come from today.",
+          "items": {
+            "$ref": "#/$defs/ConfigItem"
+          },
+          "title": "Config Items",
+          "type": "array"
+        },
+        "capabilities": {
+          "default": null,
+          "description": "The capabilities the repository provides or relies on.",
+          "items": {
+            "$ref": "#/$defs/Capability"
+          },
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "ldap_lookups": {
+          "anyOf": [
+            {
+              "const": "none",
+              "type": "string"
+            },
+            {
+              "items": {
+                "$ref": "#/$defs/LdapLookup"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The LDAP lookups the repository makes. `none`: inspected, nothing found. `unknown`: not inspected.",
+          "title": "Ldap Lookups"
+        },
+        "ntappsec": {
+          "anyOf": [
+            {
+              "enum": [
+                "present",
+                "none"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Whether the repository uses the NTAppSec Java library. `present`: source code confirms use (a document or source default alone never qualifies). `none`: inspected, not used. `unknown`: not inspected, or documented but not confirmed in source. When `present`, it is retired completely in the target state.",
+          "title": "Ntappsec"
+        },
+        "authorization": {
+          "anyOf": [
+            {
+              "const": "none",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/rp_schema__models__current_state__Authorization"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The authorization rules the repository enforces or depends on. `none`: nothing found. `unknown`: not inspected.",
+          "title": "Authorization"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Repository",
+      "type": "object"
+    },
+    "RetiredConfig": {
+      "additionalProperties": false,
+      "description": "A config item removed in the target state. One record per `remove` config decision.",
+      "properties": {
+        "item": {
+          "description": "The config decision item ID.",
+          "examples": [
+            "config.reponame1.ldap-url"
+          ],
+          "title": "Item",
+          "type": "string"
+        },
+        "retired_capabilities": {
+          "description": "The capabilities that justify the removal.",
+          "examples": [
+            [
+              "directory_lookup"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Retired Capabilities",
+          "type": "array"
+        },
+        "consumers": {
+          "description": "The `file` and `capability` records copied from the config item, so a removal transformation knows which code to change.",
+          "items": {
+            "$ref": "#/$defs/FileConsumer"
+          },
+          "title": "Consumers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "item",
+        "retired_capabilities",
+        "consumers"
+      ],
+      "title": "RetiredConfig",
+      "type": "object"
+    },
+    "Route": {
+      "additionalProperties": false,
+      "description": "A route declared in the manifest. Hostnames are metadata, not configuration values.",
+      "properties": {
+        "route": {
+          "description": "The route.",
+          "examples": [
+            "my-app.example.com/api"
+          ],
+          "title": "Route",
+          "type": "string"
+        },
+        "protocol": {
+          "default": null,
+          "description": "Route protocol.",
+          "examples": [
+            "http1"
+          ],
+          "title": "Protocol",
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Route options: `loadbalancing`, `hash_header`, `hash_balance`.",
+          "title": "Options",
+          "type": "object"
+        }
+      },
+      "required": [
+        "route"
+      ],
+      "title": "Route",
+      "type": "object"
+    },
+    "RuntimeBehavior": {
+      "additionalProperties": false,
+      "description": "Cloud-readiness facts from the \"runtime behavior\" investigation pass.",
+      "properties": {
+        "logging_destination": {
+          "anyOf": [
+            {
+              "enum": [
+                "stdout",
+                "file",
+                "both",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Where logs are written.",
+          "title": "Logging Destination"
+        },
+        "liveness_probe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rp_schema__models__current_state__Probe"
+            },
+            {
+              "const": "absent",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The liveness endpoint or equivalent evident in source: a record with `port` and `path`, or `absent`.",
+          "title": "Liveness Probe"
+        },
+        "readiness_probe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rp_schema__models__current_state__Probe"
+            },
+            {
+              "const": "absent",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The readiness endpoint or equivalent evident in source: a record with `port` and `path`, or `absent`.",
+          "title": "Readiness Probe"
+        },
+        "startup_probe": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rp_schema__models__current_state__Probe"
+            },
+            {
+              "const": "absent",
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "The startup endpoint or equivalent evident in source: a record with `port` and `path`, or `absent`.",
+          "title": "Startup Probe"
+        },
+        "graceful_shutdown": {
+          "anyOf": [
+            {
+              "enum": [
+                "handled",
+                "not_handled"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Whether the application handles shutdown signals and drains work.",
+          "title": "Graceful Shutdown"
+        },
+        "local_filesystem_state": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Whether the application relies on local filesystem state that would not survive a restart or reschedule.",
+          "title": "Local Filesystem State"
+        },
+        "is_container_ready": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "not_applicable",
+              "type": "string"
+            }
+          ],
+          "default": null,
+          "description": "Whether there is a Dockerfile, if applicable.",
+          "title": "Is Container Ready"
+        }
+      },
+      "title": "RuntimeBehavior",
+      "type": "object"
+    },
+    "RuntimeProfile": {
+      "additionalProperties": false,
+      "description": "Per-environment sizing and topology for one repository, used to size the target infrastructure.",
+      "properties": {
+        "instances": {
+          "description": "Number of running instances.",
+          "examples": [
+            4
+          ],
+          "title": "Instances",
+          "type": "integer"
+        },
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "CPU allocation.",
+          "examples": [
+            "2 vCPU"
+          ],
+          "title": "Cpu"
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Memory allocation.",
+          "examples": [
+            "4 GB"
+          ],
+          "title": "Memory"
+        },
+        "utilization": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Observed CPU and memory use, such as typical and peak percentages.",
+          "examples": [
+            "CPU typical 30%, peak 65%; memory typical 55%, peak 70%"
+          ],
+          "title": "Utilization"
+        },
+        "peak_load": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Observed peak load, such as requests per second or batch volume.",
+          "title": "Peak Load"
+        },
+        "assumptions": {
+          "default": null,
+          "description": "Performance assumptions made when sizing and anything that was not measured.",
+          "examples": [
+            "Peak load was not measured."
+          ],
+          "title": "Assumptions",
+          "type": "string"
+        },
+        "notes": {
+          "default": null,
+          "description": "Anything else notable about the environment.",
+          "examples": [
+            "Instances are spread across two data centers."
+          ],
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instances",
+        "cpu",
+        "memory"
+      ],
+      "title": "RuntimeProfile",
+      "type": "object"
+    },
+    "Sidecar": {
+      "additionalProperties": false,
+      "description": "A sidecar declared in the manifest.",
+      "properties": {
+        "name": {
+          "description": "Sidecar name.",
+          "examples": [
+            "authenticator"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "process_types": {
+          "description": "Process types the sidecar attaches to.",
+          "examples": [
+            [
+              "web"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Process Types",
+          "type": "array"
+        },
+        "command": {
+          "description": "Sidecar start command.",
+          "examples": [
+            "./run-authenticator"
+          ],
+          "title": "Command",
+          "type": "string"
+        },
+        "memory": {
+          "default": null,
+          "description": "Sidecar memory.",
+          "examples": [
+            "800M"
+          ],
+          "title": "Memory",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "process_types",
+        "command"
+      ],
+      "title": "Sidecar",
+      "type": "object"
+    },
+    "TargetCapability": {
+      "additionalProperties": false,
+      "description": "What the code does in the target state, one record per capability.\n\nComputed from the repository capabilities, the capability rules in `reference/`, and the decisions.",
+      "properties": {
+        "capability": {
+          "description": "An id from the capability catalog in `reference/`.",
+          "examples": [
+            "directory_lookup"
+          ],
+          "title": "Capability",
+          "type": "string"
+        },
+        "status": {
+          "description": "What happens to the capability.",
+          "enum": [
+            "retained",
+            "replaced",
+            "retired",
+            "new"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "replaces": {
+          "default": null,
+          "description": "For `replaced` and `new` capabilities, the current capability it takes over from.",
+          "examples": [
+            "ldap_lookup"
+          ],
+          "title": "Replaces",
+          "type": "string"
+        },
+        "repositories": {
+          "description": "Repositories that provide or rely on the capability.",
+          "examples": [
+            [
+              "reponame1"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Repositories",
+          "type": "array"
+        },
+        "decisions": {
+          "default": null,
+          "description": "IDs of the decisions the status depends on.",
+          "examples": [
+            [
+              "directory_lookup.TST"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Decisions",
+          "type": "array"
+        },
+        "reason": {
+          "default": null,
+          "description": "Required for `retired`.",
+          "examples": [
+            "Replaced by platform-validated Entra tokens."
+          ],
+          "title": "Reason",
+          "type": "string"
+        },
+        "contract": {
+          "default": null,
+          "description": "The configuration contract: the logical settings the capability needs. Absent when it needs none.",
+          "items": {
+            "$ref": "#/$defs/ContractSetting"
+          },
+          "title": "Contract",
+          "type": "array"
+        }
+      },
+      "required": [
+        "capability",
+        "status",
+        "repositories"
+      ],
+      "title": "TargetCapability",
+      "type": "object"
+    },
+    "TargetDeployment": {
+      "additionalProperties": false,
+      "description": "Kubernetes workloads for one repository in one environment, replacing the PCF manifest.\n\nHolds no sizing (`runtime_profile`) or configuration (`helm_values`, App Config, Key Vault).",
+      "properties": {
+        "workloads": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Workload"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "The workloads for the repository.",
+          "title": "Workloads"
+        }
+      },
+      "required": [
+        "workloads"
+      ],
+      "title": "TargetDeployment",
+      "type": "object"
+    },
+    "TargetMeta": {
+      "additionalProperties": false,
+      "description": "Stores metadata associated with a target.\n\nProvides a structured container for target-related metadata that may include\nfingerprint information used to identify, verify, or compare the target across\nmetadata processing workflows.",
+      "properties": {
+        "schema_version": {
+          "description": "Integer version of the schema used to generate the file. A bare integer, not a string.",
+          "examples": [
+            1
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "fingerprints": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Map of section name to fingerprint, written by the decision agent on every run. Sections are `infrastructure.<environment>` and `application.<environment>.<repository>`. Tickets copy these to tell a stale ticket from a current one.",
+          "examples": [
+            {
+              "application.DEV.reponame1": "71d4b8fa",
+              "infrastructure.DEV": "3a91c0e2"
+            }
+          ],
+          "title": "Fingerprints",
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema_version"
+      ],
+      "title": "TargetMeta",
+      "type": "object"
+    },
+    "TargetRuntimeProfile": {
+      "additionalProperties": false,
+      "description": "Target sizing for one repository in one environment, from the runtime profile decision.\n\nHas the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current\nstate runtime profile, plus target-only fields.",
+      "properties": {
+        "instances": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Number of running instances.",
+          "examples": [
+            4
+          ],
+          "title": "Instances"
+        },
+        "cpu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "CPU allocation.",
+          "examples": [
+            "2 vCPU"
+          ],
+          "title": "Cpu"
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Memory allocation.",
+          "examples": [
+            "4 GB"
+          ],
+          "title": "Memory"
+        },
+        "storage": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Disk or persistent storage required.",
+          "examples": [
+            "20 GB"
+          ],
+          "title": "Storage"
+        },
+        "autoscaling": {
+          "$ref": "#/$defs/rp_schema__models__target_state__Autoscaling",
+          "default": null,
+          "description": "Instance-count bounds. If absent, `instances` is fixed."
+        },
+        "by_region": {
+          "additionalProperties": {
+            "$ref": "#/$defs/RegionProfile"
+          },
+          "default": null,
+          "description": "Map of region name to a record with `instances` and `autoscaling`. If absent, the values apply to each region.",
+          "title": "By Region",
+          "type": "object"
+        },
+        "assumptions": {
+          "default": null,
+          "description": "How the sizing was derived from the current state.",
+          "examples": [
+            "Sized from observed PROD utilization with 30% headroom."
+          ],
+          "title": "Assumptions",
+          "type": "string"
+        },
+        "notes": {
+          "default": null,
+          "description": "Anything else notable about the environment.",
+          "title": "Notes",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instances",
+        "cpu",
+        "memory",
+        "storage"
+      ],
+      "title": "TargetRuntimeProfile",
+      "type": "object"
+    },
+    "TargetState": {
+      "additionalProperties": false,
+      "description": "The computed target state, rolled out in parts per environment.\n\nEvery field comes from a decision, from `tla_info.yaml`, or, for `capabilities`, from the rules in\n`reference/`. A field is never empty: it holds `pending_decision` while waiting on a human, `unknown`\nwhile waiting on evidence, or `create`. A field is absent only when it is optional and doesn't apply.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/TargetMeta",
+          "description": "Standard metadata section, plus section fingerprints."
+        },
+        "infrastructure_repos": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            },
+            {
+              "$ref": "#/$defs/Create"
+            }
+          ],
+          "description": "Infrastructure repository URLs, or `create`, from the infrastructure decision.",
+          "examples": [
+            [
+              "https://github.com/example/tst-infra"
+            ]
+          ],
+          "title": "Infrastructure Repos"
+        },
+        "isolation_zone_repo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            },
+            {
+              "$ref": "#/$defs/Create"
+            }
+          ],
+          "description": "The isolation zone repository URL, or `create`, from the infrastructure decision.",
+          "title": "Isolation Zone Repo"
+        },
+        "on_prem_access_required": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Derived from the solution design document (SDD) evidence. `true` when the target state needs access to the on-prem network, in which case `networks` includes the `on_prem` record.",
+          "title": "On Prem Access Required"
+        },
+        "networks": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "items": {
+                  "discriminator": {
+                    "mapping": {
+                      "azure": "#/$defs/AzureNetwork",
+                      "ckp_cluster": "#/$defs/CkpClusterNetwork",
+                      "on_prem": "#/$defs/OnPremNetwork"
+                    },
+                    "propertyName": "kind"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/$defs/AzureNetwork"
+                    },
+                    {
+                      "$ref": "#/$defs/OnPremNetwork"
+                    },
+                    {
+                      "$ref": "#/$defs/CkpClusterNetwork"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Map of environment name to a list of network records. Keys must match `environments`, and `name` is unique within an environment.",
+          "title": "Networks"
+        },
+        "application_repos": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ApplicationRepo"
+          },
+          "description": "Mapping of application repository name to application repo record.",
+          "title": "Application Repos",
+          "type": "object"
+        },
+        "target_platform": {
+          "anyOf": [
+            {
+              "enum": [
+                "aca",
+                "ckp"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "From the target platform decision.",
+          "title": "Target Platform"
+        },
+        "environments": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Environments used in the target state, from the target platform decision. Also the rollout order.",
+          "examples": [
+            [
+              "DEV",
+              "UAT",
+              "PROD"
+            ]
+          ],
+          "title": "Environments"
+        },
+        "environment_mapping": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file uses the target names.",
+          "examples": [
+            {
+              "DEV": "DEV",
+              "PROD": "PROD",
+              "UAT": "UAT"
+            }
+          ],
+          "title": "Environment Mapping"
+        },
+        "regions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Target regions, copied from `tla_info.target_regions`.",
+          "examples": [
+            [
+              "centralus",
+              "eastus2"
+            ]
+          ],
+          "title": "Regions"
+        },
+        "infrastructure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Infrastructure"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Requirements for building the infrastructure.",
+          "title": "Infrastructure"
+        },
+        "key_vault_secrets": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/KeyVaultSecret"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Computed from config decisions.",
+          "title": "Key Vault Secrets"
+        },
+        "app_config_keys": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/AppConfigKey"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Computed from config decisions.",
+          "title": "App Config Keys"
+        },
+        "retired_config": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/RetiredConfig"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Computed from the `remove` config decisions.",
+          "title": "Retired Config"
+        },
+        "capabilities": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/TargetCapability"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Computed by applying the capability rules in `reference/` to the current state and the decisions.",
+          "title": "Capabilities"
+        },
+        "data_storage": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/rp_schema__models__target_state__DataStore"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "From the data storage decision.",
+          "title": "Data Storage"
+        },
+        "integrations": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/rp_schema__models__target_state__Integration"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "From the integrations decision.",
+          "title": "Integrations"
+        },
+        "flows": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Flow"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            },
+            {
+              "const": "pending_evidence",
+              "type": "string"
+            }
+          ],
+          "description": "Computed network flows covering the integrations and data stores that cross networks. `pending_evidence` until the deployed evidence exists for the environment.",
+          "title": "Flows"
+        },
+        "workload_identity": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/WorkloadIdentity"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Map of environment name to the identity that calls the directory and other Azure services, from the directory lookup decision. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`.",
+          "title": "Workload Identity"
+        },
+        "authorization": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rp_schema__models__target_state__Authorization"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity.",
+          "title": "Authorization"
+        },
+        "runtime_profile": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/TargetRuntimeProfile"
+                },
+                "type": "object"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "Map of environment name to a map of repository name to a target runtime profile, from the runtime profile decision.",
+          "title": "Runtime Profile"
+        },
+        "deployment": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "additionalProperties": {
+                  "$ref": "#/$defs/TargetDeployment"
+                },
+                "type": "object"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "Map of environment name to a map of repository name to a deployment record, from the deployment decision. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`.",
+          "title": "Deployment"
+        }
+      },
+      "required": [
+        "meta",
+        "infrastructure_repos",
+        "isolation_zone_repo",
+        "on_prem_access_required",
+        "networks",
+        "application_repos",
+        "target_platform",
+        "environments",
+        "environment_mapping",
+        "regions",
+        "infrastructure",
+        "key_vault_secrets",
+        "app_config_keys",
+        "retired_config",
+        "capabilities",
+        "data_storage",
+        "integrations",
+        "flows",
+        "workload_identity",
+        "authorization",
+        "runtime_profile"
+      ],
+      "title": "TargetState",
+      "type": "object"
+    },
+    "TlaInfo": {
+      "additionalProperties": false,
+      "description": "Describes the TLA and the work scope, from static documents.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta",
+          "description": "Standard metadata section carrying the schema version."
+        },
+        "tla": {
+          "description": "Three-letter acronym for the application portfolio.",
+          "examples": [
+            "TST"
+          ],
+          "title": "Tla",
+          "type": "string"
+        },
+        "apm_id": {
+          "description": "Application portfolio identifier.",
+          "examples": [
+            "apm0000001"
+          ],
+          "title": "Apm Id",
+          "type": "string"
+        },
+        "business_unit": {
+          "description": "Owning business unit.",
+          "examples": [
+            "Testing"
+          ],
+          "title": "Business Unit",
+          "type": "string"
+        },
+        "business_unit_abbr": {
+          "description": "Business unit abbreviation, used in tagging and CKP cluster assignment. The sources disagree, so a human always confirms it in the business unit decision; consumers read the decision, not this field.",
+          "examples": [
+            "TEST"
+          ],
+          "title": "Business Unit Abbr",
+          "type": "string"
+        },
+        "cost_center": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Cost center code.",
+          "examples": [
+            1234
+          ],
+          "title": "Cost Center"
+        },
+        "dr_tier": {
+          "description": "Disaster recovery tier, from 0 to 4.",
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "title": "Dr Tier",
+          "type": "integer"
+        },
+        "app_owner": {
+          "description": "Application owner.",
+          "examples": [
+            "Alice Smith"
+          ],
+          "title": "App Owner",
+          "type": "string"
+        },
+        "app_architect": {
+          "description": "Application architect.",
+          "examples": [
+            "Bob Chambers"
+          ],
+          "title": "App Architect",
+          "type": "string"
+        },
+        "open_questions_url": {
+          "description": "URL of the ticket whose linked tickets are the questions that must be resolved before the target state can be fully populated. The phase gate checks that they are closed.",
+          "examples": [
+            "https://github.com/example/replatforming/issues/30"
+          ],
+          "title": "Open Questions Url",
+          "type": "string"
+        },
+        "health_notifications": {
+          "description": "Name and email records for recipients of health notifications.",
+          "items": {
+            "$ref": "#/$defs/HealthNotification"
+          },
+          "title": "Health Notifications",
+          "type": "array"
+        },
+        "application_repos": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Map of repository name to URL. The repository name is used in other sections.",
+          "examples": [
+            {
+              "reponame1": "https://github.com/example/reponame1"
+            }
+          ],
+          "title": "Application Repos",
+          "type": "object"
+        },
+        "target_regions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "List of target regions. Copied to `target_state.regions`.",
+          "examples": [
+            [
+              "centralus",
+              "eastus2"
+            ]
+          ],
+          "title": "Target Regions"
+        },
+        "deployed_networks": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/DeployedNetwork"
+            },
+            "type": "array"
+          },
+          "default": null,
+          "description": "Map of environment name to the `azure` network records the application is deployed into, known from the documents. Holds no `on_prem` or `ckp_cluster` records.",
+          "title": "Deployed Networks",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "tla",
+        "apm_id",
+        "business_unit",
+        "business_unit_abbr",
+        "cost_center",
+        "dr_tier",
+        "app_owner",
+        "app_architect",
+        "open_questions_url",
+        "health_notifications",
+        "application_repos",
+        "target_regions"
+      ],
+      "title": "TlaInfo",
+      "type": "object"
+    },
+    "TokenContract": {
+      "additionalProperties": false,
+      "description": "From the `token_contract` item.",
+      "properties": {
+        "token_type": {
+          "description": "Type of token.",
+          "enum": [
+            "access_token",
+            "id_token"
+          ],
+          "title": "Token Type",
+          "type": "string"
+        },
+        "token_version": {
+          "description": "Token version.",
+          "enum": [
+            "1.0",
+            "2.0"
+          ],
+          "title": "Token Version",
+          "type": "string"
+        },
+        "allowed_callers": {
+          "description": "Callers allowed to use the token contract.",
+          "examples": [
+            [
+              "reponame2"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Callers",
+          "type": "array"
+        },
+        "required_roles": {
+          "default": null,
+          "description": "Roles the token must carry.",
+          "examples": [
+            [
+              "MMD.Admin"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Roles",
+          "type": "array"
+        },
+        "required_scopes": {
+          "default": null,
+          "description": "Scopes the token must carry.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Scopes",
+          "type": "array"
+        },
+        "by_environment": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "default": null,
+          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`, which are computed per environment.",
+          "examples": [
+            {
+              "PROD": {
+                "audience": "api://tst-orders",
+                "issuer": "https://login.microsoftonline.com/<tenant-id>/v2.0",
+                "tenant": "<tenant-id>"
+              }
+            }
+          ],
+          "title": "By Environment",
+          "type": "object"
+        }
+      },
+      "required": [
+        "token_type",
+        "token_version",
+        "allowed_callers"
+      ],
+      "title": "TokenContract",
+      "type": "object"
+    },
+    "Unknown": {
+      "description": "Not found or not inspected. Allowed only where the data docs say so.",
+      "enum": [
+        "unknown"
+      ],
+      "title": "Unknown",
+      "type": "string"
+    },
+    "UrlMapping": {
+      "additionalProperties": false,
+      "description": "One entry of the `oesResourceUrlMap` application property.",
+      "properties": {
+        "path": {
+          "description": "URL path.",
+          "examples": [
+            "/orders/{id}"
+          ],
+          "title": "Path",
+          "type": "string"
+        },
+        "oes_path": {
+          "description": "The OES authorization path the URL maps to. Each distinct `oes_path` becomes an App Role.",
+          "title": "Oes Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "oes_path"
+      ],
+      "title": "UrlMapping",
+      "type": "object"
+    },
+    "VulnerabilityCounts": {
+      "additionalProperties": false,
+      "description": "Finding counts by severity, as shown in the scan report provided as evidence.\n\nDiscovery does not perform scanning.",
+      "properties": {
+        "critical": {
+          "description": "Count of critical findings.",
+          "examples": [
+            0
+          ],
+          "title": "Critical",
+          "type": "integer"
+        },
+        "high": {
+          "description": "Count of high findings.",
+          "examples": [
+            2
+          ],
+          "title": "High",
+          "type": "integer"
+        },
+        "medium": {
+          "description": "Count of medium findings.",
+          "examples": [
+            5
+          ],
+          "title": "Medium",
+          "type": "integer"
+        },
+        "low": {
+          "description": "Count of low findings.",
+          "examples": [
+            11
+          ],
+          "title": "Low",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "critical",
+        "high",
+        "medium",
+        "low"
+      ],
+      "title": "VulnerabilityCounts",
+      "type": "object"
+    },
+    "Workload": {
+      "additionalProperties": false,
+      "description": "A standard Kubernetes workload.\n\nRenders to a Deployment, plus a Service and Ingress when it has `ingress`.",
+      "properties": {
+        "name": {
+          "description": "Unique within the repository.",
+          "examples": [
+            "reponame1"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "process_type": {
+          "description": "The PCF process type, such as `web` or `worker`.",
+          "examples": [
+            "web"
+          ],
+          "title": "Process Type",
+          "type": "string"
+        },
+        "image": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "description": "The container image, or `pending_decision` until the mirror repository's pipeline produces it.",
+          "title": "Image"
+        },
+        "command": {
+          "default": null,
+          "description": "Container command. Absent when the image entrypoint runs.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Command",
+          "type": "array"
+        },
+        "args": {
+          "default": null,
+          "description": "Container arguments. Absent when the image entrypoint runs.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Args",
+          "type": "array"
+        },
+        "ports": {
+          "default": null,
+          "description": "Container ports. Defaults to `[8080]`.",
+          "examples": [
+            [
+              8080
+            ]
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ports",
+          "type": "array"
+        },
+        "probes": {
+          "$ref": "#/$defs/Probes",
+          "default": null,
+          "description": "Liveness, readiness, and startup probes."
+        },
+        "containers": {
+          "default": null,
+          "description": "Extra (sidecar) containers. Absent unless a human decided to keep a sidecar.",
+          "items": {
+            "$ref": "#/$defs/Container"
+          },
+          "title": "Containers",
+          "type": "array"
+        },
+        "ingress": {
+          "$ref": "#/$defs/Ingress",
+          "default": null,
+          "description": "Absent for a workload with no routes."
+        },
+        "termination_grace_seconds": {
+          "default": null,
+          "description": "Termination grace period in seconds.",
+          "title": "Termination Grace Seconds",
+          "type": "integer"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Labels, from the manifest `metadata`.",
+          "title": "Labels",
+          "type": "object"
+        },
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Annotations, from the manifest `metadata`.",
+          "title": "Annotations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "process_type",
+        "image"
+      ],
+      "title": "Workload",
+      "type": "object"
+    },
+    "WorkloadIdentity": {
+      "additionalProperties": false,
+      "description": "The identity that calls the directory and other Azure services, from the `directory_lookup` decision.",
+      "properties": {
+        "type": {
+          "description": "Kind of identity.",
+          "examples": [
+            "workload_identity"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "permissions": {
+          "description": "Permissions the identity needs.",
+          "examples": [
+            [
+              "User.ReadBasic.All"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Permissions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "permissions"
+      ],
+      "title": "WorkloadIdentity",
+      "type": "object"
+    },
+    "rp_schema__models__current_state__Authorization": {
+      "additionalProperties": false,
+      "description": "The authorization rules the repository enforces or depends on, such as OES policy.",
+      "properties": {
+        "oes_resource_url_map": {
+          "default": null,
+          "description": "Records copied from the `oesResourceUrlMap` application property: each URL path and the OES authorization path it maps to. The one place authorization keeps a configuration value, because the `authorization` decision needs the OES paths.",
+          "items": {
+            "$ref": "#/$defs/UrlMapping"
+          },
+          "title": "Oes Resource Url Map",
+          "type": "array"
+        },
+        "resources": {
+          "default": null,
+          "description": "Resources and their rules. Evidence only.",
+          "items": {
+            "$ref": "#/$defs/AuthzResource"
+          },
+          "title": "Resources",
+          "type": "array"
+        }
+      },
+      "title": "Authorization",
+      "type": "object"
+    },
+    "rp_schema__models__current_state__Consumer": {
+      "additionalProperties": false,
+      "description": "Code that consumes a config item or provides a capability.",
+      "properties": {
+        "file": {
+          "description": "The code that consumes the item or provides or relies on the capability.",
+          "examples": [
+            "src/main/java/example/DataSourceConfig.java"
+          ],
+          "title": "File",
+          "type": "string"
+        },
+        "capability": {
+          "default": null,
+          "description": "Id of the capability that code provides. Traces each consumer to its capability.",
+          "examples": [
+            "data_access"
+          ],
+          "title": "Capability",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file"
+      ],
+      "title": "Consumer",
+      "type": "object"
+    },
+    "rp_schema__models__current_state__DataStore": {
+      "additionalProperties": false,
+      "description": "A data store used by the application. Consumers link back to repositories by name.",
+      "properties": {
+        "name": {
+          "description": "Name of the data store.",
+          "examples": [
+            "tst-orders"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "category": {
+          "description": "Type of data store.",
+          "enum": [
+            "relational",
+            "key_value",
+            "document",
+            "object",
+            "file",
+            "search",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "engine": {
+          "description": "The data engine being used.",
+          "examples": [
+            "Oracle",
+            "PostgreSQL",
+            "MSSQL"
+          ],
+          "title": "Engine",
+          "type": "string"
+        },
+        "engine_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "The version of the data engine.",
+          "examples": [
+            "12.4"
+          ],
+          "title": "Engine Version"
+        },
+        "hosting": {
+          "$ref": "#/$defs/Hosting",
+          "description": "Where to access the database."
+        },
+        "purpose": {
+          "description": "A brief description of what the data store is used for.",
+          "examples": [
+            "Order records"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "owner": {
+          "description": "The team responsible for managing the data store.",
+          "examples": [
+            "Database Services"
+          ],
+          "title": "Owner",
+          "type": "string"
+        },
+        "access": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "enum": [
+                  "read_only",
+                  "read_write"
+                ],
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/Unknown"
+              }
+            ]
+          },
+          "description": "Map of repository name to data access pattern.",
+          "examples": [
+            {
+              "reponame1": "read_write"
+            }
+          ],
+          "title": "Access",
+          "type": "object"
+        },
+        "schema_migration": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "How the schema is migrated, for example `liquibase` or `none`.",
+          "examples": [
+            "liquibase"
+          ],
+          "title": "Schema Migration"
+        }
+      },
+      "required": [
+        "name",
+        "category",
+        "engine",
+        "engine_version",
+        "hosting",
+        "purpose",
+        "owner",
+        "access",
+        "schema_migration"
+      ],
+      "title": "DataStore",
+      "type": "object"
+    },
+    "rp_schema__models__current_state__Destination": {
+      "additionalProperties": false,
+      "description": "An endpoint address and ports.",
+      "properties": {
+        "ip": {
+          "description": "Endpoint IP address.",
+          "examples": [
+            "192.168.1.1"
+          ],
+          "title": "Ip",
+          "type": "string"
+        },
+        "ports": {
+          "description": "Ports used at the endpoint.",
+          "examples": [
+            [
+              22
+            ]
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ports",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ip",
+        "ports"
+      ],
+      "title": "Destination",
+      "type": "object"
+    },
+    "rp_schema__models__current_state__Integration": {
+      "additionalProperties": false,
+      "description": "An inbound or outbound connection the migration must preserve or re-route.",
+      "properties": {
+        "name": {
+          "description": "Name of the integration.",
+          "examples": [
+            "Nightly settlement file"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "direction": {
+          "description": "Direction of the connection.",
+          "enum": [
+            "inbound",
+            "outbound"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "counterparty": {
+          "description": "The system, team, or service on the other side.",
+          "examples": [
+            "Finance Reporting"
+          ],
+          "title": "Counterparty",
+          "type": "string"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "For example `https`, `jdbc`, `mq`, or `sftp`.",
+          "examples": [
+            "sftp"
+          ],
+          "title": "Protocol"
+        },
+        "repositories_affected": {
+          "description": "Repository names that use this integration.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Repositories Affected",
+          "type": "array"
+        },
+        "destinations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/rp_schema__models__current_state__Destination"
+          },
+          "description": "Per-environment map of `ip` and `ports`.",
+          "title": "Destinations",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name",
+        "direction",
+        "counterparty",
+        "protocol",
+        "repositories_affected",
+        "destinations"
+      ],
+      "title": "Integration",
+      "type": "object"
+    },
+    "rp_schema__models__current_state__Probe": {
+      "additionalProperties": false,
+      "description": "A health probe endpoint evident in source.",
+      "properties": {
+        "port": {
+          "description": "Port the probe listens on.",
+          "examples": [
+            443
+          ],
+          "title": "Port",
+          "type": "integer"
+        },
+        "path": {
+          "description": "Path of the probe endpoint.",
+          "examples": [
+            "/health"
+          ],
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "port",
+        "path"
+      ],
+      "title": "Probe",
+      "type": "object"
+    },
+    "rp_schema__models__decisions__Autoscaling": {
+      "additionalProperties": false,
+      "description": "Instance-count bounds for autoscaling.",
+      "properties": {
+        "min": {
+          "description": "Minimum instance count.",
+          "title": "Min",
+          "type": "integer"
+        },
+        "max": {
+          "description": "Maximum instance count.",
+          "title": "Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "Autoscaling",
+      "type": "object"
+    },
+    "rp_schema__models__decisions__Destination": {
+      "additionalProperties": false,
+      "description": "An endpoint address and ports.",
+      "properties": {
+        "ip": {
+          "description": "Endpoint IP address.",
+          "examples": [
+            "10.20.1.5"
+          ],
+          "title": "Ip",
+          "type": "string"
+        },
+        "ports": {
+          "description": "Ports used at the endpoint.",
+          "examples": [
+            [
+              22
+            ]
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ports",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ip",
+        "ports"
+      ],
+      "title": "Destination",
+      "type": "object"
+    },
+    "rp_schema__models__target_state__Authorization": {
+      "additionalProperties": false,
+      "description": "The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity.\n\nComputed from `decisions/authorization.json`. While any item they depend on is `open` or\n`stale`, a field is `pending_decision`.",
+      "properties": {
+        "token_contract": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TokenContract"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "From the `token_contract` item.",
+          "title": "Token Contract"
+        },
+        "roles": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The `app_role` of every `authorization` item decided `app_role`, from App Role naming or a human override. Role definitions only: assigning principals to roles happens in Entra after deployment.",
+          "examples": [
+            [
+              "MMD.Admin"
+            ]
+          ],
+          "title": "Roles"
+        },
+        "claims": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "Fed by the `token_claim` targets of the LDAP attributes decision and by the `oid` and `tid` claims that `identity_crosswalk` requires.",
+          "examples": [
+            [
+              "oid",
+              "tid"
+            ]
+          ],
+          "title": "Claims"
+        },
+        "apim_policies": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.",
+          "examples": [
+            [
+              "issuer",
+              "audience",
+              "tenant",
+              "allowed_callers",
+              "required_roles"
+            ]
+          ],
+          "title": "Apim Policies"
+        },
+        "identity_crosswalk": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdentityCrosswalk"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.",
+          "title": "Identity Crosswalk"
+        },
+        "external_user_identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExternalUserIdentity"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "From the `external_user_identity` item, with fields defined in the decision catalog. Absent when no action has `caller_type: external_user`.",
+          "title": "External User Identity"
+        }
+      },
+      "title": "Authorization",
+      "type": "object"
+    },
+    "rp_schema__models__target_state__Autoscaling": {
+      "additionalProperties": false,
+      "description": "Instance-count bounds. If absent on the parent, instances are fixed.",
+      "properties": {
+        "min": {
+          "description": "Minimum instance count.",
+          "examples": [
+            4
+          ],
+          "title": "Min",
+          "type": "integer"
+        },
+        "max": {
+          "description": "Maximum instance count.",
+          "examples": [
+            8
+          ],
+          "title": "Max",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "title": "Autoscaling",
+      "type": "object"
+    },
+    "rp_schema__models__target_state__Consumer": {
+      "additionalProperties": false,
+      "description": "The runtime consumer of a secret or key.",
+      "properties": {
+        "repository": {
+          "description": "Repository that reads the secret or key.",
+          "examples": [
+            "reponame1"
+          ],
+          "title": "Repository",
+          "type": "string"
+        },
+        "capability": {
+          "description": "The target capability that reads it.",
+          "examples": [
+            "data_access"
+          ],
+          "title": "Capability",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repository",
+        "capability"
+      ],
+      "title": "Consumer",
+      "type": "object"
+    },
+    "rp_schema__models__target_state__DataStore": {
+      "additionalProperties": false,
+      "description": "A target data store. One record per current data store that is not retired.\n\nComputed from the data storage decision.",
+      "properties": {
+        "name": {
+          "description": "Name of the data store.",
+          "examples": [
+            "tst-orders"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "source_environment": {
+          "description": "The environment of the current data store record.",
+          "examples": [
+            "PROD"
+          ],
+          "title": "Source Environment",
+          "type": "string"
+        },
+        "disposition": {
+          "description": "Whether the data moves or stays where it is.",
+          "enum": [
+            "migrate",
+            "keep"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "target_service": {
+          "default": null,
+          "description": "The service the data moves to.",
+          "examples": [
+            "Azure Database for PostgreSQL"
+          ],
+          "title": "Target Service",
+          "type": "string"
+        },
+        "target_engine_version": {
+          "default": null,
+          "description": "The engine version in the target service.",
+          "examples": [
+            "16"
+          ],
+          "title": "Target Engine Version",
+          "type": "string"
+        },
+        "migration_approach": {
+          "default": null,
+          "description": "How the data moves.",
+          "examples": [
+            "Dump and restore during the cutover window."
+          ],
+          "title": "Migration Approach",
+          "type": "string"
+        },
+        "item": {
+          "description": "The decision item ID.",
+          "examples": [
+            "data_storage.tst-orders.PROD"
+          ],
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "source_environment",
+        "disposition",
+        "item"
+      ],
+      "title": "DataStore",
+      "type": "object"
+    },
+    "rp_schema__models__target_state__Destination": {
+      "additionalProperties": false,
+      "description": "An endpoint address and ports.",
+      "properties": {
+        "ip": {
+          "description": "Endpoint IP address.",
+          "examples": [
+            "10.20.1.5"
+          ],
+          "title": "Ip",
+          "type": "string"
+        },
+        "ports": {
+          "description": "Ports used at the endpoint.",
+          "examples": [
+            [
+              22
+            ]
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "title": "Ports",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ip",
+        "ports"
+      ],
+      "title": "Destination",
+      "type": "object"
+    },
+    "rp_schema__models__target_state__Integration": {
+      "additionalProperties": false,
+      "description": "A target integration. One record per current integration that is not retired.\n\nComputed from the integrations decision.",
+      "properties": {
+        "name": {
+          "description": "Name of the integration.",
+          "examples": [
+            "Nightly settlement file"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "disposition": {
+          "description": "Whether the connection is kept as is or re-routed.",
+          "enum": [
+            "keep",
+            "reroute"
+          ],
+          "title": "Disposition",
+          "type": "string"
+        },
+        "destinations": {
+          "additionalProperties": {
+            "$ref": "#/$defs/rp_schema__models__target_state__Destination"
+          },
+          "default": null,
+          "description": "Per-environment map of `ip` and `ports`, with keys matching `target_state.environments`.",
+          "title": "Destinations",
+          "type": "object"
+        },
+        "item": {
+          "description": "The decision item ID.",
+          "examples": [
+            "integrations.nightly-settlement-file"
+          ],
+          "title": "Item",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "disposition",
+        "item"
+      ],
+      "title": "Integration",
+      "type": "object"
+    },
+    "rp_schema__models__target_state__Probe": {
+      "additionalProperties": false,
+      "description": "A Kubernetes probe.",
+      "properties": {
+        "type": {
+          "description": "Probe type.",
+          "enum": [
+            "http",
+            "tcp"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "port": {
+          "description": "Port to probe.",
+          "examples": [
+            8080
+          ],
+          "title": "Port",
+          "type": "integer"
+        },
+        "path": {
+          "default": null,
+          "description": "Path to probe. http only.",
+          "examples": [
+            "/health"
+          ],
+          "title": "Path",
+          "type": "string"
+        },
+        "period_seconds": {
+          "default": null,
+          "description": "Seconds between probes.",
+          "examples": [
+            15
+          ],
+          "title": "Period Seconds",
+          "type": "integer"
+        },
+        "timeout_seconds": {
+          "default": null,
+          "description": "Probe timeout in seconds.",
+          "examples": [
+            10
+          ],
+          "title": "Timeout Seconds",
+          "type": "integer"
+        },
+        "failure_threshold": {
+          "default": null,
+          "description": "Consecutive failures before the probe fails.",
+          "examples": [
+            12
+          ],
+          "title": "Failure Threshold",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "port"
+      ],
+      "title": "Probe",
+      "type": "object"
+    }
+  },
+  "title": "data-model",
+  "description": "Replatforming data model, schema version 1."
+}

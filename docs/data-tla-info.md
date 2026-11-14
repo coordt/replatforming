@@ -3,7 +3,7 @@
 Example:
 ```yaml
 meta:
-  schema_version: "1.0"
+  schema_version: 1
 tla: TST
 apm_id: apm0000001
 business_unit: Testing

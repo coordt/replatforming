@@ -6,7 +6,7 @@ status: accepted
 
 Files under `reference/` are outside the data-model schema version. They are either unstructured guidance that is edited to make future runs better, or structured data whose structure is read by one specific tool or skill and changed together with it. That coupling replaces formal versioning.
 
-A reference file may carry an optional `meta.version` (a quoted string). Its meaning belongs to the tool or skill that reads the file, which uses it only if it needs to. `meta.schema_version` is reserved for the data model. The migration runner, `migrate check`, the frozen schemas and the shared compatibility check (ADR 0004) ignore `reference/`. There is no compatibility policy between a reference file and its consumer: the PR that changes a file's structure also changes its tool or skill.
+A reference file may carry an optional `meta.version` (a quoted string). Its meaning belongs to the tool or skill that reads the file, which uses it only if it needs to. `meta.schema_version` is reserved for the data model. The migration runner, `rp-schema check`, the frozen schemas and the shared compatibility check (ADR 0004) ignore `reference/`. There is no compatibility policy between a reference file and its consumer: the PR that changes a file's structure also changes its tool or skill.
 
 ## Reference changes are not schema changes
 

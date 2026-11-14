@@ -4,7 +4,7 @@
 #   ckp_cluster: when target_state.target_platform is ckp. Each key holds a list of candidate clusters;
 #     the ckp_cluster decision picks one by name and supplies the hostnames and namespace.
 meta:
-  schema_version: "1.0"
+  version: "1.0"
 on_prem:
   # Keyed by the target environment name.
   DEV:

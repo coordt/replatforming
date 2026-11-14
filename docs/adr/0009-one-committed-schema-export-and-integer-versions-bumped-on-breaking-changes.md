@@ -24,7 +24,7 @@ Anything else is **breaking** and needs a bump and a migration (ADR 0010). The l
 
 ## CI
 
-`uv run migrate check` holds every check, so there is one required CI step:
+`uv run --project tools/rp-schema rp-schema check` holds every check, so there is one required CI step:
 
 1. **Drift:** the models' export equals `schemas/data-model.json`.
 2. **Breaking change without a bump:** comparing the PR's export with the base branch's, a non-additive difference requires `SCHEMA_VERSION` to have gone up by one.

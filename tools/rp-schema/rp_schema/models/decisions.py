@@ -1,0 +1,210 @@
+"""decisions/*.json (docs/data-decisions.md).
+
+Item fields vary per decision and are defined by reference/decisions.yaml. The models
+carry the union of every catalog item property, all optional; the catalog schemas (run
+by the phase gate) enforce which are required for which decision.
+"""
+
+from typing import Any, Literal
+
+from pydantic import Field
+
+from .base import Meta, Model, Opt
+
+
+class RaisedBy(Model):
+    """The catalog trigger that fired a suggestion and the inputs behind it."""
+
+    trigger: str = Field(description="The catalog trigger that fired.", examples=["attribute_consumed"])
+    inputs: list[str] = Field(
+        description="Inputs behind the suggestion: other item IDs, current-state fields, or evidence files.",
+        examples=[["current_state.repositories.reponame1.ldap_lookups.find-user-by-sam"]],
+    )
+
+
+class Destination(Model):
+    """An endpoint address and ports."""
+
+    ip: str = Field(description="Endpoint IP address.", examples=["10.20.1.5"])
+    ports: list[int] = Field(description="Ports used at the endpoint.", examples=[[22]])
+
+
+class Autoscaling(Model):
+    """Instance-count bounds for autoscaling."""
+
+    min: int = Field(description="Minimum instance count.")
+    max: int = Field(description="Maximum instance count.")
+
+
+class CallingIdentity(Model):
+    """The identity that calls the directory and other Azure services."""
+
+    type: Literal["workload_identity", "system_assigned", "user_assigned"] = Field(
+        description="Kind of Azure identity the caller uses."
+    )
+
+
+class DecisionItem(Model):
+    """One decision item: the union of every catalog item property.
+
+    Which fields apply depends on the decision; `reference/decisions.yaml` defines them and
+    the phase gate enforces which are required.
+    """
+
+    # envelope
+    raised_by: Opt[RaisedBy] = Field(
+        default=None, description="Suggestions only: the trigger that fired and the inputs behind it."
+    )
+    decided_by: Opt[str] = Field(
+        default=None,
+        description=(
+            "Decisions only: the person who made the decision. A BSC team member records it by committing, "
+            "so the commit author may be someone else. When it was made comes from Git history."
+        ),
+        examples=["Alice Smith"],
+    )
+    fingerprint: Opt[str] = Field(
+        default=None,
+        description="Fingerprint of the suggestion the decision answers. Absent when `added_by_hand` is true.",
+        examples=["9f2c41d7"],
+    )
+    added_by_hand: Opt[bool] = Field(
+        default=None,
+        description="`true` for an item a human added, which has no suggestion and no `fingerprint`.",
+    )
+    reason: Opt[str] = Field(default=None, description="Why the choice was made, for example a human `remove`.")
+    # will_migrate
+    will_migrate: Opt[bool] = Field(default=None, description="Whether the repository will be migrated.")
+    mirror_repo_url: Opt[str] = Field(
+        default=None,
+        description="The URL of the mirrored repository, or the literal `create`. Checked by the catalog.",
+        examples=["https://github.com/example/reponame1-mirror", "create"],
+    )
+    # target_platform
+    target_platform: Opt[Literal["aca", "ckp"]] = Field(default=None, description="The target platform.")
+    environments: Opt[list[str]] = Field(default=None, description="Environment names the item applies to.")
+    environment_mapping: Opt[dict[str, str]] = Field(
+        default=None,
+        description="Map of each target environment name to the current environment it replaces, or `new`.",
+        examples=[{"DEV": "DEV", "UAT": "UAT", "PROD": "PROD"}],
+    )
+    # business_unit, ckp_cluster
+    business_unit_abbr: Opt[str] = Field(
+        default=None, description="Confirmed business unit abbreviation.", examples=["TEST"]
+    )
+    ckp_cluster: Opt[str] = Field(default=None, description="The CKP cluster chosen from the candidates.")
+    hostnames: Opt[list[str]] = Field(
+        default=None,
+        description="Hostnames the application is reached at, which are the certificate subjects.",
+        examples=[["orders.dev.example.com"]],
+    )
+    namespace: Opt[str] = Field(default=None, description="The cluster namespace.", examples=["orders"])
+    # config
+    origin: Opt[Literal["discovered", "new"]] = Field(
+        default=None, description="Whether the config item was found in the current state or is new."
+    )
+    repository: Opt[str] = Field(default=None, description="Repository name the item belongs to.")
+    name: Opt[str] = Field(default=None, description="Name of the item.")
+    destination: Opt[Literal["helm_value", "app_config", "key_vault_secret", "remove"]] = Field(
+        default=None, description="Where the config item goes in the target state, or `remove`."
+    )
+    target_name: Opt[str] = Field(default=None, description="The item's name in the target store.")
+    delivery: Opt[Literal["env_var", "mounted_file", "app_reads_vault"]] = Field(
+        default=None, description="How a Key Vault secret is delivered to the application."
+    )
+    # ldap_attributes, data_storage, integrations
+    disposition: Opt[
+        Literal[
+            "token_claim",
+            "approved_directory_lookup",
+            "not_needed",
+            "app_role",
+            "drop",
+            "migrate",
+            "keep",
+            "retire",
+            "reroute",
+        ]
+    ] = Field(default=None, description="What happens to the item. Allowed values depend on the decision.")
+    target: Opt[str] = Field(
+        default=None, description="The target the disposition points at.", examples=["department"]
+    )
+    # directory_lookup
+    calling_identity: Opt[CallingIdentity] = Field(
+        default=None, description="The identity that calls the directory and other Azure services."
+    )
+    permissions: Opt[list[Literal["User.ReadBasic.All", "User.Read.All"]]] = Field(
+        default=None, description="Graph permissions the calling identity needs."
+    )
+    # authorization, token_contract
+    oes_path: Opt[str] = Field(default=None, description="The OES authorization path.")
+    app_role: Opt[str] = Field(
+        default=None,
+        description="App Role name, from App Role naming or a human override.",
+        examples=["MMD.Admin"],
+    )
+    token_type: Opt[Literal["access_token", "id_token"]] = Field(default=None, description="Type of token.")
+    token_version: Opt[Literal["1.0", "2.0"]] = Field(default=None, description="Token version.")
+    allowed_callers: Opt[list[str]] = Field(default=None, description="Callers allowed to use the token contract.")
+    required_roles: Opt[list[str]] = Field(default=None, description="Roles the token must carry.")
+    required_scopes: Opt[list[str]] = Field(default=None, description="Scopes the token must carry.")
+    # identity_crosswalk, external_user_identity
+    from_: Opt[str] = Field(
+        default=None,
+        alias="from",
+        description="The old directory key the crosswalk maps from.",
+        examples=["employee_id"],
+    )  # `from` is a Python keyword
+    method: Opt[Literal["graph_attribute_match", "mapping_table"]] = Field(
+        default=None, description="How the crosswalk is performed."
+    )
+    graph_property: Opt[str] = Field(default=None, description="The Graph property matched against.")
+    provider: Opt[str] = Field(default=None, description="External identity provider.", examples=["ping"])
+    subject_claim: Opt[str] = Field(
+        default=None, description="Claim that carries the external user's subject.", examples=["sub"]
+    )
+    # runtime_profile, deployment, data_storage, integrations: nested and catalog-validated
+    instances: Opt[int] = Field(default=None, description="Number of running instances.")
+    cpu: Opt[str] = Field(default=None, description="CPU allocation.", examples=["2 vCPU"])
+    memory: Opt[str] = Field(default=None, description="Memory allocation.", examples=["4 GB"])
+    storage: Opt[str] = Field(default=None, description="Disk or persistent storage required.", examples=["20 GB"])
+    autoscaling: Opt[Autoscaling] = Field(
+        default=None, description="Instance-count bounds. If absent, instances are fixed."
+    )
+    by_region: Opt[dict[str, Any]] = Field(
+        default=None, description="Map of region name to per-region sizing. Validated by the catalog."
+    )
+    assumptions: Opt[str] = Field(default=None, description="Assumptions made when sizing.")
+    notes: Opt[str] = Field(default=None, description="Anything else notable.")
+    workloads: Opt[list[dict[str, Any]]] = Field(
+        default=None, description="Kubernetes workload records for the deployment. Validated by the catalog."
+    )
+    target_service: Opt[str] = Field(
+        default=None, description="Target service for a data store.", examples=["Azure Database for PostgreSQL"]
+    )
+    target_engine_version: Opt[str] = Field(default=None, description="Target engine version.", examples=["16"])
+    migration_approach: Opt[str] = Field(
+        default=None, description="How the data moves.", examples=["Dump and restore during the cutover window."]
+    )
+    destinations: Opt[dict[str, Destination]] = Field(
+        default=None, description="Map of environment name to the endpoint `ip` and `ports`."
+    )
+
+
+class DecisionFile(Model):
+    """One decision: a ticket-sized file holding many items keyed by stable item ID."""
+
+    meta: Meta = Field(description="Standard metadata section carrying the schema version.")
+    suggestions: dict[str, DecisionItem] = Field(
+        description=(
+            "Owned by the decision agent, which rewrites this map on every run and never writes to `decisions`. "
+            "Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation."
+        ),
+        examples=[{"ldap.reponame1.department": {"disposition": "token_claim", "target": "department"}}],
+    )
+    decisions: dict[str, DecisionItem] = Field(
+        description=(
+            "Owned by humans and the decision tool. Keyed by the same item ID as `suggestions`. "
+            "Accepting a suggestion means copying its fields here. Consumers read only this map."
+        )
+    )

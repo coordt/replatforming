@@ -7,7 +7,7 @@ status: superseded by ADR 0011
 The extraction agent, decision agent, phase gate and CI all classify each file with one shared compatibility check before any work:
 
 - **OK:** same major, known version, at or above the tool's minimum minor.
-- **Refuse:** another major, an unknown version, or a version newer than the tooling knows. The message says to run `migrate run` or update the tooling.
+- **Refuse:** another major, an unknown version, or a version newer than the tooling knows. The message says to run `rp-schema migrate` or update the tooling.
 - **Blocked:** same major but below the tool's minimum minor. The message names the minor needed.
 
 Agents never migrate and never change `schema_version`. A migration is a human-merged bump PR (ADR 0002, ADR 0003).
@@ -20,7 +20,7 @@ The extraction agent and the phase gate need no new mechanism. The agent already
 
 ## CI and the gate
 
-- CI runs `migrate check` on every PR, validating each file against its own declared frozen schema. Same-major lag is a warning. A PR that changes `SCHEMA_VERSION` also runs `migrate check --strict`.
+- CI runs `rp-schema check` on every PR, validating each file against its own declared frozen schema. Same-major lag is a warning. A PR that changes `SCHEMA_VERSION` also runs `rp-schema check --strict`.
 - The gate's result does not depend on the dataset's version beyond the compatibility check. It fails the affected stage instead of raising an error. A rule needing a newer minor than the file has reports "blocked: needs schema >= X", which counts as not passed.
 - `target_state.yaml` is regenerated at the tooling's latest version, so a dataset may have a newer `target_state.yaml` than its `current_state.yaml` within the same major.
 - Each dataset is judged on its own; nothing assumes all datasets share a version.
