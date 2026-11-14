@@ -27,3 +27,15 @@ _Avoid_: Placeholder, null, default
 **Reference file**:
 A file under `reference/` that guides or configures one tool or skill. It is not versioned by the schema version.
 _Avoid_: Catalog file, config file
+
+**Lineage map**:
+The record of how every target-state field gets its value, one row per field, grouped for human reading.
+_Avoid_: Data flow map, field mapping, traceability matrix
+
+**Origin**:
+Where a target-state field's value comes from: Direct (a current-state or TLA info path), Decision (a named decision item), Rule (a rule in `reference/`), or Derived (other target-state fields).
+_Avoid_: Source, provenance, lineage
+
+**Gap**:
+A target-state field with no defined Origin. A field waiting on an undecided decision is not a Gap.
+_Avoid_: Missing mapping, orphan field
