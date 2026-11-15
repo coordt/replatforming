@@ -16,7 +16,7 @@ hooks = [
             "--fix",
             "--exit-non-zero-on-fix"
         ],
-        exclude = "test.*"
+#        exclude = "test.*"
     }
 ]
 
