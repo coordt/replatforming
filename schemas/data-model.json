@@ -381,7 +381,7 @@
     },
     "AzureNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` network record. From `tla_info.deployed_networks`, confirmed by the deployed evidence.",
+      "description": "An `azure` network record, confirmed by the deployed evidence.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network.",
@@ -389,13 +389,19 @@
             "tst-dev-vnet"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].name"
+          }
         },
         "kind": {
           "const": "azure",
           "description": "Network kind.",
           "title": "Kind",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].kind"
+          }
         },
         "subscription": {
           "anyOf": [
@@ -414,7 +420,10 @@
           "examples": [
             "tst-dev-sub"
           ],
-          "title": "Subscription"
+          "title": "Subscription",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].subscription"
+          }
         },
         "vnet": {
           "anyOf": [
@@ -433,7 +442,10 @@
           "examples": [
             "tst-dev-vnet"
           ],
-          "title": "Vnet"
+          "title": "Vnet",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].vnet"
+          }
         },
         "subnets": {
           "anyOf": [
@@ -457,7 +469,10 @@
               "tst-dev-data-subnet"
             ]
           ],
-          "title": "Subnets"
+          "title": "Subnets",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].subnets"
+          }
         },
         "ranges": {
           "anyOf": [
@@ -481,7 +496,10 @@
               "10.20.2.0/24"
             ]
           ],
-          "title": "Ranges"
+          "title": "Ranges",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].ranges"
+          }
         }
       },
       "required": [
@@ -618,7 +636,7 @@
     },
     "CkpClusterNetwork": {
       "additionalProperties": false,
-      "description": "A `ckp_cluster` network record.\n\nFrom `reference/networks.yaml` and the human `ckp_cluster` decision, made when `target_platform` is `ckp`.",
+      "description": "A `ckp_cluster` network record, present only when `target_platform` is `ckp`.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network.",
@@ -626,13 +644,19 @@
             "tst-dev-cluster"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is Decision `ckp_cluster.ckp_cluster`)."
+          }
         },
         "kind": {
           "const": "ckp_cluster",
           "description": "Network kind.",
           "title": "Kind",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is Decision `ckp_cluster.ckp_cluster`)."
+          }
         },
         "namespace": {
           "anyOf": [
@@ -647,11 +671,14 @@
             }
           ],
           "default": null,
-          "description": "The cluster namespace. From the `ckp_cluster` decision.",
+          "description": "The cluster namespace.",
           "examples": [
             "orders"
           ],
-          "title": "Namespace"
+          "title": "Namespace",
+          "x-origin": {
+            "decision": "ckp_cluster.namespace"
+          }
         },
         "subscription": {
           "anyOf": [
@@ -670,7 +697,10 @@
           "examples": [
             "tst-dev-sub"
           ],
-          "title": "Subscription"
+          "title": "Subscription",
+          "x-origin": {
+            "gap": "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is Decision `ckp_cluster.ckp_cluster`)."
+          }
         },
         "hostnames": {
           "anyOf": [
@@ -688,13 +718,16 @@
             }
           ],
           "default": null,
-          "description": "The hostnames the application is reached at, which are the certificate subjects. From the `ckp_cluster` decision.",
+          "description": "The hostnames the application is reached at, which are the certificate subjects.",
           "examples": [
             [
               "orders.dev.example.com"
             ]
           ],
-          "title": "Hostnames"
+          "title": "Hostnames",
+          "x-origin": {
+            "decision": "ckp_cluster.hostnames"
+          }
         },
         "egress_ranges": {
           "anyOf": [
@@ -718,7 +751,10 @@
               "10.30.0.0/24"
             ]
           ],
-          "title": "Egress Ranges"
+          "title": "Egress Ranges",
+          "x-origin": {
+            "gap": "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is Decision `ckp_cluster.ckp_cluster`)."
+          }
         }
       },
       "required": [
@@ -2610,7 +2646,10 @@
         "needed": {
           "description": "Whether this configuration is required by the infrastructure.",
           "title": "Needed",
-          "type": "boolean"
+          "type": "boolean",
+          "x-origin": {
+            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.needed`."
+          }
         },
         "rationale": {
           "default": null,
@@ -2619,7 +2658,10 @@
             "Holds the secrets listed in `key_vault_secrets`."
           ],
           "title": "Rationale",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.rationale`."
+          }
         }
       },
       "required": [
@@ -2630,7 +2672,7 @@
     },
     "Infrastructure": {
       "additionalProperties": false,
-      "description": "Requirements for building the infrastructure, from the infrastructure decision.",
+      "description": "Requirements for building the infrastructure.",
       "properties": {
         "configurations": {
           "additionalProperties": {
@@ -2648,7 +2690,12 @@
             }
           ],
           "title": "Configurations",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "gap": "The keys are the `name` of each entry in `infrastructure-configurations.yaml#configurations`, but that is a list, not a mapping, so an `x-keys` Rule cannot point at it."
+            }
+          ]
         }
       },
       "required": [
@@ -2703,15 +2750,18 @@
     },
     "KeyVaultSecret": {
       "additionalProperties": false,
-      "description": "A Key Vault secret, computed from config decisions.\n\nApplies to every environment in `environments` and keeps the same name in each.",
+      "description": "A Key Vault secret.\n\nApplies to every environment in `environments` and keeps the same name in each.",
       "properties": {
         "name": {
-          "description": "The decision's `target_name`.",
+          "description": "The secret name.",
           "examples": [
             "tst-db-password"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "config.target_name"
+          }
         },
         "delivery": {
           "description": "How the secret is delivered to the application.",
@@ -2721,7 +2771,10 @@
             "app_reads_vault"
           ],
           "title": "Delivery",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "config.delivery"
+          }
         },
         "items": {
           "description": "Decision item IDs. More than one when repositories share a secret.",
@@ -2734,7 +2787,10 @@
             "type": "string"
           },
           "title": "Items",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID is not an item field, so no Origin can point at it."
+          }
         },
         "environments": {
           "description": "Target environments the secret applies to.",
@@ -2749,7 +2805,11 @@
             "type": "string"
           },
           "title": "Environments",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "config.environments",
+            "note": "How differing environments merge across items that share a secret is not stated."
+          }
         },
         "consumers": {
           "default": null,
@@ -2758,7 +2818,10 @@
             "$ref": "#/$defs/rp_schema__models__target_state__Consumer"
           },
           "title": "Consumers",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a current capability to a target one through capability rules that do not exist yet."
+          }
         }
       },
       "required": [
@@ -3175,7 +3238,7 @@
     },
     "OnPremNetwork": {
       "additionalProperties": false,
-      "description": "An `on_prem` network record.\n\nFrom `reference/networks.yaml`, present only when `on_prem_access_required` is true.",
+      "description": "An `on_prem` network record, present only when `on_prem_access_required` is true.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network.",
@@ -3183,13 +3246,19 @@
             "corp-datacenter"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "rule": "networks.yaml#on_prem.{environment}[*].name"
+          }
         },
         "kind": {
           "const": "on_prem",
           "description": "Network kind.",
           "title": "Kind",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "rule": "networks.yaml#on_prem.{environment}[*].kind"
+          }
         },
         "ranges": {
           "anyOf": [
@@ -3213,7 +3282,10 @@
               "10.20.1.0/24"
             ]
           ],
-          "title": "Ranges"
+          "title": "Ranges",
+          "x-origin": {
+            "rule": "networks.yaml#on_prem.{environment}[*].ranges"
+          }
         }
       },
       "required": [
@@ -4343,13 +4415,16 @@
               "$ref": "#/$defs/Create"
             }
           ],
-          "description": "Infrastructure repository URLs, or `create`, from the infrastructure decision.",
+          "description": "Infrastructure repository URLs, or `create`.",
           "examples": [
             [
               "https://github.com/example/tst-infra"
             ]
           ],
-          "title": "Infrastructure Repos"
+          "title": "Infrastructure Repos",
+          "x-origin": {
+            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.infrastructure_repos`."
+          }
         },
         "isolation_zone_repo": {
           "anyOf": [
@@ -4366,8 +4441,11 @@
               "$ref": "#/$defs/Create"
             }
           ],
-          "description": "The isolation zone repository URL, or `create`, from the infrastructure decision.",
-          "title": "Isolation Zone Repo"
+          "description": "The isolation zone repository URL, or `create`.",
+          "title": "Isolation Zone Repo",
+          "x-origin": {
+            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.isolation_zone_repo`."
+          }
         },
         "on_prem_access_required": {
           "anyOf": [
@@ -4381,8 +4459,11 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Derived from the solution design document (SDD) evidence. `true` when the target state needs access to the on-prem network, in which case `networks` includes the `on_prem` record.",
-          "title": "On Prem Access Required"
+          "description": "`true` when the target state needs access to the on-prem network, in which case `networks` includes the `on_prem` record.",
+          "title": "On Prem Access Required",
+          "x-origin": {
+            "gap": "It is derived from the solution design document (SDD) evidence, but no decision, `tla_info` field or `current_state` field records that evidence."
+          }
         },
         "networks": {
           "anyOf": [
@@ -4421,7 +4502,12 @@
             }
           ],
           "description": "Map of environment name to a list of network records. Keys must match `environments`, and `name` is unique within an environment.",
-          "title": "Networks"
+          "title": "Networks",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ]
         },
         "application_repos": {
           "additionalProperties": {
@@ -4447,8 +4533,11 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "From the target platform decision.",
-          "title": "Target Platform"
+          "description": "The target platform.",
+          "title": "Target Platform",
+          "x-origin": {
+            "decision": "target_platform.target_platform"
+          }
         },
         "environments": {
           "anyOf": [
@@ -4465,7 +4554,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Environments used in the target state, from the target platform decision. Also the rollout order.",
+          "description": "Environments used in the target state. Also the rollout order.",
           "examples": [
             [
               "DEV",
@@ -4473,7 +4562,10 @@
               "PROD"
             ]
           ],
-          "title": "Environments"
+          "title": "Environments",
+          "x-origin": {
+            "decision": "target_platform.environments"
+          }
         },
         "environment_mapping": {
           "anyOf": [
@@ -4498,7 +4590,15 @@
               "UAT": "UAT"
             }
           ],
-          "title": "Environment Mapping"
+          "title": "Environment Mapping",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ],
+          "x-origin": {
+            "decision": "target_platform.environment_mapping"
+          }
         },
         "regions": {
           "anyOf": [
@@ -4515,14 +4615,18 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Target regions, copied from `tla_info.target_regions`.",
+          "description": "Target regions.",
           "examples": [
             [
               "centralus",
               "eastus2"
             ]
           ],
-          "title": "Regions"
+          "title": "Regions",
+          "x-origin": {
+            "direct": "tla_info.target_regions",
+            "note": "`tla_info.target_regions` may be `unknown`, and no decision resolves it."
+          }
         },
         "infrastructure": {
           "anyOf": [
@@ -4554,7 +4658,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Computed from config decisions.",
+          "description": "The Key Vault secrets the target state needs.",
           "title": "Key Vault Secrets"
         },
         "app_config_keys": {
@@ -4626,7 +4730,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "From the data storage decision.",
+          "description": "The target data stores.",
           "title": "Data Storage"
         },
         "integrations": {
@@ -4684,8 +4788,13 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to the identity that calls the directory and other Azure services, from the directory lookup decision. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`.",
-          "title": "Workload Identity"
+          "description": "Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`.",
+          "title": "Workload Identity",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ]
         },
         "authorization": {
           "anyOf": [
@@ -5224,7 +5333,7 @@
     },
     "WorkloadIdentity": {
       "additionalProperties": false,
-      "description": "The identity that calls the directory and other Azure services, from the `directory_lookup` decision.",
+      "description": "The identity that calls the directory and other Azure services.",
       "properties": {
         "type": {
           "description": "Kind of identity.",
@@ -5232,7 +5341,11 @@
             "workload_identity"
           ],
           "title": "Type",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "directory_lookup.calling_identity",
+            "note": "The `type` of the `calling_identity`. The decision item is TLA-level, and every environment gets a copy."
+          }
         },
         "permissions": {
           "description": "Permissions the identity needs.",
@@ -5245,7 +5358,10 @@
             "type": "string"
           },
           "title": "Permissions",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "directory_lookup.permissions"
+          }
         }
       },
       "required": [
@@ -5813,7 +5929,7 @@
     },
     "rp_schema__models__target_state__DataStore": {
       "additionalProperties": false,
-      "description": "A target data store. One record per current data store that is not retired.\n\nComputed from the data storage decision.",
+      "description": "A target data store. One record per current data store that is not retired.",
       "properties": {
         "name": {
           "description": "Name of the data store.",
@@ -5821,7 +5937,10 @@
             "tst-orders"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.data_storage[*].name"
+          }
         },
         "source_environment": {
           "description": "The environment of the current data store record.",
@@ -5829,7 +5948,11 @@
             "PROD"
           ],
           "title": "Source Environment",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.data_storage[*].hosting.environment",
+            "note": "The current environment name. The decision item ID uses the target name."
+          }
         },
         "disposition": {
           "description": "Whether the data moves or stays where it is.",
@@ -5838,7 +5961,10 @@
             "keep"
           ],
           "title": "Disposition",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "data_storage.disposition"
+          }
         },
         "target_service": {
           "default": null,
@@ -5847,7 +5973,10 @@
             "Azure Database for PostgreSQL"
           ],
           "title": "Target Service",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "data_storage.target_service"
+          }
         },
         "target_engine_version": {
           "default": null,
@@ -5856,7 +5985,10 @@
             "16"
           ],
           "title": "Target Engine Version",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "data_storage.target_engine_version"
+          }
         },
         "migration_approach": {
           "default": null,
@@ -5865,7 +5997,10 @@
             "Dump and restore during the cutover window."
           ],
           "title": "Migration Approach",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "data_storage.migration_approach"
+          }
         },
         "item": {
           "description": "The decision item ID.",
@@ -5873,7 +6008,10 @@
             "data_storage.tst-orders.PROD"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The item ID is `data_storage.{name}.{environment}`. A decision item ID is not an item field, so no Origin can point at it."
+          }
         }
       },
       "required": [

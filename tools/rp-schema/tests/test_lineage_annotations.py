@@ -1,0 +1,29 @@
+"""Annotate (#45): the TLA-level fields and the infrastructure part have no Lineage map problems."""
+
+from pathlib import Path
+
+from rp_schema.lineage_check import check_lineage
+from rp_schema.models import CurrentState, TargetState, TlaInfo
+
+REFERENCE = Path(__file__).parents[3] / "reference"
+GROUP = {
+    "infrastructure_repos",
+    "isolation_zone_repo",
+    "on_prem_access_required",
+    "target_platform",
+    "environments",
+    "environment_mapping",
+    "regions",
+    "infrastructure",
+    "networks",
+    "workload_identity",
+    "key_vault_secrets",
+    "data_storage",
+}
+
+
+def test_group_has_no_lineage_problems():
+    """Gaps are counted, not failed."""
+    problems = check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE)
+    mine = [p for p in problems if p.replace("[", ".").split(".")[0] in GROUP]
+    assert mine == []
