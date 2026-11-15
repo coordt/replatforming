@@ -905,9 +905,11 @@ class Infrastructure(Model):
 class TargetState(Model):
     """The computed target state, rolled out in parts per environment.
 
-    Every field comes from a decision, from `tla_info.yaml`, or, for `capabilities`, from the rules in
-    `reference/`. A field is never empty: it holds `pending_decision` while waiting on a human, `unknown`
-    while waiting on evidence, or `create`. A field is absent only when it is optional and doesn't apply.
+    Each field's Origin is recorded in its `x-origin` and rendered by `rp-schema lineage` (the Lineage map).
+    Origins include decisions, `tla_info.yaml`, rules in `reference/` and evidence, and a field with no
+    defined Origin is a declared Gap. A field is never empty: it holds `pending_decision` while waiting on a
+    human, `unknown` while waiting on evidence, or `create`. A field is absent only when it is optional and
+    doesn't apply.
     """
 
     meta: TargetMeta = Field(description="Standard metadata section, plus section fingerprints.")
