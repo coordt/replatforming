@@ -2451,7 +2451,8 @@
           "$ref": "#/$defs/rp_schema__models__target_state__Destination",
           "description": "The endpoint address and ports the flow reaches.",
           "x-origin": {
-            "gap": "The endpoint of a migrated data store comes from deployed evidence that is not modeled, and the endpoint of a kept data store comes from a human decision that has no endpoint field. An integration's endpoint is Decision `integrations.destinations`."
+            "derived": "data_storage[*].destination",
+            "note": "For an integration flow, the endpoint is `integrations[*].destinations`."
           }
         }
       },
@@ -6195,6 +6196,15 @@
           "type": "string",
           "x-origin": {
             "decision": "data_storage.migration_approach"
+          }
+        },
+        "destination": {
+          "$ref": "#/$defs/rp_schema__models__target_state__Destination",
+          "default": null,
+          "description": "The endpoint of a kept store. Required when `disposition` is `keep`.",
+          "x-origin": {
+            "decision": "data_storage.destination",
+            "note": "Decided only for a kept store. A migrated store's endpoint is a Gap until deployed evidence is modeled."
           }
         },
         "item": {

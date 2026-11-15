@@ -403,7 +403,7 @@ data_storage:
     item: data_storage.tst-orders.PROD
 ```
 
-One record per [data store](data-current-state.md#data-stores) record that is not retired.
+One record per [data store](data-current-state.md#data-stores) record that is not retired. A kept store (`disposition: keep`) has a `destination` (`ip` and `ports`), its endpoint where it stays. A migrated store has none yet.
 
 ## Target Integrations
 

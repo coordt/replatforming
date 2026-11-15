@@ -73,3 +73,32 @@ def test_ckp_cluster_decision_resolves_in_the_networks_catalog():
     decisions = yaml.safe_load((REFERENCE / "decisions.yaml").read_text())["decisions"]
     entry = next(d for d in decisions if d["id"] == "ckp_cluster")
     assert rule_problem(REFERENCE, entry["resolves_in"]) is None
+
+
+def test_data_storage_catalog_requires_destination_only_for_keep():
+    """#53: a kept store's endpoint is decided; a migrated store's is not."""
+    import yaml
+
+    decisions = yaml.safe_load((REFERENCE / "decisions.yaml").read_text())["decisions"]
+    schema = next(d for d in decisions if d["id"] == "data_storage")["schema"]
+    # No JSON Schema validator is installed, so read the conditional rules directly.
+    requires = {
+        frozenset(
+            c["if"]["properties"]["disposition"].get("enum") or [c["if"]["properties"]["disposition"]["const"]]
+        ): set(c["then"]["required"])
+        for c in schema["allOf"]
+    }
+    assert "destination" in requires[frozenset({"keep"})]
+    assert not any("destination" in r for k, r in requires.items() if "keep" not in k)
+    assert set(schema["properties"]["destination"]["required"]) == {"ip", "ports"}
+
+
+def test_datastore_destination_is_the_data_storage_destination_decision():
+    defs = TargetState.model_json_schema()["$defs"]
+    assert defs["DataStore"]["properties"]["destination"]["x-origin"]["decision"] == "data_storage.destination"
+    assert "destination" not in defs["DataStore"].get("required", [])
+
+
+def test_flow_destination_is_derived_from_the_data_store_destination():
+    flow = TargetState.model_json_schema()["$defs"]["Flow"]["properties"]["destination"]
+    assert flow["x-origin"]["derived"] == "data_storage[*].destination"

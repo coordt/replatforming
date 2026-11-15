@@ -11,8 +11,9 @@ def test_current_target_state_row_count():
     # Not the ticket's 133: that figure is the inventory's 135 minus meta, counted with the three network
     # kinds as one row each (9) and by_environment split into issuer/audience/tenant (3). The ADR 0014
     # walk of the current models gives 15 network-branch rows and one by_environment row: 133 + 6 - 2.
-    assert len(PATHS) == 137
-    assert len(set(PATHS)) == 137
+    # #53: DataStore.destination adds destination.ip and destination.ports (+2).
+    assert len(PATHS) == 139
+    assert len(set(PATHS)) == 139
 
 
 def test_no_sentinel_or_meta_rows():

@@ -376,6 +376,13 @@ class ApplicationRepo(Model):
 # ---- data, integrations, flows ----
 
 
+class Destination(Model):
+    """An endpoint address and ports."""
+
+    ip: str = Field(description="Endpoint IP address.", examples=["10.20.1.5"])
+    ports: list[int] = Field(description="Ports used at the endpoint.", examples=[[22]])
+
+
 class DataStore(Model):
     """A target data store. One record per current data store that is not retired."""
 
@@ -416,6 +423,17 @@ class DataStore(Model):
         examples=["Dump and restore during the cutover window."],
         json_schema_extra={"x-origin": {"decision": "data_storage.migration_approach"}},
     )
+    destination: Opt[Destination] = Field(
+        default=None,
+        description="The endpoint of a kept store. Required when `disposition` is `keep`.",
+        json_schema_extra={
+            "x-origin": {
+                "decision": "data_storage.destination",
+                "note": "Decided only for a kept store. A migrated store's endpoint is a Gap until deployed "
+                "evidence is modeled.",
+            }
+        },
+    )
     item: str = Field(
         description="The decision item ID.",
         examples=["data_storage.tst-orders.PROD"],
@@ -426,13 +444,6 @@ class DataStore(Model):
             }
         },
     )
-
-
-class Destination(Model):
-    """An endpoint address and ports."""
-
-    ip: str = Field(description="Endpoint IP address.", examples=["10.20.1.5"])
-    ports: list[int] = Field(description="Ports used at the endpoint.", examples=[[22]])
 
 
 class Integration(Model):
@@ -523,9 +534,8 @@ class Flow(Model):
         description="The endpoint address and ports the flow reaches.",
         json_schema_extra={
             "x-origin": {
-                "gap": "The endpoint of a migrated data store comes from deployed evidence that is not modeled, "
-                "and the endpoint of a kept data store comes from a human decision that has no endpoint field. "
-                "An integration's endpoint is Decision `integrations.destinations`."
+                "derived": "data_storage[*].destination",
+                "note": "For an integration flow, the endpoint is `integrations[*].destinations`.",
             }
         },
     )
