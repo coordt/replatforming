@@ -20,5 +20,5 @@ ADR 0012 gives the Lineage map one row per model leaf path, but no document said
 ## Consequences
 
 - `rp-schema check` checks that a `[kind=…]` value in a Derived path is one of the union's discriminator values.
-- The first-pass inventory's 135 leaf paths become 133 rows, without `meta.schema_version` and `meta.fingerprints`.
+- The first-pass inventory's 135 leaf paths become 133 rows once `meta.schema_version` and `meta.fingerprints` are dropped. That is arithmetic, not a walk. The walker over the real models gives more (141 at the time of writing: the network kinds are 15 rows, not 9, and later model findings add rows). The walker's count is the row count, and tests derive it from `walk(TargetState)`.
 - The check and the explorer walk the models with the same path walker.
