@@ -37,7 +37,7 @@ Where a target-state field's value comes from: Direct (a current-state or TLA in
 _Avoid_: Source, provenance, lineage
 
 **Rule**:
-A definition in `reference/` that computes or looks up a target-state value from its inputs, such as the on-prem network table or the capability rules. A file that only suggests a decision's answer is not a Rule.
+A definition in a `reference/` data file that computes or looks up a target-state value from its inputs, such as the on-prem network table or the capability rules. Prose guidance, and a file that only suggests a decision's answer, are not Rules.
 _Avoid_: Policy, mapping
 
 **Capability**:
@@ -51,3 +51,7 @@ _Avoid_: Before state, source state
 **Gap**:
 A target-state field with no defined Origin. A field waiting on an undecided decision is not a Gap.
 _Avoid_: Missing mapping, orphan field
+
+**Blocked field**:
+A target-state field whose Origin is Derived, directly or through other Derived fields, from a Gap. It has an Origin, so it is not itself a Gap, but it can't be filled until the Gap is closed.
+_Avoid_: Transitive Gap, derived Gap
