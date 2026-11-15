@@ -8,10 +8,8 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import yaml
-
-from .lineage import Row, walk
-from .lineage_check import KINDS, _extra, _under
+from .lineage import Row, extra, under, walk
+from .lineage_check import decision_items, entry_shape_problem
 
 if TYPE_CHECKING:
     from pydantic import BaseModel
@@ -20,33 +18,26 @@ if TYPE_CHECKING:
 def _entry(row: Row) -> dict | None:
     """The row's own or inherited `x-origin`, or None when absent or not a single-kind mapping."""
     for cls, name in reversed(row.fields):
-        if "x-origin" in _extra(cls, name):
-            e = _extra(cls, name)["x-origin"]
-            kinds = [k for k in e if k != "note"] if isinstance(e, dict) else []
-            return e if len(kinds) == 1 and kinds[0] in KINDS and isinstance(e[kinds[0]], str) else None
+        if "x-origin" in extra(cls, name):
+            e = extra(cls, name)["x-origin"]
+            return e if entry_shape_problem(e) is None else None
     return None
 
 
 def _triggers(reference: Path) -> dict[str, str]:
     """Decision id -> its trigger description. Anything malformed yields fewer entries."""
-    try:
-        doc = yaml.safe_load((Path(reference) / "decisions.yaml").read_text(encoding="utf-8"))
-    except OSError, yaml.YAMLError, UnicodeDecodeError:
-        return {}
-    items = doc.get("decisions") if isinstance(doc, dict) else None
     out = {}
-    for d in items if isinstance(items, list) else []:
-        if isinstance(d, dict) and isinstance(d.get("id"), str):
-            t = d.get("trigger")
-            desc = t.get("description") if isinstance(t, dict) else None
-            out[d["id"]] = desc if isinstance(desc, str) else ""
+    for d in decision_items(reference):
+        t = d.get("trigger")
+        desc = t.get("description") if isinstance(t, dict) else None
+        out[d["id"]] = desc if isinstance(desc, str) else ""
     return out
 
 
 def _keys(row: Row) -> list[str]:
     out = []
     for cls, name in row.fields:
-        for k in _extra(cls, name).get("x-keys") or []:
+        for k in extra(cls, name).get("x-keys") or []:
             if isinstance(k, dict):
                 out += [f"{kind}: {v}" for kind, v in k.items() if kind != "note"]
     return out
@@ -61,7 +52,7 @@ def lineage_report(target: type[BaseModel], reference: Path) -> dict:
     value: dict[str, str] = {p: e[kind[p]] if e else "" for p, e in entry.items()}
     by_path = {r.path: r for r in rows}
     # derived inputs: every row under the derived path
-    inputs = {p: [r.path for r in rows if _under(value[p], r)] if kind[p] == "derived" else [] for p in by_path}
+    inputs = {p: [r.path for r in rows if under(value[p], r)] if kind[p] == "derived" else [] for p in by_path}
 
     def chains(p: str, stack: tuple[str, ...]) -> list[list[str]]:
         """Paths from p down to each root Gap reachable through derived inputs."""

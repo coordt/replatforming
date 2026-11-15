@@ -294,7 +294,7 @@ class RetiredConfig(Model):
     )
     consumers: list[FileConsumer] = Field(
         description=(
-            "The `file` and `capability` records copied from the config item, "
+            "The `file` and `capability` records of the code that uses the config item, "
             "so a removal transformation knows which code to change."
         )
     )
@@ -303,9 +303,7 @@ class RetiredConfig(Model):
 class ContractSetting(Model):
     """A logical setting a capability needs. Never a value."""
 
-    setting: str = Field(
-        description="The logical name, from the capability rule in `reference/`.", examples=["graph_host"]
-    )
+    setting: str = Field(description="The logical name of the setting.", examples=["graph_host"])
     purpose: str = Field(description="What the setting is for.", examples=["Microsoft Graph endpoint"])
     sensitivity: Maybe[Literal["secret", "not_secret"]] = Field(
         description="A hint, not a ruling: the human decides the destination in a config decision."
@@ -323,9 +321,7 @@ class ContractSetting(Model):
 class TargetCapability(Model):
     """What the code does in the target state, one record per capability."""
 
-    capability: str = Field(
-        description="An id from the capability catalog in `reference/`.", examples=["directory_lookup"]
-    )
+    capability: str = Field(description="The capability id.", examples=["directory_lookup"])
     status: Literal["retained", "replaced", "retired", "new"] = Field(description="What happens to the capability.")
     replaces: Opt[str] = Field(
         default=None,

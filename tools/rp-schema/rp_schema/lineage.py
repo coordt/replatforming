@@ -30,7 +30,18 @@ class Walk:
     dict_levels: dict[str, int]  # path of each dict field -> number of dict levels
 
 
-def _strip(tp: Any) -> tuple[Any, str | None]:
+def extra(cls: type[BaseModel], name: str) -> dict:
+    """The field's `json_schema_extra` when it is a mapping, else {}."""
+    e = cls.model_fields[name].json_schema_extra
+    return e if isinstance(e, dict) else {}
+
+
+def under(path: str, row: Row) -> bool:
+    """Is `row` at `path` or below it (a path-segment match, so `deploy` never matches `deployment`)?"""
+    return row.path == path or (row.path.startswith(path) and row.path[len(path)] in ".[")
+
+
+def strip(tp: Any) -> tuple[Any, str | None]:
     """Remove Opt/Annotated and sentinels. Returns (real type, discriminator or None)."""
     disc = None
     while get_origin(tp) is Annotated:
@@ -46,7 +57,7 @@ def _strip(tp: Any) -> tuple[Any, str | None]:
             and not (get_origin(a) is Literal and set(get_args(a)) <= SENTINEL_LITERALS)
         ]
         if len(keep) == 1:
-            inner, inner_disc = _strip(keep[0])
+            inner, inner_disc = strip(keep[0])
             return inner, inner_disc or disc
         return Union[tuple(keep)], disc
     return tp, disc
@@ -58,7 +69,7 @@ def walk(model: type[BaseModel]) -> Walk:
     levels: dict[str, int] = {}
 
     def visit(tp: Any, path: str, chain: tuple, depth: int = 0, dict_path: str = "") -> None:
-        tp, _ = _strip(tp)
+        tp, _ = strip(tp)
         origin = get_origin(tp)
         if origin is dict:
             visit(get_args(tp)[1], f"{path}.*", chain, depth + 1, dict_path if depth else path)
@@ -66,7 +77,7 @@ def walk(model: type[BaseModel]) -> Walk:
         if depth:
             levels[dict_path] = depth
         if origin is list:
-            item, item_disc = _strip(get_args(tp)[0])
+            item, item_disc = strip(get_args(tp)[0])
             if item_disc:  # discriminated union: [kind=x] replaces [*]
                 for m in get_args(item):
                     value = get_args(m.model_fields[item_disc].annotation)[0]

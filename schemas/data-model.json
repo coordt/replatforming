@@ -1160,7 +1160,7 @@
       "description": "A logical setting a capability needs. Never a value.",
       "properties": {
         "setting": {
-          "description": "The logical name, from the capability rule in `reference/`.",
+          "description": "The logical name of the setting.",
           "examples": [
             "graph_host"
           ],
@@ -3937,7 +3937,7 @@
           }
         },
         "consumers": {
-          "description": "The `file` and `capability` records copied from the config item, so a removal transformation knows which code to change.",
+          "description": "The `file` and `capability` records of the code that uses the config item, so a removal transformation knows which code to change.",
           "items": {
             "$ref": "#/$defs/FileConsumer"
           },
@@ -4266,7 +4266,7 @@
       "description": "What the code does in the target state, one record per capability.",
       "properties": {
         "capability": {
-          "description": "An id from the capability catalog in `reference/`.",
+          "description": "The capability id.",
           "examples": [
             "directory_lookup"
           ],

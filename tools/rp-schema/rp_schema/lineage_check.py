@@ -12,7 +12,7 @@ from typing import Any, get_args, get_origin
 import yaml
 from pydantic import BaseModel
 
-from .lineage import Row, Walk, _strip, walk
+from .lineage import Walk, extra, strip, under, walk
 
 KINDS = ("direct", "decision", "rule", "derived", "gap")
 _TOKEN = re.compile(r"\[[^\]]*\]|\{[^}]*\}|[^.\[\]{}]+")
@@ -37,7 +37,7 @@ def _model_has_path(model: type[BaseModel], path: str) -> bool:
         return False
     tp: Any = model
     for tok in toks:
-        tp = _step(_strip(tp)[0], tok)
+        tp = _step(strip(tp)[0], tok)
         if tp is None:
             return False
     return True
@@ -48,7 +48,7 @@ def _step(tp: Any, tok: str) -> Any:
     if tok.startswith("["):
         if get_origin(tp) is not list:
             return None
-        item, disc = _strip(get_args(tp)[0])
+        item, disc = strip(get_args(tp)[0])
         inner = tok[1:-1]
         if inner == "*":
             return item
@@ -129,34 +129,53 @@ def rule_problem(reference: Path, address: Any, *, mapping: bool = False) -> str
     return None
 
 
-def _decision_fields(reference: Path) -> dict[str, set[str]]:
-    """Decision id -> its item fields, from `decisions.yaml`. Anything malformed yields fewer entries."""
+def load_decisions(reference: Path) -> tuple[list[Any], str | None]:
+    """The raw `decisions` list of `decisions.yaml`. Returns (entries, problem); never raises."""
     try:
         doc = yaml.safe_load((Path(reference) / "decisions.yaml").read_text(encoding="utf-8"))
-    except OSError, yaml.YAMLError, UnicodeDecodeError:
-        return {}
-    decisions = doc.get("decisions") if isinstance(doc, dict) else None
+    except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+        return [], f"decisions.yaml: cannot read: {type(e).__name__}"
+    entries = doc.get("decisions") if isinstance(doc, dict) else None
+    if not isinstance(entries, list):
+        return [], "decisions.yaml: decisions is absent or not a list"
+    return entries, None
+
+
+def decision_items(reference: Path) -> list[dict]:
+    """The `decisions.yaml` entries that are mappings with a string id; anything malformed is skipped."""
+    return [d for d in load_decisions(reference)[0] if isinstance(d, dict) and isinstance(d.get("id"), str)]
+
+
+def _decision_fields(reference: Path) -> dict[str, set[str]]:
+    """Decision id -> its item fields, from `decisions.yaml`."""
     out: dict[str, set[str]] = {}
-    for d in decisions if isinstance(decisions, list) else []:
-        if isinstance(d, dict) and isinstance(d.get("id"), str):
-            schema = d.get("schema")
-            props = schema.get("properties") if isinstance(schema, dict) else None
-            out[d["id"]] = {k for k in props if isinstance(k, str)} if isinstance(props, dict) else set()
+    for d in decision_items(reference):
+        schema = d.get("schema")
+        props = schema.get("properties") if isinstance(schema, dict) else None
+        out[d["id"]] = {k for k in props if isinstance(k, str)} if isinstance(props, dict) else set()
     return out
 
 
-def _entry_problem(entry: Any, ctx: dict, *, mapping: bool = False) -> str | None:
-    """Checks 2-6 for one `x-origin` / `x-keys` entry. Returns the problem or None."""
+def entry_shape_problem(entry: Any) -> str | None:
+    """Check 2 for one `x-origin` / `x-keys` entry: a mapping with one known kind and a non-empty string."""
     if not isinstance(entry, dict):
         return "malformed x-origin: not a mapping"
     kinds = [k for k in entry if k != "note"]
     if len(kinds) != 1:
         return f"malformed x-origin: needs exactly one kind of {', '.join(KINDS)}, got {kinds}"
-    kind, value = kinds[0], entry[kinds[0]]
-    if kind not in KINDS:
-        return f"malformed x-origin: unknown kind {kind!r}"
-    if not isinstance(value, str) or not value:
-        return f"malformed x-origin: {kind} needs a non-empty string"
+    if kinds[0] not in KINDS:
+        return f"malformed x-origin: unknown kind {kinds[0]!r}"
+    if not isinstance(entry[kinds[0]], str) or not entry[kinds[0]]:
+        return f"malformed x-origin: {kinds[0]} needs a non-empty string"
+    return None
+
+
+def _entry_problem(entry: Any, ctx: dict, *, mapping: bool = False) -> str | None:
+    """Checks 2-6 for one `x-origin` / `x-keys` entry. Returns the problem or None."""
+    if problem := entry_shape_problem(entry):
+        return problem
+    kind = next(k for k in entry if k != "note")
+    value = entry[kind]
     if kind == "rule":
         return rule_problem(ctx["reference"], value, mapping=mapping)
     return None if kind == "gap" or _resolves(kind, value, ctx) else f"dangling {kind} {value!r}"
@@ -171,15 +190,6 @@ def _resolves(kind: str, value: str, ctx: dict) -> bool:
     if kind == "decision":
         return rest in ctx["decisions"].get(head, ())
     return _model_has_path(ctx["target"], value)
-
-
-def _extra(cls: type[BaseModel], name: str) -> dict:
-    extra = cls.model_fields[name].json_schema_extra
-    return extra if isinstance(extra, dict) else {}
-
-
-def _under(path: str, row: Row) -> bool:
-    return row.path == path or (row.path.startswith(path) and row.path[len(path)] in ".[")
 
 
 def check_lineage(
@@ -197,7 +207,7 @@ def check_lineage(
     problems, origin = _origin_problems(w, ctx)
     problems += _key_problems(w, ctx)
     # derived edges: row -> every row under the target path
-    edges = {p: [r.path for r in w.rows if _under(e["derived"], r)] for p, e in origin.items() if "derived" in e}
+    edges = {p: [r.path for r in w.rows if under(e["derived"], r)] for p, e in origin.items() if "derived" in e}
     gaps = {p for p, e in origin.items() if "gap" in e}
     blocked: set[str] = set()
     changed = True
@@ -218,11 +228,11 @@ def _origin_problems(w: Walk, ctx: dict) -> tuple[list[str], dict[str, dict]]:
     seen: set[tuple[type, str]] = set()  # an inherited entry is checked once, where it is written
     origin: dict[str, dict] = {}
     for row in w.rows:
-        src = next(((c, n) for c, n in reversed(row.fields) if "x-origin" in _extra(c, n)), None)
+        src = next(((c, n) for c, n in reversed(row.fields) if "x-origin" in extra(c, n)), None)
         if src is None:
             problems.append(f"{row.path}: no x-origin")
             continue
-        entry = _extra(*src)["x-origin"]
+        entry = extra(*src)["x-origin"]
         err = _entry_problem(entry, ctx)
         if err is None:
             origin[row.path] = entry
@@ -236,9 +246,9 @@ def _key_problems(w: Walk, ctx: dict) -> list[str]:
     """Check 7: every dict field has one valid `x-keys` entry per dict level."""
     problems: list[str] = []
     for path, levels in w.dict_levels.items():
-        row = next(r for r in w.rows if r.path.startswith(path))
+        row = next((r for r in w.rows if under(path, r)), None)
         names = [t for t in _tokens(path) or () if t != "*" and not t.startswith("[")]
-        keys = _extra(*row.fields[len(names) - 1]).get("x-keys")
+        keys = extra(*row.fields[len(names) - 1]).get("x-keys") if row and names else None
         if not isinstance(keys, list) or len(keys) != levels:
             problems.append(f"{path}: dict field needs {levels} x-keys entries")
             continue
@@ -269,7 +279,7 @@ def _cycles(edges: dict[str, list[str]]) -> list[str]:
 
 def _models(tp: Any) -> list[type[BaseModel]]:
     """Every model reachable from a field type through Opt, unions, list and dict values."""
-    tp, _ = _strip(tp)
+    tp, _ = strip(tp)
     if isinstance(tp, type) and issubclass(tp, BaseModel):
         return [tp]
     return [m for a in get_args(tp) for m in _models(a)]
@@ -346,13 +356,9 @@ def _when_problems(when: Any, ctx: dict) -> list[str]:
 
 def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Path) -> list[str]:
     """Check the internal references of every `decisions.yaml` entry: `trigger` and `resolves_in`."""
-    try:
-        doc = yaml.safe_load((Path(reference) / "decisions.yaml").read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
-        return [f"decisions.yaml: cannot read: {type(e).__name__}"]
-    entries = doc.get("decisions") if isinstance(doc, dict) else None
-    if not isinstance(entries, list):
-        return ["decisions.yaml: decisions is absent or not a list"]
+    entries, problem = load_decisions(reference)
+    if problem:
+        return [problem]
     ctx = {"current": current, "tla": tla, "reference": reference, "decisions": _decision_fields(reference)}
     problems = []
     for i, d in enumerate(entries):
