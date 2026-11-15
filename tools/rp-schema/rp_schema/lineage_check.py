@@ -265,3 +265,101 @@ def _cycles(edges: dict[str, list[str]]) -> list[str]:
         if p not in state:
             dfs(p, [p])
     return found
+
+
+def _models(tp: Any) -> list[type[BaseModel]]:
+    """Every model reachable from a field type through Opt, unions, list and dict values."""
+    tp, _ = _strip(tp)
+    if isinstance(tp, type) and issubclass(tp, BaseModel):
+        return [tp]
+    return [m for a in get_args(tp) for m in _models(a)]
+
+
+def _field_path_ok(model: type[BaseModel], names: list[str]) -> bool:
+    """Do the literal field names resolve in turn from `model`, looking through lists, dicts and unions?"""
+    cands = [model]
+    for i, name in enumerate(names):
+        hits = [m.model_fields[name].annotation for m in cands if name in m.model_fields]
+        if not hits:
+            return False
+        cands = [m for h in hits for m in _models(h)]
+        if not cands and i < len(names) - 1:
+            return False
+    return True
+
+
+def _factor_problem(factor: str, ctx: dict) -> str | None:
+    """Does one `for_each` factor (`tla`, a `current_state`/`tla_info` path, or `<decision>.<field>`) resolve?"""
+    if factor == "tla":
+        return None
+    if "#" in factor:  # a Rule address
+        return rule_problem(ctx["reference"], factor)
+    head, _, rest = factor.partition(".")
+    if head in ctx["decisions"]:
+        return None if rest.split(".")[0] in ctx["decisions"][head] else f"{factor!r} is not a field of {head}"
+    model = {"current_state": ctx["current"], "tla_info": ctx["tla"]}.get(head)
+    names = [t for t in rest.split(".") if t and t != "*" and not t.startswith("{")]
+    return None if model and names and _field_path_ok(model, names) else f"{factor!r} does not resolve"
+
+
+def _trigger_problems(trigger: Any, ctx: dict) -> list[str]:
+    """Problems in one decision's `trigger`; every malformed shape is a problem, never an error."""
+    if not isinstance(trigger, dict):
+        return ["trigger is absent or not a mapping"]
+    problems = []
+    for_each, item_id = trigger.get("for_each"), trigger.get("item_id")
+    bound = {"tla"}
+    if not isinstance(for_each, str):
+        problems.append("trigger.for_each is missing or not a string")
+    else:
+        bound |= {n for m in re.findall(r"\{(\w+)\}|\bas (\w+)", for_each) for n in m if n}
+        for part in for_each.split(" x "):
+            err = _factor_problem(re.sub(r"\s+as \w+$", "", part.strip()), ctx)
+            problems += [f"trigger.for_each: {err}"] if err else []
+    if not isinstance(item_id, str):
+        problems.append("trigger.item_id is missing or not a string")
+    else:
+        unbound = [n for n in re.findall(r"\{(\w+)\}", item_id) if n not in bound]
+        problems += [f"trigger.item_id: {{{n}}} is not bound by for_each" for n in unbound]
+    return problems + _when_problems(trigger.get("when", []), ctx)
+
+
+def _when_problems(when: Any, ctx: dict) -> list[str]:
+    """Problems in a trigger's `when` list: each `decided:` names an existing decision and field."""
+    if not isinstance(when, list):
+        return ["trigger.when is not a list"]
+    problems = []
+    for c in when:
+        if isinstance(c, dict) and "data" in c:  # prose, never checked
+            continue
+        d = c.get("decided") if isinstance(c, dict) else None
+        item, field = (d.get("item"), d.get("field")) if isinstance(d, dict) else (None, None)
+        dec = item.partition(".")[0] if isinstance(item, str) else None
+        if not (dec and isinstance(field, str)):
+            problems.append(f"trigger.when: malformed condition {c!r}")
+        elif dec not in ctx["decisions"]:
+            problems.append(f"trigger.when: decided names unknown decision {item!r}")
+        elif field not in ctx["decisions"][dec]:
+            problems.append(f"trigger.when: decided field {field!r} is not a field of {dec}")
+    return problems
+
+
+def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Path) -> list[str]:
+    """Check the internal references of every `decisions.yaml` entry: `trigger` and `resolves_in`."""
+    try:
+        doc = yaml.safe_load((Path(reference) / "decisions.yaml").read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+        return [f"decisions.yaml: cannot read: {type(e).__name__}"]
+    entries = doc.get("decisions") if isinstance(doc, dict) else None
+    if not isinstance(entries, list):
+        return ["decisions.yaml: decisions is absent or not a list"]
+    ctx = {"current": current, "tla": tla, "reference": reference, "decisions": _decision_fields(reference)}
+    problems = []
+    for i, d in enumerate(entries):
+        if not isinstance(d, dict) or not isinstance(d.get("id"), str):
+            problems.append(f"decisions[{i}]: not a mapping with a string id")
+            continue
+        problems += [f"{d['id']}: {p}" for p in _trigger_problems(d.get("trigger"), ctx)]
+        if "resolves_in" in d and (err := rule_problem(reference, d["resolves_in"])):
+            problems.append(f"{d['id']}: resolves_in: {err}")
+    return problems
