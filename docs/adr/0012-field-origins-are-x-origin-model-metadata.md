@@ -1,5 +1,5 @@
 ---
-status: accepted (shape decided by ADR 0013)
+status: accepted (shape decided by ADR 0013, rows by ADR 0014)
 ---
 
 # Field Origins are `x-origin` model metadata, and changing one is additive
@@ -19,3 +19,4 @@ Each `TargetState` field's Origin is recorded on its Pydantic field as `json_sch
 - The Origin is recorded once. Origin sentences ("From the `ckp_cluster` decision.") come out of field descriptions, and `docs/data-target-state.md` links to the Lineage map instead of stating Origins, once its disagreements with the models are settled.
 - A change to the decision catalog that renames a decision or item also needs a model edit to its `x-origin`.
 - The shape of the `x-origin` value is decided in ADR 0013.
+- What counts as a leaf path, and how it is written, is decided in ADR 0014.
