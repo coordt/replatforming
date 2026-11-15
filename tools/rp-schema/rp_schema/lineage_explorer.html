@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lineage map explorer</title>
+<style>
+:root{--fg:#1f2328;--mut:#59636e;--bd:#d1d9e0;--bg:#fff;--alt:#f6f8fa;--gap:#cf222e;--gapbg:#ffebe9;--warn:#9a6700;--warnbg:#fff8c5;--acc:#0969da}
+@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--mut:#9198a1;--bd:#3d444d;--bg:#0d1117;--alt:#151b23;--gap:#ff7b72;--gapbg:#3c1618;--warn:#d29922;--warnbg:#2e2510;--acc:#4493f8}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 96px}
+h1{font-size:26px;border-bottom:1px solid var(--bd);padding-bottom:6px}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--alt);padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%}
+.b{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:10px;border:1px solid currentColor;margin-right:4px;white-space:nowrap}
+.b.gap{color:var(--gap)}.b.up{color:var(--warn);background:var(--warnbg)}.b.k{color:var(--mut)}
+.mut{color:var(--mut)}.small{font-size:12px}
+.callout{border-left:4px solid var(--gap);background:var(--gapbg);padding:8px 12px;margin:10px 0;border-radius:4px}
+.callout.warn{border-color:var(--warn);background:var(--warnbg)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 12px}.bar input[type=search]{padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg);min-width:220px}
+.chip{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:14px;padding:2px 10px;cursor:pointer;font:inherit;font-size:12px}.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.split{display:grid;grid-template-columns:1fr 340px;gap:16px}@media (max-width:820px){.split{grid-template-columns:1fr}}
+.tree td{border-bottom:1px solid var(--bd);cursor:pointer;padding:5px 9px}.tree tr:hover td{background:var(--alt)}.tree tr.sel td{background:var(--warnbg)}
+.panel{border:1px solid var(--bd);border-radius:6px;padding:12px;position:sticky;top:12px;align-self:start}
+a{color:var(--acc)}
+</style></head><body><main id="app"></main>
+<script>
+const D=__DATA__, R=D.rows, BY=Object.fromEntries(R.map(r=>[r.path,r]));
+const GROUPS=[...new Set(R.map(r=>r.group))];
+const KIND={direct:'Direct',decision:'Decision',rule:'Rule',derived:'Derived',gap:'Gap'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const c=s=>`<code>${esc(s)}</code>`;
+const blocked=r=>r.blocked_by.length>0;
+const badge=r=>(r.kind==='gap'?'<span class="b gap">GAP</span>':`<span class="b k">${r.kind?KIND[r.kind]:'No origin'}</span>`)+(blocked(r)?'<span class="b up">blocked by Gap</span>':'');
+const origin=r=>r.kind==='gap'?`<span class="b gap">GAP</span>${esc(r.note||'')}`:r.kind?`<span class="b k">${KIND[r.kind]}</span>${c(r.value)}${r.note?` <span class="mut small">${esc(r.note)}</span>`:''}`:'<span class="mut">none</span>';
+const st={g:null,k:null,gapOnly:false,q:'',sel:null};
+const link=p=>`<a href="#" data-go="${esc(p)}">${c(p)}</a>`;
+function panel(){const r=BY[st.sel];if(!r)return'<span class="mut">Select a field.</span>';
+  return `<div>${c(r.path)}</div><p><b>Origin</b><br>${origin(r)}</p>${r.keys.length?`<p><b>x-keys</b><br>${r.keys.map(c).join(' × ')}</p>`:''}
+  <p><b>Waits on</b><br>${r.waits.map(w=>`${c(w.decision)}<div class="mut small">When: ${esc(w.when||'—')}</div>`).join('')||'<span class="mut">nothing</span>'}</p>
+  ${r.kind==='gap'?`<div class="callout"><b>To fix:</b> give this field an Origin.${r.unblocks.length?`<br><b>That also unblocks ${r.unblocks.length} field${r.unblocks.length>1?'s':''}:</b><br>${r.unblocks.map(link).join('<br>')}`:''}</div>`:''}
+  ${blocked(r)?`<div class="callout warn"><b>Blocked by Gap.</b> Its own Origin is fine; it waits on:${r.blocked_by.map(b=>`<p style="margin:6px 0">${link(b.gap)}<br><span class="small">${esc(b.note)}</span><br><span class="mut small">path: ${b.path.map(esc).join(' ← ')}</span></p>`).join('')}</div>`:''}
+  ${r.feeds.length?`<p><b>Feeds</b><br>${r.feeds.map(c).join('<br>')}</p>`:''}`;}
+function render(){
+  const chip=(l,on,a)=>`<button class="chip" aria-pressed="${on}" data-act="${a}">${l}</button>`;
+  const vis=R.filter(r=>(!st.g||r.group===st.g)&&(!st.k||r.kind===st.k)&&(!st.gapOnly||r.kind==='gap'||blocked(r))&&r.path.includes(st.q));
+  let h=`<h1>Lineage map explorer</h1><p class="mut">${R.length} fields · ${D.gaps.length} Gaps · ${R.filter(blocked).length} blocked by Gap</p>
+  ${D.gaps.length?`<div class="callout"><b>Gaps, ranked by fields unblocked</b><ol>${D.gaps.map(g=>`<li>${link(g.path)} (${g.unblocks}) <span class="mut small">${esc(g.note)}</span></li>`).join('')}</ol></div>`:''}
+  <div class="bar"><input type="search" placeholder="Search paths…" value="${esc(st.q)}" id="q">${chip('Gaps & blocked by Gap',st.gapOnly,'gapOnly')}</div>
+  <div class="bar"><span class="mut small">Group</span>${GROUPS.map(g=>chip(esc(g),st.g===g,'g:'+g)).join('')}</div>
+  <div class="bar"><span class="mut small">Origin</span>${Object.entries(KIND).map(([k,l])=>chip(l,st.k===k,'k:'+k)).join('')}</div>
+  <div class="split"><table class="tree">`;
+  let last=[];for(const r of vis){const parts=r.path.split('.');let i=0;while(i<parts.length-1&&last[i]===parts[i])i++;
+    for(let j=i;j<parts.length-1;j++)h+=`<tr><td colspan="2" class="mut small" style="padding-left:${8+j*16}px;cursor:default">${esc(parts[j])}</td></tr>`;last=parts;
+    h+=`<tr data-p="${esc(r.path)}" class="${st.sel===r.path?'sel':''}"><td style="padding-left:${8+(parts.length-1)*16}px">${c(parts.at(-1))}</td><td>${badge(r)}</td></tr>`;}
+  h+=`</table><aside class="panel">${panel()}</aside></div>`;
+  document.getElementById('app').innerHTML=h;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]'),t=e.target.closest('tr[data-p]'),j=e.target.closest('[data-go]');
+  if(j){e.preventDefault();Object.assign(st,{g:null,k:null,gapOnly:false,q:'',sel:j.dataset.go});render();}
+  else if(b){const a=b.dataset.act;if(a==='gapOnly')st.gapOnly=!st.gapOnly;else{const[f,val]=a.split(/:(.*)/);st[f]=st[f]===val?null:val;}render();}
+  else if(t){st.sel=t.dataset.p;render();}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){st.q=e.target.value;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length);}});
+render();
+</script></body></html>
