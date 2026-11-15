@@ -23,6 +23,9 @@ GROUP = {
     "app_config_keys",
     "retired_config",
     "capabilities",
+    "integrations",
+    "flows",
+    "authorization",
 }
 
 

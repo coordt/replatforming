@@ -435,18 +435,35 @@ class Destination(Model):
 
 
 class Integration(Model):
-    """A target integration. One record per current integration that is not retired.
+    """A target integration. One record per current integration that is not retired."""
 
-    Computed from the integrations decision.
-    """
-
-    name: str = Field(description="Name of the integration.", examples=["Nightly settlement file"])
-    disposition: Literal["keep", "reroute"] = Field(description="Whether the connection is kept as is or re-routed.")
+    name: str = Field(
+        description="Name of the integration.",
+        examples=["Nightly settlement file"],
+        json_schema_extra={"x-origin": {"direct": "current_state.integrations[*].name"}},
+    )
+    disposition: Literal["keep", "reroute"] = Field(
+        description="Whether the connection is kept as is or re-routed.",
+        json_schema_extra={"x-origin": {"decision": "integrations.disposition"}},
+    )
     destinations: Opt[dict[str, Destination]] = Field(
         default=None,
-        description="Per-environment map of `ip` and `ports`, with keys matching `target_state.environments`.",
+        description="Per-environment map of `ip` and `ports`.",
+        json_schema_extra={
+            "x-origin": {"decision": "integrations.destinations"},
+            "x-keys": [{"derived": "environments"}],
+        },
     )
-    item: str = Field(description="The decision item ID.", examples=["integrations.nightly-settlement-file"])
+    item: str = Field(
+        description="The decision item ID.",
+        examples=["integrations.nightly-settlement-file"],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The item ID is `integrations.` plus the name. A decision item ID is not an item field, so no "
+                "Origin can point at it."
+            }
+        },
+    )
 
 
 class Flow(Model):
@@ -456,15 +473,40 @@ class Flow(Model):
     retired, and only where the source and destination networks differ.
     """
 
-    environment: str = Field(description="Target environment.", examples=["DEV"])
-    kind: Literal["integration", "data_store"] = Field(description="What the flow serves.")
+    environment: str = Field(
+        description="Target environment.",
+        examples=["DEV"],
+        json_schema_extra={"x-origin": {"derived": "environments"}},
+    )
+    kind: Literal["integration", "data_store"] = Field(
+        description="What the flow serves.",
+        json_schema_extra={
+            "x-origin": {
+                "derived": "integrations[*].item",
+                "note": "`integration` when the source record is in `integrations`, `data_store` when it is "
+                "in `data_storage`.",
+            }
+        },
+    )
     item: str = Field(
         description="The decision item ID of the integration or data store.",
         examples=["integrations.nightly-settlement-file"],
+        json_schema_extra={
+            "x-origin": {
+                "derived": "integrations[*].item",
+                "note": "Or `data_storage[*].item` when `kind` is `data_store`.",
+            }
+        },
     )
     source_network: str = Field(
         description="The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.",
         examples=["tst-dev-cluster"],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The `ckp_cluster` network record names the source. For `aca` there is no `ckp_cluster` "
+                "record, so the source is undefined."
+            }
+        },
     )
     destination_network: str = Field(
         description=(
@@ -472,13 +514,19 @@ class Flow(Model):
             "whose `ranges` contain the endpoint address."
         ),
         examples=["corp-datacenter"],
+        json_schema_extra={
+            "x-origin": {"derived": "networks", "note": "The network whose `ranges` contain `destination.ip`."}
+        },
     )
     destination: Destination = Field(
-        description=(
-            "For an integration, the record in its `destinations`. For a data store moving to Azure, the endpoint "
-            "and port from the deployed evidence. For a data store that stays on-prem, "
-            "the endpoint from a human decision."
-        )
+        description="The endpoint address and ports the flow reaches.",
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The endpoint of a migrated data store comes from deployed evidence that is not modeled, "
+                "and the endpoint of a kept data store comes from a human decision that has no endpoint field. "
+                "An integration's endpoint is Decision `integrations.destinations`."
+            }
+        },
     )
 
 
@@ -507,22 +555,46 @@ class WorkloadIdentity(Model):
 
 
 class TokenContract(Model):
-    """From the `token_contract` item."""
+    """The token contract."""
 
-    token_type: Literal["access_token", "id_token"] = Field(description="Type of token.")
-    token_version: Literal["1.0", "2.0"] = Field(description="Token version.")
+    token_type: Literal["access_token", "id_token"] = Field(
+        description="Type of token.", json_schema_extra={"x-origin": {"decision": "token_contract.token_type"}}
+    )
+    token_version: Literal["1.0", "2.0"] = Field(
+        description="Token version.", json_schema_extra={"x-origin": {"decision": "token_contract.token_version"}}
+    )
     allowed_callers: list[str] = Field(
-        description="Callers allowed to use the token contract.", examples=[["reponame2"]]
+        description="Callers allowed to use the token contract.",
+        examples=[["reponame2"]],
+        json_schema_extra={"x-origin": {"decision": "token_contract.allowed_callers"}},
     )
     required_roles: Opt[list[str]] = Field(
-        default=None, description="Roles the token must carry.", examples=[["MMD.Admin"]]
+        default=None,
+        description="Roles the token must carry.",
+        examples=[["MMD.Admin"]],
+        json_schema_extra={"x-origin": {"decision": "token_contract.required_roles"}},
     )
-    required_scopes: Opt[list[str]] = Field(default=None, description="Scopes the token must carry.")
+    required_scopes: Opt[list[str]] = Field(
+        default=None,
+        description="Scopes the token must carry.",
+        json_schema_extra={"x-origin": {"decision": "token_contract.required_scopes"}},
+    )
     by_environment: Opt[dict[str, dict[str, str]]] = Field(
         default=None,
-        description=(
-            "Map of environment name to the `issuer`, `audience`, and `tenant`, which are computed per environment."
-        ),
+        description="Map of environment name to the `issuer`, `audience`, and `tenant`.",
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The `issuer`, `audience` and `tenant` are computed per environment, but no input is "
+                "named for them."
+            },
+            "x-keys": [
+                {"derived": "environments"},
+                {
+                    "gap": "The inner keys are the fixed set `issuer`, `audience` and `tenant`. A dict whose "
+                    "keys are a fixed set should be a model (model finding)."
+                },
+            ],
+        },
         examples=[
             {
                 "PROD": {
@@ -536,65 +608,101 @@ class TokenContract(Model):
 
 
 class IdentityCrosswalk(Model):
-    """From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key."""
+    """The identity crosswalk. Absent when no lookup consumes the old directory key."""
 
-    from_: str = Field(alias="from", description="The old directory key.", examples=["employee_id"])
-    to: Opt[list[str]] = Field(default=None, description="The target claims it maps to.", examples=[["oid", "tid"]])
-    method: Opt[Literal["graph_attribute_match", "mapping_table"]] = Field(
-        default=None, description="How the crosswalk is performed."
+    from_: str = Field(
+        alias="from",
+        description="The old directory key.",
+        examples=["employee_id"],
+        json_schema_extra={"x-origin": {"decision": "identity_crosswalk.from"}},
     )
-    graph_property: Opt[str] = Field(default=None, description="The Graph property matched against.")
+    to: Opt[list[str]] = Field(
+        default=None,
+        description="The target claims it maps to.",
+        examples=[["oid", "tid"]],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The constant `[oid, tid]` is stated in the decisions doc, not in an item field or a "
+                "file in `reference/`."
+            }
+        },
+    )
+    method: Opt[Literal["graph_attribute_match", "mapping_table"]] = Field(
+        default=None,
+        description="How the crosswalk is performed.",
+        json_schema_extra={"x-origin": {"decision": "identity_crosswalk.method"}},
+    )
+    graph_property: Opt[str] = Field(
+        default=None,
+        description="The Graph property matched against.",
+        json_schema_extra={"x-origin": {"decision": "identity_crosswalk.graph_property"}},
+    )
 
 
 class ExternalUserIdentity(Model):
-    """From the `external_user_identity` item. Absent when no action has `caller_type: external_user`."""
+    """The external user identity. Absent when no action has `caller_type: external_user`."""
 
-    provider: str = Field(description="External identity provider.", examples=["ping"])
-    subject_claim: str = Field(description="Claim that carries the external user's subject.", examples=["sub"])
+    provider: str = Field(
+        description="External identity provider.",
+        examples=["ping"],
+        json_schema_extra={"x-origin": {"decision": "external_user_identity.provider"}},
+    )
+    subject_claim: str = Field(
+        description="Claim that carries the external user's subject.",
+        examples=["sub"],
+        json_schema_extra={"x-origin": {"decision": "external_user_identity.subject_claim"}},
+    )
 
 
 class Authorization(Model):
     """The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity.
 
-    Computed from `decisions/authorization.json`. While any item they depend on is `open` or
-    `stale`, a field is `pending_decision`.
+    While any item they depend on is `open` or `stale`, a field is `pending_decision`.
     """
 
-    token_contract: Opt[Pending[TokenContract]] = Field(default=None, description="From the `token_contract` item.")
+    token_contract: Opt[Pending[TokenContract]] = Field(default=None, description="The token contract.")
     roles: Opt[Pending[list[str]]] = Field(
         default=None,
         description=(
-            "The `app_role` of every `authorization` item decided `app_role`, from App Role naming or a human "
-            "override. Role definitions only: assigning principals to roles happens in Entra after deployment."
+            "The app roles of the authorization items. Role definitions only: assigning principals to roles "
+            "happens in Entra after deployment."
         ),
         examples=[["MMD.Admin"]],
+        json_schema_extra={
+            "x-origin": {
+                "decision": "authorization.app_role",
+                "note": "Every item decided `app_role`.",
+            }
+        },
     )
     claims: Opt[Pending[list[str]]] = Field(
         default=None,
-        description=(
-            "Fed by the `token_claim` targets of the LDAP attributes decision and by the `oid` and `tid` claims "
-            "that `identity_crosswalk` requires."
-        ),
+        description="The claims the token carries.",
         examples=[["oid", "tid"]],
+        json_schema_extra={
+            "x-origin": {
+                "decision": "ldap_attributes.target",
+                "note": "The targets of attributes decided `token_claim`, plus the `oid` and `tid` claims that "
+                "`identity_crosswalk` requires.",
+            }
+        },
     )
     apim_policies: Opt[Pending[list[str]]] = Field(
         default=None,
         description=(
-            "The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, "
-            "and `required_roles` when set. There is no decision for it, and APIM enforces nothing else."
+            "The checks APIM enforces: issuer, audience, tenant, `allowed_callers`, and `required_roles` when "
+            "set. There is no decision for it, and APIM enforces nothing else."
         ),
         examples=[["issuer", "audience", "tenant", "allowed_callers", "required_roles"]],
+        json_schema_extra={"x-origin": {"derived": "authorization.token_contract"}},
     )
     identity_crosswalk: Opt[Pending[IdentityCrosswalk]] = Field(
         default=None,
-        description="From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.",
+        description="The identity crosswalk. Absent when no lookup consumes the old directory key.",
     )
     external_user_identity: Opt[Pending[ExternalUserIdentity]] = Field(
         default=None,
-        description=(
-            "From the `external_user_identity` item, with fields defined in the decision catalog. Absent when "
-            "no action has `caller_type: external_user`."
-        ),
+        description="The external user identity. Absent when no action has `caller_type: external_user`.",
     )
 
 
@@ -843,10 +951,10 @@ class TargetState(Model):
         json_schema_extra={"x-origin": {"gap": _CAPABILITY_GAP}},
     )
     data_storage: Pending[list[DataStore]] = Field(description="The target data stores.")
-    integrations: Pending[list[Integration]] = Field(description="From the integrations decision.")
+    integrations: Pending[list[Integration]] = Field(description="The target integrations.")
     flows: Pending[list[Flow]] | Literal["pending_evidence"] = Field(
         description=(
-            "Computed network flows covering the integrations and data stores that cross networks. "
+            "The network flows covering the integrations and data stores that cross networks. "
             "`pending_evidence` until the deployed evidence exists for the environment."
         )
     )

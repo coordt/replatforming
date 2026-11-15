@@ -2314,7 +2314,7 @@
     },
     "ExternalUserIdentity": {
       "additionalProperties": false,
-      "description": "From the `external_user_identity` item. Absent when no action has `caller_type: external_user`.",
+      "description": "The external user identity. Absent when no action has `caller_type: external_user`.",
       "properties": {
         "provider": {
           "description": "External identity provider.",
@@ -2322,7 +2322,10 @@
             "ping"
           ],
           "title": "Provider",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "external_user_identity.provider"
+          }
         },
         "subject_claim": {
           "description": "Claim that carries the external user's subject.",
@@ -2330,7 +2333,10 @@
             "sub"
           ],
           "title": "Subject Claim",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "external_user_identity.subject_claim"
+          }
         }
       },
       "required": [
@@ -2384,7 +2390,10 @@
             "DEV"
           ],
           "title": "Environment",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "derived": "environments"
+          }
         },
         "kind": {
           "description": "What the flow serves.",
@@ -2393,7 +2402,11 @@
             "data_store"
           ],
           "title": "Kind",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "derived": "integrations[*].item",
+            "note": "`integration` when the source record is in `integrations`, `data_store` when it is in `data_storage`."
+          }
         },
         "item": {
           "description": "The decision item ID of the integration or data store.",
@@ -2401,7 +2414,11 @@
             "integrations.nightly-settlement-file"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "derived": "integrations[*].item",
+            "note": "Or `data_storage[*].item` when `kind` is `data_store`."
+          }
         },
         "source_network": {
           "description": "The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.",
@@ -2409,7 +2426,10 @@
             "tst-dev-cluster"
           ],
           "title": "Source Network",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The `ckp_cluster` network record names the source. For `aca` there is no `ckp_cluster` record, so the source is undefined."
+          }
         },
         "destination_network": {
           "description": "The name of the network record containing the destination. For an on-prem destination, the record whose `ranges` contain the endpoint address.",
@@ -2417,11 +2437,18 @@
             "corp-datacenter"
           ],
           "title": "Destination Network",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "derived": "networks",
+            "note": "The network whose `ranges` contain `destination.ip`."
+          }
         },
         "destination": {
           "$ref": "#/$defs/rp_schema__models__target_state__Destination",
-          "description": "For an integration, the record in its `destinations`. For a data store moving to Azure, the endpoint and port from the deployed evidence. For a data store that stays on-prem, the endpoint from a human decision."
+          "description": "The endpoint address and ports the flow reaches.",
+          "x-origin": {
+            "gap": "The endpoint of a migrated data store comes from deployed evidence that is not modeled, and the endpoint of a kept data store comes from a human decision that has no endpoint field. An integration's endpoint is Decision `integrations.destinations`."
+          }
         }
       },
       "required": [
@@ -2625,7 +2652,7 @@
     },
     "IdentityCrosswalk": {
       "additionalProperties": false,
-      "description": "From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.",
+      "description": "The identity crosswalk. Absent when no lookup consumes the old directory key.",
       "properties": {
         "from": {
           "description": "The old directory key.",
@@ -2633,7 +2660,10 @@
             "employee_id"
           ],
           "title": "From",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "identity_crosswalk.from"
+          }
         },
         "to": {
           "default": null,
@@ -2648,7 +2678,10 @@
             "type": "string"
           },
           "title": "To",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "The constant `[oid, tid]` is stated in the decisions doc, not in an item field or a file in `reference/`."
+          }
         },
         "method": {
           "default": null,
@@ -2658,13 +2691,19 @@
             "mapping_table"
           ],
           "title": "Method",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "identity_crosswalk.method"
+          }
         },
         "graph_property": {
           "default": null,
           "description": "The Graph property matched against.",
           "title": "Graph Property",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "identity_crosswalk.graph_property"
+          }
         }
       },
       "required": [
@@ -4797,7 +4836,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "From the integrations decision.",
+          "description": "The target integrations.",
           "title": "Integrations"
         },
         "flows": {
@@ -4819,7 +4858,7 @@
               "type": "string"
             }
           ],
-          "description": "Computed network flows covering the integrations and data stores that cross networks. `pending_evidence` until the deployed evidence exists for the environment.",
+          "description": "The network flows covering the integrations and data stores that cross networks. `pending_evidence` until the deployed evidence exists for the environment.",
           "title": "Flows"
         },
         "workload_identity": {
@@ -5096,7 +5135,7 @@
     },
     "TokenContract": {
       "additionalProperties": false,
-      "description": "From the `token_contract` item.",
+      "description": "The token contract.",
       "properties": {
         "token_type": {
           "description": "Type of token.",
@@ -5105,7 +5144,10 @@
             "id_token"
           ],
           "title": "Token Type",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "token_contract.token_type"
+          }
         },
         "token_version": {
           "description": "Token version.",
@@ -5114,7 +5156,10 @@
             "2.0"
           ],
           "title": "Token Version",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "token_contract.token_version"
+          }
         },
         "allowed_callers": {
           "description": "Callers allowed to use the token contract.",
@@ -5127,7 +5172,10 @@
             "type": "string"
           },
           "title": "Allowed Callers",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "token_contract.allowed_callers"
+          }
         },
         "required_roles": {
           "default": null,
@@ -5141,7 +5189,10 @@
             "type": "string"
           },
           "title": "Required Roles",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "token_contract.required_roles"
+          }
         },
         "required_scopes": {
           "default": null,
@@ -5150,7 +5201,10 @@
             "type": "string"
           },
           "title": "Required Scopes",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "token_contract.required_scopes"
+          }
         },
         "by_environment": {
           "additionalProperties": {
@@ -5160,7 +5214,7 @@
             "type": "object"
           },
           "default": null,
-          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`, which are computed per environment.",
+          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`.",
           "examples": [
             {
               "PROD": {
@@ -5171,7 +5225,18 @@
             }
           ],
           "title": "By Environment",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "derived": "environments"
+            },
+            {
+              "gap": "The inner keys are the fixed set `issuer`, `audience` and `tenant`. A dict whose keys are a fixed set should be a model (model finding)."
+            }
+          ],
+          "x-origin": {
+            "gap": "The `issuer`, `audience` and `tenant` are computed per environment, but no input is named for them."
+          }
         }
       },
       "required": [
@@ -5789,7 +5854,7 @@
     },
     "rp_schema__models__target_state__Authorization": {
       "additionalProperties": false,
-      "description": "The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity.\n\nComputed from `decisions/authorization.json`. While any item they depend on is `open` or\n`stale`, a field is `pending_decision`.",
+      "description": "The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity.\n\nWhile any item they depend on is `open` or `stale`, a field is `pending_decision`.",
       "properties": {
         "token_contract": {
           "anyOf": [
@@ -5804,7 +5869,7 @@
             }
           ],
           "default": null,
-          "description": "From the `token_contract` item.",
+          "description": "The token contract.",
           "title": "Token Contract"
         },
         "roles": {
@@ -5823,13 +5888,17 @@
             }
           ],
           "default": null,
-          "description": "The `app_role` of every `authorization` item decided `app_role`, from App Role naming or a human override. Role definitions only: assigning principals to roles happens in Entra after deployment.",
+          "description": "The app roles of the authorization items. Role definitions only: assigning principals to roles happens in Entra after deployment.",
           "examples": [
             [
               "MMD.Admin"
             ]
           ],
-          "title": "Roles"
+          "title": "Roles",
+          "x-origin": {
+            "decision": "authorization.app_role",
+            "note": "Every item decided `app_role`."
+          }
         },
         "claims": {
           "anyOf": [
@@ -5847,14 +5916,18 @@
             }
           ],
           "default": null,
-          "description": "Fed by the `token_claim` targets of the LDAP attributes decision and by the `oid` and `tid` claims that `identity_crosswalk` requires.",
+          "description": "The claims the token carries.",
           "examples": [
             [
               "oid",
               "tid"
             ]
           ],
-          "title": "Claims"
+          "title": "Claims",
+          "x-origin": {
+            "decision": "ldap_attributes.target",
+            "note": "The targets of attributes decided `token_claim`, plus the `oid` and `tid` claims that `identity_crosswalk` requires."
+          }
         },
         "apim_policies": {
           "anyOf": [
@@ -5872,7 +5945,7 @@
             }
           ],
           "default": null,
-          "description": "The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.",
+          "description": "The checks APIM enforces: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.",
           "examples": [
             [
               "issuer",
@@ -5882,7 +5955,10 @@
               "required_roles"
             ]
           ],
-          "title": "Apim Policies"
+          "title": "Apim Policies",
+          "x-origin": {
+            "derived": "authorization.token_contract"
+          }
         },
         "identity_crosswalk": {
           "anyOf": [
@@ -5897,7 +5973,7 @@
             }
           ],
           "default": null,
-          "description": "From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.",
+          "description": "The identity crosswalk. Absent when no lookup consumes the old directory key.",
           "title": "Identity Crosswalk"
         },
         "external_user_identity": {
@@ -5913,7 +5989,7 @@
             }
           ],
           "default": null,
-          "description": "From the `external_user_identity` item, with fields defined in the decision catalog. Absent when no action has `caller_type: external_user`.",
+          "description": "The external user identity. Absent when no action has `caller_type: external_user`.",
           "title": "External User Identity"
         }
       },
@@ -6107,7 +6183,7 @@
     },
     "rp_schema__models__target_state__Integration": {
       "additionalProperties": false,
-      "description": "A target integration. One record per current integration that is not retired.\n\nComputed from the integrations decision.",
+      "description": "A target integration. One record per current integration that is not retired.",
       "properties": {
         "name": {
           "description": "Name of the integration.",
@@ -6115,7 +6191,10 @@
             "Nightly settlement file"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.integrations[*].name"
+          }
         },
         "disposition": {
           "description": "Whether the connection is kept as is or re-routed.",
@@ -6124,16 +6203,27 @@
             "reroute"
           ],
           "title": "Disposition",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "integrations.disposition"
+          }
         },
         "destinations": {
           "additionalProperties": {
             "$ref": "#/$defs/rp_schema__models__target_state__Destination"
           },
           "default": null,
-          "description": "Per-environment map of `ip` and `ports`, with keys matching `target_state.environments`.",
+          "description": "Per-environment map of `ip` and `ports`.",
           "title": "Destinations",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ],
+          "x-origin": {
+            "decision": "integrations.destinations"
+          }
         },
         "item": {
           "description": "The decision item ID.",
@@ -6141,7 +6231,10 @@
             "integrations.nightly-settlement-file"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The item ID is `integrations.` plus the name. A decision item ID is not an item field, so no Origin can point at it."
+          }
         }
       },
       "required": [
