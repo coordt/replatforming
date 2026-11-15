@@ -26,7 +26,7 @@ Each field has exactly one entry, either its own or inherited from an ancestor f
 
 | Kind | Entry | Points at |
 |---|---|---|
-| Direct | `{direct: <path>}` | A field in the `CurrentState` or `TlaInfo` models |
+| Direct | `{direct: <path>}` | A field in the `CurrentState` or `TlaInfo` models. `<path>` starts with `current_state.` or `tla_info.`, then uses the row path syntax, for example `tla_info.application_repos` |
 | Decision | `{decision: <decision>.<item_field>}` | A decision and item in `reference/decisions.yaml` |
 | Rule | `{rule: <file>#<path>}` | A value in a YAML file in `reference/` |
 | Derived | `{derived: <target path>}` | Another `TargetState` field, in the row path syntax, including `[kind=…]` |
@@ -82,7 +82,7 @@ The human view is a generated HTML explorer report that is **never committed**. 
 ## Known starting state
 
 The first-pass inventory (`../research/target-state-origin-inventory.md`) found:
-- 135 leaf paths, which are 133 rows once `meta` is excluded (ADR 0014)
+- 135 leaf paths, which are 133 rows once `meta` is excluded (ADR 0014). This is the inventory's arithmetic. The walker over the real models counts more (141 at the time of writing), and its count is the one the check prints
 - 11 Gaps and 7 partial Gaps
 - 8 prose/model disagreements
 - 5 dangling references

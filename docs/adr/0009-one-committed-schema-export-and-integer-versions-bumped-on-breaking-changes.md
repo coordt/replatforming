@@ -20,6 +20,9 @@ A schema change is **additive** when every file valid before the change is still
 - a new definition or a new versioned file type
 - a change to a title or description
 - a change to a field's Origin (`x-origin`, ADR 0012)
+- a free-form string map (`dict[str, str]`) replaced by a reference to a model whose properties are all plain strings (no length, pattern, format or enum constraint)
+
+The last entry was added for issue #54, which turned `token_contract.by_environment` from `dict[str, dict[str, str]]` into `dict[str, EnvironmentToken]`. It is not additive by the definition above: the model forbids extra keys and requires its own, so a value the old schema accepted (`{}`, or a key the model lacks) can fail the new one. A schema-only check cannot see which files hold such values, and no sound schema-only rule separates the two cases. The entry is allowed anyway because the field is a computed output that no versioned dataset yet holds, and it is as narrow as that reasoning allows: the old shape must be exactly a map of strings, and the new properties must all be unconstrained strings, so a changed value type or an added constraint stays breaking.
 
 Anything else is **breaking** and needs a bump and a migration (ADR 0010). The list is an allowlist on purpose: a change CI doesn't recognise counts as breaking, so the worst case of a false positive is a migration that changes nothing. New items under `decisions/` are data, not schema.
 
@@ -42,5 +45,6 @@ Anything else is **breaking** and needs a bump and a migration (ADR 0010). The l
 
 - An additive change needs no bump, no migration and no data change; the export diff is its only trace.
 - A change in meaning that keeps the same shape passes CI. The bump PR checklist, not CI, has to catch it.
+- The string-map-to-model entry trusts the author that no committed or unmerged data holds a value the model rejects. CI catches only committed data (check 4); data on another branch, or a key the model lacks, surfaces there later. It is a deliberate exception to "every file valid before is valid after", so use it only for fields with no data, and bump when in doubt.
 - Two branches that each bump to the same version conflict on `SCHEMA_VERSION` and the hop file name; the second to merge renumbers.
 - ADR 0006's classification of sentinel changes now reads: adding a sentinel is additive, removing or swapping one is breaking.

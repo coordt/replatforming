@@ -7,69 +7,116 @@ infrastructure_repos, isolation_zone_repo and mirror_repo_url.
 
 from typing import Annotated, Any, Literal
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from .base import Create, Maybe, Model, Opt, Pending, TargetMeta
 
 # ---- networks ----
 
+_INFRA_GAP = (
+    "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` "
+    "and the reference cannot resolve."
+)
+_MIGRATING_REPOS: dict[str, JsonValue] = {
+    "derived": "application_repos",
+    "note": "Only the repositories decided `will_migrate` true.",
+}
+_DEPLOYED = "tla_info.deployed_networks.*[*]"
+_ON_PREM = "networks.yaml#on_prem.{environment}[*]"
+_CKP_RECORD: dict[str, JsonValue] = {
+    "decision": "ckp_cluster.ckp_cluster",
+    "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`).",
+}
+
 
 class AzureNetwork(Model):
-    """An `azure` network record. From `tla_info.deployed_networks`, confirmed by the deployed evidence."""
+    """An `azure` network record, confirmed by the deployed evidence."""
 
-    name: str = Field(description="The name flows use to refer to the network.", examples=["tst-dev-vnet"])
-    kind: Literal["azure"] = Field(description="Network kind.")
-    subscription: Opt[Pending[str]] = Field(
-        default=None, description="The Azure subscription.", examples=["tst-dev-sub"]
+    name: str = Field(
+        description="The name flows use to refer to the network.",
+        examples=["tst-dev-vnet"],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.name"}},
     )
-    vnet: Opt[Pending[str]] = Field(default=None, description="The virtual network.", examples=["tst-dev-vnet"])
+    kind: Literal["azure"] = Field(
+        description="Network kind.", json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.kind"}}
+    )
+    subscription: Opt[Pending[str]] = Field(
+        default=None,
+        description="The Azure subscription.",
+        examples=["tst-dev-sub"],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subscription"}},
+    )
+    vnet: Opt[Pending[str]] = Field(
+        default=None,
+        description="The virtual network.",
+        examples=["tst-dev-vnet"],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.vnet"}},
+    )
     subnets: Opt[Pending[list[str]]] = Field(
-        default=None, description="Subnets of the virtual network.", examples=[["tst-dev-data-subnet"]]
+        default=None,
+        description="Subnets of the virtual network.",
+        examples=[["tst-dev-data-subnet"]],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets"}},
     )
     ranges: Opt[Pending[list[str]]] = Field(
-        default=None, description="The address ranges of the network.", examples=[["10.20.2.0/24"]]
+        default=None,
+        description="The address ranges of the network.",
+        examples=[["10.20.2.0/24"]],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.ranges"}},
     )
 
 
 class OnPremNetwork(Model):
-    """An `on_prem` network record.
+    """An `on_prem` network record, present only when `on_prem_access_required` is true."""
 
-    From `reference/networks.yaml`, present only when `on_prem_access_required` is true.
-    """
-
-    name: str = Field(description="The name flows use to refer to the network.", examples=["corp-datacenter"])
-    kind: Literal["on_prem"] = Field(description="Network kind.")
+    name: str = Field(
+        description="The name flows use to refer to the network.",
+        examples=["corp-datacenter"],
+        json_schema_extra={"x-origin": {"rule": f"{_ON_PREM}.name"}},
+    )
+    kind: Literal["on_prem"] = Field(
+        description="Network kind.", json_schema_extra={"x-origin": {"rule": f"{_ON_PREM}.kind"}}
+    )
     ranges: Opt[Pending[list[str]]] = Field(
-        default=None, description="The address ranges of the network.", examples=[["10.20.1.0/24"]]
+        default=None,
+        description="The address ranges of the network.",
+        examples=[["10.20.1.0/24"]],
+        json_schema_extra={"x-origin": {"rule": f"{_ON_PREM}.ranges"}},
     )
 
 
 class CkpClusterNetwork(Model):
-    """A `ckp_cluster` network record.
+    """A `ckp_cluster` network record, present only when `target_platform` is `ckp`."""
 
-    From `reference/networks.yaml` and the human `ckp_cluster` decision, made when `target_platform` is `ckp`.
-    """
-
-    name: str = Field(description="The name flows use to refer to the network.", examples=["tst-dev-cluster"])
-    kind: Literal["ckp_cluster"] = Field(description="Network kind.")
+    name: str = Field(
+        description="The name flows use to refer to the network.",
+        examples=["tst-dev-cluster"],
+        json_schema_extra={"x-origin": _CKP_RECORD},
+    )
+    kind: Literal["ckp_cluster"] = Field(description="Network kind.", json_schema_extra={"x-origin": _CKP_RECORD})
     namespace: Opt[Pending[str]] = Field(
-        default=None, description="The cluster namespace. From the `ckp_cluster` decision.", examples=["orders"]
+        default=None,
+        description="The cluster namespace.",
+        examples=["orders"],
+        json_schema_extra={"x-origin": {"decision": "ckp_cluster.namespace"}},
     )
     subscription: Opt[Pending[str]] = Field(
-        default=None, description="The Azure subscription.", examples=["tst-dev-sub"]
+        default=None,
+        description="The Azure subscription.",
+        examples=["tst-dev-sub"],
+        json_schema_extra={"x-origin": _CKP_RECORD},
     )
     hostnames: Opt[Pending[list[str]]] = Field(
         default=None,
-        description=(
-            "The hostnames the application is reached at, which are the certificate subjects. From the "
-            "`ckp_cluster` decision."
-        ),
+        description="The hostnames the application is reached at, which are the certificate subjects.",
         examples=[["orders.dev.example.com"]],
+        json_schema_extra={"x-origin": {"decision": "ckp_cluster.hostnames"}},
     )
     egress_ranges: Opt[Pending[list[str]]] = Field(
         default=None,
         description="The addresses the application's traffic comes from. They are the source of firewall flows.",
         examples=[["10.30.0.0/24"]],
+        json_schema_extra={"x-origin": _CKP_RECORD},
     )
 
 
@@ -78,13 +125,31 @@ Network = Annotated[AzureNetwork | OnPremNetwork | CkpClusterNetwork, Field(disc
 # ---- configuration ----
 
 
+_ITEM_ID_GAP = (
+    "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+)
+_CAPABILITY_GAP = (
+    "The capability rules do not exist yet: no file in `reference/` maps a current capability to a target one."
+)
+
+
 class HelmValue(Model):
     """A Helm value for one repository."""
 
-    key: Pending[str] = Field(description="The decision's `target_name`.", examples=["app.logLevel"])
-    item: str = Field(description="The decision item ID.", examples=["config.reponame1.log-level"])
+    key: Pending[str] = Field(
+        description="The decision's `target_name`.",
+        examples=["app.logLevel"],
+        json_schema_extra={"x-origin": {"decision": "config.target_name"}},
+    )
+    item: str = Field(
+        description="The decision item ID.",
+        examples=["config.reponame1.log-level"],
+        json_schema_extra={"x-origin": {"gap": _ITEM_ID_GAP}},
+    )
     environments: list[str] = Field(
-        description="Target environments the value applies to.", examples=[["DEV", "UAT", "PROD"]]
+        description="Target environments the value applies to.",
+        examples=[["DEV", "UAT", "PROD"]],
+        json_schema_extra={"x-origin": {"decision": "config.environments"}},
     )
 
 
@@ -96,21 +161,39 @@ class Consumer(Model):
 
 
 class KeyVaultSecret(Model):
-    """A Key Vault secret, computed from config decisions.
+    """A Key Vault secret.
 
     Applies to every environment in `environments` and keeps the same name in each.
     """
 
-    name: str = Field(description="The decision's `target_name`.", examples=["tst-db-password"])
+    name: str = Field(
+        description="The secret name.",
+        examples=["tst-db-password"],
+        json_schema_extra={"x-origin": {"decision": "config.target_name"}},
+    )
     delivery: Literal["env_var", "mounted_file", "app_reads_vault"] = Field(
-        description="How the secret is delivered to the application."
+        description="How the secret is delivered to the application.",
+        json_schema_extra={"x-origin": {"decision": "config.delivery"}},
     )
     items: list[str] = Field(
         description="Decision item IDs. More than one when repositories share a secret.",
         examples=[["config.reponame1.db-password"]],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID "
+                "is not an item field, so no Origin can point at it."
+            }
+        },
     )
     environments: list[str] = Field(
-        description="Target environments the secret applies to.", examples=[["DEV", "UAT", "PROD"]]
+        description="Target environments the secret applies to.",
+        examples=[["DEV", "UAT", "PROD"]],
+        json_schema_extra={
+            "x-origin": {
+                "decision": "config.environments",
+                "note": "How differing environments merge across items that share a secret is not stated.",
+            }
+        },
     )
     consumers: Opt[list[Consumer]] = Field(
         default=None,
@@ -118,22 +201,45 @@ class KeyVaultSecret(Model):
             "Runtime producer-to-consumer links: the secret is the producer. Planning orders tickets only from "
             "these links."
         ),
+        json_schema_extra={
+            "x-origin": {
+                "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a "
+                "current capability to a target one through capability rules that do not exist yet."
+            }
+        },
     )
 
 
 class AppConfigKey(Model):
-    """An App Config key, computed from config decisions.
+    """An App Config key.
 
     Applies to every environment in `environments` and keeps the same name in each.
     """
 
-    key: str = Field(description="The decision's `target_name`.", examples=["orders/feature-flags/new-checkout"])
+    key: str = Field(
+        description="The decision's `target_name`.",
+        examples=["orders/feature-flags/new-checkout"],
+        json_schema_extra={"x-origin": {"decision": "config.target_name"}},
+    )
     items: list[str] = Field(
         description="Decision item IDs. More than one when repositories share a key.",
         examples=[["config.reponame1.new-checkout"]],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID "
+                "is not an item field, so no Origin can point at it."
+            }
+        },
     )
     environments: list[str] = Field(
-        description="Target environments the key applies to.", examples=[["DEV", "UAT", "PROD"]]
+        description="Target environments the key applies to.",
+        examples=[["DEV", "UAT", "PROD"]],
+        json_schema_extra={
+            "x-origin": {
+                "decision": "config.environments",
+                "note": "How differing environments merge across items that share a key is not stated.",
+            }
+        },
     )
     consumers: Opt[list[Consumer]] = Field(
         default=None,
@@ -141,6 +247,12 @@ class AppConfigKey(Model):
             "Runtime producer-to-consumer links: the key is the producer. Planning orders tickets only from "
             "these links."
         ),
+        json_schema_extra={
+            "x-origin": {
+                "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a "
+                "current capability to a target one through capability rules that do not exist yet."
+            }
+        },
     )
 
 
@@ -148,21 +260,41 @@ class FileConsumer(Model):
     """Code that consumed a retired config item."""
 
     file: str = Field(
-        description="The code that consumed the item.", examples=["src/main/java/example/UserService.java"]
+        description="The code that consumed the item.",
+        examples=["src/main/java/example/UserService.java"],
+        json_schema_extra={"x-origin": {"direct": "current_state.repositories.*.config_items[*].consumers[*].file"}},
     )
-    capability: str = Field(description="The capability that code provides.", examples=["directory_lookup"])
+    capability: str = Field(
+        description="The capability that code provides.",
+        examples=["directory_lookup"],
+        json_schema_extra={
+            "x-origin": {"direct": "current_state.repositories.*.config_items[*].consumers[*].capability"}
+        },
+    )
 
 
 class RetiredConfig(Model):
     """A config item removed in the target state. One record per `remove` config decision."""
 
-    item: str = Field(description="The config decision item ID.", examples=["config.reponame1.ldap-url"])
+    item: str = Field(
+        description="The config decision item ID.",
+        examples=["config.reponame1.ldap-url"],
+        json_schema_extra={"x-origin": {"gap": _ITEM_ID_GAP}},
+    )
     retired_capabilities: list[str] = Field(
-        description="The capabilities that justify the removal.", examples=[["directory_lookup"]]
+        description="The capabilities that justify the removal.",
+        examples=[["directory_lookup"]],
+        json_schema_extra={
+            "x-origin": {
+                "derived": "capabilities[*].capability",
+                "note": "The `retired` capabilities that match the item's consumer capabilities. "
+                "`capabilities` is itself a Gap until the capability rules exist.",
+            }
+        },
     )
     consumers: list[FileConsumer] = Field(
         description=(
-            "The `file` and `capability` records copied from the config item, "
+            "The `file` and `capability` records of the code that uses the config item, "
             "so a removal transformation knows which code to change."
         )
     )
@@ -171,9 +303,7 @@ class RetiredConfig(Model):
 class ContractSetting(Model):
     """A logical setting a capability needs. Never a value."""
 
-    setting: str = Field(
-        description="The logical name, from the capability rule in `reference/`.", examples=["graph_host"]
-    )
+    setting: str = Field(description="The logical name of the setting.", examples=["graph_host"])
     purpose: str = Field(description="What the setting is for.", examples=["Microsoft Graph endpoint"])
     sensitivity: Maybe[Literal["secret", "not_secret"]] = Field(
         description="A hint, not a ruling: the human decides the destination in a config decision."
@@ -189,14 +319,9 @@ class ContractSetting(Model):
 
 
 class TargetCapability(Model):
-    """What the code does in the target state, one record per capability.
+    """What the code does in the target state, one record per capability."""
 
-    Computed from the repository capabilities, the capability rules in `reference/`, and the decisions.
-    """
-
-    capability: str = Field(
-        description="An id from the capability catalog in `reference/`.", examples=["directory_lookup"]
-    )
+    capability: str = Field(description="The capability id.", examples=["directory_lookup"])
     status: Literal["retained", "replaced", "retired", "new"] = Field(description="What happens to the capability.")
     replaces: Opt[str] = Field(
         default=None,
@@ -227,46 +352,24 @@ class ApplicationRepo(Model):
 
     will_migrate: Pending[bool] = Field(
         description=(
-            "Whether this repository will be migrated, from the will migrate decision. `pending_decision` until "
-            "that decision is decided. Some repositories are for old or replaced infrastructure or dependencies "
-            "and do not require migration."
-        )
+            "Whether this repository will be migrated. `pending_decision` until the will migrate decision is "
+            "decided. Some repositories are for old or replaced infrastructure or dependencies and do not "
+            "require migration."
+        ),
+        json_schema_extra={"x-origin": {"decision": "will_migrate.will_migrate"}},
     )
     mirror_repo_url: Opt[Pending[str] | Create] = Field(
         default=None,
-        description=(
-            "The URL of the mirrored repository, or `create`, from the will migrate decision. Absent when "
-            "`will_migrate` is false."
-        ),
+        description=("The URL of the mirrored repository, or `create`. Absent when `will_migrate` is false."),
         examples=["https://github.com/example/reponame1-mirror"],
+        json_schema_extra={"x-origin": {"decision": "will_migrate.mirror_repo_url"}},
     )
     helm_values: Opt[Pending[list[HelmValue]]] = Field(
-        default=None, description="The Helm values for this repository, from target configuration."
+        default=None, description="The Helm values for this repository."
     )
 
 
 # ---- data, integrations, flows ----
-
-
-class DataStore(Model):
-    """A target data store. One record per current data store that is not retired.
-
-    Computed from the data storage decision.
-    """
-
-    name: str = Field(description="Name of the data store.", examples=["tst-orders"])
-    source_environment: str = Field(description="The environment of the current data store record.", examples=["PROD"])
-    disposition: Literal["migrate", "keep"] = Field(description="Whether the data moves or stays where it is.")
-    target_service: Opt[str] = Field(
-        default=None, description="The service the data moves to.", examples=["Azure Database for PostgreSQL"]
-    )
-    target_engine_version: Opt[str] = Field(
-        default=None, description="The engine version in the target service.", examples=["16"]
-    )
-    migration_approach: Opt[str] = Field(
-        default=None, description="How the data moves.", examples=["Dump and restore during the cutover window."]
-    )
-    item: str = Field(description="The decision item ID.", examples=["data_storage.tst-orders.PROD"])
 
 
 class Destination(Model):
@@ -276,19 +379,99 @@ class Destination(Model):
     ports: list[int] = Field(description="Ports used at the endpoint.", examples=[[22]])
 
 
+class DataStore(Model):
+    """A target data store. One record per current data store that is not retired."""
+
+    name: str = Field(
+        description="Name of the data store.",
+        examples=["tst-orders"],
+        json_schema_extra={"x-origin": {"direct": "current_state.data_storage[*].name"}},
+    )
+    source_environment: str = Field(
+        description="The environment of the current data store record.",
+        examples=["PROD"],
+        json_schema_extra={
+            "x-origin": {
+                "direct": "current_state.data_storage[*].hosting.environment",
+                "note": "The current environment name. The decision item ID uses the target name.",
+            }
+        },
+    )
+    disposition: Literal["migrate", "keep"] = Field(
+        description="Whether the data moves or stays where it is.",
+        json_schema_extra={"x-origin": {"decision": "data_storage.disposition"}},
+    )
+    target_service: Opt[str] = Field(
+        default=None,
+        description="The service the data moves to.",
+        examples=["Azure Database for PostgreSQL"],
+        json_schema_extra={"x-origin": {"decision": "data_storage.target_service"}},
+    )
+    target_engine_version: Opt[str] = Field(
+        default=None,
+        description="The engine version in the target service.",
+        examples=["16"],
+        json_schema_extra={"x-origin": {"decision": "data_storage.target_engine_version"}},
+    )
+    migration_approach: Opt[str] = Field(
+        default=None,
+        description="How the data moves.",
+        examples=["Dump and restore during the cutover window."],
+        json_schema_extra={"x-origin": {"decision": "data_storage.migration_approach"}},
+    )
+    destination: Opt[Destination] = Field(
+        default=None,
+        description="The endpoint of a kept store. Required when `disposition` is `keep`.",
+        json_schema_extra={
+            "x-origin": {
+                "decision": "data_storage.destination",
+                "note": "Decided only for a kept store. A migrated store's endpoint is a Gap until deployed "
+                "evidence is modeled.",
+            }
+        },
+    )
+    item: str = Field(
+        description="The decision item ID.",
+        examples=["data_storage.tst-orders.PROD"],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The item ID is `data_storage.{name}.{environment}`. A decision item ID is not an item "
+                "field, so no Origin can point at it."
+            }
+        },
+    )
+
+
 class Integration(Model):
-    """A target integration. One record per current integration that is not retired.
+    """A target integration. One record per current integration that is not retired."""
 
-    Computed from the integrations decision.
-    """
-
-    name: str = Field(description="Name of the integration.", examples=["Nightly settlement file"])
-    disposition: Literal["keep", "reroute"] = Field(description="Whether the connection is kept as is or re-routed.")
+    name: str = Field(
+        description="Name of the integration.",
+        examples=["Nightly settlement file"],
+        json_schema_extra={"x-origin": {"direct": "current_state.integrations[*].name"}},
+    )
+    disposition: Literal["keep", "reroute"] = Field(
+        description="Whether the connection is kept as is or re-routed.",
+        json_schema_extra={"x-origin": {"decision": "integrations.disposition"}},
+    )
     destinations: Opt[dict[str, Destination]] = Field(
         default=None,
-        description="Per-environment map of `ip` and `ports`, with keys matching `target_state.environments`.",
+        description="Per-environment map of `ip` and `ports`.",
+        json_schema_extra={
+            "x-origin": {"decision": "integrations.destinations"},
+            "x-keys": [{"derived": "environments"}],
+        },
     )
-    item: str = Field(description="The decision item ID.", examples=["integrations.nightly-settlement-file"])
+    item: str = Field(
+        description="The decision item ID.",
+        examples=["integrations.nightly-settlement-file"],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The item ID is `integrations.` plus the name. A decision item ID is not an item field, so no "
+                "Origin can point at it."
+            }
+        },
+    )
 
 
 class Flow(Model):
@@ -298,15 +481,40 @@ class Flow(Model):
     retired, and only where the source and destination networks differ.
     """
 
-    environment: str = Field(description="Target environment.", examples=["DEV"])
-    kind: Literal["integration", "data_store"] = Field(description="What the flow serves.")
+    environment: str = Field(
+        description="Target environment.",
+        examples=["DEV"],
+        json_schema_extra={"x-origin": {"derived": "environments"}},
+    )
+    kind: Literal["integration", "data_store"] = Field(
+        description="What the flow serves.",
+        json_schema_extra={
+            "x-origin": {
+                "derived": "integrations[*].item",
+                "note": "`integration` when the source record is in `integrations`, `data_store` when it is "
+                "in `data_storage`.",
+            }
+        },
+    )
     item: str = Field(
         description="The decision item ID of the integration or data store.",
         examples=["integrations.nightly-settlement-file"],
+        json_schema_extra={
+            "x-origin": {
+                "derived": "integrations[*].item",
+                "note": "Or `data_storage[*].item` when `kind` is `data_store`.",
+            }
+        },
     )
     source_network: str = Field(
         description="The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.",
         examples=["tst-dev-cluster"],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The `ckp_cluster` network record names the source. For `aca` there is no `ckp_cluster` "
+                "record, so the source is undefined."
+            }
+        },
     )
     destination_network: str = Field(
         description=(
@@ -314,13 +522,18 @@ class Flow(Model):
             "whose `ranges` contain the endpoint address."
         ),
         examples=["corp-datacenter"],
+        json_schema_extra={
+            "x-origin": {"derived": "networks", "note": "The network whose `ranges` contain `destination.ip`."}
+        },
     )
     destination: Destination = Field(
-        description=(
-            "For an integration, the record in its `destinations`. For a data store moving to Azure, the endpoint "
-            "and port from the deployed evidence. For a data store that stays on-prem, "
-            "the endpoint from a human decision."
-        )
+        description="The endpoint address and ports the flow reaches.",
+        json_schema_extra={
+            "x-origin": {
+                "derived": "data_storage[*].destination",
+                "note": "For an integration flow, the endpoint is `integrations[*].destinations`.",
+            }
+        },
     )
 
 
@@ -328,29 +541,81 @@ class Flow(Model):
 
 
 class WorkloadIdentity(Model):
-    """The identity that calls the directory and other Azure services, from the `directory_lookup` decision."""
+    """The identity that calls the directory and other Azure services."""
 
-    type: str = Field(description="Kind of identity.", examples=["workload_identity"])
-    permissions: list[str] = Field(description="Permissions the identity needs.", examples=[["User.ReadBasic.All"]])
+    type: str = Field(
+        description="Kind of identity.",
+        examples=["workload_identity"],
+        json_schema_extra={
+            "x-origin": {
+                "decision": "directory_lookup.calling_identity",
+                "note": "The `type` of the `calling_identity`. The decision item is TLA-level, and every "
+                "environment gets a copy.",
+            }
+        },
+    )
+    permissions: list[str] = Field(
+        description="Permissions the identity needs.",
+        examples=[["User.ReadBasic.All"]],
+        json_schema_extra={"x-origin": {"decision": "directory_lookup.permissions"}},
+    )
+
+
+class EnvironmentToken(Model):
+    """The token values for one environment."""
+
+    issuer: str = Field(
+        description="Token issuer.",
+        examples=["https://login.microsoftonline.com/<tenant-id>/v2.0"],
+        json_schema_extra={
+            "x-origin": {"gap": "The `issuer` is computed per environment, but no input is named for it."}
+        },
+    )
+    audience: str = Field(
+        description="Token audience.",
+        examples=["api://tst-orders"],
+        json_schema_extra={
+            "x-origin": {"gap": "The `audience` is computed per environment, but no input is named for it."}
+        },
+    )
+    tenant: str = Field(
+        description="Tenant ID.",
+        examples=["<tenant-id>"],
+        json_schema_extra={
+            "x-origin": {"gap": "The `tenant` is computed per environment, but no input is named for it."}
+        },
+    )
 
 
 class TokenContract(Model):
-    """From the `token_contract` item."""
+    """The token contract."""
 
-    token_type: Literal["access_token", "id_token"] = Field(description="Type of token.")
-    token_version: Literal["1.0", "2.0"] = Field(description="Token version.")
+    token_type: Literal["access_token", "id_token"] = Field(
+        description="Type of token.", json_schema_extra={"x-origin": {"decision": "token_contract.token_type"}}
+    )
+    token_version: Literal["1.0", "2.0"] = Field(
+        description="Token version.", json_schema_extra={"x-origin": {"decision": "token_contract.token_version"}}
+    )
     allowed_callers: list[str] = Field(
-        description="Callers allowed to use the token contract.", examples=[["reponame2"]]
+        description="Callers allowed to use the token contract.",
+        examples=[["reponame2"]],
+        json_schema_extra={"x-origin": {"decision": "token_contract.allowed_callers"}},
     )
     required_roles: Opt[list[str]] = Field(
-        default=None, description="Roles the token must carry.", examples=[["MMD.Admin"]]
-    )
-    required_scopes: Opt[list[str]] = Field(default=None, description="Scopes the token must carry.")
-    by_environment: Opt[dict[str, dict[str, str]]] = Field(
         default=None,
-        description=(
-            "Map of environment name to the `issuer`, `audience`, and `tenant`, which are computed per environment."
-        ),
+        description="Roles the token must carry.",
+        examples=[["MMD.Admin"]],
+        json_schema_extra={"x-origin": {"decision": "token_contract.required_roles"}},
+    )
+    required_scopes: Opt[list[str]] = Field(
+        default=None,
+        description="Scopes the token must carry.",
+        json_schema_extra={"x-origin": {"decision": "token_contract.required_scopes"}},
+    )
+    by_environment: Opt[dict[str, EnvironmentToken]] = Field(
+        default=None,
+        description="Map of environment name to the `issuer`, `audience`, and `tenant`.",
+        json_schema_extra={"x-keys": [{"derived": "environments"}]},
         examples=[
             {
                 "PROD": {
@@ -360,69 +625,99 @@ class TokenContract(Model):
                 }
             }
         ],
-    )  # issuer, audience, tenant
+    )
 
 
 class IdentityCrosswalk(Model):
-    """From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key."""
+    """The identity crosswalk. Absent when no lookup consumes the old directory key."""
 
-    from_: str = Field(alias="from", description="The old directory key.", examples=["employee_id"])
-    to: Opt[list[str]] = Field(default=None, description="The target claims it maps to.", examples=[["oid", "tid"]])
-    method: Opt[Literal["graph_attribute_match", "mapping_table"]] = Field(
-        default=None, description="How the crosswalk is performed."
+    from_: str = Field(
+        alias="from",
+        description="The old directory key.",
+        examples=["employee_id"],
+        json_schema_extra={"x-origin": {"decision": "identity_crosswalk.from"}},
     )
-    graph_property: Opt[str] = Field(default=None, description="The Graph property matched against.")
+    to: Opt[list[str]] = Field(
+        default=None,
+        description="The target claims it maps to.",
+        examples=[["oid", "tid"]],
+        json_schema_extra={"x-origin": {"rule": "ldap-attribute-map.yaml#identity_crosswalk.to"}},
+    )
+    method: Opt[Literal["graph_attribute_match", "mapping_table"]] = Field(
+        default=None,
+        description="How the crosswalk is performed.",
+        json_schema_extra={"x-origin": {"decision": "identity_crosswalk.method"}},
+    )
+    graph_property: Opt[str] = Field(
+        default=None,
+        description="The Graph property matched against.",
+        json_schema_extra={"x-origin": {"decision": "identity_crosswalk.graph_property"}},
+    )
 
 
 class ExternalUserIdentity(Model):
-    """From the `external_user_identity` item. Absent when no action has `caller_type: external_user`."""
+    """The external user identity. Absent when no action has `caller_type: external_user`."""
 
-    provider: str = Field(description="External identity provider.", examples=["ping"])
-    subject_claim: str = Field(description="Claim that carries the external user's subject.", examples=["sub"])
+    provider: str = Field(
+        description="External identity provider.",
+        examples=["ping"],
+        json_schema_extra={"x-origin": {"decision": "external_user_identity.provider"}},
+    )
+    subject_claim: str = Field(
+        description="Claim that carries the external user's subject.",
+        examples=["sub"],
+        json_schema_extra={"x-origin": {"decision": "external_user_identity.subject_claim"}},
+    )
 
 
 class Authorization(Model):
     """The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity.
 
-    Computed from `decisions/authorization.json`. While any item they depend on is `open` or
-    `stale`, a field is `pending_decision`.
+    While any item they depend on is `open` or `stale`, a field is `pending_decision`.
     """
 
-    token_contract: Opt[Pending[TokenContract]] = Field(default=None, description="From the `token_contract` item.")
+    token_contract: Opt[Pending[TokenContract]] = Field(default=None, description="The token contract.")
     roles: Opt[Pending[list[str]]] = Field(
         default=None,
         description=(
-            "The `app_role` of every `authorization` item decided `app_role`, from App Role naming or a human "
-            "override. Role definitions only: assigning principals to roles happens in Entra after deployment."
+            "The app roles of the authorization items. Role definitions only: assigning principals to roles "
+            "happens in Entra after deployment."
         ),
         examples=[["MMD.Admin"]],
+        json_schema_extra={
+            "x-origin": {
+                "decision": "authorization.app_role",
+                "note": "Every item decided `app_role`.",
+            }
+        },
     )
     claims: Opt[Pending[list[str]]] = Field(
         default=None,
-        description=(
-            "Fed by the `token_claim` targets of the LDAP attributes decision and by the `oid` and `tid` claims "
-            "that `identity_crosswalk` requires."
-        ),
+        description="The claims the token carries.",
         examples=[["oid", "tid"]],
+        json_schema_extra={
+            "x-origin": {
+                "decision": "ldap_attributes.target",
+                "note": "The targets of attributes decided `token_claim`.",
+            }
+        },
     )
     apim_policies: Opt[Pending[list[str]]] = Field(
         default=None,
         description=(
-            "The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, "
-            "and `required_roles` when set. There is no decision for it, and APIM enforces nothing else."
+            "The checks APIM enforces: issuer, audience, tenant, `allowed_callers`, and `required_roles` when "
+            "set. There is no decision for it, and APIM enforces nothing else."
         ),
         examples=[["issuer", "audience", "tenant", "allowed_callers", "required_roles"]],
+        json_schema_extra={"x-origin": {"derived": "authorization.token_contract"}},
     )
     identity_crosswalk: Opt[Pending[IdentityCrosswalk]] = Field(
         default=None,
-        description="From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.",
+        description="The identity crosswalk. Absent when no lookup consumes the old directory key.",
     )
     external_user_identity: Opt[Pending[ExternalUserIdentity]] = Field(
         default=None,
-        description=(
-            "From the `external_user_identity` item, with fields defined in the decision catalog. Absent when "
-            "no action has `caller_type: external_user`."
-        ),
+        description="The external user identity. Absent when no action has `caller_type: external_user`.",
     )
 
 
@@ -444,18 +739,36 @@ class RegionProfile(Model):
 
 
 class TargetRuntimeProfile(Model):
-    """Target sizing for one repository in one environment, from the runtime profile decision.
+    """Target sizing for one repository in one environment.
 
     Has the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current
     state runtime profile, plus target-only fields.
     """
 
-    instances: Pending[int] = Field(description="Number of running instances.", examples=[4])
-    cpu: Pending[str] = Field(description="CPU allocation.", examples=["2 vCPU"])
-    memory: Pending[str] = Field(description="Memory allocation.", examples=["4 GB"])
-    storage: Pending[str] = Field(description="Disk or persistent storage required.", examples=["20 GB"])
+    instances: Pending[int] = Field(
+        description="Number of running instances.",
+        examples=[4],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.instances"}},
+    )
+    cpu: Pending[str] = Field(
+        description="CPU allocation.",
+        examples=["2 vCPU"],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.cpu"}},
+    )
+    memory: Pending[str] = Field(
+        description="Memory allocation.",
+        examples=["4 GB"],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.memory"}},
+    )
+    storage: Pending[str] = Field(
+        description="Disk or persistent storage required.",
+        examples=["20 GB"],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.storage"}},
+    )
     autoscaling: Opt[Autoscaling] = Field(
-        default=None, description="Instance-count bounds. If absent, `instances` is fixed."
+        default=None,
+        description="Instance-count bounds. If absent, `instances` is fixed.",
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.autoscaling"}},
     )
     by_region: Opt[dict[str, RegionProfile]] = Field(
         default=None,
@@ -463,13 +776,25 @@ class TargetRuntimeProfile(Model):
             "Map of region name to a record with `instances` and `autoscaling`. If absent, the values apply to "
             "each region."
         ),
+        json_schema_extra={
+            "x-origin": {
+                "decision": "runtime_profile.by_region",
+                "note": "The catalog types `by_region` as an untyped object, so the fields under it are not declared.",
+            },
+            "x-keys": [{"derived": "regions"}],
+        },
     )
     assumptions: Opt[str] = Field(
         default=None,
         description="How the sizing was derived from the current state.",
         examples=["Sized from observed PROD utilization with 30% headroom."],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.assumptions"}},
     )
-    notes: Opt[str] = Field(default=None, description="Anything else notable about the environment.")
+    notes: Opt[str] = Field(
+        default=None,
+        description="Anything else notable about the environment.",
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.notes"}},
+    )
 
 
 class Probe(Model):
@@ -508,7 +833,11 @@ class Ingress(Model):
     host: str = Field(description="Ingress host.", examples=["reponame1.example.com"])
     service_port: int = Field(description="Service port the ingress targets.", examples=[8080])
     path: Opt[str] = Field(default=None, description="Ingress path.", examples=["/api"])
-    annotations: Opt[dict[str, Any]] = Field(default=None, description="Ingress annotations.")
+    annotations: Opt[dict[str, Any]] = Field(
+        default=None,
+        description="Ingress annotations.",
+        json_schema_extra={"x-keys": [{"decision": "deployment.workloads"}]},
+    )
 
 
 class Workload(Model):
@@ -537,8 +866,12 @@ class Workload(Model):
     )
     ingress: Opt[Ingress] = Field(default=None, description="Absent for a workload with no routes.")
     termination_grace_seconds: Opt[int] = Field(default=None, description="Termination grace period in seconds.")
-    labels: Opt[dict[str, str]] = Field(default=None, description="Labels, from the manifest `metadata`.")
-    annotations: Opt[dict[str, str]] = Field(default=None, description="Annotations, from the manifest `metadata`.")
+    labels: Opt[dict[str, str]] = Field(
+        default=None, description="Labels.", json_schema_extra={"x-keys": [{"decision": "deployment.workloads"}]}
+    )
+    annotations: Opt[dict[str, str]] = Field(
+        default=None, description="Annotations.", json_schema_extra={"x-keys": [{"decision": "deployment.workloads"}]}
+    )
 
 
 class TargetDeployment(Model):
@@ -547,22 +880,29 @@ class TargetDeployment(Model):
     Holds no sizing (`runtime_profile`) or configuration (`helm_values`, App Config, Key Vault).
     """
 
-    workloads: Pending[list[Workload]] = Field(description="The workloads for the repository.")
+    workloads: Pending[list[Workload]] = Field(
+        description="The workloads for the repository.",
+        json_schema_extra={"x-origin": {"decision": "deployment.workloads"}},
+    )
 
 
 class InfraConfiguration(Model):
     """Whether one infrastructure configuration is needed, and why."""
 
-    needed: bool = Field(description="Whether this configuration is required by the infrastructure.")
+    needed: bool = Field(
+        description="Whether this configuration is required by the infrastructure.",
+        json_schema_extra={"x-origin": {"gap": _INFRA_GAP + " Intended Origin: Decision `infrastructure.needed`."}},
+    )
     rationale: Opt[str] = Field(
         default=None,
         description="Any notes on why `needed` is true or false.",
         examples=["Holds the secrets listed in `key_vault_secrets`."],
+        json_schema_extra={"x-origin": {"gap": _INFRA_GAP + " Intended Origin: Decision `infrastructure.rationale`."}},
     )
 
 
 class Infrastructure(Model):
-    """Requirements for building the infrastructure, from the infrastructure decision."""
+    """Requirements for building the infrastructure."""
 
     configurations: dict[str, InfraConfiguration] = Field(
         description=(
@@ -570,46 +910,72 @@ class Infrastructure(Model):
             "needed. Based on the Opinionated Core Infra repository."
         ),
         examples=[{"key_vault": {"needed": True}, "service_bus": {"needed": False}}],
+        json_schema_extra={
+            "x-keys": [
+                {
+                    "gap": "The keys are the `name` of each entry in `infrastructure-configurations.yaml#"
+                    "configurations`, but that is a list, not a mapping, so an `x-keys` Rule cannot point at it."
+                }
+            ]
+        },
     )
 
 
 class TargetState(Model):
     """The computed target state, rolled out in parts per environment.
 
-    Every field comes from a decision, from `tla_info.yaml`, or, for `capabilities`, from the rules in
-    `reference/`. A field is never empty: it holds `pending_decision` while waiting on a human, `unknown`
-    while waiting on evidence, or `create`. A field is absent only when it is optional and doesn't apply.
+    Each field's Origin is recorded in its `x-origin` and rendered by `rp-schema lineage` (the Lineage map).
+    Origins include decisions, `tla_info.yaml`, rules in `reference/` and evidence, and a field with no
+    defined Origin is a declared Gap. A field is never empty: it holds `pending_decision` while waiting on a
+    human, `unknown` while waiting on evidence, or `create`. A field is absent only when it is optional and
+    doesn't apply.
     """
 
     meta: TargetMeta = Field(description="Standard metadata section, plus section fingerprints.")
     infrastructure_repos: Pending[list[str]] | Create = Field(
-        description="Infrastructure repository URLs, or `create`, from the infrastructure decision.",
+        description="Infrastructure repository URLs, or `create`.",
         examples=[["https://github.com/example/tst-infra"]],
+        json_schema_extra={
+            "x-origin": {"gap": _INFRA_GAP + " Intended Origin: Decision `infrastructure.infrastructure_repos`."}
+        },
     )
     isolation_zone_repo: Pending[str] | Create = Field(
-        description="The isolation zone repository URL, or `create`, from the infrastructure decision."
+        description="The isolation zone repository URL, or `create`.",
+        json_schema_extra={
+            "x-origin": {"gap": _INFRA_GAP + " Intended Origin: Decision `infrastructure.isolation_zone_repo`."}
+        },
     )
     on_prem_access_required: Pending[bool] = Field(
         description=(
-            "Derived from the solution design document (SDD) evidence. `true` when the target state needs "
-            "access to the on-prem network, in which case `networks` includes the `on_prem` record."
-        )
+            "`true` when the target state needs access to the on-prem network, in which case `networks` "
+            "includes the `on_prem` record."
+        ),
+        json_schema_extra={
+            "x-origin": {
+                "gap": "It is derived from the solution design document (SDD) evidence, but no decision, "
+                "`tla_info` field or `current_state` field records that evidence."
+            }
+        },
     )
     networks: Pending[dict[str, list[Network]]] = Field(
         description=(
             "Map of environment name to a list of network records. Keys must match `environments`, and `name` "
             "is unique within an environment."
-        )
+        ),
+        json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )
     application_repos: dict[str, ApplicationRepo] = Field(
-        description="Mapping of application repository name to application repo record."
+        description="Mapping of application repository name to application repo record.",
+        json_schema_extra={"x-keys": [{"direct": "tla_info.application_repos"}]},
     )
-    target_platform: Pending[Literal["aca", "ckp"]] = Field(description="From the target platform decision.")
+    target_platform: Pending[Literal["aca", "ckp"]] = Field(
+        description="The target platform.",
+        json_schema_extra={"x-origin": {"decision": "target_platform.target_platform"}},
+    )
     environments: Pending[list[str]] = Field(
-        description=(
-            "Environments used in the target state, from the target platform decision. Also the rollout order."
-        ),
+        description="Environments used in the target state. Also the rollout order.",
         examples=[["DEV", "UAT", "PROD"]],
+        json_schema_extra={"x-origin": {"decision": "target_platform.environments"}},
     )
     environment_mapping: Pending[dict[str, str]] = Field(
         description=(
@@ -617,33 +983,45 @@ class TargetState(Model):
             "Every other file uses the target names."
         ),
         examples=[{"DEV": "DEV", "UAT": "UAT", "PROD": "PROD"}],
+        json_schema_extra={
+            "x-origin": {"decision": "target_platform.environment_mapping"},
+            "x-keys": [{"derived": "environments"}],
+        },
     )
     regions: Pending[list[str]] = Field(
-        description="Target regions, copied from `tla_info.target_regions`.", examples=[["centralus", "eastus2"]]
+        description="Target regions.",
+        examples=[["centralus", "eastus2"]],
+        json_schema_extra={
+            "x-origin": {
+                "direct": "tla_info.target_regions",
+                "note": "`tla_info.target_regions` may be `unknown`, and no decision resolves it.",
+            }
+        },
     )
     infrastructure: Pending[Infrastructure] = Field(description="Requirements for building the infrastructure.")
-    key_vault_secrets: Pending[list[KeyVaultSecret]] = Field(description="Computed from config decisions.")
-    app_config_keys: Pending[list[AppConfigKey]] = Field(description="Computed from config decisions.")
-    retired_config: Pending[list[RetiredConfig]] = Field(description="Computed from the `remove` config decisions.")
-    capabilities: Pending[list[TargetCapability]] = Field(
-        description=(
-            "Computed by applying the capability rules in `reference/` to the current state and the decisions."
-        )
+    key_vault_secrets: Pending[list[KeyVaultSecret]] = Field(
+        description="The Key Vault secrets the target state needs."
     )
-    data_storage: Pending[list[DataStore]] = Field(description="From the data storage decision.")
-    integrations: Pending[list[Integration]] = Field(description="From the integrations decision.")
+    app_config_keys: Pending[list[AppConfigKey]] = Field(description="The App Config keys the target state needs.")
+    retired_config: Pending[list[RetiredConfig]] = Field(description="The config items removed in the target state.")
+    capabilities: Pending[list[TargetCapability]] = Field(
+        description="What the code does in the target state, one record per capability.",
+        json_schema_extra={"x-origin": {"gap": _CAPABILITY_GAP}},
+    )
+    data_storage: Pending[list[DataStore]] = Field(description="The target data stores.")
+    integrations: Pending[list[Integration]] = Field(description="The target integrations.")
     flows: Pending[list[Flow]] | Literal["pending_evidence"] = Field(
         description=(
-            "Computed network flows covering the integrations and data stores that cross networks. "
+            "The network flows covering the integrations and data stores that cross networks. "
             "`pending_evidence` until the deployed evidence exists for the environment."
         )
     )
     workload_identity: Pending[dict[str, WorkloadIdentity]] = Field(
         description=(
-            "Map of environment name to the identity that calls the directory and other Azure services, from "
-            "the directory lookup decision. Keys match `environments`. Absent when no attribute is an "
-            "`approved_directory_lookup`."
-        )
+            "Map of environment name to the identity that calls the directory and other Azure services. Keys "
+            "match `environments`. Absent when no attribute is an `approved_directory_lookup`."
+        ),
+        json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )
     authorization: Pending[Authorization] = Field(
         description=(
@@ -652,15 +1030,14 @@ class TargetState(Model):
         )
     )
     runtime_profile: Pending[dict[str, dict[str, TargetRuntimeProfile]]] = Field(
-        description=(
-            "Map of environment name to a map of repository name to a target runtime profile, from the runtime "
-            "profile decision."
-        )
+        description=("Map of environment name to a map of repository name to a target runtime profile."),
+        json_schema_extra={"x-keys": [{"derived": "environments"}, _MIGRATING_REPOS]},
     )
     deployment: Opt[Pending[dict[str, dict[str, TargetDeployment]]]] = Field(
         default=None,
         description=(
-            "Map of environment name to a map of repository name to a deployment record, from the deployment "
-            "decision. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`."
+            "Map of environment name to a map of repository name to a deployment record. Present only when "
+            "`target_platform` is `ckp`. Sizing stays in `runtime_profile`."
         ),
+        json_schema_extra={"x-keys": [{"derived": "environments"}, _MIGRATING_REPOS]},
     )

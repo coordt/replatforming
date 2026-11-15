@@ -20,7 +20,9 @@
 #   rules:      cross-item and cross-file checks for the phase gate, as prose `check:` lines.
 #
 # Conventions:
-#   {repository}, {environment}, {name} in templates are bound by for_each.
+#   {repository}, {environment}, {name} in templates are bound by for_each: `<path> as <name>`, or a
+#   `{name}` in the path. `x` crosses sources. A source is `tla`, a current_state or tla_info path,
+#   `<decision>.<field>`, or a Rule address (<file>#<path>). `rp-schema check` verifies this.
 #   Every environment name in an item is a TARGET environment name (target_platform.environments).
 #   Suggestions translate current environment names through environment_mapping.
 #   A target environment mapped to `new` gets no suggested value. A current environment that no
@@ -33,7 +35,7 @@ decisions:
   - id: will_migrate
     question: Which existing app repos are we migrating?
     trigger:
-      for_each: tla_info.application_repos
+      for_each: tla_info.application_repos as repository
       when: []
       item_id: will_migrate.{repository}
       description: One item per application repository. A new repository opens an item; a removed one makes it obsolete.
@@ -56,7 +58,7 @@ decisions:
     suggestion: mirror_repo_url is `create`. will_migrate is left absent.
     sections: [application_repos.<repository>.will_migrate, application_repos.<repository>.mirror_repo_url]
     rules:
-      - check: A repository decided will_migrate false does not appear in target_state.application_repos.
+      - check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
 
   - id: target_platform
     question: To which Azure platform are we migrating, and with which environments?
@@ -111,7 +113,7 @@ decisions:
   - id: ckp_cluster
     question: Which cluster, hostnames, and namespace does the application use in each environment?
     trigger:
-      for_each: target_platform.environments
+      for_each: target_platform.environments as environment
       when:
         - decided: {item: "target_platform.{tla}", field: target_platform, equals: ckp}
         - decided: {item: "business_unit.{tla}", field: business_unit_abbr}
@@ -135,6 +137,7 @@ decisions:
       ckp_cluster is the candidate when there is exactly one, and absent when there are several.
       hostnames and namespace have no suggestion.
     sections: [infrastructure.<environment>, field networks]
+    resolves_in: networks.yaml#ckp_cluster.{business_unit}.{environment}
     rules:
       - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
       - check: Regions are checked by the platform_onboarding readiness check, not here.
@@ -142,7 +145,7 @@ decisions:
   - id: config
     question: What is this config key, and where does it go on the target platform?
     trigger:
-      for_each: current_state.repositories.{repository}.config_items
+      for_each: current_state.repositories.{repository}.config_items as name
       when:
         - &repo_migrates
           decided: {item: "will_migrate.{repository}", field: will_migrate, equals: true}
@@ -199,7 +202,7 @@ decisions:
   - id: ldap_attributes
     question: How does each consumed LDAP attribute reach the target application?
     trigger:
-      for_each: current_state.repositories.{repository}.ldap_lookups.*.attributes_consumed (distinct per repository)
+      for_each: current_state.repositories.{repository}.ldap_lookups.*.attributes_consumed as attribute
       when: [*repo_migrates]
       item_id: ldap.{repository}.{attribute}
       description: One item per consumed attribute per repository. The same attribute in two lookups is one item.
@@ -257,7 +260,7 @@ decisions:
   - id: authorization
     question: Which App Role replaces each OES authorization path?
     trigger:
-      for_each: current_state.repositories.{repository}.authorization.oes_resource_url_map (distinct oes_path)
+      for_each: current_state.repositories.{repository}.authorization.oes_resource_url_map as oes_path
       when: [*repo_migrates]
       item_id: authorization.{repository}.{slug(oes_path)}
       description: >
@@ -334,7 +337,7 @@ decisions:
         - if: {properties: {method: {const: graph_attribute_match}}, required: [method]}
           then: {required: [graph_property]}
     suggestion: No suggestion. to is fixed at oid plus tid and is not an item field.
-    sections: [authorization.identity_crosswalk, authorization.claims]
+    sections: [authorization.identity_crosswalk]
     rules: []
 
   - id: external_user_identity
@@ -359,7 +362,7 @@ decisions:
   - id: infrastructure
     question: Which repositories and infrastructure configurations do we need?
     trigger:
-      for_each: tla
+      for_each: tla x infrastructure-configurations.yaml#configurations as configuration
       when:
         - decided: {item: "target_platform.{tla}", field: target_platform}
       item_id: infrastructure.repositories and infrastructure.{configuration}
@@ -393,7 +396,7 @@ decisions:
   - id: runtime_profile
     question: How do we size each repository in each environment?
     trigger:
-      for_each: target_platform.environments x current_state.repositories
+      for_each: target_platform.environments as environment x current_state.repositories as repository
       when:
         - *repo_migrates
         - decided: {item: "target_platform.{tla}", field: target_platform}
@@ -431,7 +434,7 @@ decisions:
   - id: deployment
     question: How is each repository's PCF deployment configuration expressed as Kubernetes workloads?
     trigger:
-      for_each: target_platform.environments x current_state.repositories
+      for_each: target_platform.environments as environment x current_state.repositories as repository
       when:
         - *repo_migrates
         - decided: {item: "target_platform.{tla}", field: target_platform, equals: ckp}
@@ -519,7 +522,7 @@ decisions:
   - id: data_storage
     question: Where does each data store go, and how does its data move?
     trigger:
-      for_each: current_state data store records, translated to target environments
+      for_each: current_state.data_storage as name x target_platform.environments as environment
       when: []
       item_id: data_storage.{name}.{environment}
       description: One item per data store record, with the environment translated through environment_mapping.
@@ -531,10 +534,19 @@ decisions:
         target_service: {type: string, minLength: 1}
         target_engine_version: {type: string, minLength: 1}
         migration_approach: {type: string, minLength: 1}
+        destination:
+          description: The endpoint of a kept store, which stays where it is. A migrated store's endpoint is not decided.
+          type: object
+          required: [ip, ports]
+          properties:
+            ip: {type: string, minLength: 1}
+            ports: {type: array, minItems: 1, items: {type: integer}}
         reason: {type: string, minLength: 1}
       allOf:
         - if: {properties: {disposition: {const: migrate}}, required: [disposition]}
           then: {required: [target_service, target_engine_version, migration_approach]}
+        - if: {properties: {disposition: {const: keep}}, required: [disposition]}
+          then: {required: [destination]}
         - if: {properties: {disposition: {enum: [keep, retire]}}, required: [disposition]}
           then: {required: [reason]}
     suggestion: migrate for every store. keep means the store stays where it is and is reached from the target platform.
@@ -544,7 +556,7 @@ decisions:
   - id: integrations
     question: Which integrations do we keep, reroute, or retire?
     trigger:
-      for_each: current_state integration records
+      for_each: current_state.integrations as name
       when: []
       item_id: integrations.{name}
       description: One item per integration. name is lowercase kebab case.

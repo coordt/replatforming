@@ -2,7 +2,7 @@
   "$defs": {
     "AppConfigKey": {
       "additionalProperties": false,
-      "description": "An App Config key, computed from config decisions.\n\nApplies to every environment in `environments` and keeps the same name in each.",
+      "description": "An App Config key.\n\nApplies to every environment in `environments` and keeps the same name in each.",
       "properties": {
         "key": {
           "description": "The decision's `target_name`.",
@@ -10,7 +10,10 @@
             "orders/feature-flags/new-checkout"
           ],
           "title": "Key",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "config.target_name"
+          }
         },
         "items": {
           "description": "Decision item IDs. More than one when repositories share a key.",
@@ -23,7 +26,10 @@
             "type": "string"
           },
           "title": "Items",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID is not an item field, so no Origin can point at it."
+          }
         },
         "environments": {
           "description": "Target environments the key applies to.",
@@ -38,7 +44,11 @@
             "type": "string"
           },
           "title": "Environments",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "config.environments",
+            "note": "How differing environments merge across items that share a key is not stated."
+          }
         },
         "consumers": {
           "default": null,
@@ -47,7 +57,10 @@
             "$ref": "#/$defs/rp_schema__models__target_state__Consumer"
           },
           "title": "Consumers",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a current capability to a target one through capability rules that do not exist yet."
+          }
         }
       },
       "required": [
@@ -74,8 +87,11 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Whether this repository will be migrated, from the will migrate decision. `pending_decision` until that decision is decided. Some repositories are for old or replaced infrastructure or dependencies and do not require migration.",
-          "title": "Will Migrate"
+          "description": "Whether this repository will be migrated. `pending_decision` until the will migrate decision is decided. Some repositories are for old or replaced infrastructure or dependencies and do not require migration.",
+          "title": "Will Migrate",
+          "x-origin": {
+            "decision": "will_migrate.will_migrate"
+          }
         },
         "mirror_repo_url": {
           "anyOf": [
@@ -93,11 +109,14 @@
             }
           ],
           "default": null,
-          "description": "The URL of the mirrored repository, or `create`, from the will migrate decision. Absent when `will_migrate` is false.",
+          "description": "The URL of the mirrored repository, or `create`. Absent when `will_migrate` is false.",
           "examples": [
             "https://github.com/example/reponame1-mirror"
           ],
-          "title": "Mirror Repo Url"
+          "title": "Mirror Repo Url",
+          "x-origin": {
+            "decision": "will_migrate.mirror_repo_url"
+          }
         },
         "helm_values": {
           "anyOf": [
@@ -115,7 +134,7 @@
             }
           ],
           "default": null,
-          "description": "The Helm values for this repository, from target configuration.",
+          "description": "The Helm values for this repository.",
           "title": "Helm Values"
         }
       },
@@ -381,7 +400,7 @@
     },
     "AzureNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` network record. From `tla_info.deployed_networks`, confirmed by the deployed evidence.",
+      "description": "An `azure` network record, confirmed by the deployed evidence.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network.",
@@ -389,13 +408,19 @@
             "tst-dev-vnet"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].name"
+          }
         },
         "kind": {
           "const": "azure",
           "description": "Network kind.",
           "title": "Kind",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].kind"
+          }
         },
         "subscription": {
           "anyOf": [
@@ -414,7 +439,10 @@
           "examples": [
             "tst-dev-sub"
           ],
-          "title": "Subscription"
+          "title": "Subscription",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].subscription"
+          }
         },
         "vnet": {
           "anyOf": [
@@ -433,7 +461,10 @@
           "examples": [
             "tst-dev-vnet"
           ],
-          "title": "Vnet"
+          "title": "Vnet",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].vnet"
+          }
         },
         "subnets": {
           "anyOf": [
@@ -457,7 +488,10 @@
               "tst-dev-data-subnet"
             ]
           ],
-          "title": "Subnets"
+          "title": "Subnets",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].subnets"
+          }
         },
         "ranges": {
           "anyOf": [
@@ -481,7 +515,10 @@
               "10.20.2.0/24"
             ]
           ],
-          "title": "Ranges"
+          "title": "Ranges",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*[*].ranges"
+          }
         }
       },
       "required": [
@@ -618,7 +655,7 @@
     },
     "CkpClusterNetwork": {
       "additionalProperties": false,
-      "description": "A `ckp_cluster` network record.\n\nFrom `reference/networks.yaml` and the human `ckp_cluster` decision, made when `target_platform` is `ckp`.",
+      "description": "A `ckp_cluster` network record, present only when `target_platform` is `ckp`.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network.",
@@ -626,13 +663,21 @@
             "tst-dev-cluster"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "ckp_cluster.ckp_cluster",
+            "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`)."
+          }
         },
         "kind": {
           "const": "ckp_cluster",
           "description": "Network kind.",
           "title": "Kind",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "ckp_cluster.ckp_cluster",
+            "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`)."
+          }
         },
         "namespace": {
           "anyOf": [
@@ -647,11 +692,14 @@
             }
           ],
           "default": null,
-          "description": "The cluster namespace. From the `ckp_cluster` decision.",
+          "description": "The cluster namespace.",
           "examples": [
             "orders"
           ],
-          "title": "Namespace"
+          "title": "Namespace",
+          "x-origin": {
+            "decision": "ckp_cluster.namespace"
+          }
         },
         "subscription": {
           "anyOf": [
@@ -670,7 +718,11 @@
           "examples": [
             "tst-dev-sub"
           ],
-          "title": "Subscription"
+          "title": "Subscription",
+          "x-origin": {
+            "decision": "ckp_cluster.ckp_cluster",
+            "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`)."
+          }
         },
         "hostnames": {
           "anyOf": [
@@ -688,13 +740,16 @@
             }
           ],
           "default": null,
-          "description": "The hostnames the application is reached at, which are the certificate subjects. From the `ckp_cluster` decision.",
+          "description": "The hostnames the application is reached at, which are the certificate subjects.",
           "examples": [
             [
               "orders.dev.example.com"
             ]
           ],
-          "title": "Hostnames"
+          "title": "Hostnames",
+          "x-origin": {
+            "decision": "ckp_cluster.hostnames"
+          }
         },
         "egress_ranges": {
           "anyOf": [
@@ -718,7 +773,11 @@
               "10.30.0.0/24"
             ]
           ],
-          "title": "Egress Ranges"
+          "title": "Egress Ranges",
+          "x-origin": {
+            "decision": "ckp_cluster.ckp_cluster",
+            "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`)."
+          }
         }
       },
       "required": [
@@ -1101,7 +1160,7 @@
       "description": "A logical setting a capability needs. Never a value.",
       "properties": {
         "setting": {
-          "description": "The logical name, from the capability rule in `reference/`.",
+          "description": "The logical name of the setting.",
           "examples": [
             "graph_host"
           ],
@@ -2257,9 +2316,55 @@
       "title": "DockerSpec",
       "type": "object"
     },
+    "EnvironmentToken": {
+      "additionalProperties": false,
+      "description": "The token values for one environment.",
+      "properties": {
+        "issuer": {
+          "description": "Token issuer.",
+          "examples": [
+            "https://login.microsoftonline.com/<tenant-id>/v2.0"
+          ],
+          "title": "Issuer",
+          "type": "string",
+          "x-origin": {
+            "gap": "The `issuer` is computed per environment, but no input is named for it."
+          }
+        },
+        "audience": {
+          "description": "Token audience.",
+          "examples": [
+            "api://tst-orders"
+          ],
+          "title": "Audience",
+          "type": "string",
+          "x-origin": {
+            "gap": "The `audience` is computed per environment, but no input is named for it."
+          }
+        },
+        "tenant": {
+          "description": "Tenant ID.",
+          "examples": [
+            "<tenant-id>"
+          ],
+          "title": "Tenant",
+          "type": "string",
+          "x-origin": {
+            "gap": "The `tenant` is computed per environment, but no input is named for it."
+          }
+        }
+      },
+      "required": [
+        "issuer",
+        "audience",
+        "tenant"
+      ],
+      "title": "EnvironmentToken",
+      "type": "object"
+    },
     "ExternalUserIdentity": {
       "additionalProperties": false,
-      "description": "From the `external_user_identity` item. Absent when no action has `caller_type: external_user`.",
+      "description": "The external user identity. Absent when no action has `caller_type: external_user`.",
       "properties": {
         "provider": {
           "description": "External identity provider.",
@@ -2267,7 +2372,10 @@
             "ping"
           ],
           "title": "Provider",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "external_user_identity.provider"
+          }
         },
         "subject_claim": {
           "description": "Claim that carries the external user's subject.",
@@ -2275,7 +2383,10 @@
             "sub"
           ],
           "title": "Subject Claim",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "external_user_identity.subject_claim"
+          }
         }
       },
       "required": [
@@ -2295,7 +2406,10 @@
             "src/main/java/example/UserService.java"
           ],
           "title": "File",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.repositories.*.config_items[*].consumers[*].file"
+          }
         },
         "capability": {
           "description": "The capability that code provides.",
@@ -2303,7 +2417,10 @@
             "directory_lookup"
           ],
           "title": "Capability",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.repositories.*.config_items[*].consumers[*].capability"
+          }
         }
       },
       "required": [
@@ -2323,7 +2440,10 @@
             "DEV"
           ],
           "title": "Environment",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "derived": "environments"
+          }
         },
         "kind": {
           "description": "What the flow serves.",
@@ -2332,7 +2452,11 @@
             "data_store"
           ],
           "title": "Kind",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "derived": "integrations[*].item",
+            "note": "`integration` when the source record is in `integrations`, `data_store` when it is in `data_storage`."
+          }
         },
         "item": {
           "description": "The decision item ID of the integration or data store.",
@@ -2340,7 +2464,11 @@
             "integrations.nightly-settlement-file"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "derived": "integrations[*].item",
+            "note": "Or `data_storage[*].item` when `kind` is `data_store`."
+          }
         },
         "source_network": {
           "description": "The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.",
@@ -2348,7 +2476,10 @@
             "tst-dev-cluster"
           ],
           "title": "Source Network",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The `ckp_cluster` network record names the source. For `aca` there is no `ckp_cluster` record, so the source is undefined."
+          }
         },
         "destination_network": {
           "description": "The name of the network record containing the destination. For an on-prem destination, the record whose `ranges` contain the endpoint address.",
@@ -2356,11 +2487,19 @@
             "corp-datacenter"
           ],
           "title": "Destination Network",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "derived": "networks",
+            "note": "The network whose `ranges` contain `destination.ip`."
+          }
         },
         "destination": {
           "$ref": "#/$defs/rp_schema__models__target_state__Destination",
-          "description": "For an integration, the record in its `destinations`. For a data store moving to Azure, the endpoint and port from the deployed evidence. For a data store that stays on-prem, the endpoint from a human decision."
+          "description": "The endpoint address and ports the flow reaches.",
+          "x-origin": {
+            "derived": "data_storage[*].destination",
+            "note": "For an integration flow, the endpoint is `integrations[*].destinations`."
+          }
         }
       },
       "required": [
@@ -2475,7 +2614,10 @@
           "examples": [
             "app.logLevel"
           ],
-          "title": "Key"
+          "title": "Key",
+          "x-origin": {
+            "decision": "config.target_name"
+          }
         },
         "item": {
           "description": "The decision item ID.",
@@ -2483,7 +2625,10 @@
             "config.reponame1.log-level"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+          }
         },
         "environments": {
           "description": "Target environments the value applies to.",
@@ -2498,7 +2643,10 @@
             "type": "string"
           },
           "title": "Environments",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "config.environments"
+          }
         }
       },
       "required": [
@@ -2555,7 +2703,7 @@
     },
     "IdentityCrosswalk": {
       "additionalProperties": false,
-      "description": "From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.",
+      "description": "The identity crosswalk. Absent when no lookup consumes the old directory key.",
       "properties": {
         "from": {
           "description": "The old directory key.",
@@ -2563,7 +2711,10 @@
             "employee_id"
           ],
           "title": "From",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "identity_crosswalk.from"
+          }
         },
         "to": {
           "default": null,
@@ -2578,7 +2729,10 @@
             "type": "string"
           },
           "title": "To",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "rule": "ldap-attribute-map.yaml#identity_crosswalk.to"
+          }
         },
         "method": {
           "default": null,
@@ -2588,13 +2742,19 @@
             "mapping_table"
           ],
           "title": "Method",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "identity_crosswalk.method"
+          }
         },
         "graph_property": {
           "default": null,
           "description": "The Graph property matched against.",
           "title": "Graph Property",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "identity_crosswalk.graph_property"
+          }
         }
       },
       "required": [
@@ -2610,7 +2770,10 @@
         "needed": {
           "description": "Whether this configuration is required by the infrastructure.",
           "title": "Needed",
-          "type": "boolean"
+          "type": "boolean",
+          "x-origin": {
+            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.needed`."
+          }
         },
         "rationale": {
           "default": null,
@@ -2619,7 +2782,10 @@
             "Holds the secrets listed in `key_vault_secrets`."
           ],
           "title": "Rationale",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.rationale`."
+          }
         }
       },
       "required": [
@@ -2630,7 +2796,7 @@
     },
     "Infrastructure": {
       "additionalProperties": false,
-      "description": "Requirements for building the infrastructure, from the infrastructure decision.",
+      "description": "Requirements for building the infrastructure.",
       "properties": {
         "configurations": {
           "additionalProperties": {
@@ -2648,7 +2814,12 @@
             }
           ],
           "title": "Configurations",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "gap": "The keys are the `name` of each entry in `infrastructure-configurations.yaml#configurations`, but that is a list, not a mapping, so an `x-keys` Rule cannot point at it."
+            }
+          ]
         }
       },
       "required": [
@@ -2691,7 +2862,12 @@
           "default": null,
           "description": "Ingress annotations.",
           "title": "Annotations",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "decision": "deployment.workloads"
+            }
+          ]
         }
       },
       "required": [
@@ -2703,15 +2879,18 @@
     },
     "KeyVaultSecret": {
       "additionalProperties": false,
-      "description": "A Key Vault secret, computed from config decisions.\n\nApplies to every environment in `environments` and keeps the same name in each.",
+      "description": "A Key Vault secret.\n\nApplies to every environment in `environments` and keeps the same name in each.",
       "properties": {
         "name": {
-          "description": "The decision's `target_name`.",
+          "description": "The secret name.",
           "examples": [
             "tst-db-password"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "config.target_name"
+          }
         },
         "delivery": {
           "description": "How the secret is delivered to the application.",
@@ -2721,7 +2900,10 @@
             "app_reads_vault"
           ],
           "title": "Delivery",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "config.delivery"
+          }
         },
         "items": {
           "description": "Decision item IDs. More than one when repositories share a secret.",
@@ -2734,7 +2916,10 @@
             "type": "string"
           },
           "title": "Items",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID is not an item field, so no Origin can point at it."
+          }
         },
         "environments": {
           "description": "Target environments the secret applies to.",
@@ -2749,7 +2934,11 @@
             "type": "string"
           },
           "title": "Environments",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "config.environments",
+            "note": "How differing environments merge across items that share a secret is not stated."
+          }
         },
         "consumers": {
           "default": null,
@@ -2758,7 +2947,10 @@
             "$ref": "#/$defs/rp_schema__models__target_state__Consumer"
           },
           "title": "Consumers",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a current capability to a target one through capability rules that do not exist yet."
+          }
         }
       },
       "required": [
@@ -3175,7 +3367,7 @@
     },
     "OnPremNetwork": {
       "additionalProperties": false,
-      "description": "An `on_prem` network record.\n\nFrom `reference/networks.yaml`, present only when `on_prem_access_required` is true.",
+      "description": "An `on_prem` network record, present only when `on_prem_access_required` is true.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network.",
@@ -3183,13 +3375,19 @@
             "corp-datacenter"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "rule": "networks.yaml#on_prem.{environment}[*].name"
+          }
         },
         "kind": {
           "const": "on_prem",
           "description": "Network kind.",
           "title": "Kind",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "rule": "networks.yaml#on_prem.{environment}[*].kind"
+          }
         },
         "ranges": {
           "anyOf": [
@@ -3213,7 +3411,10 @@
               "10.20.1.0/24"
             ]
           ],
-          "title": "Ranges"
+          "title": "Ranges",
+          "x-origin": {
+            "rule": "networks.yaml#on_prem.{environment}[*].ranges"
+          }
         }
       },
       "required": [
@@ -3713,7 +3914,10 @@
             "config.reponame1.ldap-url"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+          }
         },
         "retired_capabilities": {
           "description": "The capabilities that justify the removal.",
@@ -3726,10 +3930,14 @@
             "type": "string"
           },
           "title": "Retired Capabilities",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "derived": "capabilities[*].capability",
+            "note": "The `retired` capabilities that match the item's consumer capabilities. `capabilities` is itself a Gap until the capability rules exist."
+          }
         },
         "consumers": {
-          "description": "The `file` and `capability` records copied from the config item, so a removal transformation knows which code to change.",
+          "description": "The `file` and `capability` records of the code that uses the config item, so a removal transformation knows which code to change.",
           "items": {
             "$ref": "#/$defs/FileConsumer"
           },
@@ -4055,10 +4263,10 @@
     },
     "TargetCapability": {
       "additionalProperties": false,
-      "description": "What the code does in the target state, one record per capability.\n\nComputed from the repository capabilities, the capability rules in `reference/`, and the decisions.",
+      "description": "What the code does in the target state, one record per capability.",
       "properties": {
         "capability": {
-          "description": "An id from the capability catalog in `reference/`.",
+          "description": "The capability id.",
           "examples": [
             "directory_lookup"
           ],
@@ -4159,7 +4367,10 @@
             }
           ],
           "description": "The workloads for the repository.",
-          "title": "Workloads"
+          "title": "Workloads",
+          "x-origin": {
+            "decision": "deployment.workloads"
+          }
         }
       },
       "required": [
@@ -4204,7 +4415,7 @@
     },
     "TargetRuntimeProfile": {
       "additionalProperties": false,
-      "description": "Target sizing for one repository in one environment, from the runtime profile decision.\n\nHas the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current\nstate runtime profile, plus target-only fields.",
+      "description": "Target sizing for one repository in one environment.\n\nHas the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current\nstate runtime profile, plus target-only fields.",
       "properties": {
         "instances": {
           "anyOf": [
@@ -4222,7 +4433,10 @@
           "examples": [
             4
           ],
-          "title": "Instances"
+          "title": "Instances",
+          "x-origin": {
+            "decision": "runtime_profile.instances"
+          }
         },
         "cpu": {
           "anyOf": [
@@ -4240,7 +4454,10 @@
           "examples": [
             "2 vCPU"
           ],
-          "title": "Cpu"
+          "title": "Cpu",
+          "x-origin": {
+            "decision": "runtime_profile.cpu"
+          }
         },
         "memory": {
           "anyOf": [
@@ -4258,7 +4475,10 @@
           "examples": [
             "4 GB"
           ],
-          "title": "Memory"
+          "title": "Memory",
+          "x-origin": {
+            "decision": "runtime_profile.memory"
+          }
         },
         "storage": {
           "anyOf": [
@@ -4276,12 +4496,18 @@
           "examples": [
             "20 GB"
           ],
-          "title": "Storage"
+          "title": "Storage",
+          "x-origin": {
+            "decision": "runtime_profile.storage"
+          }
         },
         "autoscaling": {
           "$ref": "#/$defs/rp_schema__models__target_state__Autoscaling",
           "default": null,
-          "description": "Instance-count bounds. If absent, `instances` is fixed."
+          "description": "Instance-count bounds. If absent, `instances` is fixed.",
+          "x-origin": {
+            "decision": "runtime_profile.autoscaling"
+          }
         },
         "by_region": {
           "additionalProperties": {
@@ -4290,7 +4516,16 @@
           "default": null,
           "description": "Map of region name to a record with `instances` and `autoscaling`. If absent, the values apply to each region.",
           "title": "By Region",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "derived": "regions"
+            }
+          ],
+          "x-origin": {
+            "decision": "runtime_profile.by_region",
+            "note": "The catalog types `by_region` as an untyped object, so the fields under it are not declared."
+          }
         },
         "assumptions": {
           "default": null,
@@ -4299,13 +4534,19 @@
             "Sized from observed PROD utilization with 30% headroom."
           ],
           "title": "Assumptions",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "runtime_profile.assumptions"
+          }
         },
         "notes": {
           "default": null,
           "description": "Anything else notable about the environment.",
           "title": "Notes",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "runtime_profile.notes"
+          }
         }
       },
       "required": [
@@ -4319,7 +4560,7 @@
     },
     "TargetState": {
       "additionalProperties": false,
-      "description": "The computed target state, rolled out in parts per environment.\n\nEvery field comes from a decision, from `tla_info.yaml`, or, for `capabilities`, from the rules in\n`reference/`. A field is never empty: it holds `pending_decision` while waiting on a human, `unknown`\nwhile waiting on evidence, or `create`. A field is absent only when it is optional and doesn't apply.",
+      "description": "The computed target state, rolled out in parts per environment.\n\nEach field's Origin is recorded in its `x-origin` and rendered by `rp-schema lineage` (the Lineage map).\nOrigins include decisions, `tla_info.yaml`, rules in `reference/` and evidence, and a field with no\ndefined Origin is a declared Gap. A field is never empty: it holds `pending_decision` while waiting on a\nhuman, `unknown` while waiting on evidence, or `create`. A field is absent only when it is optional and\ndoesn't apply.",
       "properties": {
         "meta": {
           "$ref": "#/$defs/TargetMeta",
@@ -4343,13 +4584,16 @@
               "$ref": "#/$defs/Create"
             }
           ],
-          "description": "Infrastructure repository URLs, or `create`, from the infrastructure decision.",
+          "description": "Infrastructure repository URLs, or `create`.",
           "examples": [
             [
               "https://github.com/example/tst-infra"
             ]
           ],
-          "title": "Infrastructure Repos"
+          "title": "Infrastructure Repos",
+          "x-origin": {
+            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.infrastructure_repos`."
+          }
         },
         "isolation_zone_repo": {
           "anyOf": [
@@ -4366,8 +4610,11 @@
               "$ref": "#/$defs/Create"
             }
           ],
-          "description": "The isolation zone repository URL, or `create`, from the infrastructure decision.",
-          "title": "Isolation Zone Repo"
+          "description": "The isolation zone repository URL, or `create`.",
+          "title": "Isolation Zone Repo",
+          "x-origin": {
+            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.isolation_zone_repo`."
+          }
         },
         "on_prem_access_required": {
           "anyOf": [
@@ -4381,8 +4628,11 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Derived from the solution design document (SDD) evidence. `true` when the target state needs access to the on-prem network, in which case `networks` includes the `on_prem` record.",
-          "title": "On Prem Access Required"
+          "description": "`true` when the target state needs access to the on-prem network, in which case `networks` includes the `on_prem` record.",
+          "title": "On Prem Access Required",
+          "x-origin": {
+            "gap": "It is derived from the solution design document (SDD) evidence, but no decision, `tla_info` field or `current_state` field records that evidence."
+          }
         },
         "networks": {
           "anyOf": [
@@ -4421,7 +4671,12 @@
             }
           ],
           "description": "Map of environment name to a list of network records. Keys must match `environments`, and `name` is unique within an environment.",
-          "title": "Networks"
+          "title": "Networks",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ]
         },
         "application_repos": {
           "additionalProperties": {
@@ -4429,7 +4684,12 @@
           },
           "description": "Mapping of application repository name to application repo record.",
           "title": "Application Repos",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "direct": "tla_info.application_repos"
+            }
+          ]
         },
         "target_platform": {
           "anyOf": [
@@ -4447,8 +4707,11 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "From the target platform decision.",
-          "title": "Target Platform"
+          "description": "The target platform.",
+          "title": "Target Platform",
+          "x-origin": {
+            "decision": "target_platform.target_platform"
+          }
         },
         "environments": {
           "anyOf": [
@@ -4465,7 +4728,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Environments used in the target state, from the target platform decision. Also the rollout order.",
+          "description": "Environments used in the target state. Also the rollout order.",
           "examples": [
             [
               "DEV",
@@ -4473,7 +4736,10 @@
               "PROD"
             ]
           ],
-          "title": "Environments"
+          "title": "Environments",
+          "x-origin": {
+            "decision": "target_platform.environments"
+          }
         },
         "environment_mapping": {
           "anyOf": [
@@ -4498,7 +4764,15 @@
               "UAT": "UAT"
             }
           ],
-          "title": "Environment Mapping"
+          "title": "Environment Mapping",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ],
+          "x-origin": {
+            "decision": "target_platform.environment_mapping"
+          }
         },
         "regions": {
           "anyOf": [
@@ -4515,14 +4789,18 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Target regions, copied from `tla_info.target_regions`.",
+          "description": "Target regions.",
           "examples": [
             [
               "centralus",
               "eastus2"
             ]
           ],
-          "title": "Regions"
+          "title": "Regions",
+          "x-origin": {
+            "direct": "tla_info.target_regions",
+            "note": "`tla_info.target_regions` may be `unknown`, and no decision resolves it."
+          }
         },
         "infrastructure": {
           "anyOf": [
@@ -4554,7 +4832,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Computed from config decisions.",
+          "description": "The Key Vault secrets the target state needs.",
           "title": "Key Vault Secrets"
         },
         "app_config_keys": {
@@ -4572,7 +4850,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Computed from config decisions.",
+          "description": "The App Config keys the target state needs.",
           "title": "App Config Keys"
         },
         "retired_config": {
@@ -4590,7 +4868,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Computed from the `remove` config decisions.",
+          "description": "The config items removed in the target state.",
           "title": "Retired Config"
         },
         "capabilities": {
@@ -4608,8 +4886,11 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Computed by applying the capability rules in `reference/` to the current state and the decisions.",
-          "title": "Capabilities"
+          "description": "What the code does in the target state, one record per capability.",
+          "title": "Capabilities",
+          "x-origin": {
+            "gap": "The capability rules do not exist yet: no file in `reference/` maps a current capability to a target one."
+          }
         },
         "data_storage": {
           "anyOf": [
@@ -4626,7 +4907,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "From the data storage decision.",
+          "description": "The target data stores.",
           "title": "Data Storage"
         },
         "integrations": {
@@ -4644,7 +4925,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "From the integrations decision.",
+          "description": "The target integrations.",
           "title": "Integrations"
         },
         "flows": {
@@ -4666,7 +4947,7 @@
               "type": "string"
             }
           ],
-          "description": "Computed network flows covering the integrations and data stores that cross networks. `pending_evidence` until the deployed evidence exists for the environment.",
+          "description": "The network flows covering the integrations and data stores that cross networks. `pending_evidence` until the deployed evidence exists for the environment.",
           "title": "Flows"
         },
         "workload_identity": {
@@ -4684,8 +4965,13 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to the identity that calls the directory and other Azure services, from the directory lookup decision. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`.",
-          "title": "Workload Identity"
+          "description": "Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`.",
+          "title": "Workload Identity",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ]
         },
         "authorization": {
           "anyOf": [
@@ -4720,8 +5006,17 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to a map of repository name to a target runtime profile, from the runtime profile decision.",
-          "title": "Runtime Profile"
+          "description": "Map of environment name to a map of repository name to a target runtime profile.",
+          "title": "Runtime Profile",
+          "x-keys": [
+            {
+              "derived": "environments"
+            },
+            {
+              "derived": "application_repos",
+              "note": "Only the repositories decided `will_migrate` true."
+            }
+          ]
         },
         "deployment": {
           "anyOf": [
@@ -4742,8 +5037,17 @@
             }
           ],
           "default": null,
-          "description": "Map of environment name to a map of repository name to a deployment record, from the deployment decision. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`.",
-          "title": "Deployment"
+          "description": "Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`.",
+          "title": "Deployment",
+          "x-keys": [
+            {
+              "derived": "environments"
+            },
+            {
+              "derived": "application_repos",
+              "note": "Only the repositories decided `will_migrate` true."
+            }
+          ]
         }
       },
       "required": [
@@ -4938,7 +5242,7 @@
     },
     "TokenContract": {
       "additionalProperties": false,
-      "description": "From the `token_contract` item.",
+      "description": "The token contract.",
       "properties": {
         "token_type": {
           "description": "Type of token.",
@@ -4947,7 +5251,10 @@
             "id_token"
           ],
           "title": "Token Type",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "token_contract.token_type"
+          }
         },
         "token_version": {
           "description": "Token version.",
@@ -4956,7 +5263,10 @@
             "2.0"
           ],
           "title": "Token Version",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "token_contract.token_version"
+          }
         },
         "allowed_callers": {
           "description": "Callers allowed to use the token contract.",
@@ -4969,7 +5279,10 @@
             "type": "string"
           },
           "title": "Allowed Callers",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "token_contract.allowed_callers"
+          }
         },
         "required_roles": {
           "default": null,
@@ -4983,7 +5296,10 @@
             "type": "string"
           },
           "title": "Required Roles",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "token_contract.required_roles"
+          }
         },
         "required_scopes": {
           "default": null,
@@ -4992,17 +5308,17 @@
             "type": "string"
           },
           "title": "Required Scopes",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "token_contract.required_scopes"
+          }
         },
         "by_environment": {
           "additionalProperties": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object"
+            "$ref": "#/$defs/EnvironmentToken"
           },
           "default": null,
-          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`, which are computed per environment.",
+          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`.",
           "examples": [
             {
               "PROD": {
@@ -5013,7 +5329,12 @@
             }
           ],
           "title": "By Environment",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ]
         }
       },
       "required": [
@@ -5200,18 +5521,28 @@
             "type": "string"
           },
           "default": null,
-          "description": "Labels, from the manifest `metadata`.",
+          "description": "Labels.",
           "title": "Labels",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "decision": "deployment.workloads"
+            }
+          ]
         },
         "annotations": {
           "additionalProperties": {
             "type": "string"
           },
           "default": null,
-          "description": "Annotations, from the manifest `metadata`.",
+          "description": "Annotations.",
           "title": "Annotations",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "decision": "deployment.workloads"
+            }
+          ]
         }
       },
       "required": [
@@ -5224,7 +5555,7 @@
     },
     "WorkloadIdentity": {
       "additionalProperties": false,
-      "description": "The identity that calls the directory and other Azure services, from the `directory_lookup` decision.",
+      "description": "The identity that calls the directory and other Azure services.",
       "properties": {
         "type": {
           "description": "Kind of identity.",
@@ -5232,7 +5563,11 @@
             "workload_identity"
           ],
           "title": "Type",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "directory_lookup.calling_identity",
+            "note": "The `type` of the `calling_identity`. The decision item is TLA-level, and every environment gets a copy."
+          }
         },
         "permissions": {
           "description": "Permissions the identity needs.",
@@ -5245,7 +5580,10 @@
             "type": "string"
           },
           "title": "Permissions",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "directory_lookup.permissions"
+          }
         }
       },
       "required": [
@@ -5624,7 +5962,7 @@
     },
     "rp_schema__models__target_state__Authorization": {
       "additionalProperties": false,
-      "description": "The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity.\n\nComputed from `decisions/authorization.json`. While any item they depend on is `open` or\n`stale`, a field is `pending_decision`.",
+      "description": "The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity.\n\nWhile any item they depend on is `open` or `stale`, a field is `pending_decision`.",
       "properties": {
         "token_contract": {
           "anyOf": [
@@ -5639,7 +5977,7 @@
             }
           ],
           "default": null,
-          "description": "From the `token_contract` item.",
+          "description": "The token contract.",
           "title": "Token Contract"
         },
         "roles": {
@@ -5658,13 +5996,17 @@
             }
           ],
           "default": null,
-          "description": "The `app_role` of every `authorization` item decided `app_role`, from App Role naming or a human override. Role definitions only: assigning principals to roles happens in Entra after deployment.",
+          "description": "The app roles of the authorization items. Role definitions only: assigning principals to roles happens in Entra after deployment.",
           "examples": [
             [
               "MMD.Admin"
             ]
           ],
-          "title": "Roles"
+          "title": "Roles",
+          "x-origin": {
+            "decision": "authorization.app_role",
+            "note": "Every item decided `app_role`."
+          }
         },
         "claims": {
           "anyOf": [
@@ -5682,14 +6024,18 @@
             }
           ],
           "default": null,
-          "description": "Fed by the `token_claim` targets of the LDAP attributes decision and by the `oid` and `tid` claims that `identity_crosswalk` requires.",
+          "description": "The claims the token carries.",
           "examples": [
             [
               "oid",
               "tid"
             ]
           ],
-          "title": "Claims"
+          "title": "Claims",
+          "x-origin": {
+            "decision": "ldap_attributes.target",
+            "note": "The targets of attributes decided `token_claim`."
+          }
         },
         "apim_policies": {
           "anyOf": [
@@ -5707,7 +6053,7 @@
             }
           ],
           "default": null,
-          "description": "The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.",
+          "description": "The checks APIM enforces: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.",
           "examples": [
             [
               "issuer",
@@ -5717,7 +6063,10 @@
               "required_roles"
             ]
           ],
-          "title": "Apim Policies"
+          "title": "Apim Policies",
+          "x-origin": {
+            "derived": "authorization.token_contract"
+          }
         },
         "identity_crosswalk": {
           "anyOf": [
@@ -5732,7 +6081,7 @@
             }
           ],
           "default": null,
-          "description": "From the `identity_crosswalk` item. Absent when no lookup consumes the old directory key.",
+          "description": "The identity crosswalk. Absent when no lookup consumes the old directory key.",
           "title": "Identity Crosswalk"
         },
         "external_user_identity": {
@@ -5748,7 +6097,7 @@
             }
           ],
           "default": null,
-          "description": "From the `external_user_identity` item, with fields defined in the decision catalog. Absent when no action has `caller_type: external_user`.",
+          "description": "The external user identity. Absent when no action has `caller_type: external_user`.",
           "title": "External User Identity"
         }
       },
@@ -5813,7 +6162,7 @@
     },
     "rp_schema__models__target_state__DataStore": {
       "additionalProperties": false,
-      "description": "A target data store. One record per current data store that is not retired.\n\nComputed from the data storage decision.",
+      "description": "A target data store. One record per current data store that is not retired.",
       "properties": {
         "name": {
           "description": "Name of the data store.",
@@ -5821,7 +6170,10 @@
             "tst-orders"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.data_storage[*].name"
+          }
         },
         "source_environment": {
           "description": "The environment of the current data store record.",
@@ -5829,7 +6181,11 @@
             "PROD"
           ],
           "title": "Source Environment",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.data_storage[*].hosting.environment",
+            "note": "The current environment name. The decision item ID uses the target name."
+          }
         },
         "disposition": {
           "description": "Whether the data moves or stays where it is.",
@@ -5838,7 +6194,10 @@
             "keep"
           ],
           "title": "Disposition",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "data_storage.disposition"
+          }
         },
         "target_service": {
           "default": null,
@@ -5847,7 +6206,10 @@
             "Azure Database for PostgreSQL"
           ],
           "title": "Target Service",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "data_storage.target_service"
+          }
         },
         "target_engine_version": {
           "default": null,
@@ -5856,7 +6218,10 @@
             "16"
           ],
           "title": "Target Engine Version",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "data_storage.target_engine_version"
+          }
         },
         "migration_approach": {
           "default": null,
@@ -5865,7 +6230,19 @@
             "Dump and restore during the cutover window."
           ],
           "title": "Migration Approach",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "data_storage.migration_approach"
+          }
+        },
+        "destination": {
+          "$ref": "#/$defs/rp_schema__models__target_state__Destination",
+          "default": null,
+          "description": "The endpoint of a kept store. Required when `disposition` is `keep`.",
+          "x-origin": {
+            "decision": "data_storage.destination",
+            "note": "Decided only for a kept store. A migrated store's endpoint is a Gap until deployed evidence is modeled."
+          }
         },
         "item": {
           "description": "The decision item ID.",
@@ -5873,7 +6250,10 @@
             "data_storage.tst-orders.PROD"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The item ID is `data_storage.{name}.{environment}`. A decision item ID is not an item field, so no Origin can point at it."
+          }
         }
       },
       "required": [
@@ -5920,7 +6300,7 @@
     },
     "rp_schema__models__target_state__Integration": {
       "additionalProperties": false,
-      "description": "A target integration. One record per current integration that is not retired.\n\nComputed from the integrations decision.",
+      "description": "A target integration. One record per current integration that is not retired.",
       "properties": {
         "name": {
           "description": "Name of the integration.",
@@ -5928,7 +6308,10 @@
             "Nightly settlement file"
           ],
           "title": "Name",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.integrations[*].name"
+          }
         },
         "disposition": {
           "description": "Whether the connection is kept as is or re-routed.",
@@ -5937,16 +6320,27 @@
             "reroute"
           ],
           "title": "Disposition",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "integrations.disposition"
+          }
         },
         "destinations": {
           "additionalProperties": {
             "$ref": "#/$defs/rp_schema__models__target_state__Destination"
           },
           "default": null,
-          "description": "Per-environment map of `ip` and `ports`, with keys matching `target_state.environments`.",
+          "description": "Per-environment map of `ip` and `ports`.",
           "title": "Destinations",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ],
+          "x-origin": {
+            "decision": "integrations.destinations"
+          }
         },
         "item": {
           "description": "The decision item ID.",
@@ -5954,7 +6348,10 @@
             "integrations.nightly-settlement-file"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The item ID is `integrations.` plus the name. A decision item ID is not an item field, so no Origin can point at it."
+          }
         }
       },
       "required": [

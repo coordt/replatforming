@@ -8,6 +8,10 @@ Issues live in GitHub Issues (coordt/replatforming) via the `gh` CLI. See `docs/
 
 Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
 
+### Schema tooling
+
+Models, the Lineage map check and the `rp-schema` CLI live in `tools/rp-schema`. Run everything through `uv run --project tools/rp-schema` (`pytest`, `rp-schema check`, `rp-schema generate`, `ruff format`). The spec is `docs/specs/lineage-map-spec.md`; the ADRs in `docs/adr/` win on disagreement.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.

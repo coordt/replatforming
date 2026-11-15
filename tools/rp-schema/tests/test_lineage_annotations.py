@@ -1,0 +1,117 @@
+"""Annotate (#45): the TLA-level fields and the infrastructure part have no Lineage map problems."""
+
+from pathlib import Path
+
+from rp_schema.lineage_check import check_lineage
+from rp_schema.models import CurrentState, TargetState, TlaInfo
+
+REFERENCE = Path(__file__).parents[3] / "reference"
+GROUP = {
+    "infrastructure_repos",
+    "isolation_zone_repo",
+    "on_prem_access_required",
+    "target_platform",
+    "environments",
+    "environment_mapping",
+    "regions",
+    "infrastructure",
+    "networks",
+    "workload_identity",
+    "key_vault_secrets",
+    "data_storage",
+    "application_repos",
+    "app_config_keys",
+    "retired_config",
+    "capabilities",
+    "integrations",
+    "flows",
+    "authorization",
+    "runtime_profile",
+    "deployment",
+}
+
+
+def test_identity_crosswalk_to_is_a_resolving_rule():
+    """#55: `identity_crosswalk.to` is stated in `ldap-attribute-map.yaml`."""
+    from rp_schema.lineage_check import rule_problem
+
+    origin = TargetState.model_json_schema()["$defs"]["IdentityCrosswalk"]["properties"]["to"]["x-origin"]
+    assert origin == {"rule": "ldap-attribute-map.yaml#identity_crosswalk.to"}
+    assert rule_problem(REFERENCE, origin["rule"]) is None
+
+
+def test_group_has_no_lineage_problems():
+    """Gaps are counted, not failed."""
+    problems = check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE)
+    mine = [p for p in problems if p.replace("[", ".").split(".")[0] in GROUP]
+    assert mine == []
+
+
+def test_authorization_claims_is_the_ldap_attributes_target_decision_alone():
+    """#52: `claims` no longer copies `oid`/`tid` from the crosswalk."""
+    claims = TargetState.model_json_schema()["$defs"]["Authorization"]["properties"]["claims"]
+    assert set(claims["x-origin"]) <= {"decision", "note"}
+    assert claims["x-origin"]["decision"] == "ldap_attributes.target"
+    assert "oid" not in claims["x-origin"].get("note", "")
+
+
+def test_ckp_cluster_network_is_the_ckp_cluster_decision_not_a_gap():
+    from rp_schema.models.target_state import CkpClusterNetwork
+
+    for name, f in CkpClusterNetwork.model_fields.items():
+        assert "gap" not in f.json_schema_extra["x-origin"], name
+    assert (
+        CkpClusterNetwork.model_fields["name"].json_schema_extra["x-origin"]["decision"] == "ckp_cluster.ckp_cluster"
+    )
+
+
+def test_ckp_cluster_decision_resolves_in_the_networks_catalog():
+    import yaml
+
+    from rp_schema.lineage_check import rule_problem
+
+    decisions = yaml.safe_load((REFERENCE / "decisions.yaml").read_text())["decisions"]
+    entry = next(d for d in decisions if d["id"] == "ckp_cluster")
+    assert rule_problem(REFERENCE, entry["resolves_in"]) is None
+
+
+def test_data_storage_catalog_requires_destination_only_for_keep():
+    """#53: a kept store's endpoint is decided; a migrated store's is not."""
+    import yaml
+
+    decisions = yaml.safe_load((REFERENCE / "decisions.yaml").read_text())["decisions"]
+    schema = next(d for d in decisions if d["id"] == "data_storage")["schema"]
+    # No JSON Schema validator is installed, so read the conditional rules directly.
+    requires = {
+        frozenset(
+            c["if"]["properties"]["disposition"].get("enum") or [c["if"]["properties"]["disposition"]["const"]]
+        ): set(c["then"]["required"])
+        for c in schema["allOf"]
+    }
+    assert "destination" in requires[frozenset({"keep"})]
+    assert not any("destination" in r for k, r in requires.items() if "keep" not in k)
+    assert set(schema["properties"]["destination"]["required"]) == {"ip", "ports"}
+
+
+def test_datastore_destination_is_the_data_storage_destination_decision():
+    defs = TargetState.model_json_schema()["$defs"]
+    assert defs["DataStore"]["properties"]["destination"]["x-origin"]["decision"] == "data_storage.destination"
+    assert "destination" not in defs["DataStore"].get("required", [])
+
+
+def test_flow_destination_is_derived_from_the_data_store_destination():
+    flow = TargetState.model_json_schema()["$defs"]["Flow"]["properties"]["destination"]
+    assert flow["x-origin"]["derived"] == "data_storage[*].destination"
+
+
+def test_by_environment_is_environment_keyed_environment_token_model():
+    """#54: the fixed issuer/audience/tenant key set is a model; each field is its own Gap row."""
+    defs = TargetState.model_json_schema()["$defs"]
+    by_env = defs["TokenContract"]["properties"]["by_environment"]
+    assert by_env["x-keys"] == [{"derived": "environments"}]
+    assert "x-origin" not in by_env  # a dict field is not a row; its leaves are
+    token = defs["EnvironmentToken"]
+    assert set(token["properties"]) == {"issuer", "audience", "tenant"}
+    assert set(token["required"]) == {"issuer", "audience", "tenant"}
+    assert all("gap" in p["x-origin"] for p in token["properties"].values())
+    assert not [p for p in check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE) if "by_environment" in p]

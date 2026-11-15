@@ -41,6 +41,15 @@ def test_additive_changes_are_not_breaking():
     assert breaking_changes(BASE, retitled) == []
 
 
+def test_adding_or_changing_x_origin_and_x_keys_is_not_breaking():
+    old = with_def(props={"x": S}, required=["x"])
+    added = with_def(props={"x": S | {"x-origin": {"direct": "a.b"}}}, required=["x"])
+    changed = with_def(props={"x": S | {"x-origin": {"gap": "g"}, "x-keys": [{"gap": "k"}]}}, required=["x"])
+    assert breaking_changes(old, added) == []
+    assert breaking_changes(added, changed) == []
+    assert breaking_changes(changed, old) == []
+
+
 def test_new_enum_value_and_new_sentinel_member_are_additive():
     old = {"a": {"enum": ["p"]}, "b": {"anyOf": [S]}}
     new = {"a": {"enum": ["p", "q"]}, "b": {"anyOf": [S, {"$ref": "#/$defs/Unknown"}]}}
@@ -60,6 +69,53 @@ def test_everything_else_is_breaking():
         assert breaking_changes(BASE, new), name
     assert breaking_changes({"enum": ["p", "q"]}, {"enum": ["p"]})
     assert breaking_changes({"anyOf": [S, {"type": "null"}]}, {"anyOf": [S]})
+
+
+STRING_MAP = {"type": "object", "additionalProperties": S}
+
+
+def string_model_doc(model_props, old=STRING_MAP, ref="#/$defs/M"):
+    """(old, new) docs where a field of `old` shape becomes a `$ref` to a model with `model_props`."""
+    return (
+        {"$defs": {"T": obj({"f": old})}},
+        {"$defs": {"T": obj({"f": {"$ref": ref}}), "M": obj(model_props, list(model_props))}},
+    )
+
+
+def test_free_form_string_map_becoming_an_all_string_model_is_additive():  # ADR 0009, #54
+    assert breaking_changes(*string_model_doc({"a": S, "b": S})) == []
+    # also as the value of a map, the by_environment shape
+    old = {"$defs": {"T": obj({"f": {"type": "object", "additionalProperties": STRING_MAP}})}}
+    new = {
+        "$defs": {
+            "T": obj({"f": {"type": "object", "additionalProperties": {"$ref": "#/$defs/M"}}}),
+            "M": obj({"a": S}, ["a"]),
+        }
+    }
+    assert breaking_changes(old, new) == []
+
+
+def test_string_map_to_model_is_breaking_unless_every_property_is_a_string():
+    cases = {
+        "integer property": string_model_doc({"a": S, "b": {"type": "integer"}}),
+        "constrained string": string_model_doc({"a": S | {"minLength": 1}}),
+        "old values not strings": string_model_doc(
+            {"a": S}, old={"type": "object", "additionalProperties": {"type": "integer"}}
+        ),
+        "unresolvable ref": string_model_doc({"a": S}, ref="#/$defs/Missing"),
+        "non-def ref": string_model_doc({"a": S}, ref="#/properties/x"),
+    }
+    for name, (old, new) in cases.items():
+        assert breaking_changes(old, new), name
+
+
+def test_string_map_to_model_tolerates_malformed_nodes():
+    old, new = string_model_doc({"a": S})
+    for bad in (None, "x", [], {"M": None}, {"M": {"properties": "x"}}, {"M": {"properties": {"a": None}}}):
+        # must report a change (or none), never raise
+        assert isinstance(breaking_changes(old, new | {"$defs": bad}), list)
+    for bad_m in (None, {"properties": "x"}, {"properties": {"a": None}}):
+        assert breaking_changes(old, {"$defs": {"T": new["$defs"]["T"], "M": bad_m}})
 
 
 # --- check -----------------------------------------------------------------

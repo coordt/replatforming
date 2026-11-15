@@ -1,0 +1,371 @@
+"""Lineage map check (spec "The check", ADR 0012-0014): the `x-origin` problem class of `rp-schema check`.
+
+`check_lineage` returns problems and prints the one-line summary to stderr. `rule_problem` resolves a
+Rule address against `reference/`; the catalog check reuses it for `resolves_in`.
+"""
+
+import re
+import sys
+from pathlib import Path
+from typing import Any, get_args, get_origin
+
+import yaml
+from pydantic import BaseModel
+
+from .lineage import Walk, extra, strip, under, walk
+
+KINDS = ("direct", "decision", "rule", "derived", "gap")
+_TOKEN = re.compile(r"\[[^\]]*\]|\{[^}]*\}|[^.\[\]{}]+")
+
+
+def _tokens(path: str) -> list[str] | None:
+    """Split a path into segments (`name`, `*`, `[*]`, `[kind=x]`, `{name}`); None when malformed."""
+    toks, pos = [], 0
+    for m in _TOKEN.finditer(path):
+        gap = path[pos : m.start()]
+        if gap != ("." if toks and not m.group().startswith("[") else ""):
+            return None
+        toks.append(m.group())
+        pos = m.end()
+    return toks if toks and pos == len(path) else None
+
+
+def _model_has_path(model: type[BaseModel], path: str) -> bool:
+    """Does `path` (row path syntax) resolve to a field, or anything under one, of `model`?"""
+    toks = _tokens(path) if isinstance(path, str) else None
+    if not toks:
+        return False
+    tp: Any = model
+    for tok in toks:
+        tp = _step(strip(tp)[0], tok)
+        if tp is None:
+            return False
+    return True
+
+
+def _step(tp: Any, tok: str) -> Any:
+    """The type reached from `tp` by one path segment, or None."""
+    if tok.startswith("["):
+        if get_origin(tp) is not list:
+            return None
+        item, disc = strip(get_args(tp)[0])
+        inner = tok[1:-1]
+        if inner == "*":
+            return item
+        key, _, want = inner.partition("=")
+        hits = [m for m in get_args(item) if disc and get_args(m.model_fields[disc].annotation)[0] == want]
+        return hits[0] if want and key == disc and hits else None
+    if tok == "*":
+        return get_args(tp)[1] if get_origin(tp) is dict else None
+    if isinstance(tp, type) and issubclass(tp, BaseModel) and tok in tp.model_fields:
+        return tp.model_fields[tok].annotation
+    return None
+
+
+def _rule_values(root: Any, path: str) -> tuple[list[Any], str | None]:
+    """Resolve a Rule path under every `{name}`/`[*]` entry. Returns (values, problem)."""
+    toks = _tokens(path)
+    if toks is None:
+        return [], f"malformed path {path!r}"
+    nodes = [root]
+    for tok in toks:
+        if tok.startswith("[") and tok != "[*]":
+            return [], f"{tok} is not allowed in a Rule path"
+        out = []
+        for n in nodes:
+            if tok == "[*]":
+                if not isinstance(n, list) or not n:
+                    return [], f"{tok}: no entries to resolve under"
+                out += n
+            elif tok.startswith("{"):
+                if not isinstance(n, dict) or not n:
+                    return [], f"{tok}: no entries to resolve under"
+                out += n.values()
+            elif isinstance(n, dict) and tok in n:
+                out.append(n[tok])
+            else:
+                return [], f"{tok} does not resolve"
+        nodes = out
+    return nodes, None
+
+
+def _load_rule_file(reference: Path, address: Any) -> tuple[Any, str, str | None]:
+    """Split a Rule address and load its file. Returns (document, path, problem)."""
+    if not isinstance(address, str) or address.count("#") > 1:
+        return None, "", f"malformed Rule address {address!r}"
+    file, sep, path = address.partition("#")
+    if not file:
+        return None, "", f"Rule address {address!r} has no file"
+    if not sep or not path:
+        return None, "", f"Rule address {address!r} has no #path"
+    ref = reference.resolve()
+    target = (ref / file).resolve()
+    if not target.is_relative_to(ref):
+        return None, "", f"Rule file {file!r} is outside reference/"
+    if target.suffix not in (".yaml", ".yml"):
+        return None, "", f"Rule file {file!r} is not YAML"
+    if not target.is_file():
+        return None, "", f"Rule file {file!r} is missing"
+    try:
+        return yaml.safe_load(target.read_text(encoding="utf-8")), path, None
+    except yaml.YAMLError, UnicodeDecodeError:
+        return None, "", f"Rule file {file!r} does not parse"
+
+
+def rule_problem(reference: Path, address: Any, *, mapping: bool = False) -> str | None:
+    """Why a Rule address (`<file>#<path>`, relative to `reference`) is bad, or None if it resolves.
+
+    A literal key must exist. At `{name}` and `[*]` there must be at least one entry and the rest of the
+    path must resolve under every entry. With `mapping`, every resolved value must be a mapping.
+    """
+    doc, path, problem = _load_rule_file(Path(reference), address)
+    if problem:
+        return problem
+    values, problem = _rule_values(doc, path)
+    if problem:
+        return f"Rule {address!r}: {problem}"
+    if mapping and not all(isinstance(v, dict) for v in values):
+        return f"Rule {address!r} must resolve to a mapping"
+    return None
+
+
+def load_decisions(reference: Path) -> tuple[list[Any], str | None]:
+    """The raw `decisions` list of `decisions.yaml`. Returns (entries, problem); never raises."""
+    try:
+        doc = yaml.safe_load((Path(reference) / "decisions.yaml").read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+        return [], f"decisions.yaml: cannot read: {type(e).__name__}"
+    entries = doc.get("decisions") if isinstance(doc, dict) else None
+    if not isinstance(entries, list):
+        return [], "decisions.yaml: decisions is absent or not a list"
+    return entries, None
+
+
+def decision_items(reference: Path) -> list[dict]:
+    """The `decisions.yaml` entries that are mappings with a string id; anything malformed is skipped."""
+    return [d for d in load_decisions(reference)[0] if isinstance(d, dict) and isinstance(d.get("id"), str)]
+
+
+def _decision_fields(reference: Path) -> dict[str, set[str]]:
+    """Decision id -> its item fields, from `decisions.yaml`."""
+    out: dict[str, set[str]] = {}
+    for d in decision_items(reference):
+        schema = d.get("schema")
+        props = schema.get("properties") if isinstance(schema, dict) else None
+        out[d["id"]] = {k for k in props if isinstance(k, str)} if isinstance(props, dict) else set()
+    return out
+
+
+def entry_shape_problem(entry: Any) -> str | None:
+    """Check 2 for one `x-origin` / `x-keys` entry: a mapping with one known kind and a non-empty string."""
+    if not isinstance(entry, dict):
+        return "malformed x-origin: not a mapping"
+    kinds = [k for k in entry if k != "note"]
+    if len(kinds) != 1:
+        return f"malformed x-origin: needs exactly one kind of {', '.join(KINDS)}, got {kinds}"
+    if kinds[0] not in KINDS:
+        return f"malformed x-origin: unknown kind {kinds[0]!r}"
+    if not isinstance(entry[kinds[0]], str) or not entry[kinds[0]]:
+        return f"malformed x-origin: {kinds[0]} needs a non-empty string"
+    return None
+
+
+def _entry_problem(entry: Any, ctx: dict, *, mapping: bool = False) -> str | None:
+    """Checks 2-6 for one `x-origin` / `x-keys` entry. Returns the problem or None."""
+    if problem := entry_shape_problem(entry):
+        return problem
+    kind = next(k for k in entry if k != "note")
+    value = entry[kind]
+    if kind == "rule":
+        return rule_problem(ctx["reference"], value, mapping=mapping)
+    return None if kind == "gap" or _resolves(kind, value, ctx) else f"dangling {kind} {value!r}"
+
+
+def _resolves(kind: str, value: str, ctx: dict) -> bool:
+    """Does a `direct`, `decision` or `derived` value point at something that exists?"""
+    head, _, rest = value.partition(".")
+    if kind == "direct":
+        model = {"current_state": ctx["current"], "tla_info": ctx["tla"]}.get(head)
+        return bool(model and rest and _model_has_path(model, rest))
+    if kind == "decision":
+        return rest in ctx["decisions"].get(head, ())
+    return _model_has_path(ctx["target"], value)
+
+
+def check_lineage(
+    target: type[BaseModel], current: type[BaseModel], tla: type[BaseModel], reference: Path
+) -> list[str]:
+    """Check every row's `x-origin` and every dict field's `x-keys`. Prints the summary line to stderr."""
+    w = walk(target)
+    ctx = {
+        "target": target,
+        "current": current,
+        "tla": tla,
+        "reference": reference,
+        "decisions": _decision_fields(reference),
+    }
+    problems, origin = _origin_problems(w, ctx)
+    problems += _key_problems(w, ctx)
+    # derived edges: row -> every row under the target path
+    edges = {p: [r.path for r in w.rows if under(e["derived"], r)] for p, e in origin.items() if "derived" in e}
+    gaps = {p for p, e in origin.items() if "gap" in e}
+    blocked: set[str] = set()
+    changed = True
+    while changed:
+        changed = False
+        for p, outs in edges.items():
+            if p not in blocked and any(o in gaps or o in blocked for o in outs):
+                blocked.add(p)
+                changed = True
+    problems += [f"derived cycle: {c}" for c in _cycles(edges)]
+    print(f"lineage: {len(w.rows)} fields, {len(gaps)} gaps, {len(blocked)} blocked by gap", file=sys.stderr)
+    return problems
+
+
+def _origin_problems(w: Walk, ctx: dict) -> tuple[list[str], dict[str, dict]]:
+    """Checks 1-6 for every row. Returns (problems, row path -> its valid entry)."""
+    problems: list[str] = []
+    seen: set[tuple[type, str]] = set()  # an inherited entry is checked once, where it is written
+    origin: dict[str, dict] = {}
+    for row in w.rows:
+        src = next(((c, n) for c, n in reversed(row.fields) if "x-origin" in extra(c, n)), None)
+        if src is None:
+            problems.append(f"{row.path}: no x-origin")
+            continue
+        entry = extra(*src)["x-origin"]
+        err = _entry_problem(entry, ctx)
+        if err is None:
+            origin[row.path] = entry
+        elif src not in seen:
+            problems.append(f"{row.path}: {err}")
+        seen.add(src)
+    return problems, origin
+
+
+def _key_problems(w: Walk, ctx: dict) -> list[str]:
+    """Check 7: every dict field has one valid `x-keys` entry per dict level."""
+    problems: list[str] = []
+    for path, levels in w.dict_levels.items():
+        row = next((r for r in w.rows if under(path, r)), None)
+        names = [t for t in _tokens(path) or () if t != "*" and not t.startswith("[")]
+        keys = extra(*row.fields[len(names) - 1]).get("x-keys") if row and names else None
+        if not isinstance(keys, list) or len(keys) != levels:
+            problems.append(f"{path}: dict field needs {levels} x-keys entries")
+            continue
+        errs = [_entry_problem(k, ctx, mapping=True) for k in keys]
+        problems += [f"{path}: x-keys {e}" for e in errs if e]
+    return problems
+
+
+def _cycles(edges: dict[str, list[str]]) -> list[str]:
+    """Check 8: each cycle found by DFS over the derived edges, as `a -> b -> a`."""
+    state: dict[str, int] = {}  # 1 = on the DFS stack, 2 = done
+    found: list[str] = []
+
+    def dfs(p: str, stack: list[str]) -> None:
+        state[p] = 1
+        for o in edges.get(p, ()):
+            if state.get(o) == 1:
+                found.append(" -> ".join([*stack[stack.index(o) :], o]))
+            elif o not in state:
+                dfs(o, [*stack, o])
+        state[p] = 2
+
+    for p in edges:
+        if p not in state:
+            dfs(p, [p])
+    return found
+
+
+def _models(tp: Any) -> list[type[BaseModel]]:
+    """Every model reachable from a field type through Opt, unions, list and dict values."""
+    tp, _ = strip(tp)
+    if isinstance(tp, type) and issubclass(tp, BaseModel):
+        return [tp]
+    return [m for a in get_args(tp) for m in _models(a)]
+
+
+def _field_path_ok(model: type[BaseModel], names: list[str]) -> bool:
+    """Do the literal field names resolve in turn from `model`, looking through lists, dicts and unions?"""
+    cands = [model]
+    for i, name in enumerate(names):
+        hits = [m.model_fields[name].annotation for m in cands if name in m.model_fields]
+        if not hits:
+            return False
+        cands = [m for h in hits for m in _models(h)]
+        if not cands and i < len(names) - 1:
+            return False
+    return True
+
+
+def _factor_problem(factor: str, ctx: dict) -> str | None:
+    """Does one `for_each` factor (`tla`, a `current_state`/`tla_info` path, or `<decision>.<field>`) resolve?"""
+    if factor == "tla":
+        return None
+    if "#" in factor:  # a Rule address
+        return rule_problem(ctx["reference"], factor)
+    head, _, rest = factor.partition(".")
+    if head in ctx["decisions"]:
+        return None if rest.split(".")[0] in ctx["decisions"][head] else f"{factor!r} is not a field of {head}"
+    model = {"current_state": ctx["current"], "tla_info": ctx["tla"]}.get(head)
+    names = [t for t in rest.split(".") if t and t != "*" and not t.startswith("{")]
+    return None if model and names and _field_path_ok(model, names) else f"{factor!r} does not resolve"
+
+
+def _trigger_problems(trigger: Any, ctx: dict) -> list[str]:
+    """Problems in one decision's `trigger`; every malformed shape is a problem, never an error."""
+    if not isinstance(trigger, dict):
+        return ["trigger is absent or not a mapping"]
+    problems = []
+    for_each, item_id = trigger.get("for_each"), trigger.get("item_id")
+    bound = {"tla"}
+    if not isinstance(for_each, str):
+        problems.append("trigger.for_each is missing or not a string")
+    else:
+        bound |= {n for m in re.findall(r"\{(\w+)\}|\bas (\w+)", for_each) for n in m if n}
+        for part in for_each.split(" x "):
+            err = _factor_problem(re.sub(r"\s+as \w+$", "", part.strip()), ctx)
+            problems += [f"trigger.for_each: {err}"] if err else []
+    if not isinstance(item_id, str):
+        problems.append("trigger.item_id is missing or not a string")
+    else:
+        unbound = [n for n in re.findall(r"\{(\w+)\}", item_id) if n not in bound]
+        problems += [f"trigger.item_id: {{{n}}} is not bound by for_each" for n in unbound]
+    return problems + _when_problems(trigger.get("when", []), ctx)
+
+
+def _when_problems(when: Any, ctx: dict) -> list[str]:
+    """Problems in a trigger's `when` list: each `decided:` names an existing decision and field."""
+    if not isinstance(when, list):
+        return ["trigger.when is not a list"]
+    problems = []
+    for c in when:
+        if isinstance(c, dict) and "data" in c:  # prose, never checked
+            continue
+        d = c.get("decided") if isinstance(c, dict) else None
+        item, field = (d.get("item"), d.get("field")) if isinstance(d, dict) else (None, None)
+        dec = item.partition(".")[0] if isinstance(item, str) else None
+        if not (dec and isinstance(field, str)):
+            problems.append(f"trigger.when: malformed condition {c!r}")
+        elif dec not in ctx["decisions"]:
+            problems.append(f"trigger.when: decided names unknown decision {item!r}")
+        elif field not in ctx["decisions"][dec]:
+            problems.append(f"trigger.when: decided field {field!r} is not a field of {dec}")
+    return problems
+
+
+def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Path) -> list[str]:
+    """Check the internal references of every `decisions.yaml` entry: `trigger` and `resolves_in`."""
+    entries, problem = load_decisions(reference)
+    if problem:
+        return [problem]
+    ctx = {"current": current, "tla": tla, "reference": reference, "decisions": _decision_fields(reference)}
+    problems = []
+    for i, d in enumerate(entries):
+        if not isinstance(d, dict) or not isinstance(d.get("id"), str):
+            problems.append(f"decisions[{i}]: not a mapping with a string id")
+            continue
+        problems += [f"{d['id']}: {p}" for p in _trigger_problems(d.get("trigger"), ctx)]
+        if "resolves_in" in d and (err := rule_problem(reference, d["resolves_in"])):
+            problems.append(f"{d['id']}: resolves_in: {err}")
+    return problems

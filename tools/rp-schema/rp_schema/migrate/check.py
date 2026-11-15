@@ -12,10 +12,35 @@ from .runner import MigrationError, file_version, versioned_files
 
 # ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
 
-IGNORED = {"title", "description"}  # changes here are additive
+IGNORED = {"title", "description", "x-origin", "x-keys"}  # changes here are additive
 
 
-def _covers(old_members: Any, new_members: Any) -> bool:
+def _is_string_map(node: Any) -> bool:
+    """Whether `node` is exactly a free-form map of strings (`dict[str, str]`)."""
+    return node == {"type": "object", "additionalProperties": {"type": "string"}}
+
+
+def _is_string_model(node: Any, defs: Any) -> bool:
+    """
+    Whether `node` is a `$ref` to a `$defs` object whose every property is a plain string.
+
+    Annotations (title, description, examples, x-origin) on the properties are ignored.
+    """
+    ref = node.get("$ref") if isinstance(node, dict) else None
+    prefix = "#/$defs/"
+    model = None
+    if isinstance(defs, dict) and isinstance(ref, str) and ref.startswith(prefix):
+        model = defs.get(ref[len(prefix) :])
+    props = model.get("properties") if isinstance(model, dict) else None
+    return isinstance(props, dict) and all(
+        isinstance(p, dict)
+        and p.get("type") == "string"
+        and not p.keys() & {"minLength", "maxLength", "pattern", "format", "enum", "const"}
+        for p in props.values()
+    )
+
+
+def _covers(old_members: Any, new_members: Any, defs: Any = None) -> bool:
     """
     Determine whether every member of a collection is covered by at least one member in a new collection.
 
@@ -25,14 +50,15 @@ def _covers(old_members: Any, new_members: Any) -> bool:
     Args:
         old_members: Existing members that must each be matched against the new members.
         new_members: New members used as candidates for compatibility matching.
+        defs: The new document's `$defs`, for resolving `$ref`.
 
     Returns:
         True if every existing member has at least one compatible new member; otherwise, False.
     """
-    return all(any(not breaking_changes(o, n) for n in new_members) for o in old_members)
+    return all(any(not breaking_changes(o, n, defs=defs) for n in new_members) for o in old_members)
 
 
-def _compare_named_schemas(old: Any, new: Any, path: str) -> list[str]:
+def _compare_named_schemas(old: Any, new: Any, path: str, defs: Any = None) -> list[str]:
     """
     Compares named schema mappings and identifies differences between corresponding entries.
 
@@ -43,6 +69,7 @@ def _compare_named_schemas(old: Any, new: Any, path: str) -> list[str]:
         old: Previous schema value or mapping to compare.
         new: Current schema value or mapping to compare.
         path: Location label used to qualify reported changes.
+        defs: The new document's `$defs`, for resolving `$ref`.
 
     Returns:
         Descriptions of detected breaking changes.
@@ -59,11 +86,11 @@ def _compare_named_schemas(old: Any, new: Any, path: str) -> list[str]:
         if name not in new:
             changes.append(f"{name_path}: removed")
         else:
-            changes.extend(breaking_changes(old[name], new[name], name_path))
+            changes.extend(breaking_changes(old[name], new[name], name_path, defs))
     return changes
 
 
-def _compare_collection(keyword: str, old: Any, new: Any, path: str) -> list[str]:
+def _compare_collection(keyword: str, old: Any, new: Any, path: str, defs: Any = None) -> list[str]:
     """
     Compares old and new collection-related schema keyword values.
 
@@ -78,6 +105,7 @@ def _compare_collection(keyword: str, old: Any, new: Any, path: str) -> list[str
         old: Previous value associated with the keyword.
         new: Current value associated with the keyword.
         path: Location label used as the prefix for reported differences.
+        defs: The new document's `$defs`, for resolving `$ref`.
 
     Returns:
         Human-readable difference messages. An empty list indicates that no relevant
@@ -93,14 +121,14 @@ def _compare_collection(keyword: str, old: Any, new: Any, path: str) -> list[str
         if not set(map(json.dumps, old)) <= set(map(json.dumps, new)):
             return [f"{path}: enum value removed"]
     elif keyword == "anyOf":
-        if not _covers(old, new):
+        if not _covers(old, new, defs):
             return [f"{path}: member removed or changed"]
     elif keyword == "required" and sorted(map(json.dumps, old)) != sorted(map(json.dumps, new)):
         return [f"{path}: required set changed"]
     return []
 
 
-def breaking_changes(old: Any, new: Any, path: str = "$") -> list[str]:
+def breaking_changes(old: Any, new: Any, path: str = "$", defs: Any = None) -> list[str]:
     """Report compatibility-impacting differences between schema nodes.
 
     The comparison recursively evaluates dictionary nodes while ignoring configured keys.
@@ -109,13 +137,15 @@ def breaking_changes(old: Any, new: Any, path: str = "$") -> list[str]:
     direct value changes for all other comparable entries.
 
     Allowed: new optional property, new enum value, new anyOf member (a sentinel),
-    new $defs entry, title/description edits. Everything else, including anything not
-    recognized, is breaking.
+    new $defs entry, title/description edits, a free-form string map replaced by a `$ref` to
+    a model whose properties are all plain strings (ADR 0009, #54). Everything else,
+    including anything not recognized, is breaking.
 
     Args:
         old: Previous schema-like value to compare.
         new: Current schema-like value to compare.
         path: Location label used to identify where each detected difference occurs.
+        defs: The new document's `$defs`, passed down so a `$ref` can be resolved; derived from `new` when omitted.
 
     Returns:
         Descriptions of detected breaking changes.
@@ -126,6 +156,10 @@ def breaking_changes(old: Any, new: Any, path: str = "$") -> list[str]:
     """
     if not (isinstance(old, dict) and isinstance(new, dict)):
         return [] if old == new else [f"{path}: changed"]
+
+    defs = defs or new.get("$defs")  # the new document's $defs, for resolving $ref
+    if _is_string_map(old) and _is_string_model(new, defs):
+        return []
 
     changes = []
     for keyword in sorted((old.keys() | new.keys()) - IGNORED):
@@ -138,11 +172,11 @@ def breaking_changes(old: Any, new: Any, path: str = "$") -> list[str]:
             continue
         old_value, new_value = old[keyword], new[keyword]
         if keyword in ("properties", "$defs"):
-            changes.extend(_compare_named_schemas(old_value, new_value, keyword_path))
+            changes.extend(_compare_named_schemas(old_value, new_value, keyword_path, defs))
         elif keyword in ("enum", "anyOf", "required"):
-            changes.extend(_compare_collection(keyword, old_value, new_value, keyword_path))
+            changes.extend(_compare_collection(keyword, old_value, new_value, keyword_path, defs))
         elif isinstance(old_value, dict):
-            changes.extend(breaking_changes(old_value, new_value, keyword_path))
+            changes.extend(breaking_changes(old_value, new_value, keyword_path, defs))
         elif old_value != new_value:
             changes.append(f"{keyword_path}: changed")
     return changes
