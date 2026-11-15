@@ -36,3 +36,23 @@ def test_group_has_no_lineage_problems():
     problems = check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE)
     mine = [p for p in problems if p.replace("[", ".").split(".")[0] in GROUP]
     assert mine == []
+
+
+def test_ckp_cluster_network_is_the_ckp_cluster_decision_not_a_gap():
+    from rp_schema.models.target_state import CkpClusterNetwork
+
+    for name, f in CkpClusterNetwork.model_fields.items():
+        assert "gap" not in f.json_schema_extra["x-origin"], name
+    assert (
+        CkpClusterNetwork.model_fields["name"].json_schema_extra["x-origin"]["decision"] == "ckp_cluster.ckp_cluster"
+    )
+
+
+def test_ckp_cluster_decision_resolves_in_the_networks_catalog():
+    import yaml
+
+    from rp_schema.lineage_check import rule_problem
+
+    decisions = yaml.safe_load((REFERENCE / "decisions.yaml").read_text())["decisions"]
+    entry = next(d for d in decisions if d["id"] == "ckp_cluster")
+    assert rule_problem(REFERENCE, entry["resolves_in"]) is None

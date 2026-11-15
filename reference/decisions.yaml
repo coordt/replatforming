@@ -137,6 +137,7 @@ decisions:
       ckp_cluster is the candidate when there is exactly one, and absent when there are several.
       hostnames and namespace have no suggestion.
     sections: [infrastructure.<environment>, field networks]
+    resolves_in: networks.yaml#ckp_cluster.{business_unit}.{environment}
     rules:
       - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
       - check: Regions are checked by the platform_onboarding readiness check, not here.

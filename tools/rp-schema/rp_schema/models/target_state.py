@@ -23,12 +23,9 @@ _MIGRATING_REPOS: dict[str, JsonValue] = {
 }
 _DEPLOYED = "tla_info.deployed_networks.*[*]"
 _ON_PREM = "networks.yaml#on_prem.{environment}[*]"
-_CKP_GAP: dict[str, JsonValue] = {
-    "gap": (
-        "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that "
-        "decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is "
-        "Decision `ckp_cluster.ckp_cluster`)."
-    )
+_CKP_RECORD: dict[str, JsonValue] = {
+    "decision": "ckp_cluster.ckp_cluster",
+    "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`).",
 }
 
 
@@ -94,9 +91,9 @@ class CkpClusterNetwork(Model):
     name: str = Field(
         description="The name flows use to refer to the network.",
         examples=["tst-dev-cluster"],
-        json_schema_extra={"x-origin": _CKP_GAP},
+        json_schema_extra={"x-origin": _CKP_RECORD},
     )
-    kind: Literal["ckp_cluster"] = Field(description="Network kind.", json_schema_extra={"x-origin": _CKP_GAP})
+    kind: Literal["ckp_cluster"] = Field(description="Network kind.", json_schema_extra={"x-origin": _CKP_RECORD})
     namespace: Opt[Pending[str]] = Field(
         default=None,
         description="The cluster namespace.",
@@ -107,7 +104,7 @@ class CkpClusterNetwork(Model):
         default=None,
         description="The Azure subscription.",
         examples=["tst-dev-sub"],
-        json_schema_extra={"x-origin": _CKP_GAP},
+        json_schema_extra={"x-origin": _CKP_RECORD},
     )
     hostnames: Opt[Pending[list[str]]] = Field(
         default=None,
@@ -119,7 +116,7 @@ class CkpClusterNetwork(Model):
         default=None,
         description="The addresses the application's traffic comes from. They are the source of firewall flows.",
         examples=[["10.30.0.0/24"]],
-        json_schema_extra={"x-origin": _CKP_GAP},
+        json_schema_extra={"x-origin": _CKP_RECORD},
     )
 
 

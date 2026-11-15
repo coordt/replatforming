@@ -665,7 +665,8 @@
           "title": "Name",
           "type": "string",
           "x-origin": {
-            "gap": "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is Decision `ckp_cluster.ckp_cluster`)."
+            "decision": "ckp_cluster.ckp_cluster",
+            "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`)."
           }
         },
         "kind": {
@@ -674,7 +675,8 @@
           "title": "Kind",
           "type": "string",
           "x-origin": {
-            "gap": "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is Decision `ckp_cluster.ckp_cluster`)."
+            "decision": "ckp_cluster.ckp_cluster",
+            "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`)."
           }
         },
         "namespace": {
@@ -718,7 +720,8 @@
           ],
           "title": "Subscription",
           "x-origin": {
-            "gap": "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is Decision `ckp_cluster.ckp_cluster`)."
+            "decision": "ckp_cluster.ckp_cluster",
+            "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`)."
           }
         },
         "hostnames": {
@@ -772,7 +775,8 @@
           ],
           "title": "Egress Ranges",
           "x-origin": {
-            "gap": "The record is selected from `networks.yaml#ckp_cluster` by the `ckp_cluster` decision, but that decision has no `resolves_in` yet, so the record has no single Origin (model finding: the record is Decision `ckp_cluster.ckp_cluster`)."
+            "decision": "ckp_cluster.ckp_cluster",
+            "note": "The record is the `networks.yaml#ckp_cluster` entry the decided cluster names (`resolves_in`)."
           }
         }
       },
