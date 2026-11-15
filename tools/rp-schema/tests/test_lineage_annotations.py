@@ -47,6 +47,14 @@ def test_group_has_no_lineage_problems():
     assert mine == []
 
 
+def test_authorization_claims_is_the_ldap_attributes_target_decision_alone():
+    """#52: `claims` no longer copies `oid`/`tid` from the crosswalk."""
+    claims = TargetState.model_json_schema()["$defs"]["Authorization"]["properties"]["claims"]
+    assert set(claims["x-origin"]) <= {"decision", "note"}
+    assert claims["x-origin"]["decision"] == "ldap_attributes.target"
+    assert "oid" not in claims["x-origin"].get("note", "")
+
+
 def test_ckp_cluster_network_is_the_ckp_cluster_decision_not_a_gap():
     from rp_schema.models.target_state import CkpClusterNetwork
 

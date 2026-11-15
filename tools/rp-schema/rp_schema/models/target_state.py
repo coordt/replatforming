@@ -678,8 +678,7 @@ class Authorization(Model):
         json_schema_extra={
             "x-origin": {
                 "decision": "ldap_attributes.target",
-                "note": "The targets of attributes decided `token_claim`, plus the `oid` and `tid` claims that "
-                "`identity_crosswalk` requires.",
+                "note": "The targets of attributes decided `token_claim`.",
             }
         },
     )

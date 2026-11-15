@@ -337,7 +337,7 @@ decisions:
         - if: {properties: {method: {const: graph_attribute_match}}, required: [method]}
           then: {required: [graph_property]}
     suggestion: No suggestion. to is fixed at oid plus tid and is not an item field.
-    sections: [authorization.identity_crosswalk, authorization.claims]
+    sections: [authorization.identity_crosswalk]
     rules: []
 
   - id: external_user_identity

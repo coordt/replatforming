@@ -205,7 +205,7 @@ While any item it depends on is `open` or `stale`, a field is `pending_decision`
 | `authorization.token_contract.by_environment.*.audience` | None (as above) | same | **GAP** | TS L327 |
 | `authorization.token_contract.by_environment.*.tenant` | None (as above) | same | **GAP** | TS L327 |
 | `authorization.roles` | Decision `authorization.app_role` where `disposition` = `app_role` (suggested by Rule `reference/app-role-naming.md`) | some `authorization` item | | TS L328; DY L254-282 |
-| `authorization.claims` | Decision `ldap_attributes.target` where `disposition` = `token_claim` (suggested by Rule `reference/ldap-attribute-map.yaml`), plus Derived `authorization.identity_crosswalk.to` (`oid`, `tid`) | | | TS L329; DY L219, L334 |
+| `authorization.claims` | Decision `ldap_attributes.target` where `disposition` = `token_claim` (suggested by Rule `reference/ldap-attribute-map.yaml`) alone (no `oid`/`tid` copy, #52) | | | TS L329; DY L219, L334 |
 | `authorization.apim_policies` | Derived `authorization.token_contract` (issuer, audience, tenant, allowed_callers, required_roles) | `token_contract` present | | TS L330; DY L312 |
 | `authorization.identity_crosswalk.from` | Decision `identity_crosswalk.from` | a lookup consumes the old directory key | | TS L331; DY L314-335 |
 | `authorization.identity_crosswalk.to` | Rule: constant `[oid, tid]` stated in DY ("not an item field") | same | | DY L333 |
