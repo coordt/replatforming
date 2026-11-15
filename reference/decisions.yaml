@@ -14,6 +14,9 @@
 #   schema:     JSON Schema (2020-12) for one item's fields. Conditional requirements use if/then.
 #   suggestion: how the decision agent computes the suggestion. A suggestion may leave fields absent.
 #   sections:   the target_state sections the decision feeds.
+#   resolves_in: optional. A Rule address (<file>#<path>, as in docs/specs/lineage-map-spec.md) for a
+#               mapping whose keys the decided value must be, for example
+#               networks.yaml#ckp_cluster.{business_unit}.{environment}.
 #   rules:      cross-item and cross-file checks for the phase gate, as prose `check:` lines.
 #
 # Conventions:
