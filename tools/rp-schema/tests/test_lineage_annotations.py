@@ -31,6 +31,15 @@ GROUP = {
 }
 
 
+def test_identity_crosswalk_to_is_a_resolving_rule():
+    """#55: `identity_crosswalk.to` is stated in `ldap-attribute-map.yaml`."""
+    from rp_schema.lineage_check import rule_problem
+
+    origin = TargetState.model_json_schema()["$defs"]["IdentityCrosswalk"]["properties"]["to"]["x-origin"]
+    assert origin == {"rule": "ldap-attribute-map.yaml#identity_crosswalk.to"}
+    assert rule_problem(REFERENCE, origin["rule"]) is None
+
+
 def test_group_has_no_lineage_problems():
     """Gaps are counted, not failed."""
     problems = check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE)
