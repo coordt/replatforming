@@ -124,13 +124,31 @@ Network = Annotated[AzureNetwork | OnPremNetwork | CkpClusterNetwork, Field(disc
 # ---- configuration ----
 
 
+_ITEM_ID_GAP = (
+    "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+)
+_CAPABILITY_GAP = (
+    "The capability rules do not exist yet: no file in `reference/` maps a current capability to a target one."
+)
+
+
 class HelmValue(Model):
     """A Helm value for one repository."""
 
-    key: Pending[str] = Field(description="The decision's `target_name`.", examples=["app.logLevel"])
-    item: str = Field(description="The decision item ID.", examples=["config.reponame1.log-level"])
+    key: Pending[str] = Field(
+        description="The decision's `target_name`.",
+        examples=["app.logLevel"],
+        json_schema_extra={"x-origin": {"decision": "config.target_name"}},
+    )
+    item: str = Field(
+        description="The decision item ID.",
+        examples=["config.reponame1.log-level"],
+        json_schema_extra={"x-origin": {"gap": _ITEM_ID_GAP}},
+    )
     environments: list[str] = Field(
-        description="Target environments the value applies to.", examples=[["DEV", "UAT", "PROD"]]
+        description="Target environments the value applies to.",
+        examples=[["DEV", "UAT", "PROD"]],
+        json_schema_extra={"x-origin": {"decision": "config.environments"}},
     )
 
 
@@ -192,18 +210,35 @@ class KeyVaultSecret(Model):
 
 
 class AppConfigKey(Model):
-    """An App Config key, computed from config decisions.
+    """An App Config key.
 
     Applies to every environment in `environments` and keeps the same name in each.
     """
 
-    key: str = Field(description="The decision's `target_name`.", examples=["orders/feature-flags/new-checkout"])
+    key: str = Field(
+        description="The decision's `target_name`.",
+        examples=["orders/feature-flags/new-checkout"],
+        json_schema_extra={"x-origin": {"decision": "config.target_name"}},
+    )
     items: list[str] = Field(
         description="Decision item IDs. More than one when repositories share a key.",
         examples=[["config.reponame1.new-checkout"]],
+        json_schema_extra={
+            "x-origin": {
+                "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID "
+                "is not an item field, so no Origin can point at it."
+            }
+        },
     )
     environments: list[str] = Field(
-        description="Target environments the key applies to.", examples=[["DEV", "UAT", "PROD"]]
+        description="Target environments the key applies to.",
+        examples=[["DEV", "UAT", "PROD"]],
+        json_schema_extra={
+            "x-origin": {
+                "decision": "config.environments",
+                "note": "How differing environments merge across items that share a key is not stated.",
+            }
+        },
     )
     consumers: Opt[list[Consumer]] = Field(
         default=None,
@@ -211,6 +246,12 @@ class AppConfigKey(Model):
             "Runtime producer-to-consumer links: the key is the producer. Planning orders tickets only from "
             "these links."
         ),
+        json_schema_extra={
+            "x-origin": {
+                "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a "
+                "current capability to a target one through capability rules that do not exist yet."
+            }
+        },
     )
 
 
@@ -218,17 +259,37 @@ class FileConsumer(Model):
     """Code that consumed a retired config item."""
 
     file: str = Field(
-        description="The code that consumed the item.", examples=["src/main/java/example/UserService.java"]
+        description="The code that consumed the item.",
+        examples=["src/main/java/example/UserService.java"],
+        json_schema_extra={"x-origin": {"direct": "current_state.repositories.*.config_items[*].consumers[*].file"}},
     )
-    capability: str = Field(description="The capability that code provides.", examples=["directory_lookup"])
+    capability: str = Field(
+        description="The capability that code provides.",
+        examples=["directory_lookup"],
+        json_schema_extra={
+            "x-origin": {"direct": "current_state.repositories.*.config_items[*].consumers[*].capability"}
+        },
+    )
 
 
 class RetiredConfig(Model):
     """A config item removed in the target state. One record per `remove` config decision."""
 
-    item: str = Field(description="The config decision item ID.", examples=["config.reponame1.ldap-url"])
+    item: str = Field(
+        description="The config decision item ID.",
+        examples=["config.reponame1.ldap-url"],
+        json_schema_extra={"x-origin": {"gap": _ITEM_ID_GAP}},
+    )
     retired_capabilities: list[str] = Field(
-        description="The capabilities that justify the removal.", examples=[["directory_lookup"]]
+        description="The capabilities that justify the removal.",
+        examples=[["directory_lookup"]],
+        json_schema_extra={
+            "x-origin": {
+                "derived": "capabilities[*].capability",
+                "note": "The `retired` capabilities that match the item's consumer capabilities. "
+                "`capabilities` is itself a Gap until the capability rules exist.",
+            }
+        },
     )
     consumers: list[FileConsumer] = Field(
         description=(
@@ -259,10 +320,7 @@ class ContractSetting(Model):
 
 
 class TargetCapability(Model):
-    """What the code does in the target state, one record per capability.
-
-    Computed from the repository capabilities, the capability rules in `reference/`, and the decisions.
-    """
+    """What the code does in the target state, one record per capability."""
 
     capability: str = Field(
         description="An id from the capability catalog in `reference/`.", examples=["directory_lookup"]
@@ -297,21 +355,20 @@ class ApplicationRepo(Model):
 
     will_migrate: Pending[bool] = Field(
         description=(
-            "Whether this repository will be migrated, from the will migrate decision. `pending_decision` until "
-            "that decision is decided. Some repositories are for old or replaced infrastructure or dependencies "
-            "and do not require migration."
-        )
+            "Whether this repository will be migrated. `pending_decision` until the will migrate decision is "
+            "decided. Some repositories are for old or replaced infrastructure or dependencies and do not "
+            "require migration."
+        ),
+        json_schema_extra={"x-origin": {"decision": "will_migrate.will_migrate"}},
     )
     mirror_repo_url: Opt[Pending[str] | Create] = Field(
         default=None,
-        description=(
-            "The URL of the mirrored repository, or `create`, from the will migrate decision. Absent when "
-            "`will_migrate` is false."
-        ),
+        description=("The URL of the mirrored repository, or `create`. Absent when `will_migrate` is false."),
         examples=["https://github.com/example/reponame1-mirror"],
+        json_schema_extra={"x-origin": {"decision": "will_migrate.mirror_repo_url"}},
     )
     helm_values: Opt[Pending[list[HelmValue]]] = Field(
-        default=None, description="The Helm values for this repository, from target configuration."
+        default=None, description="The Helm values for this repository."
     )
 
 
@@ -742,7 +799,8 @@ class TargetState(Model):
         json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )
     application_repos: dict[str, ApplicationRepo] = Field(
-        description="Mapping of application repository name to application repo record."
+        description="Mapping of application repository name to application repo record.",
+        json_schema_extra={"x-keys": [{"direct": "tla_info.application_repos"}]},
     )
     target_platform: Pending[Literal["aca", "ckp"]] = Field(
         description="The target platform.",
@@ -778,12 +836,11 @@ class TargetState(Model):
     key_vault_secrets: Pending[list[KeyVaultSecret]] = Field(
         description="The Key Vault secrets the target state needs."
     )
-    app_config_keys: Pending[list[AppConfigKey]] = Field(description="Computed from config decisions.")
-    retired_config: Pending[list[RetiredConfig]] = Field(description="Computed from the `remove` config decisions.")
+    app_config_keys: Pending[list[AppConfigKey]] = Field(description="The App Config keys the target state needs.")
+    retired_config: Pending[list[RetiredConfig]] = Field(description="The config items removed in the target state.")
     capabilities: Pending[list[TargetCapability]] = Field(
-        description=(
-            "Computed by applying the capability rules in `reference/` to the current state and the decisions."
-        )
+        description="What the code does in the target state, one record per capability.",
+        json_schema_extra={"x-origin": {"gap": _CAPABILITY_GAP}},
     )
     data_storage: Pending[list[DataStore]] = Field(description="The target data stores.")
     integrations: Pending[list[Integration]] = Field(description="From the integrations decision.")

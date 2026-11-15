@@ -19,6 +19,10 @@ GROUP = {
     "workload_identity",
     "key_vault_secrets",
     "data_storage",
+    "application_repos",
+    "app_config_keys",
+    "retired_config",
+    "capabilities",
 }
 
 

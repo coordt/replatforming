@@ -2,7 +2,7 @@
   "$defs": {
     "AppConfigKey": {
       "additionalProperties": false,
-      "description": "An App Config key, computed from config decisions.\n\nApplies to every environment in `environments` and keeps the same name in each.",
+      "description": "An App Config key.\n\nApplies to every environment in `environments` and keeps the same name in each.",
       "properties": {
         "key": {
           "description": "The decision's `target_name`.",
@@ -10,7 +10,10 @@
             "orders/feature-flags/new-checkout"
           ],
           "title": "Key",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "config.target_name"
+          }
         },
         "items": {
           "description": "Decision item IDs. More than one when repositories share a key.",
@@ -23,7 +26,10 @@
             "type": "string"
           },
           "title": "Items",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID is not an item field, so no Origin can point at it."
+          }
         },
         "environments": {
           "description": "Target environments the key applies to.",
@@ -38,7 +44,11 @@
             "type": "string"
           },
           "title": "Environments",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "config.environments",
+            "note": "How differing environments merge across items that share a key is not stated."
+          }
         },
         "consumers": {
           "default": null,
@@ -47,7 +57,10 @@
             "$ref": "#/$defs/rp_schema__models__target_state__Consumer"
           },
           "title": "Consumers",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a current capability to a target one through capability rules that do not exist yet."
+          }
         }
       },
       "required": [
@@ -74,8 +87,11 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Whether this repository will be migrated, from the will migrate decision. `pending_decision` until that decision is decided. Some repositories are for old or replaced infrastructure or dependencies and do not require migration.",
-          "title": "Will Migrate"
+          "description": "Whether this repository will be migrated. `pending_decision` until the will migrate decision is decided. Some repositories are for old or replaced infrastructure or dependencies and do not require migration.",
+          "title": "Will Migrate",
+          "x-origin": {
+            "decision": "will_migrate.will_migrate"
+          }
         },
         "mirror_repo_url": {
           "anyOf": [
@@ -93,11 +109,14 @@
             }
           ],
           "default": null,
-          "description": "The URL of the mirrored repository, or `create`, from the will migrate decision. Absent when `will_migrate` is false.",
+          "description": "The URL of the mirrored repository, or `create`. Absent when `will_migrate` is false.",
           "examples": [
             "https://github.com/example/reponame1-mirror"
           ],
-          "title": "Mirror Repo Url"
+          "title": "Mirror Repo Url",
+          "x-origin": {
+            "decision": "will_migrate.mirror_repo_url"
+          }
         },
         "helm_values": {
           "anyOf": [
@@ -115,7 +134,7 @@
             }
           ],
           "default": null,
-          "description": "The Helm values for this repository, from target configuration.",
+          "description": "The Helm values for this repository.",
           "title": "Helm Values"
         }
       },
@@ -2331,7 +2350,10 @@
             "src/main/java/example/UserService.java"
           ],
           "title": "File",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.repositories.*.config_items[*].consumers[*].file"
+          }
         },
         "capability": {
           "description": "The capability that code provides.",
@@ -2339,7 +2361,10 @@
             "directory_lookup"
           ],
           "title": "Capability",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.repositories.*.config_items[*].consumers[*].capability"
+          }
         }
       },
       "required": [
@@ -2511,7 +2536,10 @@
           "examples": [
             "app.logLevel"
           ],
-          "title": "Key"
+          "title": "Key",
+          "x-origin": {
+            "decision": "config.target_name"
+          }
         },
         "item": {
           "description": "The decision item ID.",
@@ -2519,7 +2547,10 @@
             "config.reponame1.log-level"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+          }
         },
         "environments": {
           "description": "Target environments the value applies to.",
@@ -2534,7 +2565,10 @@
             "type": "string"
           },
           "title": "Environments",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "decision": "config.environments"
+          }
         }
       },
       "required": [
@@ -3785,7 +3819,10 @@
             "config.reponame1.ldap-url"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+          }
         },
         "retired_capabilities": {
           "description": "The capabilities that justify the removal.",
@@ -3798,7 +3835,11 @@
             "type": "string"
           },
           "title": "Retired Capabilities",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "derived": "capabilities[*].capability",
+            "note": "The `retired` capabilities that match the item's consumer capabilities. `capabilities` is itself a Gap until the capability rules exist."
+          }
         },
         "consumers": {
           "description": "The `file` and `capability` records copied from the config item, so a removal transformation knows which code to change.",
@@ -4127,7 +4168,7 @@
     },
     "TargetCapability": {
       "additionalProperties": false,
-      "description": "What the code does in the target state, one record per capability.\n\nComputed from the repository capabilities, the capability rules in `reference/`, and the decisions.",
+      "description": "What the code does in the target state, one record per capability.",
       "properties": {
         "capability": {
           "description": "An id from the capability catalog in `reference/`.",
@@ -4515,7 +4556,12 @@
           },
           "description": "Mapping of application repository name to application repo record.",
           "title": "Application Repos",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "direct": "tla_info.application_repos"
+            }
+          ]
         },
         "target_platform": {
           "anyOf": [
@@ -4676,7 +4722,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Computed from config decisions.",
+          "description": "The App Config keys the target state needs.",
           "title": "App Config Keys"
         },
         "retired_config": {
@@ -4694,7 +4740,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Computed from the `remove` config decisions.",
+          "description": "The config items removed in the target state.",
           "title": "Retired Config"
         },
         "capabilities": {
@@ -4712,8 +4758,11 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Computed by applying the capability rules in `reference/` to the current state and the decisions.",
-          "title": "Capabilities"
+          "description": "What the code does in the target state, one record per capability.",
+          "title": "Capabilities",
+          "x-origin": {
+            "gap": "The capability rules do not exist yet: no file in `reference/` maps a current capability to a target one."
+          }
         },
         "data_storage": {
           "anyOf": [
