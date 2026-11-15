@@ -26,6 +26,8 @@ GROUP = {
     "integrations",
     "flows",
     "authorization",
+    "runtime_profile",
+    "deployment",
 }
 
 

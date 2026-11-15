@@ -17,6 +17,10 @@ _INFRA_GAP = (
     "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` "
     "and the reference cannot resolve."
 )
+_MIGRATING_REPOS: dict[str, JsonValue] = {
+    "derived": "application_repos",
+    "note": "Only the repositories decided `will_migrate` true.",
+}
 _DEPLOYED = "tla_info.deployed_networks.*[*]"
 _ON_PREM = "networks.yaml#on_prem.{environment}[*]"
 _CKP_GAP: dict[str, JsonValue] = {
@@ -724,18 +728,36 @@ class RegionProfile(Model):
 
 
 class TargetRuntimeProfile(Model):
-    """Target sizing for one repository in one environment, from the runtime profile decision.
+    """Target sizing for one repository in one environment.
 
     Has the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current
     state runtime profile, plus target-only fields.
     """
 
-    instances: Pending[int] = Field(description="Number of running instances.", examples=[4])
-    cpu: Pending[str] = Field(description="CPU allocation.", examples=["2 vCPU"])
-    memory: Pending[str] = Field(description="Memory allocation.", examples=["4 GB"])
-    storage: Pending[str] = Field(description="Disk or persistent storage required.", examples=["20 GB"])
+    instances: Pending[int] = Field(
+        description="Number of running instances.",
+        examples=[4],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.instances"}},
+    )
+    cpu: Pending[str] = Field(
+        description="CPU allocation.",
+        examples=["2 vCPU"],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.cpu"}},
+    )
+    memory: Pending[str] = Field(
+        description="Memory allocation.",
+        examples=["4 GB"],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.memory"}},
+    )
+    storage: Pending[str] = Field(
+        description="Disk or persistent storage required.",
+        examples=["20 GB"],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.storage"}},
+    )
     autoscaling: Opt[Autoscaling] = Field(
-        default=None, description="Instance-count bounds. If absent, `instances` is fixed."
+        default=None,
+        description="Instance-count bounds. If absent, `instances` is fixed.",
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.autoscaling"}},
     )
     by_region: Opt[dict[str, RegionProfile]] = Field(
         default=None,
@@ -743,13 +765,25 @@ class TargetRuntimeProfile(Model):
             "Map of region name to a record with `instances` and `autoscaling`. If absent, the values apply to "
             "each region."
         ),
+        json_schema_extra={
+            "x-origin": {
+                "decision": "runtime_profile.by_region",
+                "note": "The catalog types `by_region` as an untyped object, so the fields under it are not declared.",
+            },
+            "x-keys": [{"derived": "regions"}],
+        },
     )
     assumptions: Opt[str] = Field(
         default=None,
         description="How the sizing was derived from the current state.",
         examples=["Sized from observed PROD utilization with 30% headroom."],
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.assumptions"}},
     )
-    notes: Opt[str] = Field(default=None, description="Anything else notable about the environment.")
+    notes: Opt[str] = Field(
+        default=None,
+        description="Anything else notable about the environment.",
+        json_schema_extra={"x-origin": {"decision": "runtime_profile.notes"}},
+    )
 
 
 class Probe(Model):
@@ -788,7 +822,11 @@ class Ingress(Model):
     host: str = Field(description="Ingress host.", examples=["reponame1.example.com"])
     service_port: int = Field(description="Service port the ingress targets.", examples=[8080])
     path: Opt[str] = Field(default=None, description="Ingress path.", examples=["/api"])
-    annotations: Opt[dict[str, Any]] = Field(default=None, description="Ingress annotations.")
+    annotations: Opt[dict[str, Any]] = Field(
+        default=None,
+        description="Ingress annotations.",
+        json_schema_extra={"x-keys": [{"decision": "deployment.workloads"}]},
+    )
 
 
 class Workload(Model):
@@ -817,8 +855,12 @@ class Workload(Model):
     )
     ingress: Opt[Ingress] = Field(default=None, description="Absent for a workload with no routes.")
     termination_grace_seconds: Opt[int] = Field(default=None, description="Termination grace period in seconds.")
-    labels: Opt[dict[str, str]] = Field(default=None, description="Labels, from the manifest `metadata`.")
-    annotations: Opt[dict[str, str]] = Field(default=None, description="Annotations, from the manifest `metadata`.")
+    labels: Opt[dict[str, str]] = Field(
+        default=None, description="Labels.", json_schema_extra={"x-keys": [{"decision": "deployment.workloads"}]}
+    )
+    annotations: Opt[dict[str, str]] = Field(
+        default=None, description="Annotations.", json_schema_extra={"x-keys": [{"decision": "deployment.workloads"}]}
+    )
 
 
 class TargetDeployment(Model):
@@ -827,7 +869,10 @@ class TargetDeployment(Model):
     Holds no sizing (`runtime_profile`) or configuration (`helm_values`, App Config, Key Vault).
     """
 
-    workloads: Pending[list[Workload]] = Field(description="The workloads for the repository.")
+    workloads: Pending[list[Workload]] = Field(
+        description="The workloads for the repository.",
+        json_schema_extra={"x-origin": {"decision": "deployment.workloads"}},
+    )
 
 
 class InfraConfiguration(Model):
@@ -972,15 +1017,14 @@ class TargetState(Model):
         )
     )
     runtime_profile: Pending[dict[str, dict[str, TargetRuntimeProfile]]] = Field(
-        description=(
-            "Map of environment name to a map of repository name to a target runtime profile, from the runtime "
-            "profile decision."
-        )
+        description=("Map of environment name to a map of repository name to a target runtime profile."),
+        json_schema_extra={"x-keys": [{"derived": "environments"}, _MIGRATING_REPOS]},
     )
     deployment: Opt[Pending[dict[str, dict[str, TargetDeployment]]]] = Field(
         default=None,
         description=(
-            "Map of environment name to a map of repository name to a deployment record, from the deployment "
-            "decision. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`."
+            "Map of environment name to a map of repository name to a deployment record. Present only when "
+            "`target_platform` is `ckp`. Sizing stays in `runtime_profile`."
         ),
+        json_schema_extra={"x-keys": [{"derived": "environments"}, _MIGRATING_REPOS]},
     )

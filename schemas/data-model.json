@@ -2811,7 +2811,12 @@
           "default": null,
           "description": "Ingress annotations.",
           "title": "Annotations",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "decision": "deployment.workloads"
+            }
+          ]
         }
       },
       "required": [
@@ -4311,7 +4316,10 @@
             }
           ],
           "description": "The workloads for the repository.",
-          "title": "Workloads"
+          "title": "Workloads",
+          "x-origin": {
+            "decision": "deployment.workloads"
+          }
         }
       },
       "required": [
@@ -4356,7 +4364,7 @@
     },
     "TargetRuntimeProfile": {
       "additionalProperties": false,
-      "description": "Target sizing for one repository in one environment, from the runtime profile decision.\n\nHas the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current\nstate runtime profile, plus target-only fields.",
+      "description": "Target sizing for one repository in one environment.\n\nHas the same `instances`, `cpu`, `memory`, `assumptions`, and `notes` fields as the current\nstate runtime profile, plus target-only fields.",
       "properties": {
         "instances": {
           "anyOf": [
@@ -4374,7 +4382,10 @@
           "examples": [
             4
           ],
-          "title": "Instances"
+          "title": "Instances",
+          "x-origin": {
+            "decision": "runtime_profile.instances"
+          }
         },
         "cpu": {
           "anyOf": [
@@ -4392,7 +4403,10 @@
           "examples": [
             "2 vCPU"
           ],
-          "title": "Cpu"
+          "title": "Cpu",
+          "x-origin": {
+            "decision": "runtime_profile.cpu"
+          }
         },
         "memory": {
           "anyOf": [
@@ -4410,7 +4424,10 @@
           "examples": [
             "4 GB"
           ],
-          "title": "Memory"
+          "title": "Memory",
+          "x-origin": {
+            "decision": "runtime_profile.memory"
+          }
         },
         "storage": {
           "anyOf": [
@@ -4428,12 +4445,18 @@
           "examples": [
             "20 GB"
           ],
-          "title": "Storage"
+          "title": "Storage",
+          "x-origin": {
+            "decision": "runtime_profile.storage"
+          }
         },
         "autoscaling": {
           "$ref": "#/$defs/rp_schema__models__target_state__Autoscaling",
           "default": null,
-          "description": "Instance-count bounds. If absent, `instances` is fixed."
+          "description": "Instance-count bounds. If absent, `instances` is fixed.",
+          "x-origin": {
+            "decision": "runtime_profile.autoscaling"
+          }
         },
         "by_region": {
           "additionalProperties": {
@@ -4442,7 +4465,16 @@
           "default": null,
           "description": "Map of region name to a record with `instances` and `autoscaling`. If absent, the values apply to each region.",
           "title": "By Region",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "derived": "regions"
+            }
+          ],
+          "x-origin": {
+            "decision": "runtime_profile.by_region",
+            "note": "The catalog types `by_region` as an untyped object, so the fields under it are not declared."
+          }
         },
         "assumptions": {
           "default": null,
@@ -4451,13 +4483,19 @@
             "Sized from observed PROD utilization with 30% headroom."
           ],
           "title": "Assumptions",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "runtime_profile.assumptions"
+          }
         },
         "notes": {
           "default": null,
           "description": "Anything else notable about the environment.",
           "title": "Notes",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "runtime_profile.notes"
+          }
         }
       },
       "required": [
@@ -4917,8 +4955,17 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to a map of repository name to a target runtime profile, from the runtime profile decision.",
-          "title": "Runtime Profile"
+          "description": "Map of environment name to a map of repository name to a target runtime profile.",
+          "title": "Runtime Profile",
+          "x-keys": [
+            {
+              "derived": "environments"
+            },
+            {
+              "derived": "application_repos",
+              "note": "Only the repositories decided `will_migrate` true."
+            }
+          ]
         },
         "deployment": {
           "anyOf": [
@@ -4939,8 +4986,17 @@
             }
           ],
           "default": null,
-          "description": "Map of environment name to a map of repository name to a deployment record, from the deployment decision. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`.",
-          "title": "Deployment"
+          "description": "Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`.",
+          "title": "Deployment",
+          "x-keys": [
+            {
+              "derived": "environments"
+            },
+            {
+              "derived": "application_repos",
+              "note": "Only the repositories decided `will_migrate` true."
+            }
+          ]
         }
       },
       "required": [
@@ -5423,18 +5479,28 @@
             "type": "string"
           },
           "default": null,
-          "description": "Labels, from the manifest `metadata`.",
+          "description": "Labels.",
           "title": "Labels",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "decision": "deployment.workloads"
+            }
+          ]
         },
         "annotations": {
           "additionalProperties": {
             "type": "string"
           },
           "default": null,
-          "description": "Annotations, from the manifest `metadata`.",
+          "description": "Annotations.",
           "title": "Annotations",
-          "type": "object"
+          "type": "object",
+          "x-keys": [
+            {
+              "decision": "deployment.workloads"
+            }
+          ]
         }
       },
       "required": [
