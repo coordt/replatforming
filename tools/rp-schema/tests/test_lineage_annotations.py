@@ -102,3 +102,16 @@ def test_datastore_destination_is_the_data_storage_destination_decision():
 def test_flow_destination_is_derived_from_the_data_store_destination():
     flow = TargetState.model_json_schema()["$defs"]["Flow"]["properties"]["destination"]
     assert flow["x-origin"]["derived"] == "data_storage[*].destination"
+
+
+def test_by_environment_is_environment_keyed_environment_token_model():
+    """#54: the fixed issuer/audience/tenant key set is a model; each field is its own Gap row."""
+    defs = TargetState.model_json_schema()["$defs"]
+    by_env = defs["TokenContract"]["properties"]["by_environment"]
+    assert by_env["x-keys"] == [{"derived": "environments"}]
+    assert "x-origin" not in by_env  # a dict field is not a row; its leaves are
+    token = defs["EnvironmentToken"]
+    assert set(token["properties"]) == {"issuer", "audience", "tenant"}
+    assert set(token["required"]) == {"issuer", "audience", "tenant"}
+    assert all("gap" in p["x-origin"] for p in token["properties"].values())
+    assert not [p for p in check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE) if "by_environment" in p]

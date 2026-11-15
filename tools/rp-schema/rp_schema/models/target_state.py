@@ -565,6 +565,32 @@ class WorkloadIdentity(Model):
     )
 
 
+class EnvironmentToken(Model):
+    """The token values for one environment."""
+
+    issuer: str = Field(
+        description="Token issuer.",
+        examples=["https://login.microsoftonline.com/<tenant-id>/v2.0"],
+        json_schema_extra={
+            "x-origin": {"gap": "The `issuer` is computed per environment, but no input is named for it."}
+        },
+    )
+    audience: str = Field(
+        description="Token audience.",
+        examples=["api://tst-orders"],
+        json_schema_extra={
+            "x-origin": {"gap": "The `audience` is computed per environment, but no input is named for it."}
+        },
+    )
+    tenant: str = Field(
+        description="Tenant ID.",
+        examples=["<tenant-id>"],
+        json_schema_extra={
+            "x-origin": {"gap": "The `tenant` is computed per environment, but no input is named for it."}
+        },
+    )
+
+
 class TokenContract(Model):
     """The token contract."""
 
@@ -590,22 +616,10 @@ class TokenContract(Model):
         description="Scopes the token must carry.",
         json_schema_extra={"x-origin": {"decision": "token_contract.required_scopes"}},
     )
-    by_environment: Opt[dict[str, dict[str, str]]] = Field(
+    by_environment: Opt[dict[str, EnvironmentToken]] = Field(
         default=None,
         description="Map of environment name to the `issuer`, `audience`, and `tenant`.",
-        json_schema_extra={
-            "x-origin": {
-                "gap": "The `issuer`, `audience` and `tenant` are computed per environment, but no input is "
-                "named for them."
-            },
-            "x-keys": [
-                {"derived": "environments"},
-                {
-                    "gap": "The inner keys are the fixed set `issuer`, `audience` and `tenant`. A dict whose "
-                    "keys are a fixed set should be a model (model finding)."
-                },
-            ],
-        },
+        json_schema_extra={"x-keys": [{"derived": "environments"}]},
         examples=[
             {
                 "PROD": {
@@ -615,7 +629,7 @@ class TokenContract(Model):
                 }
             }
         ],
-    )  # issuer, audience, tenant
+    )
 
 
 class IdentityCrosswalk(Model):

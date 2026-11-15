@@ -2316,6 +2316,52 @@
       "title": "DockerSpec",
       "type": "object"
     },
+    "EnvironmentToken": {
+      "additionalProperties": false,
+      "description": "The token values for one environment.",
+      "properties": {
+        "issuer": {
+          "description": "Token issuer.",
+          "examples": [
+            "https://login.microsoftonline.com/<tenant-id>/v2.0"
+          ],
+          "title": "Issuer",
+          "type": "string",
+          "x-origin": {
+            "gap": "The `issuer` is computed per environment, but no input is named for it."
+          }
+        },
+        "audience": {
+          "description": "Token audience.",
+          "examples": [
+            "api://tst-orders"
+          ],
+          "title": "Audience",
+          "type": "string",
+          "x-origin": {
+            "gap": "The `audience` is computed per environment, but no input is named for it."
+          }
+        },
+        "tenant": {
+          "description": "Tenant ID.",
+          "examples": [
+            "<tenant-id>"
+          ],
+          "title": "Tenant",
+          "type": "string",
+          "x-origin": {
+            "gap": "The `tenant` is computed per environment, but no input is named for it."
+          }
+        }
+      },
+      "required": [
+        "issuer",
+        "audience",
+        "tenant"
+      ],
+      "title": "EnvironmentToken",
+      "type": "object"
+    },
     "ExternalUserIdentity": {
       "additionalProperties": false,
       "description": "The external user identity. Absent when no action has `caller_type: external_user`.",
@@ -5269,10 +5315,7 @@
         },
         "by_environment": {
           "additionalProperties": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object"
+            "$ref": "#/$defs/EnvironmentToken"
           },
           "default": null,
           "description": "Map of environment name to the `issuer`, `audience`, and `tenant`.",
@@ -5290,14 +5333,8 @@
           "x-keys": [
             {
               "derived": "environments"
-            },
-            {
-              "gap": "The inner keys are the fixed set `issuer`, `audience` and `tenant`. A dict whose keys are a fixed set should be a model (model finding)."
             }
-          ],
-          "x-origin": {
-            "gap": "The `issuer`, `audience` and `tenant` are computed per environment, but no input is named for them."
-          }
+          ]
         }
       },
       "required": [

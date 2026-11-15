@@ -325,7 +325,7 @@ authorization:
 Both are computed and are not edited by hand. While any item they depend on is `open` or `stale`, they are `pending_decision`. Each `authorization` part comes from its own decision, not from a single authorization file.
 
 - **workload_identity:** A map of environment name to a record with `type` and `permissions`. Keys match `target_state.environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`.
-- **authorization.token_contract:** `token_type`, `token_version`, `allowed_callers`, `required_roles`, and `required_scopes`. `issuer`, `audience`, and `tenant` are computed per environment under `by_environment`.
+- **authorization.token_contract:** `token_type`, `token_version`, `allowed_callers`, `required_roles`, and `required_scopes`. `issuer`, `audience`, and `tenant` are computed per environment under `by_environment`, a map of environment name to an `EnvironmentToken` with all three.
 - **authorization.roles:** The `app_role` of every `authorization` item decided `app_role`. Role definitions only. Assigning principals to roles happens in Entra after deployment and is a readiness concern.
 - **authorization.claims:** The token claims: the targets of attributes decided `token_claim`.
 - **authorization.apim_policies:** The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.
