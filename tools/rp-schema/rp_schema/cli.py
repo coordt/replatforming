@@ -5,7 +5,7 @@ from pathlib import Path
 
 import click
 
-from .lineage_check import check_catalog
+from .lineage_check import check_catalog, check_lineage
 from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
 from .migrate.check import check as run_check
@@ -51,6 +51,7 @@ def check_cmd(base: str, root: Path) -> None:
         problems = [str(e)]
     if (root / "reference" / "decisions.yaml").exists():
         problems += check_catalog(CurrentState, TlaInfo, root / "reference")
+    problems += check_lineage(TargetState, CurrentState, TlaInfo, root / "reference")
     for p in problems:
         click.echo(p, err=True)
     if problems:
