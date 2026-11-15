@@ -58,7 +58,7 @@ decisions:
     suggestion: mirror_repo_url is `create`. will_migrate is left absent.
     sections: [application_repos.<repository>.will_migrate, application_repos.<repository>.mirror_repo_url]
     rules:
-      - check: A repository decided will_migrate false does not appear in target_state.application_repos.
+      - check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
 
   - id: target_platform
     question: To which Azure platform are we migrating, and with which environments?
