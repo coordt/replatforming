@@ -5,11 +5,12 @@ from pathlib import Path
 
 import click
 
+from .lineage_check import check_catalog
 from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
 from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
-from .models import SCHEMA_VERSION, TargetState, export_schema
+from .models import SCHEMA_VERSION, CurrentState, TargetState, TlaInfo, export_schema
 
 ROOT = click.Path(exists=True, file_okay=False, path_type=Path)
 
@@ -48,6 +49,8 @@ def check_cmd(base: str, root: Path) -> None:
         problems = run_check(root, base=base_from_git(root, base))
     except MigrationError as e:
         problems = [str(e)]
+    if (root / "reference" / "decisions.yaml").exists():
+        problems += check_catalog(CurrentState, TlaInfo, root / "reference")
     for p in problems:
         click.echo(p, err=True)
     if problems:
