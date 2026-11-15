@@ -12,7 +12,7 @@ from .runner import MigrationError, file_version, versioned_files
 
 # ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
 
-IGNORED = {"title", "description"}  # changes here are additive
+IGNORED = {"title", "description", "x-origin", "x-keys"}  # changes here are additive
 
 
 def _covers(old_members: Any, new_members: Any) -> bool:

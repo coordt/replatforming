@@ -41,6 +41,15 @@ def test_additive_changes_are_not_breaking():
     assert breaking_changes(BASE, retitled) == []
 
 
+def test_adding_or_changing_x_origin_and_x_keys_is_not_breaking():
+    old = with_def(props={"x": S}, required=["x"])
+    added = with_def(props={"x": S | {"x-origin": {"direct": "a.b"}}}, required=["x"])
+    changed = with_def(props={"x": S | {"x-origin": {"gap": "g"}, "x-keys": [{"gap": "k"}]}}, required=["x"])
+    assert breaking_changes(old, added) == []
+    assert breaking_changes(added, changed) == []
+    assert breaking_changes(changed, old) == []
+
+
 def test_new_enum_value_and_new_sentinel_member_are_additive():
     old = {"a": {"enum": ["p"]}, "b": {"anyOf": [S]}}
     new = {"a": {"enum": ["p", "q"]}, "b": {"anyOf": [S, {"$ref": "#/$defs/Unknown"}]}}
