@@ -624,12 +624,7 @@ class IdentityCrosswalk(Model):
         default=None,
         description="The target claims it maps to.",
         examples=[["oid", "tid"]],
-        json_schema_extra={
-            "x-origin": {
-                "gap": "The constant `[oid, tid]` is stated in the decisions doc, not in an item field or a "
-                "file in `reference/`."
-            }
-        },
+        json_schema_extra={"x-origin": {"rule": "ldap-attribute-map.yaml#identity_crosswalk.to"}},
     )
     method: Opt[Literal["graph_attribute_match", "mapping_table"]] = Field(
         default=None,
