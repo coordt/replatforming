@@ -5,10 +5,11 @@ from pathlib import Path
 
 import click
 
+from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
 from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
-from .models import SCHEMA_VERSION, export_schema
+from .models import SCHEMA_VERSION, TargetState, export_schema
 
 ROOT = click.Path(exists=True, file_okay=False, path_type=Path)
 
@@ -62,4 +63,15 @@ def generate_cmd(root: Path, output: Path | None) -> None:
     if output.suffix != ".json":
         raise click.BadParameter("must be a .json file", param_hint="--output")
     output.write_text(json.dumps(export_schema(), indent=2) + "\n", encoding="utf-8")
+    click.echo(f"wrote {output}")
+
+
+@cli.command("lineage")
+@click.option("--root", type=ROOT, default=Path(), help="Repo root.")
+@click.option("--output", type=click.Path(path_type=Path), help="Default: <root>/build/lineage.html.")
+def lineage_cmd(root: Path, output: Path | None) -> None:
+    """Write the Lineage map explorer, one self-contained HTML file."""
+    output = output or root / "build" / "lineage.html"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(render_html(lineage_report(TargetState, root / "reference")), encoding="utf-8")
     click.echo(f"wrote {output}")
