@@ -1,10 +1,11 @@
-"""`uv run --project tools/rp-schema rp-schema check|migrate|generate` (ADR 0010)."""
+"""`uv run --project tools/rp-schema rp-schema check|migrate|generate|lineage [apply]` (ADR 0010)."""
 
 import json
 from pathlib import Path
 
 import click
 
+from .lineage_apply import plan_apply, repo_verify, write_and_verify
 from .lineage_check import check_catalog, check_lineage
 from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
@@ -13,6 +14,7 @@ from .migrate.runner import MigrationError, migrate_dataset
 from .models import SCHEMA_VERSION, CurrentState, TargetState, TlaInfo, export_schema
 
 ROOT = click.Path(exists=True, file_okay=False, path_type=Path)
+SCHEMA_FILE = Path("schemas") / "data-model.json"  # under the repo root
 
 
 @click.group()
@@ -63,19 +65,45 @@ def check_cmd(base: str, root: Path) -> None:
 @click.option("--output", type=click.Path(path_type=Path), help="Default: <root>/schemas/data-model.json.")
 def generate_cmd(root: Path, output: Path | None) -> None:
     """Write the data model JSON schema."""
-    output = output or root / "schemas" / "data-model.json"
+    output = output or root / SCHEMA_FILE
     if output.suffix != ".json":
         raise click.BadParameter("must be a .json file", param_hint="--output")
     output.write_text(json.dumps(export_schema(), indent=2) + "\n", encoding="utf-8")
     click.echo(f"wrote {output}")
 
 
-@cli.command("lineage")
+@cli.group("lineage", invoke_without_command=True)
 @click.option("--root", type=ROOT, default=Path(), help="Repo root.")
 @click.option("--output", type=click.Path(path_type=Path), help="Default: <root>/build/lineage.html.")
-def lineage_cmd(root: Path, output: Path | None) -> None:
+@click.pass_context
+def lineage_cmd(ctx: click.Context, root: Path, output: Path | None) -> None:
     """Write the Lineage map explorer, one self-contained HTML file."""
+    if ctx.invoked_subcommand:
+        return
     output = output or root / "build" / "lineage.html"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(render_html(lineage_report(TargetState, root / "reference")), encoding="utf-8")
     click.echo(f"wrote {output}")
+
+
+@lineage_cmd.command("apply")
+@click.argument("patch", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--root", type=ROOT, help="Repo root. Default: the `lineage --root`, else the current directory.")
+@click.pass_context
+def apply_cmd(ctx: click.Context, patch: Path, root: Path | None) -> None:
+    """Apply Origin choices from a patch file to the TargetState model source, all or nothing."""
+    root = root or (ctx.parent.params["root"] if ctx.parent else Path())
+    try:
+        data = json.loads(patch.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        raise click.BadParameter(f"not JSON: {e}", param_hint="PATCH") from e
+    plan = plan_apply(data, TargetState)
+    problems = plan.problems or write_and_verify(plan.edits, [root / SCHEMA_FILE], repo_verify(root))
+    for p in problems:
+        click.echo(p, err=True)
+    if problems:
+        click.echo("nothing written", err=True)
+        raise click.exceptions.Exit(1)
+    for o in plan.orphans:
+        click.echo(o)
+    click.echo(f"applied {patch.name} to {len(plan.edits)} file(s)")
