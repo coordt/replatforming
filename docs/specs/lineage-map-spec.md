@@ -85,7 +85,7 @@ For any row that already has an `x-origin`, the panel has an Origin picker. The 
 
 - **Direct:** the `current_state.*` and `tla_info.*` row paths, from the same walker over `CurrentState` and `TlaInfo`.
 - **Decision:** every `decision.item_field` pair in `reference/decisions.yaml`.
-- **Rule:** every node path (`[*]` for list items) in each `reference/*.yaml` file that has a top-level `meta.version`. The file's `meta` is not a candidate, and a file that does not parse is skipped. Clicking a concrete key in the picked address turns it into a `{name}` wildcard, and you type the name.
+- **Rule:** every node path (`[*]` for list items) in each `reference/*.yaml` file that has a top-level `meta.version`. Only paths the check accepts are offered, so a key that is missing from some `[*]` entry is not a candidate. The file's `meta` is not a candidate, and a file that does not parse is skipped. Clicking a concrete key in the picked address turns it into a `{name}` wildcard, and you type the name.
 - **Derived:** every `TargetState` row path and parent path, except paths at or above the rows the entry covers and paths that would create a `derived` cycle.
 
 The pick, with an optional `note`, is always written to the field that holds the entry. For an inherited entry, the panel names that field (for example `KeyVaultSecret.consumers`) and how many rows it covers. Splitting it into separate Origins per leaf is a hand edit. A Gap that no existing source can close shows "model finding, no picker" instead. These Gaps need a new model field or Rule (for example the decision item ID fields and `capabilities`), and they are listed by holder in `MODEL_FINDINGS` in `lineage_report.py`.
