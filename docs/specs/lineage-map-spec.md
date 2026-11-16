@@ -68,7 +68,7 @@ It does not check catalog-internal references in `decisions.yaml`, such as `reso
 
 ## The human view
 
-The human view is a generated HTML explorer report that is **never committed**. It is an on-demand diagnostic built from `x-origin`, and it has nothing left to show once every field is mapped and there are no Gaps. It is built by `uv run --project tools/rp-schema rp-schema lineage`, which writes one self-contained HTML file to a gitignored path under `build/`, overridable with `--output`. The throwaway prototype on branch `prototype/issue-33-lineage-view` (`docs/prototypes/lineage-map-view.prototype.html`, never merged) shows the intended shape:
+The human view is a generated HTML explorer report that is **never committed**. It is an on-demand diagnostic built from `x-origin`, and also a picker for authoring Origins. It has nothing left to show once every field is mapped and there are no Gaps. It is built by `uv run --project tools/rp-schema rp-schema lineage`, which writes one self-contained HTML file to a gitignored path under `build/`, overridable with `--output`. The throwaway prototype on branch `prototype/issue-33-lineage-view` (`docs/prototypes/lineage-map-view.prototype.html`, never merged) shows the intended shape:
 
 - **A tree of field paths**, grouped by the path itself. It can be filtered by group, by Origin kind, and to "Gaps and blocked by Gap", and searched by path.
 - **One badge per row** for the Origin kind (Direct / Decision / Rule / Derived / GAP), plus a **blocked by Gap** badge on Blocked fields.
@@ -78,6 +78,19 @@ The human view is a generated HTML explorer report that is **never committed**. 
   - the fields it feeds
 - **For a Blocked field**, the panel names each root Gap, that Gap's note, and the path from the field back to the Gap.
 - **For a Gap**, the panel says "To fix: give this field an Origin" and lists every field that fixing it would unblock. That count is how Gaps are ranked.
+
+### Picking an Origin
+
+For any row that already has an `x-origin`, the panel has an Origin picker. The report embeds the candidate sources, and the picker shows them with one tab per Origin kind, a search box and each source's description. It never ranks or suggests matches.
+
+- **Direct:** the `current_state.*` and `tla_info.*` row paths, from the same walker over `CurrentState` and `TlaInfo`.
+- **Decision:** every `decision.item_field` pair in `reference/decisions.yaml`.
+- **Rule:** every node path (`[*]` for list items) in each `reference/*.yaml` file that has a top-level `meta.version`. The file's `meta` is not a candidate, and a file that does not parse is skipped. Clicking a concrete key in the picked address turns it into a `{name}` wildcard, and you type the name.
+- **Derived:** every `TargetState` row path and parent path, except paths at or above the rows the entry covers and paths that would create a `derived` cycle.
+
+The pick, with an optional `note`, is always written to the field that holds the entry. For an inherited entry, the panel names that field (for example `KeyVaultSecret.consumers`) and how many rows it covers. Splitting it into separate Origins per leaf is a hand edit. A Gap that no existing source can close shows "model finding, no picker" instead. These Gaps need a new model field or Rule (for example the decision item ID fields and `capabilities`), and they are listed by holder in `MODEL_FINDINGS` in `lineage_report.py`.
+
+Picks from several rows collect into one **Download patch** JSON file. It is a list of `{path, class, field, old, new}` entries, where `old` is the holder's current entry. `uv run --project tools/rp-schema rp-schema lineage apply <patch>` writes the patch into the model source, all or nothing. It refuses a stale patch, then runs `ruff format`, the lineage check and `generate`, and restores every file if any of them fails.
 
 ## Known starting state
 

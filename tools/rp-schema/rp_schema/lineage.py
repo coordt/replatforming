@@ -36,6 +36,11 @@ def extra(cls: type[BaseModel], name: str) -> dict:
     return e if isinstance(e, dict) else {}
 
 
+def holder(row: Row) -> tuple[type[BaseModel], str] | None:
+    """The (class, field) whose `x-origin` the row has: its own field's, or the nearest ancestor's."""
+    return next(((c, n) for c, n in reversed(row.fields) if "x-origin" in extra(c, n)), None)
+
+
 def under(path: str, row: Row) -> bool:
     """Is `row` at `path` or below it (a path-segment match, so `deploy` never matches `deployment`)?"""
     return row.path == path or (row.path.startswith(path) and row.path[len(path)] in ".[")
