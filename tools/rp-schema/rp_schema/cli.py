@@ -82,7 +82,9 @@ def lineage_cmd(ctx: click.Context, root: Path, output: Path | None) -> None:
         return
     output = output or root / "build" / "lineage.html"
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(render_html(lineage_report(TargetState, root / "reference")), encoding="utf-8")
+    output.write_text(
+        render_html(lineage_report(TargetState, CurrentState, TlaInfo, root / "reference")), encoding="utf-8"
+    )
     click.echo(f"wrote {output}")
 
 
