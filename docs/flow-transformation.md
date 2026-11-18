@@ -4,9 +4,24 @@ Transformation carries out the tickets that planning created and then verifies t
 
 ## The big picture
 
-A transformation is a series of steps that completes a specific outcome, using the data in `data/<tla>/` as inputs. Transformations are skills in `skills/`. A transformation is triggered when its ticket is available for work, which means all of the ticket's blockers are done. When it finishes, it updates the triggering ticket with the results and writes any new evidence or data to `data/<tla>/`.
+A transformation is a series of steps that completes a specific outcome, using the data in `data/<tla>/` as inputs. Transformations are skills in `skills/`. A ticket is available for work when all of its blockers are done. Orchestration then starts the transformation: Ariad, or a person telling the transformer to do that ticket. When it finishes, it updates the triggering ticket with the results and writes any new evidence or data to `data/<tla>/`.
+
+A transformation always leaves its target repository stable. It is done only when the repository builds and the transformation's validation passes. Otherwise it merges nothing, records a blocker on its ticket, and writes any new need to `data/<tla>/evidence/`. Results, such as the build and test outcome and any external gates still pending, go on the ticket.
 
 Transformation is done when all transformation tickets are closed and the target state is verified.
+
+## The transformation contract
+
+Every transformation follows the same steps. The transformation skill defines its own change and validation. The ticket names the inputs and may add checks specific to its scope.
+
+1. **Check the inputs.** Read the ticket and `target_state.yaml`. If the fingerprints recorded on the ticket no longer match the current sections, stop and mark the ticket stale. This also covers a transformation that a person started directly.
+2. **Check the baseline.** Make sure the target repository is up to date and all of its tests pass. If it is not, record a blocker on the ticket and do not try to fix it.
+3. **Make the change.** Then run the skill's validation and any checks the ticket adds.
+4. **Report.** Update the ticket with the results, and write any blockers to `data/<tla>/evidence/`.
+
+A transformation that is interrupted and restarted inspects the actual repository and ticket state to see what remains. It keeps no log of attempts.
+
+These shared steps become a parent transformation skill once a second transformation skill exists.
 
 ## Reading configuration
 
@@ -33,6 +48,8 @@ Tickets are how work passes between an agent and a human.
 1. When an agent needs a human to complete a step, it creates a ticket.
 2. The human completes the ticket and adds any required information to it.
 3. The agent monitors the ticket and continues when the ticket is closed.
+
+External controls, such as gateway, identity-provider, certificate, and downstream contracts, are always human-targeted tickets with a named owner. A successful repository build never proves that they work.
 
 ## Verification
 

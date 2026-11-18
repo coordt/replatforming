@@ -64,7 +64,7 @@ Repository investigations are triggered to produce evidence the external sources
 - configuration keys
 - runtime behavior
 
-Repository investigations write their findings into `data/<tla>/evidence`, like any other evidence.
+Repository investigations write their findings into `data/<tla>/evidence`, like any other evidence. Each finding records the observed behavior with its citation, where it applies, the evidence gaps, and its limits. An investigation records what it observed and never chooses a replacement policy; that is for decisions.
 
 ### Extracted data
 
