@@ -15,8 +15,8 @@ meta:
     application.DEV.reponame2: c05e19b3
     # ...one entry per part and environment, and per repository for the application part
 infrastructure_repos:
-  - https://github.com/example/tst-infra
-isolation_zone_repo: create
+  - https://github.com/example/apm0000001-tst-infrastructure
+isolation_zone_repo: https://github.com/example/apm0000001-tst-isolation-zone
 on_prem_access_required: true
 networks: ...
 application_repos:
@@ -100,8 +100,8 @@ deployment:
 
 - **meta.schema_version:** The schema version of the file.
 - **meta.fingerprints:** A map of section name to fingerprint, written by the decision agent. See [Sections and fingerprints](#sections-and-fingerprints).
-- **infrastructure_repos:** A list of infrastructure repository URLs, or `create`.
-- **isolation_zone_repo:** The isolation zone repository URL, or `create`.
+- **infrastructure_repos:** A list of infrastructure repository URLs, copied from `tla_info.infrastructure_repos`. Whether each exists is the `infrastructure_repo` [readiness check](data-readiness.md).
+- **isolation_zone_repo:** The isolation zone repository URL, copied from `tla_info.isolation_zone_repo`. Whether it exists is the `isolation_zone` [readiness check](data-readiness.md).
 - **on_prem_access_required:** `true` or `false`. It is `true` when the target state needs access to the on-prem network. When `true`, `networks` includes the `on_prem` record from `reference/networks.yaml`.
 - **networks:** A map of environment name to a list of [network records](#network-and-naming).
 - **application_repos:** A mapping of application repository names to [application repo records](#application-repo-records).

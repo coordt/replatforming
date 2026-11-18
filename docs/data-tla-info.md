@@ -19,6 +19,9 @@ health_notifications:
 application_repos:
   reponame1: https://github.com/example/reponame1
   reponame2: https://github.com/example/reponame2
+infrastructure_repos:
+  - https://github.com/example/apm0000001-tst-infrastructure
+isolation_zone_repo: https://github.com/example/apm0000001-tst-isolation-zone
 target_regions:
   - centralus
   - eastus2
@@ -38,6 +41,10 @@ This data comes from static documents and describes the TLA and the work scope.
 - **open_questions_url:** Questions that require resolution before the target state can be fully populated and work can continue. The questions are tickets linked to the ticket at this URL. The [phase gate](data-phase-gate.md#phase-gate) checks that they are closed. Open question management is still experimental and will be addressed in a separate proposal.
 - **health_notifications:** Name and email records for recipients of health notifications.
 - **application_repos:** A mapping of repository name to URL. The repository name is used in other sections.
+- **infrastructure_repos:** A list of infrastructure repository URLs. It always includes the repository named by the enforced convention in [`repository-naming.yaml`](../reference/repository-naming.yaml), `{apm_id}-{tla}-infrastructure`, whether or not the documents list it, plus any other infrastructure repositories the documents name.
+- **isolation_zone_repo:** The isolation zone repository URL, always named by the convention in [`repository-naming.yaml`](../reference/repository-naming.yaml), `{apm_id}-{tla}-isolation-zone`.
+
+  In both conventions `{apm_id}` is written as is and `{tla}` is lowercased, so `apm0000001` and `TST` give `apm0000001-tst-infrastructure`. A repository that doesn't exist yet is still recorded by its URL. The [readiness checks](data-readiness.md) record whether it exists.
 - **target_regions:** A list of target regions, or `unknown`. For example, `centralus`, `eastus2`. Copied to `target_state.regions`.
 - **deployed_networks:** A map of environment name to the `azure` [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents. It seeds the `azure` records of `target_state.networks`, and the [deployed evidence](data-target-state.md#deployed-evidence) confirms it. It holds no `on_prem` or `ckp_cluster` records. Those come from `reference/networks.yaml`, see `target_state.on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
 

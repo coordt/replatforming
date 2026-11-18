@@ -30,7 +30,7 @@ The catalog is not pinned. Adding a check means adding a catalog entry, and exis
 
 These checks are in `../reference/readiness-checks.yaml`:
 
-- `infrastructure_repo`, scope `tla`, with `detail.strategy`. It records whether the infrastructure repository exists and how it is built. A `create` value for `infrastructure_repos` or `isolation_zone_repo` in `target_state` means the check is `not_started`.
+- `infrastructure_repo`, scope `tla`, with `detail.strategy`. It records whether the infrastructure repository exists and how it is built. A repository in `target_state.infrastructure_repos` that doesn't exist yet means the check is `not_started`.
 - `app_registration`, scope `environment`. It records whether the app registration exists in each environment.
 - `infrastructure_deployed`, scope `environment`. It records whether the target infrastructure is deployed in the environment. When it becomes `done`, it triggers the post-deployment investigation, which writes the [deployed evidence](data-target-state.md#deployed-evidence).
 - `infrastructure_endpoints`, scope `environment`. It passes when the deployed evidence file for the environment exists. It blocks `firewall_requests`. Data stores that stay on-prem are exempt from both checks, because their endpoints come from a human decision.

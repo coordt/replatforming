@@ -56,7 +56,7 @@ Summary of how the data model's schema is versioned, changed and migrated. The A
 `uv run --project tools/rp-schema rp-schema check` is the one required CI step:
 
 1. **Drift:** the models' export equals `schemas/data-model.json`.
-2. **Breaking change without a bump:** a non-additive difference from the base branch's export requires `SCHEMA_VERSION` + 1.
+2. **Breaking change without a bump:** a non-additive difference from the base branch's export requires `SCHEMA_VERSION` + 1. This is skipped while `RELEASED` in `rp_schema/migrate/check.py` is `False`: an unreleased version (v1, while the target state still has Gaps) is redefined in place. Set it to `True` when the version is released.
 3. **Bump without a migration:** every version up to `SCHEMA_VERSION` has its hop.
 4. **Data:** every versioned file is at `SCHEMA_VERSION` and valid against the models.
 

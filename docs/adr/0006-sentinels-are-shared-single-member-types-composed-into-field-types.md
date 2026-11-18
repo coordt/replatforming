@@ -10,7 +10,7 @@ The sentinels `unknown`, `pending_decision` and `create` are each defined once i
 
 - A field accepts `unknown` exactly where the data docs say so; it is not added to every field, so lists and records keep their structural validation.
 - `unknown` is always the shared sentinel, never a member of a field's own enum, including readiness `status`. `none`, `absent`, `not_needed` and `other` are ordinary members, because they are findings.
-- `pending_decision` appears only in `target_state`. `create` appears only on `infrastructure_repos`, `isolation_zone_repo` and `mirror_repo_url`.
+- `pending_decision` appears only in `target_state`. `create` appears only on `mirror_repo_url`.
 - `decisions/*.json` has no value-level sentinel; the `open` sentinel of ADR 0004 is the existing item `status` value.
 - A field introduced as required must carry its sentinel (ADR 0004); bump PR review checks it.
 

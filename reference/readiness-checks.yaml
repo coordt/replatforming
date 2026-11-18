@@ -33,7 +33,7 @@ checks:
       source: GitHub and Azure
       lookup: >
         Confirm target_state.isolation_zone_repo exists and that the zone's Azure resources exist
-        in the target subscription. A value of create means not_started.
+        in the target subscription. A repository that doesn't exist yet means not_started.
 
   - id: infrastructure_repo
     question: Is the infrastructure repository created, and what is the strategy?
@@ -43,7 +43,7 @@ checks:
       source: GitHub and Azure
       lookup: >
         Check each target_state.infrastructure_repos URL exists. Inspect existing repo contents
-        and Azure resources. A value of create means not_started.
+        and Azure resources. A repository that doesn't exist yet means not_started.
     detail:
       strategy: [greenfield, brownfield, delete_then_greenfield]
 

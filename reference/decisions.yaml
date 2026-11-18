@@ -360,36 +360,25 @@ decisions:
     rules: []
 
   - id: infrastructure
-    question: Which repositories and infrastructure configurations do we need?
+    question: Which infrastructure configurations do we need?
     trigger:
       for_each: tla x infrastructure-configurations.yaml#configurations as configuration
       when:
         - decided: {item: "target_platform.{tla}", field: target_platform}
-      item_id: infrastructure.repositories and infrastructure.{configuration}
+      item_id: infrastructure.{configuration}
       description: >
-        infrastructure.repositories is TLA-level and always raised. infrastructure.{configuration} is one item
-        per configuration listed in reference/infrastructure-configurations.yaml.
+        One item per configuration listed in reference/infrastructure-configurations.yaml. The infrastructure
+        and isolation zone repositories are not decided: they come from tla_info (reference/repository-naming.yaml).
     schema:
-      oneOf:
-        - description: infrastructure.repositories
-          type: object
-          required: [infrastructure_repos, isolation_zone_repo]
-          properties:
-            infrastructure_repos:
-              type: array
-              minItems: 1
-              items: {oneOf: [{const: create}, {type: string, pattern: "^https://"}]}
-            isolation_zone_repo: {oneOf: [{const: create}, {type: string, pattern: "^https://"}]}
-        - description: infrastructure.{configuration}
-          type: object
-          required: [needed, rationale]
-          properties:
-            needed: {type: boolean}
-            rationale: {type: string, minLength: 1}
+      type: object
+      required: [needed, rationale]
+      properties:
+        needed: {type: boolean}
+        rationale: {type: string, minLength: 1}
     suggestion: >
       key_vault needed when any config item is decided key_vault_secret. service_bus needed when an
       integration or the evidence indicates messaging. Other configurations have no suggestion.
-    sections: [infrastructure_repos, isolation_zone_repo, infrastructure.configurations]
+    sections: [infrastructure.configurations]
     rules:
       - check: Every configuration in reference/infrastructure-configurations.yaml has an item.
 

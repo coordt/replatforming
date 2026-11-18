@@ -18,6 +18,7 @@ REPO = Path(__file__).parent.parent
 
 
 def obj(props, required=()):
+    """A closed object schema with these properties."""
     return {"type": "object", "properties": props, "required": list(required), "additionalProperties": False}
 
 
@@ -26,6 +27,7 @@ BASE = {"$defs": {"A": obj({"x": S}, ["x"])}}
 
 
 def with_def(**kw):
+    """A document whose one `$defs` entry is `obj(**kw)`."""
     return {"$defs": {"A": obj(**kw)}}
 
 
@@ -33,6 +35,7 @@ def with_def(**kw):
 
 
 def test_additive_changes_are_not_breaking():
+    """Additive changes are not breaking."""
     new_optional = with_def(props={"x": S, "y": S}, required=["x"])
     new_def = {"$defs": BASE["$defs"] | {"B": obj({})}}
     retitled = {"$defs": {"A": BASE["$defs"]["A"] | {"title": "New", "description": "d"}}}
@@ -42,6 +45,7 @@ def test_additive_changes_are_not_breaking():
 
 
 def test_adding_or_changing_x_origin_and_x_keys_is_not_breaking():
+    """Adding or changing x origin and x keys is not breaking."""
     old = with_def(props={"x": S}, required=["x"])
     added = with_def(props={"x": S | {"x-origin": {"direct": "a.b"}}}, required=["x"])
     changed = with_def(props={"x": S | {"x-origin": {"gap": "g"}, "x-keys": [{"gap": "k"}]}}, required=["x"])
@@ -51,12 +55,14 @@ def test_adding_or_changing_x_origin_and_x_keys_is_not_breaking():
 
 
 def test_new_enum_value_and_new_sentinel_member_are_additive():
+    """New enum value and new sentinel member are additive."""
     old = {"a": {"enum": ["p"]}, "b": {"anyOf": [S]}}
     new = {"a": {"enum": ["p", "q"]}, "b": {"anyOf": [S, {"$ref": "#/$defs/Unknown"}]}}
     assert breaking_changes(old, new) == []
 
 
 def test_everything_else_is_breaking():
+    """Everything else is breaking."""
     cases = {
         "new required property": with_def(props={"x": S, "y": S}, required=["x", "y"]),
         "removed property": with_def(props={}),
@@ -83,6 +89,7 @@ def string_model_doc(model_props, old=STRING_MAP, ref="#/$defs/M"):
 
 
 def test_free_form_string_map_becoming_an_all_string_model_is_additive():  # ADR 0009, #54
+    """Free form string map becoming an all string model is additive."""
     assert breaking_changes(*string_model_doc({"a": S, "b": S})) == []
     # also as the value of a map, the by_environment shape
     old = {"$defs": {"T": obj({"f": {"type": "object", "additionalProperties": STRING_MAP}})}}
@@ -96,6 +103,7 @@ def test_free_form_string_map_becoming_an_all_string_model_is_additive():  # ADR
 
 
 def test_string_map_to_model_is_breaking_unless_every_property_is_a_string():
+    """String map to model is breaking unless every property is a string."""
     cases = {
         "integer property": string_model_doc({"a": S, "b": {"type": "integer"}}),
         "constrained string": string_model_doc({"a": S | {"minLength": 1}}),
@@ -110,6 +118,7 @@ def test_string_map_to_model_is_breaking_unless_every_property_is_a_string():
 
 
 def test_string_map_to_model_tolerates_malformed_nodes():
+    """String map to model tolerates malformed nodes."""
     old, new = string_model_doc({"a": S})
     for bad in (None, "x", [], {"M": None}, {"M": {"properties": "x"}}, {"M": {"properties": {"a": None}}}):
         # must report a change (or none), never raise
@@ -140,10 +149,12 @@ def make_root(tmp_path: Path):
 
 
 def test_clean_root_has_no_problems(tmp_path):
+    """Clean root has no problems."""
     assert check(make_root(tmp_path)) == []
 
 
 def test_drift_is_reported(tmp_path):
+    """Drift is reported."""
     root = make_root(tmp_path)
     p = root / "schemas" / "data-model.json"
     schema = json.loads(p.read_text())
@@ -152,7 +163,9 @@ def test_drift_is_reported(tmp_path):
     assert any(x.startswith("drift") for x in check(root))
 
 
-def test_breaking_change_needs_exactly_one_bump(tmp_path):
+def test_breaking_change_needs_exactly_one_bump(tmp_path, monkeypatch):
+    """Breaking change needs exactly one bump."""
+    monkeypatch.setattr("rp_schema.migrate.check.RELEASED", True)
     root = make_root(tmp_path)
     base = export_schema()
     base["$defs"]["TlaInfo"]["properties"]["gone"] = S  # base had a property the models dropped
@@ -160,13 +173,23 @@ def test_breaking_change_needs_exactly_one_bump(tmp_path):
     assert not any("breaking" in x for x in check(root, base=(base, SCHEMA_VERSION - 1)))
 
 
+def test_unreleased_version_is_redefined_in_place(tmp_path, monkeypatch):
+    """Unreleased version is redefined in place."""
+    monkeypatch.setattr("rp_schema.migrate.check.RELEASED", False)
+    base = export_schema()
+    base["$defs"]["TlaInfo"]["properties"]["gone"] = S
+    assert check(make_root(tmp_path), base=(base, SCHEMA_VERSION)) == []
+
+
 def test_additive_change_needs_no_bump(tmp_path):
+    """Additive change needs no bump."""
     base = export_schema()
     del base["$defs"]["TlaInfo"]["properties"]["deployed_networks"]  # models gained an optional property
     assert check(make_root(tmp_path), base=(base, SCHEMA_VERSION)) == []
 
 
 def test_bump_without_hop_is_reported(tmp_path):
+    """Bump without hop is reported."""
     root = make_root(tmp_path)
     (root / "migrations").mkdir()
     (root / "migrations" / "v1_to_v2.py").write_text("def migrate(t, d):\n    return d\n")
@@ -203,6 +226,7 @@ def test_data_must_be_current_and_valid(tmp_path: Path):
 
 
 def test_breaking_changes_tolerates_malformed_nodes():
+    """Breaking changes tolerates malformed nodes."""
     good = obj({"x": S}, ["x"])
     for bad in (
         {"properties": None},
@@ -223,10 +247,12 @@ def test_breaking_changes_tolerates_malformed_nodes():
 
 
 def test_non_dict_schema_nodes_are_breaking():
+    """Non dict schema nodes are breaking."""
     assert breaking_changes(None, {}) and breaking_changes([], {}) and breaking_changes({}, "x")
 
 
 def test_invalid_committed_schema_is_a_problem_not_a_crash(tmp_path):
+    """Invalid committed schema is a problem not a crash."""
     root = make_root(tmp_path)
     p = root / "schemas" / "data-model.json"
     for text in ("{not json", "[]", "null"):
@@ -237,6 +263,8 @@ def test_invalid_committed_schema_is_a_problem_not_a_crash(tmp_path):
 
 
 def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path):
+    """Base from git invalid json is clean error."""
+
     def git(*a):
         subprocess.run(
             ["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True
@@ -257,6 +285,7 @@ def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path):
 
 @pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
 def test_malformed_file_meta_is_reported_by_check(tmp_path, meta):
+    """Malformed file meta is reported by check."""
     root = make_root(tmp_path)
     ds = root / "data" / "abc"
     ds.mkdir(parents=True)
@@ -265,6 +294,7 @@ def test_malformed_file_meta_is_reported_by_check(tmp_path, meta):
 
 
 def test_generate_writes_default_and_rejects_non_json(tmp_path: Path):
+    """Generate writes default and rejects non json."""
     (tmp_path / "schemas").mkdir()
     assert CliRunner().invoke(cli, ["generate", "--root", str(tmp_path)]).exit_code == 0
     assert json.loads((tmp_path / "schemas" / "data-model.json").read_text()) == export_schema()

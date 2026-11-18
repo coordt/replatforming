@@ -2,7 +2,7 @@
 
 Fully computed by the decision agent and never edited by hand. Fields that depend on a
 decision accept `Pending` (unknown or pending_decision). `create` appears only on
-infrastructure_repos, isolation_zone_repo and mirror_repo_url.
+mirror_repo_url.
 """
 
 from typing import Annotated, Any, Literal
@@ -13,10 +13,6 @@ from .base import Create, Maybe, Model, Opt, Pending, TargetMeta
 
 # ---- networks ----
 
-_INFRA_GAP = (
-    "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` "
-    "and the reference cannot resolve."
-)
 _MIGRATING_REPOS: dict[str, JsonValue] = {
     "derived": "application_repos",
     "note": "Only the repositories decided `will_migrate` true.",
@@ -891,13 +887,13 @@ class InfraConfiguration(Model):
 
     needed: bool = Field(
         description="Whether this configuration is required by the infrastructure.",
-        json_schema_extra={"x-origin": {"gap": _INFRA_GAP + " Intended Origin: Decision `infrastructure.needed`."}},
+        json_schema_extra={"x-origin": {"decision": "infrastructure.needed"}},
     )
     rationale: Opt[str] = Field(
         default=None,
         description="Any notes on why `needed` is true or false.",
         examples=["Holds the secrets listed in `key_vault_secrets`."],
-        json_schema_extra={"x-origin": {"gap": _INFRA_GAP + " Intended Origin: Decision `infrastructure.rationale`."}},
+        json_schema_extra={"x-origin": {"decision": "infrastructure.rationale"}},
     )
 
 
@@ -932,18 +928,16 @@ class TargetState(Model):
     """
 
     meta: TargetMeta = Field(description="Standard metadata section, plus section fingerprints.")
-    infrastructure_repos: Pending[list[str]] | Create = Field(
-        description="Infrastructure repository URLs, or `create`.",
-        examples=[["https://github.com/example/tst-infra"]],
-        json_schema_extra={
-            "x-origin": {"gap": _INFRA_GAP + " Intended Origin: Decision `infrastructure.infrastructure_repos`."}
-        },
+    infrastructure_repos: list[str] = Field(
+        description=(
+            "Infrastructure repository URLs. Whether each exists is the `infrastructure_repo` readiness check."
+        ),
+        examples=[["https://github.com/example/apm0000001-tst-infrastructure"]],
+        json_schema_extra={"x-origin": {"direct": "tla_info.infrastructure_repos"}},
     )
-    isolation_zone_repo: Pending[str] | Create = Field(
-        description="The isolation zone repository URL, or `create`.",
-        json_schema_extra={
-            "x-origin": {"gap": _INFRA_GAP + " Intended Origin: Decision `infrastructure.isolation_zone_repo`."}
-        },
+    isolation_zone_repo: str = Field(
+        description="The isolation zone repository URL. Whether it exists is the `isolation_zone` readiness check.",
+        json_schema_extra={"x-origin": {"direct": "tla_info.isolation_zone_repo"}},
     )
     on_prem_access_required: Pending[bool] = Field(
         description=(
