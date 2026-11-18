@@ -1,6 +1,6 @@
 # Target-state fields and their Origins: first-pass inventory
 
-Research for issue #31 (parent map #29). A draft row list: every leaf field path of the Pydantic `TargetState` model, with the Origin(s) the repo currently gives it. It is evidence for the other tickets, not the final Lineage map. Nothing in the repo was changed.
+Research for issue #31 (parent map #29). Historical record: R4 and the `capabilities` Gaps were resolved by ADR 0015. A draft row list: every leaf field path of the Pydantic `TargetState` model, with the Origin(s) the repo currently gives it. It is evidence for the other tickets, not the final Lineage map. Nothing in the repo was changed.
 
 ## Summary
 
@@ -286,7 +286,7 @@ The probe rows collapse `liveness` and `readiness` with `{...}` (12 model leaves
 1. **R1 (Decision).** "For a data store that stays on-prem, the endpoint from a human decision" (TS L443, M `Flow.destination`). The `data_storage` decision (DY L524-536) has no endpoint, `ip` or `ports` field, and no other decision does.
 2. **R2 (Decision).** `decisions/authorization.json` is named as the source of `token_contract`, `identity_crosswalk` and `external_user_identity` (TS L120). The `authorization` decision's item fields are `oes_path`, `disposition`, `app_role`, `reason` (DY L264-270). See D3.
 3. **R3 (Decision).** Workload `image` is `pending_decision` "until the mirror repository's pipeline produces it" (TS L361, DY L451). No decision field or data path records the pipeline's output. A human must type it into `deployment.workloads[*].image`.
-4. **R4 (Rule).** "The capability rules in `reference/`" and "the capability catalog in `reference/`" (TS L115, L277-286; CS L292). No such file exists, so every `capabilities` field, and the consumer-to-target-capability mapping, has no rule source.
+4. **R4 (Rule). Resolved by ADR 0015:** `reference/capabilities.yaml` is the capability catalog and the `capability` decision sets each status; target `consumers[*].capability` was removed. Kept below as the historical record. "The capability rules in `reference/`" and "the capability catalog in `reference/`" (TS L115, L277-286; CS L292). No such file exists, so every `capabilities` field, and the consumer-to-target-capability mapping, has no rule source.
 5. **R5 (catalog `sections`).** `ckp_cluster.sections` is `[infrastructure.<environment>, field networks]` (DY L134), which is not a section name. `business_unit.sections` names `infrastructure.<environment>` (DY L103), but no target field holds `business_unit_abbr`: it is only the key into `reference/networks.yaml`, and the "tagging" use it cites has no target field.
 
 ## Other observations

@@ -23,7 +23,7 @@ Each file has the standard `meta` section and two maps keyed by item ID. The ID 
         "trigger": "attribute_consumed",
         "inputs": [
           "current_state.repositories.reponame1.ldap_lookups.find-user-by-sam",
-          "evidence/ldap-lookup-findings.md"
+          "evidence/capability-directory-lookup.md"
         ]
       }
     }

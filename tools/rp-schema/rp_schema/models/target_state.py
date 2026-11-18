@@ -124,9 +124,6 @@ Network = Annotated[AzureNetwork | OnPremNetwork | CkpClusterNetwork, Field(disc
 _ITEM_ID_GAP = (
     "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
 )
-_CAPABILITY_GAP = (
-    "The capability rules do not exist yet: no file in `reference/` maps a current capability to a target one."
-)
 
 
 class HelmValue(Model):
@@ -152,8 +149,11 @@ class HelmValue(Model):
 class Consumer(Model):
     """The runtime consumer of a secret or key."""
 
-    repository: str = Field(description="Repository that reads the secret or key.", examples=["reponame1"])
-    capability: str = Field(description="The target capability that reads it.", examples=["data_access"])
+    repository: str = Field(
+        description="Repository that reads the secret or key.",
+        examples=["reponame1"],
+        json_schema_extra={"x-origin": {"decision": "config.repository"}},
+    )
 
 
 class KeyVaultSecret(Model):
@@ -197,12 +197,6 @@ class KeyVaultSecret(Model):
             "Runtime producer-to-consumer links: the secret is the producer. Planning orders tickets only from "
             "these links."
         ),
-        json_schema_extra={
-            "x-origin": {
-                "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a "
-                "current capability to a target one through capability rules that do not exist yet."
-            }
-        },
     )
 
 
@@ -243,12 +237,6 @@ class AppConfigKey(Model):
             "Runtime producer-to-consumer links: the key is the producer. Planning orders tickets only from "
             "these links."
         ),
-        json_schema_extra={
-            "x-origin": {
-                "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a "
-                "current capability to a target one through capability rules that do not exist yet."
-            }
-        },
     )
 
 
@@ -283,8 +271,7 @@ class RetiredConfig(Model):
         json_schema_extra={
             "x-origin": {
                 "derived": "capabilities[*].capability",
-                "note": "The `retired` capabilities that match the item's consumer capabilities. "
-                "`capabilities` is itself a Gap until the capability rules exist.",
+                "note": "The `retire` capabilities that match the item's consumer capabilities.",
             }
         },
     )
@@ -296,44 +283,76 @@ class RetiredConfig(Model):
     )
 
 
-class ContractSetting(Model):
-    """A logical setting a capability needs. Never a value."""
+_CONTRACT = "capabilities.yaml#contracts.{capability}.{mechanism}[*]"
 
-    setting: str = Field(description="The logical name of the setting.", examples=["graph_host"])
-    purpose: str = Field(description="What the setting is for.", examples=["Microsoft Graph endpoint"])
+
+class ContractSetting(Model):
+    """A logical setting a capability's target mechanism needs. Never a value."""
+
+    setting: str = Field(
+        description="The logical name of the setting.",
+        examples=["graph_host"],
+        json_schema_extra={"x-origin": {"rule": f"{_CONTRACT}.setting"}},
+    )
+    purpose: str = Field(
+        description="What the setting is for.",
+        examples=["Microsoft Graph endpoint"],
+        json_schema_extra={"x-origin": {"rule": f"{_CONTRACT}.purpose"}},
+    )
     sensitivity: Maybe[Literal["secret", "not_secret"]] = Field(
-        description="A hint, not a ruling: the human decides the destination in a config decision."
-    )  # a hint, not a ruling
+        description="A hint, not a ruling: the human decides the destination in a config decision.",
+        json_schema_extra={"x-origin": {"rule": f"{_CONTRACT}.sensitivity"}},
+    )
     required: bool = Field(
-        description="Whether the capability needs the setting. A required setting with no `item` fails the gate."
+        description="Whether the capability needs the setting. A required setting with no `item` fails the gate.",
+        json_schema_extra={"x-origin": {"rule": f"{_CONTRACT}.required"}},
     )
     item: Opt[str] = Field(
         default=None,
         description="The ID of the `new` config item that binds the setting to a concrete name and store.",
         examples=["config.reponame1.graph-host"],
+        json_schema_extra={"x-origin": {"gap": _ITEM_ID_GAP}},
     )
 
 
 class TargetCapability(Model):
-    """What the code does in the target state, one record per capability."""
+    """What the code does in the target state, one record per capability of the TLA (ADR 0015)."""
 
-    capability: str = Field(description="The capability id.", examples=["directory_lookup"])
-    status: Literal["retained", "replaced", "retired", "new"] = Field(description="What happens to the capability.")
-    replaces: Opt[str] = Field(
+    capability: str = Field(
+        description="The capability id from `reference/capabilities.yaml`.",
+        examples=["directory_lookup"],
+        json_schema_extra={"x-origin": {"direct": "current_state.repositories.*.capabilities[*].capability"}},
+    )
+    status: Literal["retain", "replace", "retire"] = Field(
+        description="What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it.",
+        json_schema_extra={"x-origin": {"decision": "capability.disposition"}},
+    )
+    mechanism: Opt[str] = Field(
         default=None,
-        description="For `replaced` and `new` capabilities, the current capability it takes over from.",
-        examples=["ldap_lookup"],
+        description="For `replace`, the target mechanism, a key of the capability's `mechanisms` in the catalog.",
+        examples=["microsoft_graph"],
+        json_schema_extra={"x-origin": {"decision": "capability.mechanism"}},
+    )
+    from_mechanisms: list[str] = Field(
+        description="The mechanisms the code uses today.",
+        examples=[["ldap"]],
+        json_schema_extra={"x-origin": {"direct": "current_state.repositories.*.capabilities[*].mechanisms"}},
     )
     repositories: list[str] = Field(
-        description="Repositories that provide or rely on the capability.", examples=[["reponame1"]]
-    )
-    decisions: Opt[list[str]] = Field(
-        default=None, description="IDs of the decisions the status depends on.", examples=[["directory_lookup.TST"]]
+        description="Repositories that provide or rely on the capability.",
+        examples=[["reponame1"]],
+        json_schema_extra={
+            "x-origin": {
+                "direct": "current_state.repositories",
+                "note": "The keys whose `capabilities` list the id.",
+            }
+        },
     )
     reason: Opt[str] = Field(
         default=None,
-        description="Required for `retired`.",
+        description="Required for `retire`.",
         examples=["Replaced by platform-validated Entra tokens."],
+        json_schema_extra={"x-origin": {"decision": "capability.reason"}},
     )
     contract: Opt[list[ContractSetting]] = Field(
         default=None,
@@ -999,8 +1018,7 @@ class TargetState(Model):
     app_config_keys: Pending[list[AppConfigKey]] = Field(description="The App Config keys the target state needs.")
     retired_config: Pending[list[RetiredConfig]] = Field(description="The config items removed in the target state.")
     capabilities: Pending[list[TargetCapability]] = Field(
-        description="What the code does in the target state, one record per capability.",
-        json_schema_extra={"x-origin": {"gap": _CAPABILITY_GAP}},
+        description="What the code does in the target state, one record per capability."
     )
     data_storage: Pending[list[DataStore]] = Field(description="The target data stores.")
     integrations: Pending[list[Integration]] = Field(description="The target integrations.")

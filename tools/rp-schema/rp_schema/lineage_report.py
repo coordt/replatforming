@@ -28,9 +28,7 @@ MODEL_FINDINGS = {
     "AppConfigKey.items",
     "DataStore.item",
     "Integration.item",
-    "KeyVaultSecret.consumers",
-    "AppConfigKey.consumers",
-    "TargetState.capabilities",
+    "ContractSetting.item",
     "TargetState.on_prem_access_required",
     "EnvironmentToken.issuer",  # no input is named
     "EnvironmentToken.audience",

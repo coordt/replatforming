@@ -8,7 +8,7 @@ Discovery is a loop with four stages:
 
 1. **Collect evidence.** People and automated investigations put raw material into `data/<tla>/evidence/`.
 2. **Extract the current state.** The extraction agent turns the evidence into structured data.
-3. **Evolve the target state.** The decision agent applies the capability rules and the human decisions to the current state, and produces the target state and the decisions that remain open.
+3. **Evolve the target state.** The decision agent applies the capability catalog, the other Rules and the human decisions to the current state, and produces the target state and the decisions that remain open.
 4. **Assess readiness.** As target-state sections settle, readiness evidence is compared against them. A finding that changes a suggestion makes the affected decisions stale and returns discovery to stage 3.
 
 Discovery is done when all decisions are made, the target state has no unknowns, and every open question is closed. See [Discovery complete](data-phase-gate.md#discovery-complete).
@@ -18,7 +18,7 @@ flowchart TD
     SRC["External sources and repo investigations"] --> EV["evidence/"]
     EV -->|"extraction agent"| CS["tla_info.yaml and current_state.yaml"]
     CS --> DA["Decision agent"]
-    REF["reference/: capability rules and decision catalog"] --> DA
+    REF["reference/: capability catalog and decision catalog"] --> DA
     DA --> TS["target_state.yaml"]
     DA --> DEC["decisions/ with suggestions"]
     DEC -->|"human decides, Git commit"| DA
@@ -66,6 +66,21 @@ Repository investigations are triggered to produce evidence the external sources
 
 Repository investigations write their findings into `data/<tla>/evidence`, like any other evidence. Each finding records the observed behavior with its citation, where it applies, the evidence gaps, and its limits. An investigation records what it observed and never chooses a replacement policy; that is for decisions.
 
+### Capability evidence
+
+Each capability in [`reference/capabilities.yaml`](../reference/capabilities.yaml) has one investigation subskill, `investigation/capability-<id>.md`, which writes `data/<tla>/evidence/capability-<id>.md` (ADR 0015). The report ends with a fixed YAML block, and the extraction agent reads only that block:
+
+```yaml
+capability: resilience
+repositories:
+  repo-a: {applicability: present, activation: active, mechanisms: [hystrix], consumers: [{file: src/main/java/example/Client.java}]}
+  repo-b: {applicability: absent}
+```
+
+- Only `present` and `active` entries are copied into [`current_state` capabilities](data-current-state.md#repository-capabilities), with their `mechanisms` and consumer files. `absent` and `inactive` entries are not copied.
+- Any `unknown` applicability or activation fails the discovery phase gate (see [Discovery complete](data-phase-gate.md#discovery-complete)), so the report names the missing artifact or owner.
+- Each copied capability raises one TLA-level `capability` decision. See [adding a capability](adding-a-capability.md) to extend the catalog.
+
 ### Extracted data
 
 The extraction agent writes two files at this stage:
@@ -89,9 +104,9 @@ The target state changes as decisions are made. Each decision can alter the targ
 
 Each run of the decision agent:
 
-1. Applies the capability rules in `../reference` to the current state and the human decisions, to produce [target capabilities](../data-target-state.md#target-capabilities). An example is "directory lookup: LDAP → Microsoft Graph".
-2. Collects the configuration contracts of the target capabilities. A contract lists logical settings, each with a purpose, a sensitivity hint, and a required flag. A contract never contains values.
-3. Derives [retired configuration](data-target-state.md#retired-configuration). A key that has at least one consumer, where every one of its capabilities is retired, is suggested for removal.
+1. Applies each `capability` decision (retain, replace with a mechanism, or retire) and the catalog `../reference/capabilities.yaml` to the current capabilities, to produce [target capabilities](../data-target-state.md#target-capabilities). An example is "directory lookup: LDAP → Microsoft Graph".
+2. Collects the configuration contracts of the target mechanisms from `capabilities.yaml#contracts`. A contract lists logical settings, each with a purpose, a sensitivity hint, and a required flag. A contract never contains values.
+3. Derives [retired configuration](data-target-state.md#retired-configuration). A key that has at least one consumer, where every one of its capabilities is decided `retire`, is suggested for removal.
 4. Rewrites the suggestions in each decision file, using the triggers and suggestion definitions in the decision catalog.
 5. Writes `data/<tla>/target_state.yaml`. A value derived from a decision cites that decision's item ID, and the fingerprint of each part and environment section goes in `meta.fingerprints`.
 6. Opens and closes decision tickets.
@@ -119,4 +134,4 @@ A decision is a choice a human must make about a discovered current state. The d
 
 ## What is not built yet
 
-The capability rules with configuration contracts in `../reference`, and the tools in `tools/`, still need to be written.
+The tools in `tools/`, and the transformation lists in `../reference/capabilities.yaml`, still need to be written.

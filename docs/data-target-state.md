@@ -228,10 +228,9 @@ key_vault_secrets:
     environments: [DEV, UAT, PROD]
     consumers:
       - repository: reponame1
-        capability: data_access
 ```
 
-`consumers` is the runtime producer→consumer link: the secret or key is the producer, and each record names a `repository` and the target `capability` that reads it. Planning orders tickets only from these links, for example, a secret must exist before deployment verification of its consumer. Helm values ship with the repository's own deployment, so they need no link.
+`consumers` is the runtime producer→consumer link: the secret or key is the producer, and each record names the `repository` that reads it. Planning orders tickets only from these links, for example, a secret must exist before deployment verification of its consumer. Helm values ship with the repository's own deployment, so they need no link.
 
 ### Retired configuration
 
@@ -250,7 +249,7 @@ One record per `remove` config decision.
 - **retired_capabilities:** The capabilities that justify the removal.
 - **consumers:** The `file` and `capability` records copied from the config item, so a removal transformation knows which code to change.
 
-The decision agent suggests `remove` only when the item has at least one consumer with a `capability` and every such capability is retired. An item with no recorded consumers, or a consumer with no capability, is never suggested for removal, because it may be a gap in discovery. A human can still decide `remove`, with a `reason`.
+The decision agent suggests `remove` only when the item has at least one consumer with a `capability` and every such capability is decided `retire`. An item with no recorded consumers, or a consumer with no capability, is never suggested for removal, because it may be a gap in discovery. A human can still decide `remove`, with a `reason`.
 
 ## Target Capabilities
 
@@ -258,39 +257,39 @@ Example:
 ```yaml
 capabilities:
   - capability: directory_lookup
-    status: replaced
-    replaces: ldap_lookup
+    status: replace
+    mechanism: microsoft_graph
+    from_mechanisms: [ldap]
     repositories: [reponame1]
-    decisions:
-      - directory_lookup.TST
     contract:
       - setting: graph_host
         purpose: Microsoft Graph endpoint
         sensitivity: not_secret
         required: true
         item: config.reponame1.graph-host
-  - capability: token_authentication
-    status: retired
+  - capability: resilience
+    status: retire
+    from_mechanisms: [hystrix]
     repositories: [reponame1]
-    reason: Replaced by platform-validated Entra tokens.
+    reason: The only protected call is to a service that is retired.
 ```
 
-What the code does in the target state, one record per capability.
+What the code does in the target state, one record per capability of the TLA (ADR 0015). Each record is the TLA's [`capability` decision](../reference/decisions.yaml) `capability.{capability}` applied to the [current capabilities](data-current-state.md#repository-capabilities), with the catalog [`reference/capabilities.yaml`](../reference/capabilities.yaml) supplying the contract. Planning diffs current against target capabilities and emits the catalog's transformations for each outcome, per repository.
 
-- **capability:** The capability id.
-- **status:** `retained`, `replaced`, `retired`, or `new`.
-- **replaces:** For `replaced` and `new` capabilities, the current capability it takes over from. Optional.
-- **repositories:** Repositories that provide or rely on the capability.
-- **decisions:** IDs of the decisions the status depends on. Optional.
-- **reason:** Required for `retired`.
-- **contract:** The configuration contract: the logical settings the capability needs, never values. Absent when the capability needs none. Each record has:
+- **capability:** The capability id, from the current state.
+- **status:** `retain`, `replace`, or `retire`: the decision's `disposition`. `replace` means the same capability with a new mechanism.
+- **mechanism:** For `replace`, the target mechanism: the decision's `mechanism`, a key of the capability's `mechanisms` in the catalog.
+- **from_mechanisms:** The mechanisms the code uses today, from the current state.
+- **repositories:** Repositories whose current `capabilities` list the id.
+- **reason:** Required for `retire`: the decision's `reason`.
+- **contract:** The configuration contract of the target mechanism, from `capabilities.yaml#contracts.{capability}.{mechanism}`: the logical settings it needs, never values. Absent when it needs none. Each record has:
   - **setting:** The logical name.
   - **purpose:** What it is for.
   - **sensitivity:** `secret`, `not_secret`, or `unknown`. A hint, not a ruling: the human decides the destination in a [config decision](../reference/decisions.yaml).
   - **required:** `true` or `false`.
   - **item:** The ID of the `new` config item that binds the setting to a concrete name and store.
 
-A required setting with no `item` is a gate failure, so a setting cannot be forgotten. Retired capabilities drive [retired configuration](#retired-configuration).
+A required setting with no `item` is a gate failure, so a setting cannot be forgotten. Capabilities with status `retire` drive [retired configuration](#retired-configuration).
 
 ## Target Identity and Authorization
 

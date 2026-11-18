@@ -1,11 +1,11 @@
 ---
-name: replatform-ldap-lookup-investigation
+name: replatform-capability-directory-lookup
 description: "Investigate LDAP lookup contracts and consumed attributes across a TLA's application repositories, producing a separate evidence report without approving target behavior."
 ---
 
 # LDAP lookup investigation
 
-Produce `data/<tla>/evidence/ldap-lookup-findings.md`. This is a required evidence artifact for downstream discovery, not an approved LDAP replacement design and not a change to `tla_info.yaml`. This phase is independent of `phase-identity-auth-discovery.md` and may run in parallel with it. It owns detailed LDAP lookup contracts and attribute lineage; Phase 5 retains only LDAP context needed to understand identity and authorization flows.
+Produce `data/<tla>/evidence/capability-directory-lookup.md`. This is a required evidence artifact for downstream discovery, not an approved LDAP replacement design and not a change to `tla_info.yaml`. This phase is independent of `capability-security.md` and may run in parallel with it. It owns detailed LDAP lookup contracts and attribute lineage; the `security` subskill retains only LDAP context needed to understand identity and authorization flows.
 
 ## Inputs and scope
 
@@ -39,3 +39,14 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 - Record tests and missing parity coverage as evidence and risk. Keep post-merge/deployment validation separate from the repository transformation contract.
 
 On rerun, refresh affected repository findings and citations, preserve unrelated findings, and flag unresolved conflicts rather than overwriting either side. The phase is complete when every in-scope application repository has findings, `none found in source`, or a named unknown, and relevant infrastructure evidence and target-state controls are accounted for. A missing approved target decision remains an explicit open item.
+
+## Evidence block
+
+End the report with this fenced YAML block; discovery reads only this block (`docs/flow-discovery.md`). List every in-scope repository. `applicability` is `present`, `absent` or `unknown`. A `present` entry has `activation`: `active`, `inactive` or `unknown`. A `present` and `active` entry lists its `mechanisms`, each from the `detects` of `directory_lookup` in `reference/capabilities.yaml`, and at least one consumer `file`. Any `unknown` fails the discovery phase gate (`docs/data-phase-gate.md`), so name the missing artifact or owner under `Unknowns and conflicts`. A mechanism not in `detects` is a catalog change first (`docs/adding-a-capability.md`).
+
+```yaml
+capability: directory_lookup
+repositories:
+  repo-a: {applicability: present, activation: active, mechanisms: [ldap], consumers: [{file: src/main/java/example/Example.java}]}
+  repo-b: {applicability: absent}
+```

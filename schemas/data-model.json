@@ -57,10 +57,7 @@
             "$ref": "#/$defs/rp_schema__models__target_state__Consumer"
           },
           "title": "Consumers",
-          "type": "array",
-          "x-origin": {
-            "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a current capability to a target one through capability rules that do not exist yet."
-          }
+          "type": "array"
         }
       },
       "required": [
@@ -576,28 +573,44 @@
     },
     "Capability": {
       "additionalProperties": false,
-      "description": "A capability the repository provides or relies on.\n\nA capability is what the code does, not the library that does it.",
+      "description": "A capability the repository has, present and active, with the mechanisms it uses today.\n\nA capability is what the code does, never the mechanism that does it (ADR 0015).",
       "properties": {
         "capability": {
-          "description": "An id from the capability catalog in `reference/`. Other capabilities, such as `directory_lookup` and `data_access`, are added to the catalog as needed.",
+          "description": "A capability id from `reference/capabilities.yaml`.",
           "examples": [
-            "token_authentication",
-            "directory_lookup"
+            "directory_lookup",
+            "security"
           ],
           "title": "Capability",
           "type": "string"
+        },
+        "mechanisms": {
+          "description": "The mechanisms the code uses today, each from the capability's `detects` in the catalog.",
+          "examples": [
+            [
+              "ldap"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Mechanisms",
+          "type": "array"
         },
         "consumers": {
           "description": "Records with `file`: the code that provides or relies on the capability.",
           "items": {
             "$ref": "#/$defs/rp_schema__models__current_state__Consumer"
           },
+          "minItems": 1,
           "title": "Consumers",
           "type": "array"
         }
       },
       "required": [
         "capability",
+        "mechanisms",
         "consumers"
       ],
       "title": "Capability",
@@ -1157,7 +1170,7 @@
     },
     "ContractSetting": {
       "additionalProperties": false,
-      "description": "A logical setting a capability needs. Never a value.",
+      "description": "A logical setting a capability's target mechanism needs. Never a value.",
       "properties": {
         "setting": {
           "description": "The logical name of the setting.",
@@ -1165,7 +1178,10 @@
             "graph_host"
           ],
           "title": "Setting",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "rule": "capabilities.yaml#contracts.{capability}.{mechanism}[*].setting"
+          }
         },
         "purpose": {
           "description": "What the setting is for.",
@@ -1173,7 +1189,10 @@
             "Microsoft Graph endpoint"
           ],
           "title": "Purpose",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "rule": "capabilities.yaml#contracts.{capability}.{mechanism}[*].purpose"
+          }
         },
         "sensitivity": {
           "anyOf": [
@@ -1189,12 +1208,18 @@
             }
           ],
           "description": "A hint, not a ruling: the human decides the destination in a config decision.",
-          "title": "Sensitivity"
+          "title": "Sensitivity",
+          "x-origin": {
+            "rule": "capabilities.yaml#contracts.{capability}.{mechanism}[*].sensitivity"
+          }
         },
         "required": {
           "description": "Whether the capability needs the setting. A required setting with no `item` fails the gate.",
           "title": "Required",
-          "type": "boolean"
+          "type": "boolean",
+          "x-origin": {
+            "rule": "capabilities.yaml#contracts.{capability}.{mechanism}[*].required"
+          }
         },
         "item": {
           "default": null,
@@ -1203,7 +1228,10 @@
             "config.reponame1.graph-host"
           ],
           "title": "Item",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "gap": "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+          }
         }
       },
       "required": [
@@ -2947,10 +2975,7 @@
             "$ref": "#/$defs/rp_schema__models__target_state__Consumer"
           },
           "title": "Consumers",
-          "type": "array",
-          "x-origin": {
-            "gap": "`repository` is Decision `config.repository`, but `capability` has no Origin: it maps a current capability to a target one through capability rules that do not exist yet."
-          }
+          "type": "array"
         }
       },
       "required": [
@@ -3836,7 +3861,7 @@
         },
         "capabilities": {
           "default": null,
-          "description": "The capabilities the repository provides or relies on.",
+          "description": "The capabilities present and active in the repository. Absent capabilities are not listed.",
           "items": {
             "$ref": "#/$defs/Capability"
           },
@@ -3933,7 +3958,7 @@
           "type": "array",
           "x-origin": {
             "derived": "capabilities[*].capability",
-            "note": "The `retired` capabilities that match the item's consumer capabilities. `capabilities` is itself a Gap until the capability rules exist."
+            "note": "The `retire` capabilities that match the item's consumer capabilities."
           }
         },
         "consumers": {
@@ -4263,35 +4288,59 @@
     },
     "TargetCapability": {
       "additionalProperties": false,
-      "description": "What the code does in the target state, one record per capability.",
+      "description": "What the code does in the target state, one record per capability of the TLA (ADR 0015).",
       "properties": {
         "capability": {
-          "description": "The capability id.",
+          "description": "The capability id from `reference/capabilities.yaml`.",
           "examples": [
             "directory_lookup"
           ],
           "title": "Capability",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.repositories.*.capabilities[*].capability"
+          }
         },
         "status": {
-          "description": "What happens to the capability.",
+          "description": "What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it.",
           "enum": [
-            "retained",
-            "replaced",
-            "retired",
-            "new"
+            "retain",
+            "replace",
+            "retire"
           ],
           "title": "Status",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "capability.disposition"
+          }
         },
-        "replaces": {
+        "mechanism": {
           "default": null,
-          "description": "For `replaced` and `new` capabilities, the current capability it takes over from.",
+          "description": "For `replace`, the target mechanism, a key of the capability's `mechanisms` in the catalog.",
           "examples": [
-            "ldap_lookup"
+            "microsoft_graph"
           ],
-          "title": "Replaces",
-          "type": "string"
+          "title": "Mechanism",
+          "type": "string",
+          "x-origin": {
+            "decision": "capability.mechanism"
+          }
+        },
+        "from_mechanisms": {
+          "description": "The mechanisms the code uses today.",
+          "examples": [
+            [
+              "ldap"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "From Mechanisms",
+          "type": "array",
+          "x-origin": {
+            "direct": "current_state.repositories.*.capabilities[*].mechanisms"
+          }
         },
         "repositories": {
           "description": "Repositories that provide or rely on the capability.",
@@ -4304,30 +4353,23 @@
             "type": "string"
           },
           "title": "Repositories",
-          "type": "array"
-        },
-        "decisions": {
-          "default": null,
-          "description": "IDs of the decisions the status depends on.",
-          "examples": [
-            [
-              "directory_lookup.TST"
-            ]
-          ],
-          "items": {
-            "type": "string"
-          },
-          "title": "Decisions",
-          "type": "array"
+          "type": "array",
+          "x-origin": {
+            "direct": "current_state.repositories",
+            "note": "The keys whose `capabilities` list the id."
+          }
         },
         "reason": {
           "default": null,
-          "description": "Required for `retired`.",
+          "description": "Required for `retire`.",
           "examples": [
             "Replaced by platform-validated Entra tokens."
           ],
           "title": "Reason",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "capability.reason"
+          }
         },
         "contract": {
           "default": null,
@@ -4342,6 +4384,7 @@
       "required": [
         "capability",
         "status",
+        "from_mechanisms",
         "repositories"
       ],
       "title": "TargetCapability",
@@ -4861,10 +4904,7 @@
             }
           ],
           "description": "What the code does in the target state, one record per capability.",
-          "title": "Capabilities",
-          "x-origin": {
-            "gap": "The capability rules do not exist yet: no file in `reference/` maps a current capability to a target one."
-          }
+          "title": "Capabilities"
         },
         "data_storage": {
           "anyOf": [
@@ -6140,20 +6180,14 @@
             "reponame1"
           ],
           "title": "Repository",
-          "type": "string"
-        },
-        "capability": {
-          "description": "The target capability that reads it.",
-          "examples": [
-            "data_access"
-          ],
-          "title": "Capability",
-          "type": "string"
+          "type": "string",
+          "x-origin": {
+            "decision": "config.repository"
+          }
         }
       },
       "required": [
-        "repository",
-        "capability"
+        "repository"
       ],
       "title": "Consumer",
       "type": "object"

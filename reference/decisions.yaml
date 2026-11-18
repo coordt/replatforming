@@ -153,7 +153,7 @@ decisions:
       item_id: config.{repository}.{name}
       description: >
         One item per discovered config key per repository. The answer spans every environment where
-        the key is used. `new` items are added from capability configuration contracts (see suggestion)
+        the key is used. `new` items are added from capability contracts in capabilities.yaml#contracts (see suggestion)
         and by hand, with id config.{repository}.{setting}.
     schema:
       type: object
@@ -186,24 +186,52 @@ decisions:
     suggestion: >
       destination: key_vault_secret when is_secret is true; else app_config when kind is config_server;
       else helm_value. is_secret unknown gives no destination. remove only when the item has at least one
-      consumer with a capability and every such capability is retired.
+      consumer with a capability and every such capability is decided retire.
       environments translates the current environments through environment_mapping. Environments mapped to new
       get no suggested membership.
-      origin new items are suggested only for required: true settings in a target capability contract, with a
-      reason naming the capability. Once directory_lookup is decided, the Graph host, authority, scope, and
-      client ID (user_assigned only) are suggested as new items per repository with an approved lookup.
+      origin new items are suggested only for required: true settings in the capabilities.yaml#contracts
+      entry of a decided capability mechanism, with a reason naming the capability. Once directory_lookup is
+      decided, its microsoft_graph contract (graph_host, authority, scope, and client_id for user_assigned
+      only) is suggested as new items per repository with an approved lookup.
     sections: [key_vault_secrets, app_config_keys, retired_config, application_repos.<repository>.helm_values]
     rules:
       - check: A target_name does not appear under both key_vault_secret and app_config. delivery may differ per repository.
       - check: A discovered item decided remove, with no consumer that has a capability, has a reason.
-      - check: Every required setting in a target capability contract has a config item.
+      - check: Every required setting in the capabilities.yaml#contracts entry of a decided capability mechanism has a config item.
       - check: Every current_state config item of a migrating repository has an item.
+
+  - id: capability
+    question: What happens to each capability the TLA's code has?
+    trigger:
+      for_each: current_state.repositories.{repository}.capabilities.capability as capability
+      when: [*repo_migrates]
+      item_id: capability.{capability}
+      description: >
+        One item per distinct capability across migrating repositories. The same capability in two
+        repositories is one item (ADR 0015).
+    schema:
+      type: object
+      required: [disposition]
+      properties:
+        disposition: {enum: [retain, replace, retire]}
+        mechanism: {type: string, minLength: 1}
+        reason: {type: string, minLength: 1}
+      allOf:
+        - if: {properties: {disposition: {const: replace}}, required: [disposition]}
+          then: {required: [mechanism]}
+        - if: {properties: {disposition: {const: retire}}, required: [disposition]}
+          then: {required: [reason]}
+    resolves_in: capabilities.yaml#capabilities.{capability}.mechanisms
+    suggestion: capabilities.yaml#capabilities.{capability}.suggestion
+    sections: [capabilities, retired_config]
 
   - id: ldap_attributes
     question: How does each consumed LDAP attribute reach the target application?
     trigger:
       for_each: current_state.repositories.{repository}.ldap_lookups.*.attributes_consumed as attribute
-      when: [*repo_migrates]
+      when:
+        - *repo_migrates
+        - decided: {item: capability.directory_lookup, field: disposition}
       item_id: ldap.{repository}.{attribute}
       description: One item per consumed attribute per repository. The same attribute in two lookups is one item.
     schema:
@@ -233,6 +261,7 @@ decisions:
       when:
         - data: any ldap_attributes item is decided with disposition approved_directory_lookup
         - decided: {item: "target_platform.{tla}", field: target_platform}
+        - decided: {item: capability.directory_lookup, field: disposition}
       item_id: directory_lookup.{tla}
       description: One item, raised when at least one attribute is an approved_directory_lookup.
     schema:
@@ -261,7 +290,9 @@ decisions:
     question: Which App Role replaces each OES authorization path?
     trigger:
       for_each: current_state.repositories.{repository}.authorization.oes_resource_url_map as oes_path
-      when: [*repo_migrates]
+      when:
+        - *repo_migrates
+        - decided: {item: capability.security, field: disposition}
       item_id: authorization.{repository}.{slug(oes_path)}
       description: >
         One item per distinct OES path per repository. url_paths, the URL paths that map to it, are read-only context.

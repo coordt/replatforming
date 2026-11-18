@@ -20,7 +20,7 @@ The flow uses Ariad and moves collaboration and shared context into a Git reposi
 | `data/<tla>/decisions/` | Human decisions about the discovered current state, one JSON file per decision (for example `directory_lookup.json` or `config.json`). See [Decisions](flow-discovery.md#decisions). |
 | `data/<tla>/*.yaml` | Structured data extracted from evidence. |
 | `` | Documentation for agents and humans about how things work. |
-| `../reference` | Material used by skills and agents: the capability rules that determine the target state, their configuration contracts, and the decision catalog. A human or an automated process can update it. |
+| `../reference` | Material used by skills and agents: the capability catalog `capabilities.yaml` with its configuration contracts, the other Rules that determine the target state, and the decision catalog. A human or an automated process can update it. |
 | `skills/` | Agent skills that guide specific tasks, including readiness checks and transformations. |
 | `tools/` | Custom tools that complete some tasks deterministically. |
 | `workspace/` | A directory whose contents Git ignores, meant for temporarily cloning other repositories. |
@@ -60,4 +60,4 @@ flowchart LR
 
 ## What is not built yet
 
-The capability rules with configuration contracts in `../reference`, and the tools in `tools/`, still need to be written. See [What is not built yet](flow-discovery.md#what-is-not-built-yet) in the discovery document.
+The tools in `tools/`, and the transformation lists in `../reference/capabilities.yaml`, still need to be written. See [What is not built yet](flow-discovery.md#what-is-not-built-yet) in the discovery document.
