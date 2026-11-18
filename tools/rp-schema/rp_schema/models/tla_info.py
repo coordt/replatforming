@@ -71,6 +71,18 @@ class TlaInfo(Model):
         description="Map of repository name to URL. The repository name is used in other sections.",
         examples=[{"reponame1": "https://github.com/example/reponame1"}],
     )
+    infrastructure_repos: list[str] = Field(
+        min_length=1,
+        description=(
+            "Infrastructure repository URLs. Always includes the repository named by "
+            "`reference/repository-naming.yaml`, plus any others the documents name."
+        ),
+        examples=[["https://github.com/example/apm0000001-tst-infrastructure"]],
+    )
+    isolation_zone_repo: str = Field(
+        description="The isolation zone repository URL, named by `reference/repository-naming.yaml`.",
+        examples=["https://github.com/example/apm0000001-tst-isolation-zone"],
+    )
     target_regions: Maybe[list[str]] = Field(
         description="List of target regions. Copied to `target_state.regions`.",
         examples=[["centralus", "eastus2"]],

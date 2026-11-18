@@ -2772,7 +2772,7 @@
           "title": "Needed",
           "type": "boolean",
           "x-origin": {
-            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.needed`."
+            "decision": "infrastructure.needed"
           }
         },
         "rationale": {
@@ -2784,7 +2784,7 @@
           "title": "Rationale",
           "type": "string",
           "x-origin": {
-            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.rationale`."
+            "decision": "infrastructure.rationale"
           }
         }
       },
@@ -4567,53 +4567,27 @@
           "description": "Standard metadata section, plus section fingerprints."
         },
         "infrastructure_repos": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "$ref": "#/$defs/Unknown"
-            },
-            {
-              "$ref": "#/$defs/PendingDecision"
-            },
-            {
-              "$ref": "#/$defs/Create"
-            }
-          ],
-          "description": "Infrastructure repository URLs, or `create`.",
+          "description": "Infrastructure repository URLs. Whether each exists is the `infrastructure_repo` readiness check.",
           "examples": [
             [
-              "https://github.com/example/tst-infra"
+              "https://github.com/example/apm0000001-tst-infrastructure"
             ]
           ],
+          "items": {
+            "type": "string"
+          },
           "title": "Infrastructure Repos",
+          "type": "array",
           "x-origin": {
-            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.infrastructure_repos`."
+            "direct": "tla_info.infrastructure_repos"
           }
         },
         "isolation_zone_repo": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "$ref": "#/$defs/Unknown"
-            },
-            {
-              "$ref": "#/$defs/PendingDecision"
-            },
-            {
-              "$ref": "#/$defs/Create"
-            }
-          ],
-          "description": "The isolation zone repository URL, or `create`.",
+          "description": "The isolation zone repository URL. Whether it exists is the `isolation_zone` readiness check.",
           "title": "Isolation Zone Repo",
+          "type": "string",
           "x-origin": {
-            "gap": "The `infrastructure` decision schema is a `oneOf`, so its item fields are not under `schema.properties` and the reference cannot resolve. Intended Origin: Decision `infrastructure.isolation_zone_repo`."
+            "direct": "tla_info.isolation_zone_repo"
           }
         },
         "on_prem_access_required": {
@@ -5188,6 +5162,28 @@
           "title": "Application Repos",
           "type": "object"
         },
+        "infrastructure_repos": {
+          "description": "Infrastructure repository URLs. Always includes the repository named by `reference/repository-naming.yaml`, plus any others the documents name.",
+          "examples": [
+            [
+              "https://github.com/example/apm0000001-tst-infrastructure"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Infrastructure Repos",
+          "type": "array"
+        },
+        "isolation_zone_repo": {
+          "description": "The isolation zone repository URL, named by `reference/repository-naming.yaml`.",
+          "examples": [
+            "https://github.com/example/apm0000001-tst-isolation-zone"
+          ],
+          "title": "Isolation Zone Repo",
+          "type": "string"
+        },
         "target_regions": {
           "anyOf": [
             {
@@ -5235,6 +5231,8 @@
         "open_questions_url",
         "health_notifications",
         "application_repos",
+        "infrastructure_repos",
+        "isolation_zone_repo",
         "target_regions"
       ],
       "title": "TlaInfo",

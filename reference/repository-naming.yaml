@@ -1,0 +1,10 @@
+# Repository naming policy (enforced). Discovery applies it when it writes tla_info.yaml:
+# tla_info.infrastructure_repos always holds the conventional infrastructure repository, plus any
+# others the documents name, and tla_info.isolation_zone_repo is always the conventional repository.
+# Placeholders are tla_info fields: {apm_id} as written (apm0000001), {tla} lowercased (tst).
+# A repository's URL is base_url + "/" + its name.
+meta:
+  version: "1.0"
+base_url: https://github.com/northerntrust-internal
+infrastructure_repo: "{apm_id}-{tla}-infrastructure"
+isolation_zone_repo: "{apm_id}-{tla}-isolation-zone"

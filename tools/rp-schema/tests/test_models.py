@@ -10,7 +10,7 @@ from rp_schema.models import SCHEMA_VERSION, export_schema
 
 COMMITTED = Path(__file__).parent.parent / "schemas" / "data-model.json"
 FILES = ["TlaInfo", "CurrentState", "TargetState", "DecisionFile", "Readiness"]
-CREATE_FIELDS = {"infrastructure_repos", "isolation_zone_repo", "mirror_repo_url"}
+CREATE_FIELDS = {"mirror_repo_url"}
 
 
 def _schema():
@@ -41,10 +41,12 @@ def _reachable(defs, root):
 
 
 def test_schema_version_is_an_integer():
+    """Schema version is an integer."""
     assert isinstance(SCHEMA_VERSION, int)
 
 
 def test_every_object_forbids_additional_properties():
+    """Every object forbids additional properties."""
     defs = _schema()["$defs"]
     for name, d in defs.items():
         if d.get("type") == "object" and "properties" in d:
@@ -52,6 +54,7 @@ def test_every_object_forbids_additional_properties():
 
 
 def test_all_five_file_types_are_exported():
+    """All five file types are exported."""
     assert set(FILES) <= set(_schema()["$defs"])
 
 
@@ -68,6 +71,7 @@ def _enum_values(node):
 
 
 def test_unknown_is_never_a_member_of_a_fields_own_enum():
+    """Unknown is never a member of a fields own enum."""
     defs = _schema()["$defs"]
     for name, d in defs.items():
         if name != "Unknown":
@@ -75,6 +79,7 @@ def test_unknown_is_never_a_member_of_a_fields_own_enum():
 
 
 def test_sentinels_are_single_member_shared_definitions():
+    """Sentinels are single member shared definitions."""
     defs = _schema()["$defs"]
     assert defs["Unknown"]["enum"] == ["unknown"]
     assert defs["PendingDecision"]["enum"] == ["pending_decision"]
@@ -82,6 +87,7 @@ def test_sentinels_are_single_member_shared_definitions():
 
 
 def test_pending_decision_only_reachable_from_target_state():
+    """Pending decision only reachable from target state."""
     defs = _schema()["$defs"]
     for f in FILES:
         reaches = "PendingDecision" in _reachable(defs, f)
@@ -98,7 +104,8 @@ def _create_holders(defs):
     return out
 
 
-def test_create_only_on_the_three_repo_fields():
+def test_create_only_on_mirror_repo_url():
+    """Create only on mirror repo url."""
     defs = _schema()["$defs"]
     assert _create_holders(defs) == CREATE_FIELDS
     assert "Create" in _reachable(defs, "TargetState")
@@ -107,11 +114,13 @@ def test_create_only_on_the_three_repo_fields():
 
 
 def test_maybe_and_pending_compose_sentinels():
+    """Maybe and pending compose sentinels."""
     assert models.Maybe[int] == int | models.Unknown
     assert models.Pending[int] == int | models.Unknown | models.PendingDecision
 
 
 def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
+    """Unknown accepted where docs say and rejected elsewhere."""
     from rp_schema.models import TlaInfo
 
     base = {
@@ -127,9 +136,13 @@ def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
         "open_questions_url": "https://x",
         "health_notifications": [],
         "application_repos": {},
+        "infrastructure_repos": ["https://x/a-tst-infrastructure"],
+        "isolation_zone_repo": "https://x/a-tst-isolation-zone",
         "target_regions": "unknown",
     }
     assert TlaInfo(**base).target_regions == "unknown"
+    with pytest.raises(ValidationError):  # the conventional infrastructure repository is always there
+        TlaInfo(**{**base, "infrastructure_repos": []})
     with pytest.raises(ValidationError):
         TlaInfo(**{**base, "tla": "unknown"} | {"dr_tier": "unknown"})
     with pytest.raises(ValidationError):
@@ -137,6 +150,7 @@ def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
 
 
 def test_schema_version_must_be_an_integer_not_a_quoted_string():
+    """Schema version must be an integer not a quoted string."""
     from rp_schema.models import Meta
 
     assert Meta(schema_version=1).schema_version == 1
@@ -147,6 +161,7 @@ def test_schema_version_must_be_an_integer_not_a_quoted_string():
 
 
 def test_readiness_status_has_unknown_via_sentinel_not_enum():
+    """Readiness status has unknown via sentinel not enum."""
     from rp_schema.models import Readiness
 
     r = Readiness(
@@ -161,6 +176,7 @@ def test_readiness_status_has_unknown_via_sentinel_not_enum():
 
 
 def test_target_state_accepts_pending_decision_and_create():
+    """Target state accepts pending decision and create."""
     from rp_schema.models import TargetState
 
     required = [
@@ -171,8 +187,8 @@ def test_target_state_accepts_pending_decision_and_create():
     ]  # fmt: skip
     data = {
         "meta": {"schema_version": 1},
-        "infrastructure_repos": "create",
-        "isolation_zone_repo": "create",
+        "infrastructure_repos": ["https://x/a-tst-infrastructure"],
+        "isolation_zone_repo": "https://x/a-tst-isolation-zone",
         "on_prem_access_required": True,
         "application_repos": {
             "a": {"will_migrate": True, "mirror_repo_url": "create"},
@@ -182,7 +198,9 @@ def test_target_state_accepts_pending_decision_and_create():
         **dict.fromkeys(required, "pending_decision"),
     }
     ts = TargetState.model_validate(data)
-    assert ts.isolation_zone_repo == "create"
+    assert ts.application_repos["a"].mirror_repo_url == "create"
+    with pytest.raises(ValidationError):  # copied from tla_info: a list of URLs, never create
+        TargetState.model_validate({**data, "infrastructure_repos": "create"})
     assert ts.deployment is None  # the one optional top-level field
     with pytest.raises(ValidationError):
         TargetState.model_validate({**data, "target_platform": "bogus"})
@@ -191,6 +209,7 @@ def test_target_state_accepts_pending_decision_and_create():
 
 
 def test_decision_file_round_trip():
+    """Decision file round trip."""
     from rp_schema.models import DecisionFile
 
     d = DecisionFile(
@@ -208,6 +227,7 @@ def test_decision_file_round_trip():
 
 
 def test_current_state_accepts_doc_example_and_sentinels():
+    """Current state accepts doc example and sentinels."""
     from rp_schema.models import CurrentState
 
     kwargs = {
@@ -248,6 +268,7 @@ def test_current_state_accepts_doc_example_and_sentinels():
 
 
 def test_explicit_null_for_optional_field_is_rejected_but_absent_key_is_accepted():
+    """Explicit null for optional field is rejected but absent key is accepted."""
     from rp_schema.models import TargetMeta
 
     assert TargetMeta.model_validate({"schema_version": 1}).fingerprints is None

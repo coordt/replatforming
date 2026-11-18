@@ -22,6 +22,8 @@ TLA = {
     "open_questions_url": "https://x",
     "health_notifications": [],
     "application_repos": {},
+    "infrastructure_repos": ["https://x/apm1-abc-infrastructure"],
+    "isolation_zone_repo": "https://x/apm1-abc-isolation-zone",
     "target_regions": "unknown",
 }
 DECISIONS = {"meta": {"schema_version": 1}, "suggestions": {}, "decisions": {}}
@@ -36,6 +38,7 @@ def migrate(file_type, doc):
 
 
 def at_v0(doc, **renames):
+    """A copy of `doc` stamped at version 0, with each `new=old` field renamed back to `old`."""
     d = json.loads(json.dumps(doc))
     d["meta"]["schema_version"] = 0
     for new, old in renames.items():
@@ -44,6 +47,7 @@ def at_v0(doc, **renames):
 
 
 def setup(tmp_path, decisions=None, hop=HOP):
+    """A dataset at version 0 plus a `v0_to_v1` hop; returns the dataset directory."""
     ds = tmp_path / "data" / "abc"
     (ds / "decisions").mkdir(parents=True)
     (ds / "tla_info.yaml").write_text(yaml.safe_dump(at_v0(TLA, business_unit="bu"), sort_keys=False))
@@ -55,14 +59,17 @@ def setup(tmp_path, decisions=None, hop=HOP):
 
 
 def run(tmp_path, *extra):
+    """Run `rp-schema migrate` on `tmp_path` and return the exit code."""
     return CliRunner().invoke(cli, ["migrate", "--root", str(tmp_path), *extra]).exit_code
 
 
 def snapshot(ds):
+    """Every file under `ds` mapped to its text."""
     return {p: p.read_text() for p in ds.rglob("*") if p.is_file()}
 
 
 def test_hops_stamps_and_writes_every_file(tmp_path):
+    """Hops stamps and writes every file."""
     ds = setup(tmp_path)
     assert run(tmp_path) == 0
     tla = yaml.safe_load((ds / "tla_info.yaml").read_text())
@@ -72,6 +79,7 @@ def test_hops_stamps_and_writes_every_file(tmp_path):
 
 
 def test_idempotent_second_run_changes_nothing(tmp_path):
+    """Idempotent second run changes nothing."""
     ds = setup(tmp_path)
     run(tmp_path)
     before = snapshot(ds)
@@ -80,6 +88,7 @@ def test_idempotent_second_run_changes_nothing(tmp_path):
 
 
 def test_dataset_untouched_when_any_file_fails_validation(tmp_path):
+    """Dataset untouched when any file fails validation."""
     ds = setup(tmp_path, decisions=at_v0(DECISIONS) | {"surprise": 1})
     before = snapshot(ds)
     assert run(tmp_path) == 1
@@ -87,6 +96,7 @@ def test_dataset_untouched_when_any_file_fails_validation(tmp_path):
 
 
 def test_newer_version_is_an_error(tmp_path):
+    """Newer version is an error."""
     ds = setup(tmp_path, decisions={"meta": {"schema_version": 2}, "suggestions": {}, "decisions": {}})
     before = snapshot(ds)
     assert run(tmp_path) == 1
@@ -94,6 +104,7 @@ def test_newer_version_is_an_error(tmp_path):
 
 
 def test_missing_hop_is_an_error_and_writes_nothing(tmp_path):
+    """Missing hop is an error and writes nothing."""
     ds = setup(tmp_path, hop=None)
     before = snapshot(ds)
     assert run(tmp_path) == 1
@@ -101,17 +112,20 @@ def test_missing_hop_is_an_error_and_writes_nothing(tmp_path):
 
 
 def test_unloadable_hop_is_a_migration_error(tmp_path, monkeypatch):
+    """Unloadable hop is a migration error."""
     setup(tmp_path)
     monkeypatch.setattr("importlib.util.spec_from_file_location", lambda *a, **k: None)
     assert run(tmp_path) == 1
 
 
 def test_non_integer_version_is_an_error(tmp_path):
+    """Non integer version is an error."""
     setup(tmp_path, decisions={"meta": {"schema_version": "1.0"}, "suggestions": {}, "decisions": {}})
     assert run(tmp_path) == 1
 
 
 def test_dataset_flag_limits_scope(tmp_path):
+    """Dataset flag limits scope."""
     ds = setup(tmp_path)
     other = tmp_path / "data" / "other"
     other.mkdir()
@@ -123,6 +137,7 @@ def test_dataset_flag_limits_scope(tmp_path):
 
 
 def test_multi_hop_chain_runs_each_file_from_its_own_version(tmp_path):
+    """Multi hop chain runs each file from its own version."""
     ds = setup(tmp_path)  # tla at v0, decisions at v0
     cur = json.loads((ds / "decisions" / "config.json").read_text()) | {"meta": {"schema_version": 1}}
     (ds / "decisions" / "later.json").write_text(json.dumps(cur))  # already past v0
@@ -136,6 +151,7 @@ def test_multi_hop_chain_runs_each_file_from_its_own_version(tmp_path):
 
 
 def test_target_state_and_evidence_are_untouched(tmp_path):
+    """Target state and evidence are untouched."""
     ds = setup(tmp_path)
     (ds / "target_state.yaml").write_text("meta: {schema_version: 0}\n")
     (ds / "evidence").mkdir()
@@ -147,6 +163,7 @@ def test_target_state_and_evidence_are_untouched(tmp_path):
 
 @pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
 def test_malformed_file_meta_is_an_error_not_a_crash(tmp_path, meta):
+    """Malformed file meta is an error not a crash."""
     ds = setup(tmp_path)
     (ds / "decisions" / "config.json").write_text(json.dumps({"meta": meta, "suggestions": {}, "decisions": {}}))
     before = snapshot(ds)
