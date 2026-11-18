@@ -9,7 +9,7 @@ Produce `data/<tla>/evidence/ldap-lookup-findings.md`. This is a required eviden
 
 ## Inputs and scope
 
-1. Read `data/<tla>/tla_info.yaml` for the TLA and its application repositories, and the `infrastructure.repositories` item in `data/<tla>/decisions/infrastructure.json` for the infrastructure and isolation-zone repositories. Skip a `create` value, which has no repository yet. Resolve each to a local checkout and report missing checkouts. Do not silently substitute similarly named mirror repositories.
+1. Read `data/<tla>/tla_info.yaml` for the TLA, its application repositories, and its infrastructure and isolation-zone repositories (`infrastructure_repos`, `isolation_zone_repo`). Skip a repository that doesn't exist yet. Resolve each to a local checkout and report missing checkouts. Do not silently substitute similarly named mirror repositories.
 2. Investigate every in-scope application repository for LDAP lookup wiring. Inspect infrastructure and isolation-zone repositories for relevant directory setup, connectivity, identity, or provisioning evidence, but do not force them into application lookup rows.
 3. Use existing configuration findings, identity notes, deployment artifacts, policy exports, tests, and owner statements as evidence where available. Cite provenance and keep source wiring, configuration defaults, effective environment values, tests, deployment/platform evidence, and live behavior distinct.
 4. Inspect only non-secret configuration references. Never inspect or record credentials, tokens, personal data, or sensitive identifier values.

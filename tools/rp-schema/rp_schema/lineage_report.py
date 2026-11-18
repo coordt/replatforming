@@ -31,10 +31,6 @@ MODEL_FINDINGS = {
     "KeyVaultSecret.consumers",
     "AppConfigKey.consumers",
     "TargetState.capabilities",
-    "InfraConfiguration.needed",  # the infrastructure decision schema is a oneOf: no item fields to pick
-    "InfraConfiguration.rationale",
-    "TargetState.infrastructure_repos",
-    "TargetState.isolation_zone_repo",
     "TargetState.on_prem_access_required",
     "EnvironmentToken.issuer",  # no input is named
     "EnvironmentToken.audience",

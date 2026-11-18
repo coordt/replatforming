@@ -13,6 +13,9 @@ from .runner import MigrationError, file_version, versioned_files
 # ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
 
 IGNORED = {"title", "description", "x-origin", "x-keys"}  # changes here are additive
+# False while SCHEMA_VERSION is still being defined (the target state still has Gaps): breaking edits redefine
+# it in place, and `check` doesn't demand a bump. Set True when the version is released.
+RELEASED: bool = False
 
 
 def _is_string_map(node: Any) -> bool:
@@ -263,7 +266,7 @@ def check(root: Path, base: tuple[dict, int] | None = None, target: int = models
     if committed != current:
         problems.append("drift: schemas/data-model.json differs from the models' export")
 
-    if base:
+    if base and RELEASED:  # an unreleased version is redefined in place
         base_schema, base_version = base
         diffs = breaking_changes(base_schema, committed)
         if diffs and target != base_version + 1:
