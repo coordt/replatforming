@@ -354,6 +354,61 @@ def _when_problems(when: Any, ctx: dict) -> list[str]:
     return problems
 
 
+def _transformations_problem(where: str, node: Any) -> list[str]:
+    ok = isinstance(node, dict) and isinstance(node.get("transformations"), list)
+    return [] if ok else [f"{where}: needs a transformations list"]
+
+
+def _capability_problems(cid: str, c: Any) -> list[str]:
+    """Problems in one `capabilities.yaml` entry (ADR 0015)."""
+    if not isinstance(c, dict):
+        return [f"{cid}: not a mapping"]
+    problems = []
+    detects, mechs, sugg = c.get("detects"), c.get("mechanisms"), c.get("suggestion")
+    if not (isinstance(detects, list) and detects and all(isinstance(d, str) and d for d in detects)):
+        problems.append(f"{cid}: detects needs a non-empty list of mechanism names")
+    if not isinstance(c.get("investigation"), str):
+        problems.append(f"{cid}: investigation needs a subskill path")
+    problems += _transformations_problem(f"{cid}.retire", c.get("retire"))
+    if not isinstance(mechs, dict):
+        problems.append(f"{cid}: mechanisms needs a mapping, empty when no replacement is defined")
+        mechs = {}
+    for m, node in mechs.items():
+        problems += _transformations_problem(f"{cid}.mechanisms.{m}", node)
+    disp = sugg.get("disposition") if isinstance(sugg, dict) else None
+    if disp not in ("retain", "replace", "retire"):
+        problems.append(f"{cid}: suggestion needs a disposition of retain, replace or retire")
+    elif disp == "replace" and sugg.get("mechanism") not in mechs:
+        problems.append(f"{cid}: suggestion mechanism {sugg.get('mechanism')!r} is not in mechanisms")
+    return problems
+
+
+def check_capabilities(reference: Path) -> list[str]:
+    """Check the shape of `capabilities.yaml` and that every `contracts` key names a known mechanism."""
+    try:
+        doc = yaml.safe_load((Path(reference) / "capabilities.yaml").read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+        return [f"capabilities.yaml: cannot read: {type(e).__name__}"]
+    caps = doc.get("capabilities") if isinstance(doc, dict) else None
+    if not isinstance(caps, dict) or not caps:
+        return ["capabilities.yaml: capabilities is absent or not a non-empty mapping"]
+    problems = [f"capabilities.yaml: {p}" for cid, c in caps.items() for p in _capability_problems(str(cid), c)]
+    contracts = doc.get("contracts", {})
+    if not isinstance(contracts, dict):
+        return [*problems, "capabilities.yaml: contracts is not a mapping"]
+    for cid, by_mech in contracts.items():
+        if not isinstance(by_mech, dict):
+            problems.append(f"capabilities.yaml: contracts.{cid}: not a mapping")
+            continue
+        mechs = caps[cid].get("mechanisms") if isinstance(caps.get(cid), dict) else None
+        for m, settings in by_mech.items():
+            if not isinstance(mechs, dict) or m not in mechs:
+                problems.append(f"capabilities.yaml: contracts.{cid}.{m}: no such capability mechanism")
+            elif not isinstance(settings, list) or not settings:
+                problems.append(f"capabilities.yaml: contracts.{cid}.{m}: needs a non-empty list of settings")
+    return problems
+
+
 def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Path) -> list[str]:
     """Check the internal references of every `decisions.yaml` entry: `trigger` and `resolves_in`."""
     entries, problem = load_decisions(reference)

@@ -1,6 +1,6 @@
-# Database coupling
+# Data access
 
-The result of this phase is a Markdown file called `database-findings.md` that is stored in `discovery-data/<tla>/`.
+The result of this subskill is a Markdown file called `capability-data-access.md` that is stored in `data/<tla>/evidence/`. The capability is `data_access` in `reference/capabilities.yaml`.
 
 If the document exists, only describe repositories that are not already in the document.
 
@@ -82,4 +82,15 @@ For each repository in the workspace, describe it using this template:
 
 <Describe the methodology for discovery>
 
+```
+
+## Evidence block
+
+End the report with this fenced YAML block; discovery reads only this block (`docs/flow-discovery.md`). List every in-scope repository. `applicability` is `present`, `absent` or `unknown`. A `present` entry has `activation`: `active`, `inactive` or `unknown`. A `present` and `active` entry lists its `mechanisms`, each from the `detects` of `data_access` in `reference/capabilities.yaml`, and at least one consumer `file`. Any `unknown` fails the discovery phase gate (`docs/data-phase-gate.md`), so name the missing artifact or owner under `Unknowns and conflicts`. A mechanism not in `detects` is a catalog change first (`docs/adding-a-capability.md`).
+
+```yaml
+capability: data_access
+repositories:
+  repo-a: {applicability: present, activation: active, mechanisms: [jpa], consumers: [{file: src/main/java/example/Example.java}]}
+  repo-b: {applicability: absent}
 ```

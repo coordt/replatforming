@@ -54,7 +54,7 @@ The MMD API findings illustrate why requested attributes and required attributes
 | `memberOf` | Requested by LDAP but not consumed by the inspected mapper. | Mark not needed unless another consumer or effective policy is found. Do not add a Graph group lookup solely because LDAP requests it. |
 | Name search | Returns directory results; no visible entitlement check was found in the inspected source. | Confirm the intended access boundary and search restrictions with API/security owners before preserving the behavior. |
 
-These are source observations, not proof of deployed LDAP policy, effective bind permissions, or production authorization. New lookup-contract evidence belongs in each TLA's `ldap-lookup-findings.md`; the [MMD identity and authorization findings](discovery-data/mmd/identity-authorization-findings.md) are an existing example, not the new report contract.
+These are source observations, not proof of deployed LDAP policy, effective bind permissions, or production authorization. New lookup-contract evidence belongs in each TLA's `evidence/capability-directory-lookup.md`; the [MMD identity and authorization findings](discovery-data/mmd/identity-authorization-findings.md) are an existing example, not the new report contract.
 
 ## Token and claim checks
 

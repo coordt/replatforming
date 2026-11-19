@@ -88,7 +88,7 @@ For any row that already has an `x-origin`, the panel has an Origin picker. The 
 - **Rule:** every node path (`[*]` for list items) in each `reference/*.yaml` file that has a top-level `meta.version`. Only paths the check accepts are offered, so a key that is missing from some `[*]` entry is not a candidate. The file's `meta` is not a candidate, and a file that does not parse is skipped. Clicking a concrete key in the picked address turns it into a `{name}` wildcard, and you type the name.
 - **Derived:** every `TargetState` row path and parent path, except paths at or above the rows the entry covers and paths that would create a `derived` cycle.
 
-The pick, with an optional `note`, is always written to the field that holds the entry. For an inherited entry, the panel names that field (for example `KeyVaultSecret.consumers`) and how many rows it covers. Splitting it into separate Origins per leaf is a hand edit. A Gap that no existing source can close shows "model finding, no picker" instead. These Gaps need a new model field or Rule (for example the decision item ID fields and `capabilities`), and they are listed by holder in `MODEL_FINDINGS` in `lineage_report.py`.
+The pick, with an optional `note`, is always written to the field that holds the entry. For an inherited entry, the panel names that field (for example `KeyVaultSecret.consumers`) and how many rows it covers. Splitting it into separate Origins per leaf is a hand edit. A Gap that no existing source can close shows "model finding, no picker" instead. These Gaps need a new model field or Rule (for example the decision item ID fields), and they are listed by holder in `MODEL_FINDINGS` in `lineage_report.py`.
 
 Picks from several rows collect into one **Download patch** JSON file. It is a list of `{path, class, field, old, new}` entries, where `old` is the holder's current entry. `uv run --project tools/rp-schema rp-schema lineage apply <patch>` writes the patch into the model source, all or nothing. It refuses a stale patch, then runs `ruff format`, the lineage check and `generate`, and restores every file if any of them fails.
 
@@ -100,7 +100,7 @@ The first-pass inventory (`../research/target-state-origin-inventory.md`) found:
 - 8 prose/model disagreements
 - 5 dangling references
 
-The largest Gap is `capabilities[*]`. Every field in it has Origin Rule (the capability rules), and those rules don't exist yet, so each is a declared Gap. Other Gaps include `on_prem_access_required`, `authorization.token_contract.by_environment.*`, and `flows[*].source_network` for `aca`.
+At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist. ADR 0015 closed it with the catalog `reference/capabilities.yaml`. Other Gaps include `on_prem_access_required`, `authorization.token_contract.by_environment.*`, and `flows[*].source_network` for `aca`.
 
 ## Follow-up work (separate efforts)
 
@@ -116,7 +116,6 @@ The largest Gap is `capabilities[*]`. Every field in it has Origin Rule (the cap
    - `DataStore` gains `destination: Opt[Destination]` (singular, since a `data_storage` item is already per environment). A kept store's endpoint is a new `data_storage.destination` decision field, required when `disposition` is `keep`. A migrated store's destination stays a declared Gap until deployed evidence is modeled. `Flow.destination` is then Derived.
    - `authorization.token_contract.by_environment` becomes a dict of an `EnvironmentToken` model with `issuer`, `audience` and `tenant`.
    - `identity_crosswalk.to` moves from prose into `reference/ldap-attribute-map.yaml` as `identity_crosswalk.to`, so its Origin is `{rule: ldap-attribute-map.yaml#identity_crosswalk.to}`.
-   - `consumers[*].capability` is Derived from `capabilities`. This is blocked by the capability rules (item 6).
 5. **Docs:** fix the 8 prose/model disagreements in `../data-target-state.md`, then replace its Origin statements with a link to the Lineage map. D2 is fixed in the `decisions.yaml` rule text, not the prose. D5 is fixed in `../data-deferred.md`: `runtime_behavior` is not an Origin, but it may inform the deployment suggestion.
-6. **Capability rules and catalog:** a design effort with its own map, not ready for tickets. Writing them in `reference/` closes the `capabilities` Gaps.
+6. **Capability rules and catalog:** done in ADR 0015 (`reference/capabilities.yaml`). Target `consumers[*].capability` was removed rather than Derived.
 7. **Catalog check:** validate `decisions.yaml` internal references. `trigger.for_each` resolves as a `current_state` or `tla_info` path, or is `tla`. Each `decided:` condition names an existing decision and item field. Every `{placeholder}` in `item_id` is bound by `for_each`. `resolves_in` resolves as a Rule address. Prose `data:` conditions are not checked.

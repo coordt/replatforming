@@ -265,7 +265,7 @@ Where runtime configuration and secrets come from today, found by a "config item
 - **location:** Where the item is read from today, such as the environment variable name, file path, or vault path, or `unknown`. Never the value.
 - **locations:** Optional map of environment name to `location`, only when it differs by environment.
 - **access:** How the code consumes it: `env_var`, `property_injection`, `file_read`, `sdk_call`, `service_binding`, or `unknown`.
-- **consumers:** Optional list of records with `file` (the code that consumes the item) and `capability` (the id of the [capability](#repository-capabilities) that code provides). This is the trace from each key to its consumers and from each consumer to its capability. A key whose only consumers belong to retired capabilities is suggested for removal in a [config decision](../reference/decisions.yaml).
+- **consumers:** Optional list of records with `file` (the code that consumes the item) and `capability` (the id of the [capability](#repository-capabilities) that code provides). This is the trace from each key to its consumers and from each consumer to its capability. A key whose only consumers belong to capabilities decided `retire` is suggested for removal in a [config decision](../reference/decisions.yaml).
 - **is_secret:** `true`, `false`, or `unknown`. This is what the investigation observed. The human ruling is the `destination` in a [decision](../reference/decisions.yaml).
 - **environments:** A list of names in `current_state.environments` where the item is used.
 - **profiles:** Optional list of profile names the item is defined in. See [Environments and profiles](data-conventions.md#environments-and-profiles).
@@ -279,18 +279,21 @@ Example:
 repositories:
   reponame1:
     capabilities:
-      - capability: token_authentication
+      - capability: security
+        mechanisms: [ntappsec, oes]
         consumers:
           - file: src/main/java/example/SecurityConfig.java
       - capability: directory_lookup
+        mechanisms: [ldap]
         consumers:
           - file: src/main/java/example/UserService.java
 ```
 
-The capabilities the repository provides or relies on, found by a "capabilities" investigation pass. A capability is what the code does, not the library that does it. The rules in `reference/` use capabilities to decide which are retired or replaced in the target state.
+The capabilities present and active in the repository (ADR 0015). A capability is what the code does, never the mechanism that does it. Each capability's investigation subskill (`investigation/capability-<id>.md`) writes `data/<tla>/evidence/capability-<id>.md`, and discovery copies an entry here only when that evidence says it is `present` and `active`. An absent or inactive capability is not listed. Each listed capability raises one TLA-level [`capability` decision](../reference/decisions.yaml).
 
-- **capability:** An id from the capability catalog in `reference/`. The seed catalog has nine areas: token authentication, transport security and mTLS, service-to-service authentication, principal attributes and emulation, OES/NES checks, policy caching and fallback, browser and session protections, HTTP request and response validation, and application-level JSON/XML validation. Each has a `category` of `authn`, `authz`, `http_controls`, or `data_controls`. Other capabilities, such as `directory_lookup` and `data_access`, are added to the catalog as needed.
-- **consumers:** A list of records with `file`, the code that provides or relies on the capability.
+- **capability:** An id from [`reference/capabilities.yaml`](../reference/capabilities.yaml): `security` (NTAppSec, OES, token authentication, mTLS, service-to-service authentication, principal attributes and emulation, policy caching, browser and session protections, HTTP and JSON/XML validation), `directory_lookup`, `data_access`, `edge_routing` (Zuul 1, PCF route services), `service_discovery` (Eureka client, Ribbon), `configuration_loading` (Config Server client, VCAP_SERVICES, PCF user-provided services, Spring Cloud Connectors), or `resilience` (Hystrix). [Adding a capability](adding-a-capability.md) is a catalog change.
+- **mechanisms:** The mechanisms the code uses today, at least one, each from the capability's `detects` in the catalog.
+- **consumers:** A list of records with `file`, the code that provides or relies on the capability. At least one.
 
 [LDAP lookups](#repository-ldap-lookups) and [authorization](#repository-authorization) are the detail records for the matching capabilities.
 

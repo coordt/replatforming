@@ -1,0 +1,101 @@
+# Capability catalog (Rule file, ADR 0015). How to add a capability: docs/adding-a-capability.md
+#
+# A capability is what code does, never the mechanism that does it. Each entry:
+#   description:   what the code does.
+#   investigation: the subskill that writes data/<tla>/evidence/capability-<id>.md.
+#   detects:       the current mechanisms discovery may record in current_state `mechanisms`.
+#   suggestion:    the `capability` decision's suggestion: {disposition, mechanism} or {disposition, reason}.
+#   retire:        the ordered transformations when the capability is retired.
+#   mechanisms:    the target mechanisms a `replace` may choose, each with its ordered transformations.
+#                  Empty when no replacement is defined yet.
+# contracts.<capability>.<mechanism> lists the logical settings a target mechanism needs. A mechanism with
+# no settings has no entry. Contracts sit apart because a Rule path needs an entry under every {name}.
+# `rp-schema check` checks this file's shape and every contracts key.
+meta:
+  version: "1.0"
+
+capabilities:
+  security:
+    description: >
+      Authenticates callers and authorizes requests: token authentication, transport security and mTLS,
+      service-to-service authentication, principal attributes and emulation, policy caching, browser and
+      session protections, and HTTP and JSON/XML validation.
+    investigation: investigation/capability-security.md
+    detects: [ntappsec, oes, token_auth, mtls]
+    suggestion: {disposition: replace, mechanism: entra_id}
+    retire: {transformations: []}
+    mechanisms:
+      entra_id:
+        description: Entra ID tokens checked at APIM and in the API, with App Roles for authorization.
+        transformations: []
+
+  directory_lookup:
+    description: Looks up user or group attributes in a directory.
+    investigation: investigation/capability-directory-lookup.md
+    detects: [ldap]
+    suggestion: {disposition: replace, mechanism: microsoft_graph}
+    retire: {transformations: []}
+    mechanisms:
+      microsoft_graph:
+        description: Microsoft Graph called with a workload or managed identity.
+        transformations: []
+
+  data_access:
+    description: Reads and writes a database.
+    investigation: investigation/capability-data-access.md
+    detects: [jdbc, jpa]
+    suggestion: {disposition: retain}
+    retire: {transformations: []}
+    mechanisms: {}
+
+  edge_routing:
+    description: Routes inbound requests to the application or onward to other services at the edge.
+    investigation: investigation/capability-edge-routing.md
+    detects: [zuul, pcf_route_service]
+    suggestion: {disposition: replace, mechanism: kubernetes_ingress}
+    retire: {transformations: []}
+    mechanisms:
+      kubernetes_ingress:
+        description: Ingress rules on the target platform.
+        transformations: []
+
+  service_discovery:
+    description: Finds the network location of other services at runtime.
+    investigation: investigation/capability-service-discovery.md
+    detects: [eureka_client, ribbon]
+    suggestion: {disposition: replace, mechanism: kubernetes_dns}
+    retire: {transformations: []}
+    mechanisms:
+      kubernetes_dns:
+        description: Kubernetes Service names resolved through cluster DNS.
+        transformations: []
+
+  configuration_loading:
+    description: Loads configuration and credentials into the application at startup or runtime.
+    investigation: investigation/capability-configuration-loading.md
+    detects: [config_server_client, vcap_services, pcf_user_provided_service, spring_cloud_connectors]
+    suggestion: {disposition: replace, mechanism: platform_config}
+    retire: {transformations: []}
+    mechanisms:
+      platform_config:
+        description: Helm values, App Config keys and Key Vault secrets, as the `config` decisions place them.
+        transformations: []
+
+  resilience:
+    description: Protects calls to dependencies with circuit breakers, timeouts, retries and fallbacks.
+    investigation: investigation/capability-resilience.md
+    detects: [hystrix]
+    suggestion: {disposition: replace, mechanism: resilience4j}
+    retire: {transformations: []}
+    mechanisms:
+      resilience4j:
+        description: Resilience4j circuit breakers, time limiters and retries.
+        transformations: []
+
+contracts:
+  directory_lookup:
+    microsoft_graph:
+      - {setting: graph_host, purpose: Microsoft Graph endpoint, sensitivity: not_secret, required: true}
+      - {setting: authority, purpose: Entra token authority for the Graph call, sensitivity: not_secret, required: true}
+      - {setting: scope, purpose: Graph token scope, sensitivity: not_secret, required: true}
+      - {setting: client_id, purpose: Client ID of a user_assigned calling identity only, sensitivity: not_secret, required: false}

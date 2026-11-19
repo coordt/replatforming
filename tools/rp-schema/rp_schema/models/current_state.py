@@ -283,20 +283,22 @@ class ConfigItem(Model):
 
 
 class Capability(Model):
-    """A capability the repository provides or relies on.
+    """A capability the repository has, present and active, with the mechanisms it uses today.
 
-    A capability is what the code does, not the library that does it.
+    A capability is what the code does, never the mechanism that does it (ADR 0015).
     """
 
     capability: str = Field(
-        description=(
-            "An id from the capability catalog in `reference/`. Other capabilities, such as `directory_lookup` "
-            "and `data_access`, are added to the catalog as needed."
-        ),
-        examples=["token_authentication", "directory_lookup"],
+        description="A capability id from `reference/capabilities.yaml`.",
+        examples=["directory_lookup", "security"],
+    )
+    mechanisms: list[str] = Field(
+        min_length=1,
+        description="The mechanisms the code uses today, each from the capability's `detects` in the catalog.",
+        examples=[["ldap"]],
     )
     consumers: list[Consumer] = Field(
-        description="Records with `file`: the code that provides or relies on the capability."
+        min_length=1, description="Records with `file`: the code that provides or relies on the capability."
     )
 
 
@@ -494,7 +496,8 @@ class Repository(Model):
         default=None, description="Where runtime configuration and secrets come from today."
     )
     capabilities: Opt[list[Capability]] = Field(
-        default=None, description="The capabilities the repository provides or relies on."
+        default=None,
+        description="The capabilities present and active in the repository. Absent capabilities are not listed.",
     )
     ldap_lookups: Opt[Maybe[Literal["none"] | list[LdapLookup]]] = Field(
         default=None,

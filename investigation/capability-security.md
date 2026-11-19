@@ -1,17 +1,17 @@
 ---
-name: replatform-identity-investigation
+name: replatform-capability-security
 description: "Investigate identity and authorization across a TLA's application and infrastructure repositories. Use standalone for an identity evidence inventory or from replatform-investigation after framework hazards; produce cited current behavior, target-state comparison, and explicit unknowns without approving a replacement design."
 ---
 
 # Identity and authorization investigation
 
-Produce `data/<tla>/evidence/identity-authorization-findings.md`. This is evidence for `replatform-discovery`, not an approved security design or a change to `tla_info.yaml`. Use `docs/data-current-state.md` and `docs/data-target-state.md` for the record shapes and provisional target mappings; the policy document governs exceptions and approval.
+Produce `data/<tla>/evidence/capability-security.md`. This is evidence for `replatform-discovery`, not an approved security design or a change to `tla_info.yaml`. Use `docs/data-current-state.md` and `docs/data-target-state.md` for the record shapes and provisional target mappings; the policy document governs exceptions and approval.
 
 ## Inputs and scope
 
 1. Read `data/<tla>/tla_info.yaml` for the TLA, its application repositories, and its infrastructure and isolation-zone repositories (`infrastructure_repos`, `isolation_zone_repo`). Skip a repository that doesn't exist yet. Resolve each to a local checkout; report missing checkouts. In standalone mode, accept an explicitly scoped repository set and label the result partial. Do not silently substitute similarly named mirror repositories.
 2. Read existing TLA identity notes, framework hazards, shared-service findings, and any supplied deployment configuration, policy exports, gateway configuration, or owner statements. Cite their provenance; distinguish source defaults from effective environment values.
-3. Use targeted searches across each repository, including ignored workspace checkouts (`rg --no-ignore-vcs` where needed), to follow dependency declarations into security configuration, filters, routes, callers, directory integrations, authorization decisions, tests, and deployment wiring. Inspect generated or external libraries only when source is available; otherwise record the unverified contract. Run LDAP lookup-contract discovery independently using `phase-ldap-lookup-discovery.md`; this phase records only LDAP context needed to understand identity/authentication flows and cross-references `ldap-lookup-findings.md` when available. Neither phase depends on the other's output.
+3. Use targeted searches across each repository, including ignored workspace checkouts (`rg --no-ignore-vcs` where needed), to follow dependency declarations into security configuration, filters, routes, callers, directory integrations, authorization decisions, tests, and deployment wiring. Inspect generated or external libraries only when source is available; otherwise record the unverified contract. Run LDAP lookup-contract discovery independently using `capability-directory-lookup.md`; this phase records only LDAP context needed to understand identity/authentication flows and cross-references `capability-directory-lookup.md` evidence when available. Neither phase depends on the other's output.
 
 ## Evidence to collect
 
@@ -55,7 +55,7 @@ Use the following sections in the TLA report: `Scope and provenance`, one `## <r
 - Cite each distinct finding at its first useful mention. Reuse a short section/table reference elsewhere instead of restating the same evidence and citation. Keep citations specific enough to verify the finding.
 - Preserve meaningful negative findings and unknowns, but state them once in the most relevant section. Name the missing artifact or responsible owner; avoid repeating the same open question under multiple repositories and again in the summary.
 
-For every listed repository, including infrastructure and isolation-zone repositories, account for its role, checkout status, identity-relevant findings (or `none found in source`), and limits on what source can establish. Cover applicable caller/flow, authentication and enforcement points, resources/actions, identity-related configuration/secret references, and tests or parity gaps. Do not force non-applicable fields into a row. Include detailed route-to-entitlement mappings only where evidenced and useful; detailed LDAP lookup contracts and attribute lineage belong in `ldap-lookup-findings.md`.
+For every listed repository, including infrastructure and isolation-zone repositories, account for its role, checkout status, identity-relevant findings (or `none found in source`), and limits on what source can establish. Cover applicable caller/flow, authentication and enforcement points, resources/actions, identity-related configuration/secret references, and tests or parity gaps. Do not force non-applicable fields into a row. Include detailed route-to-entitlement mappings only where evidenced and useful; detailed LDAP lookup contracts and attribute lineage belong in `capability-directory-lookup.md` evidence.
 
 In `Cross-repository flows and dependencies`, summarize only the connections that change the understanding of an identity flow (for example UI to gateway to API, service-token propagation, shared directory use, or external-library boundaries). Do not repeat repository findings already stated.
 
@@ -63,7 +63,7 @@ In `Target-state comparison`, use a compact table or grouped bullets to cover:
 
 - Entra JWT issuer and environment audience in the API; tenant, calling-app, and audience checks at APIM.
 - `roles` to `ROLE_`, delegated scopes, and stable object ID mapping.
-- OES resource/action and bypass parity; HTTP-validation controls; relevant test gaps; and LDAP identity dependencies that affect this phase's flows. Refer to `ldap-lookup-findings.md` for detailed LDAP attribute needs.
+- OES resource/action and bypass parity; HTTP-validation controls; relevant test gaps; and LDAP identity dependencies that affect this phase's flows. Refer to `capability-directory-lookup.md` evidence for detailed LDAP attribute needs.
 - For each applicable behavior, the behavior to preserve, provisional target replacement, and specific missing evidence. Mark target mappings as provisional, not approved design.
 
 Summarize each control once. Combine controls where the same evidence and gap apply; retain separate rows when enforcement or ownership differs. For each active capability, identify the approved replacement owner, required behavior, and prerequisite when approved planning evidence provides them; otherwise record the specific gap without choosing a target. Do not produce an implementation backlog or modify the canonical model.
@@ -96,3 +96,14 @@ Escape citation pipe characters as `\|` inside Markdown table cells so each row 
 Do not remove or recommend removing NTAppSec dependencies or configuration based on unknown behavior. Record missing non-production allow/deny or control-parity tests as a risk; do not propose running both authorization systems in production. Keep post-merge/deployment validation separate from repository evidence and transformation acceptance.
 
 On rerun, refresh affected repo findings and citations, preserve unrelated findings, and flag unresolved conflicts rather than overwriting either side. The investigation is complete when every in-scope repo and target-state control is accounted for, even when effective policies remain unknown.
+
+## Evidence block
+
+End the report with this fenced YAML block; discovery reads only this block (`docs/flow-discovery.md`). List every in-scope repository. `applicability` is `present`, `absent` or `unknown`. A `present` entry has `activation`: `active`, `inactive` or `unknown`. A `present` and `active` entry lists its `mechanisms`, each from the `detects` of `security` in `reference/capabilities.yaml`, and at least one consumer `file`. Any `unknown` fails the discovery phase gate (`docs/data-phase-gate.md`), so name the missing artifact or owner under `Unknowns and conflicts`. A mechanism not in `detects` is a catalog change first (`docs/adding-a-capability.md`).
+
+```yaml
+capability: security
+repositories:
+  repo-a: {applicability: present, activation: active, mechanisms: [ntappsec], consumers: [{file: src/main/java/example/Example.java}]}
+  repo-b: {applicability: absent}
+```

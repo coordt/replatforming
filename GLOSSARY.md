@@ -37,12 +37,16 @@ Where a target-state field's value comes from: Direct (a current-state or TLA in
 _Avoid_: Source, provenance, lineage
 
 **Rule**:
-A definition in a `reference/` data file that computes or looks up a target-state value from its inputs, such as the on-prem network table or the capability rules. Prose guidance, and a file that only suggests a decision's answer, are not Rules.
+A definition in a `reference/` data file that computes or looks up a target-state value from its inputs, such as the on-prem network table or the capability catalog `capabilities.yaml`. Prose guidance, and a file that only suggests a decision's answer, are not Rules.
 _Avoid_: Policy, mapping
 
 **Capability**:
-What a repository's code does, not the library that does it, named by an id from the capability catalog. In the target state it is kept, retired, replaced, or new.
+What a repository's code does, never the mechanism that does it, named by an id from the capability catalog `reference/capabilities.yaml` (for example `directory_lookup`). Each capability the code has is retained, replaced (same capability, new mechanism) or retired, by one `capability` decision per TLA.
 _Avoid_: Feature, function
+
+**Mechanism**:
+The library, platform feature or protocol that implements a capability, such as `ldap` or `microsoft_graph` for `directory_lookup`. The current state records the mechanisms in use; a `replace` decision names the target one.
+_Avoid_: Implementation, technology
 
 **Current state**:
 What discovery finds as it is now, including infrastructure already deployed for the move.
