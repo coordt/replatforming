@@ -325,13 +325,15 @@ decisions:
       when:
         - data: any authorization item exists, or the target platform exposes an API
       item_id: token_contract.{tla}
-      description: One item per TLA. issuer, audience, and tenant are not decided, they are computed per environment in target_state.
+      description: >
+        One item per TLA. The token version is always 2.0, so it is not decided. issuer, audience, and tenant are
+        not decided either: target_state takes tenant from reference/entra-tenants.yaml, audience from the
+        entra_onboarding task result, and derives issuer from tenant, per environment.
     schema:
       type: object
-      required: [token_type, token_version, allowed_callers]
+      required: [token_type, allowed_callers]
       properties:
         token_type: {enum: [access_token, id_token]}
-        token_version: {enum: ["1.0", "2.0"]}
         allowed_callers:
           description: A repository name or `tla:<code>`.
           type: array
@@ -342,7 +344,7 @@ decisions:
       anyOf:
         - required: [required_roles]
         - required: [required_scopes]
-    suggestion: access_token, "2.0", required_roles as the union of the app_role values. allowed_callers has no suggestion.
+    suggestion: access_token, required_roles as the union of the app_role values. allowed_callers has no suggestion.
     sections: [authorization.token_contract, authorization.apim_policies]
     rules:
       - check: Every required_roles value is an app_role of an authorization item.

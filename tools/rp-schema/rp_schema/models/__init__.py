@@ -7,15 +7,17 @@ from .current_state import CurrentState
 from .decisions import DecisionFile
 from .readiness import Readiness
 from .target_state import TargetState
+from .task_results import TASK_RESULTS
 from .tla_info import TlaInfo
 
 SCHEMA_VERSION = 1
 
-FILE_MODELS = [TlaInfo, CurrentState, TargetState, DecisionFile, Readiness]
+FILE_MODELS = [TlaInfo, CurrentState, TargetState, DecisionFile, Readiness, *TASK_RESULTS.values()]
 
 __all__ = [
     "FILE_MODELS",
     "SCHEMA_VERSION",
+    "TASK_RESULTS",
     "Create",
     "CurrentState",
     "DecisionFile",

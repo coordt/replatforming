@@ -77,7 +77,10 @@ checks:
     discovery:
       performer: agent
       source: Entra ID
-      lookup: Look up the registration in Entra ID by application name.
+      lookup: >
+        Look up the registration in Entra ID by application name. The entra_onboarding ticket records its
+        client_id, which extraction writes to task_results/entra_onboarding.yaml. The check passes when that file
+        has an entry for the environment.
 
   - id: workload_identity
     question: Does the workload identity that calls the directory exist and is it federated to the workload?

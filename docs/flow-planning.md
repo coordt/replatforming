@@ -34,7 +34,7 @@ Dependencies between tickets come from four sources. Code transformations otherw
 
 ## Creating tickets
 
-Ariad creates tickets for the transformations, including those whose target is a human or an agent, and records the relationships between them. Each ticket also records the sections of `target_state.yaml` that it reads, which are per part and environment, together with their fingerprints. The fingerprints let the flow detect later that a ticket's inputs have changed. See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints) and [When the target state changes](flow-transformation.md#when-the-target-state-changes).
+Ariad creates tickets for the transformations, including those whose target is a human or an agent, and records the relationships between them. Each ticket also records the sections of `target_state.yaml` that it reads, which are per part and environment, together with their fingerprints. The fingerprints let the flow detect later that a ticket's inputs have changed. A ticket's fingerprints exclude the fields sourced from its own task id, so completing the task does not make the ticket stale (see [Task Results](data-task-results.md)). See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints) and [When the target state changes](flow-transformation.md#when-the-target-state-changes).
 
 A ticket's scope is its target repository and the sections it reads. It does not list files or exclusions, because the transformation skill defines what it changes. Validation criteria also live in the skill. See [The transformation contract](flow-transformation.md#the-transformation-contract).
 

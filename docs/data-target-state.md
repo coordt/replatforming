@@ -131,6 +131,8 @@ A **section** follows the [parts](#parts). Each environment has one infrastructu
 
 A section fingerprint is the hash of the section's canonical YAML. It includes `pending_decision` values, so a section that settles gets a new fingerprint.
 
+The fingerprints a ticket records exclude the fields sourced from its own task id (`{task: <task_id>...}`, see [Task Results](data-task-results.md)). Otherwise completing the task would change a section the ticket read, and the done ticket would get a follow-up ticket each time.
+
 There is no version pin on `reference/`. Every run uses the current `reference/`, so a rule or catalog change applies on the next run.
 
 ## Parts
@@ -302,13 +304,20 @@ workload_identity:
 authorization:
   token_contract:
     token_type: access_token
-    token_version: "2.0"
     allowed_callers: [reponame2]
     required_roles: [MMD.Admin]
     by_environment:
+      DEV:
+        issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
+        audience: 11111111-2222-3333-4444-555555555555
+        tenant: <tenant-id>
+      UAT:
+        issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
+        audience: pending_evidence
+        tenant: <tenant-id>
       PROD:
         issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
-        audience: api://tst-orders
+        audience: pending_evidence
         tenant: <tenant-id>
   roles: [MMD.Admin]
   claims: [oid, tid]
@@ -324,7 +333,7 @@ authorization:
 Both are computed and are not edited by hand. While any item they depend on is `open` or `stale`, they are `pending_decision`. Each `authorization` part comes from its own decision, not from a single authorization file.
 
 - **workload_identity:** A map of environment name to a record with `type` and `permissions`. Keys match `target_state.environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`.
-- **authorization.token_contract:** `token_type`, `token_version`, `allowed_callers`, `required_roles`, and `required_scopes`. `issuer`, `audience`, and `tenant` are computed per environment under `by_environment`, a map of environment name to an `EnvironmentToken` with all three.
+- **authorization.token_contract:** `token_type`, `allowed_callers`, `required_roles`, and `required_scopes`. The token version is always 2.0, so it is not recorded. `issuer`, `audience`, and `tenant` are computed per environment under `by_environment`, a map of environment name to an `EnvironmentToken` with all three, with a key for every target environment. `tenant` comes from `reference/entra-tenants.yaml`. `audience` is the client ID of the API's app registration, the `aud` of a v2.0 access token, from the [`entra_onboarding` task result](data-task-results.md#entra_onboarding). It is `pending_evidence` until the environment is onboarded. `issuer` is `https://login.microsoftonline.com/{tenant}/v2.0`.
 - **authorization.roles:** The `app_role` of every `authorization` item decided `app_role`. Role definitions only. Assigning principals to roles happens in Entra after deployment and is a readiness concern.
 - **authorization.claims:** The token claims: the targets of attributes decided `token_claim`.
 - **authorization.apim_policies:** The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.

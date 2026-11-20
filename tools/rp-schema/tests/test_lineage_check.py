@@ -43,8 +43,29 @@ class Op(BaseModel):
 Net = Annotated[Az | Op, Field(discriminator="kind")]
 
 
+class EnvResult(BaseModel):
+    """An environment-scoped task's result for one environment."""
+
+    client_id: str
+
+
+class EnvTask(BaseModel):
+    """An environment-scoped task results file."""
+
+    environments: dict[str, EnvResult]
+
+
+class TlaTask(BaseModel):
+    """A TLA-scoped task results file."""
+
+    url: str
+
+
+TASKS = {"onboard": EnvTask, "once": TlaTask}
+
+
 def target(**fields):
-    """name -> (type, extra dict or None)"""
+    """Name -> (type, extra dict or None)"""
     return create_model("Target", **{k: (t, Field(json_schema_extra=e)) for k, (t, e) in fields.items()})
 
 
@@ -57,7 +78,7 @@ def run(tmp_path, **fields):
     (ref / "nets.yaml").write_text(
         "meta: {version: '1.0'}\non_prem:\n  DEV: [{ranges: [a]}]\n  UAT: [{name: x}]\nempty: {}\nflat: {k: 1}\n"
     )
-    return check_lineage(target(**fields), Cur, Tla, ref)
+    return check_lineage(target(**fields), Cur, Tla, ref, tasks=TASKS)
 
 
 def o(**entry):
@@ -290,3 +311,46 @@ def test_dict_field_with_no_rows_is_a_problem_not_an_error(tmp_path):
         pass
 
     only(run(tmp_path, d=(dict[str, Empty], o(**DIRECT))), "d: dict field needs 1 x-keys")
+
+
+def test_task_origin_resolves_against_task_results_models(tmp_path):
+    """Both address forms resolve: `<id>.{environment}.<field>` and `<id>.<field>`."""
+    assert run(tmp_path, a=(str, o(task="onboard.{environment}.client_id")), b=(str, o(task="once.url"))) == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "nope.{environment}.client_id",
+        "onboard.{environment}.nope",
+        "onboard.client_id",
+        "once.{environment}.url",
+        "onboard",
+        "onboard.{tla}.client_id",
+    ],
+    ids=[
+        "unknown-task-id",
+        "unknown-field",
+        "env-scoped-without-env",
+        "tla-scoped-with-env",
+        "no-field",
+        "other-placeholder",
+    ],
+)
+def test_dangling_task(tmp_path, value):
+    """An unknown task id or field, or the wrong scope form, is dangling."""
+    only(run(tmp_path, a=(str, o(task=value))), "dangling task")
+
+
+@pytest.mark.parametrize(
+    "bad", [{"task": None}, {"task": 5}, "task", ["task"]], ids=["null-value", "scalar-value", "scalar", "non-mapping"]
+)
+def test_malformed_task_origin_is_reported_not_raised(tmp_path, bad):
+    """A null, scalar or non-mapping task entry is reported, not raised."""
+    only(run(tmp_path, a=(str, {"x-origin": bad})), "a: malformed x-origin")
+
+
+def test_task_origin_is_dangling_when_no_task_models_are_given(tmp_path):
+    """Without task models every task Origin is dangling."""
+    (tmp_path / "decisions.yaml").write_text("decisions: []\n")
+    only(check_lineage(target(a=(str, o(task="once.url"))), Cur, Tla, tmp_path), "dangling task")

@@ -144,7 +144,6 @@ class DecisionItem(Model):
         examples=["MMD.Admin"],
     )
     token_type: Opt[Literal["access_token", "id_token"]] = Field(default=None, description="Type of token.")
-    token_version: Opt[Literal["1.0", "2.0"]] = Field(default=None, description="Token version.")
     allowed_callers: Opt[list[str]] = Field(default=None, description="Callers allowed to use the token contract.")
     required_roles: Opt[list[str]] = Field(default=None, description="Roles the token must carry.")
     required_scopes: Opt[list[str]] = Field(default=None, description="Scopes the token must carry.")

@@ -1708,16 +1708,6 @@
           "title": "Token Type",
           "type": "string"
         },
-        "token_version": {
-          "default": null,
-          "description": "Token version.",
-          "enum": [
-            "1.0",
-            "2.0"
-          ],
-          "title": "Token Version",
-          "type": "string"
-        },
         "allowed_callers": {
           "default": null,
           "description": "Callers allowed to use the token contract.",
@@ -2344,6 +2334,58 @@
       "title": "DockerSpec",
       "type": "object"
     },
+    "EntraOnboarding": {
+      "additionalProperties": false,
+      "description": "task_results/entra_onboarding.yaml: the app registration created per environment.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta",
+          "description": "Standard metadata section carrying the schema version."
+        },
+        "environments": {
+          "additionalProperties": {
+            "$ref": "#/$defs/EntraOnboardingEnvironment"
+          },
+          "description": "Map of target environment name to its result. An environment without an entry is not onboarded yet.",
+          "title": "Environments",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "environments"
+      ],
+      "title": "EntraOnboarding",
+      "type": "object"
+    },
+    "EntraOnboardingEnvironment": {
+      "additionalProperties": false,
+      "description": "The Entra onboarding result for one environment.",
+      "properties": {
+        "client_id": {
+          "description": "Client ID of the API's app registration. It is the `aud` of a v2.0 access token.",
+          "examples": [
+            "11111111-2222-3333-4444-555555555555"
+          ],
+          "title": "Client Id",
+          "type": "string"
+        },
+        "ticket": {
+          "description": "URL of the ticket that produced this result.",
+          "examples": [
+            "https://github.com/example/replatforming/issues/88"
+          ],
+          "title": "Ticket",
+          "type": "string"
+        }
+      },
+      "required": [
+        "client_id",
+        "ticket"
+      ],
+      "title": "EntraOnboardingEnvironment",
+      "type": "object"
+    },
     "EnvironmentToken": {
       "additionalProperties": false,
       "description": "The token values for one environment.",
@@ -2356,18 +2398,27 @@
           "title": "Issuer",
           "type": "string",
           "x-origin": {
-            "gap": "The `issuer` is computed per environment, but no input is named for it."
+            "derived": "authorization.token_contract.by_environment.*.tenant",
+            "note": "The form is `https://login.microsoftonline.com/{tenant}/v2.0`."
           }
         },
         "audience": {
-          "description": "Token audience.",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "const": "pending_evidence",
+              "type": "string"
+            }
+          ],
+          "description": "Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. `pending_evidence` until the environment is onboarded to Entra.",
           "examples": [
-            "api://tst-orders"
+            "11111111-2222-3333-4444-555555555555"
           ],
           "title": "Audience",
-          "type": "string",
           "x-origin": {
-            "gap": "The `audience` is computed per environment, but no input is named for it."
+            "task": "entra_onboarding.{environment}.client_id"
           }
         },
         "tenant": {
@@ -2378,7 +2429,7 @@
           "title": "Tenant",
           "type": "string",
           "x-origin": {
-            "gap": "The `tenant` is computed per environment, but no input is named for it."
+            "rule": "entra-tenants.yaml#tenants.{environment}.tenant"
           }
         }
       },
@@ -5294,18 +5345,6 @@
             "decision": "token_contract.token_type"
           }
         },
-        "token_version": {
-          "description": "Token version.",
-          "enum": [
-            "1.0",
-            "2.0"
-          ],
-          "title": "Token Version",
-          "type": "string",
-          "x-origin": {
-            "decision": "token_contract.token_version"
-          }
-        },
         "allowed_callers": {
           "description": "Callers allowed to use the token contract.",
           "examples": [
@@ -5356,11 +5395,11 @@
             "$ref": "#/$defs/EnvironmentToken"
           },
           "default": null,
-          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`.",
+          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target environment.",
           "examples": [
             {
               "PROD": {
-                "audience": "api://tst-orders",
+                "audience": "11111111-2222-3333-4444-555555555555",
                 "issuer": "https://login.microsoftonline.com/<tenant-id>/v2.0",
                 "tenant": "<tenant-id>"
               }
@@ -5377,7 +5416,6 @@
       },
       "required": [
         "token_type",
-        "token_version",
         "allowed_callers"
       ],
       "title": "TokenContract",

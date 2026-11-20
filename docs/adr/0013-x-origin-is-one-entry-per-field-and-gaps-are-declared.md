@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+Amended by ADR 0016: values a migration task produces are a `task` Origin, not Direct through `current_state`.
+
 # `x-origin` is one entry per field, and Gaps are declared
 
 ADR 0012 put each field's Origin in `x-origin` and left its shape open. Each `TargetState` field has exactly one `x-origin` entry, its own or one inherited from an ancestor field. The entry is a single-key mapping whose key is the Origin kind: `{direct: <current-state or TLA info path>}`, `{decision: <decision>.<item_field>}`, `{rule: <file>#<path>}`, `{derived: <target path>}`, or `{gap: "<what is missing>"}`, with an optional `note`. One entry per field keeps the Lineage map one Origin per row and makes "this field needs two Origins" visible as a model problem instead of something the shape absorbs.
@@ -14,7 +16,7 @@ ADR 0012 put each field's Origin in `x-origin` and left its shape open. Each `Ta
 
 ## Considered Options
 
-- **A list of Origins per field, each with an optional condition:** rejected. Every field that seemed to need one turned out to be a model problem (two inputs copied into one field, a value that belongs on a decision), and evidence from deployed infrastructure is recorded in `current_state` and so becomes Direct.
+- **A list of Origins per field, each with an optional condition:** rejected. Every field that seemed to need one turned out to be a model problem (two inputs copied into one field, a value that belongs on a decision), and a value only a migration task produces is a `task` Origin (ADR 0016).
 - **Leaving Gaps implicit (any field without `x-origin`):** rejected because a new field would then look exactly like a known Gap. Declaring Gaps lets `rp-schema check` fail on a missing `x-origin` while only counting declared Gaps.
 - **Markdown headings as Rule targets:** rejected because nothing can resolve them to a value. A Rule written only in prose moves into YAML before anything cites it.
 

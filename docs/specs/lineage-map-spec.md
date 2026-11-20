@@ -30,6 +30,7 @@ Each field has exactly one entry, either its own or inherited from an ancestor f
 | Decision | `{decision: <decision>.<item_field>}` | A decision and item in `reference/decisions.yaml` |
 | Rule | `{rule: <file>#<path>}` | A value in a YAML file in `reference/` |
 | Derived | `{derived: <target path>}` | Another `TargetState` field, in the row path syntax, including `[kind=…]` |
+| Task | `{task: <task_id>.{environment}.<field>}` or `{task: <task_id>.<field>}` | A field of the `task_results/<task_id>.yaml` model (ADR 0016). `{environment}` reads its `environments` map |
 | Gap | `{gap: "<what is missing>"}` | Nothing. This declares a known Gap |
 
 - **Dict fields** are fields whose real type is a `dict` (`networks`, `runtime_profile`, `application_repos`, …). They also carry `x-keys`: a list of entries in the same syntax that says where the keys come from. `x-keys` has one entry per dict level, outermost first (for `runtime_profile`: environments, then migrating repositories). A dict whose keys are a fixed, documented set is a model finding.
@@ -37,7 +38,7 @@ Each field has exactly one entry, either its own or inherited from an ancestor f
 - **Suggestions are not Origins.** A field set by a decision has only that decision as its Origin.
 - **A field that seems to need two Origins** is a model finding to fix, not a reason to allow a list.
 - **Partial Origins:** a field with an Origin for only some cases is a whole-field Gap, and its note names the missing case.
-- **Evidence:** values from the post-deployment investigation are written into `current_state`, so they become Direct Origins. Until `current_state` models them, the fields that depend on them are declared Gaps.
+- **Task results (ADR 0016):** a value that exists only after a migration task runs, such as a generated client ID or a deployed endpoint, is a `task` Origin read from `task_results/<task_id>.yaml`. `current_state` describes only the legacy system. Until a task's file is modelled, the fields that depend on it are declared Gaps.
 
 ### Rule addresses
 
@@ -71,7 +72,7 @@ It does not check catalog-internal references in `decisions.yaml`, such as `reso
 The human view is a generated HTML explorer report that is **never committed**. It is an on-demand diagnostic built from `x-origin`, and also a picker for authoring Origins. It has nothing left to show once every field is mapped and there are no Gaps. It is built by `uv run --project tools/rp-schema rp-schema lineage`, which writes one self-contained HTML file to a gitignored path under `build/`, overridable with `--output`. The throwaway prototype on branch `prototype/issue-33-lineage-view` (`docs/prototypes/lineage-map-view.prototype.html`, never merged) shows the intended shape:
 
 - **A tree of field paths**, grouped by the path itself. It can be filtered by group, by Origin kind, and to "Gaps and blocked by Gap", and searched by path.
-- **One badge per row** for the Origin kind (Direct / Decision / Rule / Derived / GAP), plus a **blocked by Gap** badge on Blocked fields.
+- **One badge per row** for the Origin kind (Direct / Decision / Rule / Derived / Task / GAP), plus a **blocked by Gap** badge on Blocked fields.
 - **A detail panel** showing:
   - the field's Origin and `x-keys`
   - what the field waits on: a decision, with its "When" taken from that decision's `decisions.yaml` `trigger`
@@ -100,7 +101,7 @@ The first-pass inventory (`../research/target-state-origin-inventory.md`) found:
 - 8 prose/model disagreements
 - 5 dangling references
 
-At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist. ADR 0015 closed it with the catalog `reference/capabilities.yaml`. Other Gaps include `on_prem_access_required`, `authorization.token_contract.by_environment.*`, and `flows[*].source_network` for `aca`.
+At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist. ADR 0015 closed it with the catalog `reference/capabilities.yaml`. Other Gaps include `on_prem_access_required` and `flows[*].source_network` for `aca`. ADR 0016 closed `authorization.token_contract.by_environment.*` with the `task` Origin kind.
 
 ## Follow-up work (separate efforts)
 

@@ -20,6 +20,7 @@ This information is stored per TLA in the following files under `data/<tla>/`:
 | `target_state.yaml` | Data representing the desired target state when the replatforming is complete. Fully computed, never edited by hand. See [Target State](data-target-state.md#target-state) |
 | `decisions/` | Human decisions about the discovered current state, one JSON file per decision, such as `config.json`. Each item has a suggestion written by the decision agent and a decision written by a human. The target state evolves as they are made. See [Decisions](data-decisions.md#decisions) |
 | `readiness.yaml` | Investigated status of external prerequisites for the target state, such as the Isolation Zone, app registration, certificates, and firewall requests. See [Readiness](data-readiness.md#readiness) |
+| `task_results/` | Values that exist only after a migration task runs, such as the Entra client ID, one file per task id. Extracted from `evidence/tasks/`. See [Task Results](data-task-results.md#task-results) |
 | `evidence/` | application-specific evidence submitted by humans or agents |
 | `reports/` | Output for humans, written by the planning agent from `target_state` and the gate results. You can regenerate these files if needed. No agent, gate, or ticket reads them. |
 

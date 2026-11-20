@@ -7,14 +7,17 @@ Rule address against `reference/`; the catalog check reuses it for `resolves_in`
 import re
 import sys
 from pathlib import Path
-from typing import Any, get_args, get_origin
+from typing import TYPE_CHECKING, Any, get_args, get_origin
 
 import yaml
 from pydantic import BaseModel
 
 from .lineage import Walk, extra, strip, under, walk
 
-KINDS = ("direct", "decision", "rule", "derived", "gap")
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+KINDS = ("direct", "decision", "rule", "derived", "task", "gap")
 _TOKEN = re.compile(r"\[[^\]]*\]|\{[^}]*\}|[^.\[\]{}]+")
 
 
@@ -182,8 +185,11 @@ def _entry_problem(entry: Any, ctx: dict, *, mapping: bool = False) -> str | Non
 
 
 def _resolves(kind: str, value: str, ctx: dict) -> bool:
-    """Does a `direct`, `decision` or `derived` value point at something that exists?"""
+    """Does a `direct`, `decision`, `task` or `derived` value point at something that exists?"""
     head, _, rest = value.partition(".")
+    if kind == "task":  # `<task_id>.{environment}.<field>` reads the task model's `environments` map
+        model = ctx["tasks"].get(head)
+        return bool(model and rest and _model_has_path(model, re.sub(r"^\{environment\}", "environments.*", rest)))
     if kind == "direct":
         model = {"current_state": ctx["current"], "tla_info": ctx["tla"]}.get(head)
         return bool(model and rest and _model_has_path(model, rest))
@@ -193,9 +199,16 @@ def _resolves(kind: str, value: str, ctx: dict) -> bool:
 
 
 def check_lineage(
-    target: type[BaseModel], current: type[BaseModel], tla: type[BaseModel], reference: Path
+    target: type[BaseModel],
+    current: type[BaseModel],
+    tla: type[BaseModel],
+    reference: Path,
+    tasks: Mapping[str, type[BaseModel]] | None = None,
 ) -> list[str]:
-    """Check every row's `x-origin` and every dict field's `x-keys`. Prints the summary line to stderr."""
+    """Check every row's `x-origin` and every dict field's `x-keys`. Prints the summary line to stderr.
+
+    `tasks` maps a task id to its `task_results/<task_id>.yaml` model; a `task` Origin resolves against it.
+    """
     w = walk(target)
     ctx = {
         "target": target,
@@ -203,6 +216,7 @@ def check_lineage(
         "tla": tla,
         "reference": reference,
         "decisions": _decision_fields(reference),
+        "tasks": tasks or {},
     }
     problems, origin = _origin_problems(w, ctx)
     problems += _key_problems(w, ctx)
