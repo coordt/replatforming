@@ -1,0 +1,12 @@
+# Entra tenant per target environment (ADR 0016). An organization constant, so a Rule.
+# Cited by target_state authorization.token_contract.by_environment.*.tenant.
+# ponytail: placeholder tenant IDs; replace with the real ones before any TLA reaches that environment.
+meta:
+  version: "1.0"
+tenants:
+  DEV:
+    tenant: 00000000-0000-0000-0000-000000000001
+  UAT:
+    tenant: 00000000-0000-0000-0000-000000000002
+  PROD:
+    tenant: 00000000-0000-0000-0000-000000000003

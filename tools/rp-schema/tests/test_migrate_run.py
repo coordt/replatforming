@@ -161,6 +161,19 @@ def test_target_state_and_evidence_are_untouched(tmp_path):
     assert (ds / "evidence" / "n.yaml").read_text() == "meta: {schema_version: 0}\n"
 
 
+def test_task_results_files_are_migrated_and_validated(tmp_path):
+    """A task results file is a versioned file: hopped, stamped and validated with the rest."""
+    ds = setup(tmp_path)
+    (ds / "task_results").mkdir()
+    entra = {"meta": {"schema_version": 0}, "environments": {"DEV": {"client_id": "c", "ticket": "https://t/1"}}}
+    (ds / "task_results" / "entra_onboarding.yaml").write_text(yaml.safe_dump(entra))
+    assert run(tmp_path) == 0
+    assert yaml.safe_load((ds / "task_results" / "entra_onboarding.yaml").read_text())["meta"]["schema_version"] == 1
+    entra["environments"]["DEV"]["surprise"] = 1
+    (ds / "task_results" / "entra_onboarding.yaml").write_text(yaml.safe_dump(entra))
+    assert run(tmp_path) == 1
+
+
 @pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
 def test_malformed_file_meta_is_an_error_not_a_crash(tmp_path, meta):
     """Malformed file meta is an error not a crash."""

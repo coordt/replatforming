@@ -583,22 +583,24 @@ class EnvironmentToken(Model):
         description="Token issuer.",
         examples=["https://login.microsoftonline.com/<tenant-id>/v2.0"],
         json_schema_extra={
-            "x-origin": {"gap": "The `issuer` is computed per environment, but no input is named for it."}
+            "x-origin": {
+                "derived": "authorization.token_contract.by_environment.*.tenant",
+                "note": "The form is `https://login.microsoftonline.com/{tenant}/v2.0`.",
+            }
         },
     )
-    audience: str = Field(
-        description="Token audience.",
-        examples=["api://tst-orders"],
-        json_schema_extra={
-            "x-origin": {"gap": "The `audience` is computed per environment, but no input is named for it."}
-        },
+    audience: str | Literal["pending_evidence"] = Field(
+        description=(
+            "Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. "
+            "`pending_evidence` until the environment is onboarded to Entra."
+        ),
+        examples=["11111111-2222-3333-4444-555555555555"],
+        json_schema_extra={"x-origin": {"task": "entra_onboarding.{environment}.client_id"}},
     )
     tenant: str = Field(
         description="Tenant ID.",
         examples=["<tenant-id>"],
-        json_schema_extra={
-            "x-origin": {"gap": "The `tenant` is computed per environment, but no input is named for it."}
-        },
+        json_schema_extra={"x-origin": {"rule": "entra-tenants.yaml#tenants.{environment}.tenant"}},
     )
 
 
@@ -607,9 +609,6 @@ class TokenContract(Model):
 
     token_type: Literal["access_token", "id_token"] = Field(
         description="Type of token.", json_schema_extra={"x-origin": {"decision": "token_contract.token_type"}}
-    )
-    token_version: Literal["1.0", "2.0"] = Field(
-        description="Token version.", json_schema_extra={"x-origin": {"decision": "token_contract.token_version"}}
     )
     allowed_callers: list[str] = Field(
         description="Callers allowed to use the token contract.",
@@ -629,13 +628,16 @@ class TokenContract(Model):
     )
     by_environment: Opt[dict[str, EnvironmentToken]] = Field(
         default=None,
-        description="Map of environment name to the `issuer`, `audience`, and `tenant`.",
+        description=(
+            "Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target "
+            "environment."
+        ),
         json_schema_extra={"x-keys": [{"derived": "environments"}]},
         examples=[
             {
                 "PROD": {
                     "issuer": "https://login.microsoftonline.com/<tenant-id>/v2.0",
-                    "audience": "api://tst-orders",
+                    "audience": "11111111-2222-3333-4444-555555555555",
                     "tenant": "<tenant-id>",
                 }
             }

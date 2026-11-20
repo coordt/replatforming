@@ -79,8 +79,8 @@ _CHECK = """
 import sys
 from pathlib import Path
 from rp_schema.lineage_check import check_lineage
-from rp_schema.models import CurrentState, TargetState, TlaInfo
-problems = check_lineage(TargetState, CurrentState, TlaInfo, Path(sys.argv[1]))
+from rp_schema.models import TASK_RESULTS, CurrentState, TargetState, TlaInfo
+problems = check_lineage(TargetState, CurrentState, TlaInfo, Path(sys.argv[1]), TASK_RESULTS)
 print(*problems, sep="\\n")
 sys.exit(1 if problems else 0)
 """

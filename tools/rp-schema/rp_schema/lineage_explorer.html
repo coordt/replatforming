@@ -27,7 +27,7 @@ a{color:var(--acc)}
 <script>
 const D=__DATA__, R=D.rows, BY=Object.fromEntries(R.map(r=>[r.path,r]));
 const GROUPS=[...new Set(R.map(r=>r.group))];
-const KIND={direct:'Direct',decision:'Decision',rule:'Rule',derived:'Derived',gap:'Gap'};
+const KIND={direct:'Direct',decision:'Decision',rule:'Rule',derived:'Derived',task:'Task',gap:'Gap'};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const c=s=>`<code>${esc(s)}</code>`;
 const blocked=r=>r.blocked_by.length>0;

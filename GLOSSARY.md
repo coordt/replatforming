@@ -33,8 +33,20 @@ The record of how every target-state field gets its value, one row per field, gr
 _Avoid_: Data flow map, field mapping, traceability matrix
 
 **Origin**:
-Where a target-state field's value comes from: Direct (a current-state or TLA info path), Decision (a named decision item), Rule (a rule in `reference/`), or Derived (other target-state fields).
+Where a target-state field's value comes from: Direct (a current-state or TLA info path), Decision (a named decision item), Rule (a rule in `reference/`), Derived (other target-state fields), or Task (a task result).
 _Avoid_: Source, provenance, lineage
+
+**Task id**:
+A stable name for a unit of migration work, such as `entra_onboarding`. Origins and results files are addressed by it, never by a ticket number.
+_Avoid_: Task type, job
+
+**Ticket**:
+One instance of a task id, done by a human or an agent. An environment-scoped task has one ticket per environment.
+_Avoid_: Issue, request
+
+**Task result**:
+A value that exists only after a ticket is done, such as a generated client ID, recorded with the ticket's URL in `task_results/<task_id>.yaml`. Only results that are the Origin of a target-state field are recorded.
+_Avoid_: Task output, evidence
 
 **Rule**:
 A definition in a `reference/` data file that computes or looks up a target-state value from its inputs, such as the on-prem network table or the capability catalog `capabilities.yaml`. Prose guidance, and a file that only suggests a decision's answer, are not Rules.

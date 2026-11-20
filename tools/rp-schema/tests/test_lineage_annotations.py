@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from rp_schema.lineage_check import check_lineage
-from rp_schema.models import CurrentState, TargetState, TlaInfo
+from rp_schema.models import TASK_RESULTS, CurrentState, TargetState, TlaInfo
 
 REFERENCE = Path(__file__).parents[3] / "reference"
 GROUP = {
@@ -42,7 +42,7 @@ def test_identity_crosswalk_to_is_a_resolving_rule():
 
 def test_group_has_no_lineage_problems():
     """Gaps are counted, not failed."""
-    problems = check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE)
+    problems = check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE, TASK_RESULTS)
     mine = [p for p in problems if p.replace("[", ".").split(".")[0] in GROUP]
     assert mine == []
 
@@ -113,5 +113,14 @@ def test_by_environment_is_environment_keyed_environment_token_model():
     token = defs["EnvironmentToken"]
     assert set(token["properties"]) == {"issuer", "audience", "tenant"}
     assert set(token["required"]) == {"issuer", "audience", "tenant"}
-    assert all("gap" in p["x-origin"] for p in token["properties"].values())
-    assert not [p for p in check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE) if "by_environment" in p]
+    origins = {
+        k: {kind: v for kind, v in p["x-origin"].items() if kind != "note"} for k, p in token["properties"].items()
+    }
+    assert origins == {  # #67, ADR 0016
+        "tenant": {"rule": "entra-tenants.yaml#tenants.{environment}.tenant"},
+        "audience": {"task": "entra_onboarding.{environment}.client_id"},
+        "issuer": {"derived": "authorization.token_contract.by_environment.*.tenant"},
+    }
+    assert not [
+        p for p in check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE, TASK_RESULTS) if "by_environment" in p
+    ]

@@ -30,6 +30,7 @@ Each field has exactly one entry, either its own or inherited from an ancestor f
 | Decision | `{decision: <decision>.<item_field>}` | A decision and item in `reference/decisions.yaml` |
 | Rule | `{rule: <file>#<path>}` | A value in a YAML file in `reference/` |
 | Derived | `{derived: <target path>}` | Another `TargetState` field, in the row path syntax, including `[kind=…]` |
+| Task | `{task: <task_id>.{environment}.<field>}` or `{task: <task_id>.<field>}` | A field of the `task_results/<task_id>.yaml` model (ADR 0016). `{environment}` reads its `environments` map |
 | Gap | `{gap: "<what is missing>"}` | Nothing. This declares a known Gap |
 
 - **Dict fields** are fields whose real type is a `dict` (`networks`, `runtime_profile`, `application_repos`, …). They also carry `x-keys`: a list of entries in the same syntax that says where the keys come from. `x-keys` has one entry per dict level, outermost first (for `runtime_profile`: environments, then migrating repositories). A dict whose keys are a fixed, documented set is a model finding.
@@ -37,7 +38,7 @@ Each field has exactly one entry, either its own or inherited from an ancestor f
 - **Suggestions are not Origins.** A field set by a decision has only that decision as its Origin.
 - **A field that seems to need two Origins** is a model finding to fix, not a reason to allow a list.
 - **Partial Origins:** a field with an Origin for only some cases is a whole-field Gap, and its note names the missing case.
-- **Evidence:** values from the post-deployment investigation are written into `current_state`, so they become Direct Origins. Until `current_state` models them, the fields that depend on them are declared Gaps.
+- **Task results (ADR 0016):** a value that exists only after a migration task runs, such as a generated client ID or a deployed endpoint, is a `task` Origin read from `task_results/<task_id>.yaml`. `current_state` describes only the legacy system. Until a task's file is modelled, the fields that depend on it are declared Gaps.
 
 ### Rule addresses
 
@@ -100,7 +101,7 @@ The first-pass inventory (`../research/target-state-origin-inventory.md`) found:
 - 8 prose/model disagreements
 - 5 dangling references
 
-At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist. ADR 0015 closed it with the catalog `reference/capabilities.yaml`. Other Gaps include `on_prem_access_required`, `authorization.token_contract.by_environment.*`, and `flows[*].source_network` for `aca`.
+At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist. ADR 0015 closed it with the catalog `reference/capabilities.yaml`. Other Gaps include `on_prem_access_required` and `flows[*].source_network` for `aca`. ADR 0016 closed `authorization.token_contract.by_environment.*` with the `task` Origin kind.
 
 ## Follow-up work (separate efforts)
 

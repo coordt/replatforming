@@ -1,5 +1,6 @@
 """Seam: the public models package and its JSON Schema export (ADR 0006, 0009)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -224,6 +225,27 @@ def test_decision_file_round_trip():
         decisions={"x": {"disposition": "token_claim", "decided_by": "A", "fingerprint": "9f2c41d7"}},
     )
     assert d.decisions["x"].fingerprint == "9f2c41d7"
+
+
+def test_entra_onboarding_results_are_keyed_by_environment_with_a_ticket():
+    """Entra onboarding results are keyed by environment, each with its client ID and ticket."""
+    from rp_schema.models import TASK_RESULTS
+
+    m = TASK_RESULTS["entra_onboarding"]
+    r = m.model_validate(
+        {"meta": {"schema_version": 1}, "environments": {"DEV": {"client_id": "c", "ticket": "https://t/1"}}}
+    )
+    assert r.environments["DEV"].client_id == "c"
+    with pytest.raises(ValidationError):  # the ticket URL is required
+        m.model_validate({"meta": {"schema_version": 1}, "environments": {"DEV": {"client_id": "c"}}})
+    assert m.__name__ in _schema()["$defs"]
+
+
+def test_audience_is_pending_evidence_until_onboarded_but_tenant_is_not():
+    """Only the task-sourced `audience` names the `pending_evidence` sentinel in the export."""
+    props = _schema()["$defs"]["EnvironmentToken"]["properties"]
+    assert "pending_evidence" in json.dumps(props["audience"])
+    assert "pending_evidence" not in json.dumps({k: v for k, v in props.items() if k != "audience"})
 
 
 def test_current_state_accepts_doc_example_and_sentinels():

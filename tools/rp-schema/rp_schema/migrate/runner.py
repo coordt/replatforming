@@ -37,6 +37,9 @@ def versioned_files(dataset: Path) -> Generator[tuple[Path, str, type[Model]], N
             yield dataset / name, file_type, model
     for path in sorted((dataset / "decisions").glob("*.json")):
         yield path, *DECISIONS
+    for task_id, model in models.TASK_RESULTS.items():
+        if (path := dataset / "task_results" / f"{task_id}.yaml").is_file():
+            yield path, "task_results", model
 
 
 def file_version(doc: dict) -> int:
