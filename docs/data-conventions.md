@@ -6,7 +6,7 @@
 
 `pending_decision` (lowercase) is a valid value for a `target_state` field that depends on a decision item that is `open` or `stale`. It is not unknown: the fact is known, and a human choice is outstanding. See [Decisions](data-decisions.md#decisions).
 
-`create` (lowercase) is a valid value for a `target_state` repository field when the decision is that the repository doesn't exist and must be created. Planning creates a ticket for it.
+`create` (lowercase) is a valid value for a `target_state` repository field when the decision is that the repository doesn't exist and must be created. The matching readiness check is `not_started`, so planning plans the check's task, and the tasks that use the repository require it.
 
 A `target_state` field is never empty. It holds a value of `pending_decision` while waiting on a human, `unknown` while waiting on evidence, or `create`. A field is absent only when it is optional and doesn't apply, such as `autoscaling`.
 

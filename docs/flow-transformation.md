@@ -4,7 +4,7 @@ Transformation carries out the tickets that planning created and then verifies t
 
 ## The big picture
 
-A transformation is a series of steps that completes a specific outcome, using the data in `data/<tla>/` as inputs. Transformations are skills in `skills/`. A ticket is available for work when all of its blockers are done. Orchestration then starts the transformation: Ariad, or a person telling the transformer to do that ticket. When it finishes, it updates the triggering ticket with the results and writes any new evidence or data to `data/<tla>/`.
+A transformation is a series of steps that completes a specific outcome, using the data in `data/<tla>/` as inputs. Transformations are skills in `skills/`. A ticket is available for work when its node in `plan.yaml` is `ready`: every node it requires is complete. Transformations on the same repository run one at a time, in the order the task catalog gives, and different repositories run in parallel. See [Ordering the work](flow-planning.md#ordering-the-work). Orchestration then starts the transformation: Ariad, or a person telling the transformer to do that ticket. When it finishes, it updates the triggering ticket with the results and writes any new evidence or data to `data/<tla>/`.
 
 A transformation always leaves its target repository stable. It is done only when the repository builds and the transformation's validation passes. Otherwise it merges nothing, records a blocker on its ticket, and writes any new need to `data/<tla>/evidence/`. Results, such as the build and test outcome and any external gates still pending, go on the ticket.
 

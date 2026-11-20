@@ -20,9 +20,9 @@ Each catalog entry has:
 - **discovery:** How the answer is found: `source` (the source of truth), `lookup` (the query or lookup to perform), and `performer` (`agent` or `human`).
 - **detail:** Optional check-specific fields to record, with allowed values.
 - **applies_when:** Optional condition. The check applies only when at least one item that is not `obsolete` matches `item`, an ID pattern, and any other fields named. For example, `{item: "config.*", destination: app_config}`. Without it, the check always applies.
-- **blocks:** The transformations that depend on the check, such as the deployment or verification tickets for the repositories or items the check covers. Planning orders them after the check passes. See [Relationship to planning](#relationship-to-planning).
+- **task:** The id of the task in `reference/tasks.yaml` that does the check's work, such as `entra_onboarding` for `app_registration`. Several checks may name the same task. A check orders nothing: the tasks that depend on the work `require` its task. See [Relationship to planning](#relationship-to-planning).
 
-The `blocks` values in the examples on this page are illustrative. The real mapping lives only in `reference/readiness-checks.yaml`, which does not exist yet. See [Deferred](data-deferred.md).
+The entries in `reference/readiness-checks.yaml` do not have their `task` values yet. See [Deferred](data-deferred.md).
 
 The catalog is not pinned. Adding a check means adding a catalog entry, and existing `readiness.yaml` files then fail the gate on the next run until the new check is investigated. This may reopen the affected parts.
 
@@ -33,7 +33,7 @@ These checks are in `../reference/readiness-checks.yaml`:
 - `infrastructure_repo`, scope `tla`, with `detail.strategy`. It records whether the infrastructure repository exists and how it is built. A repository in `target_state.infrastructure_repos` that doesn't exist yet means the check is `not_started`.
 - `app_registration`, scope `environment`. It records whether the app registration exists in each environment. It passes when `task_results/entra_onboarding.yaml` has an entry for the environment, which records the registration's `client_id`. See [Task Results](data-task-results.md#entra_onboarding).
 - `infrastructure_deployed`, scope `environment`. It records whether the target infrastructure is deployed in the environment. When it becomes `done`, it triggers the post-deployment investigation, which writes the [deployed evidence](data-target-state.md#deployed-evidence).
-- `infrastructure_endpoints`, scope `environment`. It passes when the deployed evidence file for the environment exists. It blocks `firewall_requests`. Data stores that stay on-prem are exempt from both checks, because their endpoints come from a human decision.
+- `infrastructure_endpoints`, scope `environment`. It passes when the deployed evidence file for the environment exists. The `firewall_requests` task requires its task. Data stores that stay on-prem are exempt from both checks, because their endpoints come from a human decision.
 
 Both `infrastructure_*` checks apply to every environment in `target_state.environments`. They are not subject to the `will_migrate` skip, because the decided environments are always deployed.
 
@@ -54,7 +54,7 @@ These checks are in `../reference/readiness-checks.yaml`. All are scope `environ
 These checks are in `../reference/readiness-checks.yaml`. All are scope `environment`:
 
 - `certificates`, for the `target_state.networks` hostnames.
-- `firewall_requests`, for the `target_state.flows`, which cover the target integrations and data stores that cross networks. It is blocked by `infrastructure_endpoints`.
+- `firewall_requests`, for the `target_state.flows`, which cover the target integrations and data stores that cross networks. Its task requires the task of `infrastructure_endpoints`.
 - `app_config`, which applies when a config item has `destination: app_config`.
 
 ## Readiness results
@@ -89,6 +89,13 @@ For `environment`-scoped checks, the result is a map keyed by environment name. 
 
 ## Relationship to planning
 
-Planning maps the difference between `current_state` and `target_state` to transformations, and `readiness` tells it what to do about each prerequisite. For example, `app_registration.UAT: requested` produces a "follow up on request" ticket, and `not_started` produces a "create" ticket. A `create` value in `target_state` means the matching repository check is `not_started`.
+Planning maps the difference between `current_state` and `target_state` to transformations, and `readiness` tells it what to do about each prerequisite. A `create` value in `target_state` means the matching repository check is `not_started`.
 
-A check that has not passed blocks the transformations in its catalog `blocks` field, and planning orders those tickets after it. For example, `certificates` and `firewall_requests` block the deployment verification of the repositories that use the hostnames and flows, and `app_registration` blocks the transformations that create the secrets for it. Transformations not named in any unpassed check are not blocked.
+A check decides whether its task is needed and whether it is finished. It does not order anything (ADR 0017):
+
+- `done` or `not_needed`: the task's node is satisfied, even with no ticket, for example an Isolation Zone another team already built.
+- `not_started`: the node is planned, and a ticket is created for it.
+- `requested`: the node is planned and adopts the result's `ticket` URL. For example, `app_registration.UAT: requested` makes that request the `entra_onboarding` ticket for UAT.
+- A node whose ticket is closed but whose check is not `done` stays incomplete, so the tasks that require it stay blocked.
+
+Ordering comes only from the `requires` of the tasks in `reference/tasks.yaml`. For example, a repository's deployment verification requires the `certificates` and `firewall_requests` tasks for its environment. See [Readiness and completion](flow-planning.md#readiness-and-completion).

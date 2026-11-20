@@ -142,7 +142,7 @@ The target state has two parts per environment. Each part is tracked and gated s
 - **Infrastructure part:** `infrastructure_repos`, `isolation_zone_repo`, `on_prem_access_required`, `infrastructure`, `data_storage`, `networks`, `workload_identity`, and `key_vault_secrets`.
 - **Application part:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`, `flows`, `authorization`, `runtime_profile`, and `deployment`.
 
-Environments are chained in the order of `target_state.environments`. The application part for an environment waits for that environment's infrastructure part to be deployed, and an environment waits for the previous environment to be finished. Planning takes these as dependencies. See [Planning](flow-planning.md).
+Environments are ordered by `target_state.environments`. The application tasks for an environment `require` that environment's infrastructure deployment, and a task marked `environments_in_order` waits for its node in the previous environment. Both are declared in the task catalog, not implied by the parts. See [Ordering the work](flow-planning.md#ordering-the-work).
 
 ### Deployed evidence
 
@@ -232,7 +232,7 @@ key_vault_secrets:
       - repository: reponame1
 ```
 
-`consumers` is the runtime producer→consumer link: the secret or key is the producer, and each record names the `repository` that reads it. Planning orders tickets only from these links, for example, a secret must exist before deployment verification of its consumer. Helm values ship with the repository's own deployment, so they need no link.
+`consumers` is the runtime producer→consumer link: the secret or key is the producer, and each record names the `repository` that reads it. Planning uses these links only as conditions on `requires` edges, and they add no nodes: a repository's deployment waits for secret migration in an environment only if it consumes a secret delivered there. Helm values ship with the repository's own deployment, so they need no link.
 
 ### Retired configuration
 

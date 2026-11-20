@@ -22,7 +22,7 @@ A check passes when, if it applies:
 2. No result has status `unknown`.
 3. `detail` satisfies the catalog's allowed values. For example, `infrastructure_repo` has a `strategy` from the catalog list.
 
-`requested` passes: the status is known, and the outstanding request becomes a follow-up ticket. A check that has not passed blocks only the transformations named in the catalog entry's `blocks` field. See [Readiness check catalog](data-readiness.md#readiness-check-catalog).
+`requested` passes: the status is known, and planning adopts the outstanding request as the ticket of the check's task. Passing this stage orders nothing. A check decides whether its task is needed and finished, and only the tasks that `require` that task wait for it. See [Relationship to planning](data-readiness.md#relationship-to-planning).
 
 ## Discovery complete
 

@@ -40,8 +40,24 @@ _Avoid_: Source, provenance, lineage
 A stable name for a unit of migration work, such as `entra_onboarding`. Origins and results files are addressed by it, never by a ticket number.
 _Avoid_: Task type, job
 
+**Task catalog**:
+`reference/tasks.yaml`, the only list of task ids. Each task has a scope, an executor (a skill or a human role), a trigger, and the task ids it `requires`.
+_Avoid_: Task list, work breakdown
+
+**Node**:
+One task instance in the plan, keyed by task id, the environment and repository its scope has, and a follow-up ordinal. Each node becomes one ticket.
+_Avoid_: Step, job
+
+**Requires**:
+A task's declared dependency on another task. It is the only source of edges between nodes.
+_Avoid_: After, blocks, depends on
+
+**Plan**:
+`data/<tla>/plan.yaml`, the DAG of nodes and edges that a deterministic planner generates and Ariad syncs tickets to. It is never edited by hand.
+_Avoid_: Schedule, roadmap
+
 **Ticket**:
-One instance of a task id, done by a human or an agent. An environment-scoped task has one ticket per environment.
+One instance of a task id, done by a human or an agent. It is the ticketing-system record of one node. An environment-scoped task has one ticket per environment.
 _Avoid_: Issue, request
 
 **Task result**:

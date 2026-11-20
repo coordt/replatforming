@@ -35,6 +35,8 @@ Two agents maintain the shared context. Both use the deterministic tools in `too
 
 **The decision agent** manages decisions and evolves the target state. It runs on commits that touch the three data files above, `decisions/`, or `../reference`. It writes the `suggestions` in each decision file and writes `target_state.yaml`. Its own commits carry `[skip agents]`, because it writes to paths it watches.
 
+As its last step, the decision agent runs the planner in `tools/`, which regenerates `plan.yaml` from the data files, `decisions/`, `evidence/tasks/`, and the catalogs in `reference/`. CI runs the planner too, and fails when the committed `plan.yaml` is out of date. See [Planning and orchestration](flow-planning.md#the-plan-file).
+
 ```mermaid
 flowchart LR
     EV["evidence/"] --> EA["Extraction agent"]
@@ -49,6 +51,8 @@ flowchart LR
     DA --> SUG["decisions/ (ai suggestions)"]
     SUG --> DEC
     DA --> TS["target_state.yaml"]
+    TS --> PL["Planner"]
+    PL --> PLAN["plan.yaml"]
     TS -.->|"environments changed"| EA
 ```
 
