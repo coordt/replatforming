@@ -72,7 +72,7 @@ It does not check catalog-internal references in `decisions.yaml`, such as `reso
 The human view is a generated HTML explorer report that is **never committed**. It is an on-demand diagnostic built from `x-origin`, and also a picker for authoring Origins. It has nothing left to show once every field is mapped and there are no Gaps. It is built by `uv run --project tools/rp-schema rp-schema lineage`, which writes one self-contained HTML file to a gitignored path under `build/`, overridable with `--output`. The throwaway prototype on branch `prototype/issue-33-lineage-view` (`docs/prototypes/lineage-map-view.prototype.html`, never merged) shows the intended shape:
 
 - **A tree of field paths**, grouped by the path itself. It can be filtered by group, by Origin kind, and to "Gaps and blocked by Gap", and searched by path.
-- **One badge per row** for the Origin kind (Direct / Decision / Rule / Derived / GAP), plus a **blocked by Gap** badge on Blocked fields.
+- **One badge per row** for the Origin kind (Direct / Decision / Rule / Derived / Task / GAP), plus a **blocked by Gap** badge on Blocked fields.
 - **A detail panel** showing:
   - the field's Origin and `x-keys`
   - what the field waits on: a decision, with its "When" taken from that decision's `decisions.yaml` `trigger`

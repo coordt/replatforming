@@ -311,6 +311,10 @@ authorization:
         issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
         audience: 11111111-2222-3333-4444-555555555555
         tenant: <tenant-id>
+      UAT:
+        issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
+        audience: pending_evidence
+        tenant: <tenant-id>
       PROD:
         issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
         audience: pending_evidence

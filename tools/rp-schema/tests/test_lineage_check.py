@@ -326,8 +326,16 @@ def test_task_origin_resolves_against_task_results_models(tmp_path):
         "onboard.client_id",
         "once.{environment}.url",
         "onboard",
+        "onboard.{tla}.client_id",
     ],
-    ids=["unknown-task-id", "unknown-field", "env-scoped-without-env", "tla-scoped-with-env", "no-field"],
+    ids=[
+        "unknown-task-id",
+        "unknown-field",
+        "env-scoped-without-env",
+        "tla-scoped-with-env",
+        "no-field",
+        "other-placeholder",
+    ],
 )
 def test_dangling_task(tmp_path, value):
     """An unknown task id or field, or the wrong scope form, is dangling."""

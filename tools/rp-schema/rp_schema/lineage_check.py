@@ -189,7 +189,7 @@ def _resolves(kind: str, value: str, ctx: dict) -> bool:
     head, _, rest = value.partition(".")
     if kind == "task":  # `<task_id>.{environment}.<field>` reads the task model's `environments` map
         model = ctx["tasks"].get(head)
-        return bool(model and rest and _model_has_path(model, re.sub(r"^\{[^}]*\}", "environments.*", rest)))
+        return bool(model and rest and _model_has_path(model, re.sub(r"^\{environment\}", "environments.*", rest)))
     if kind == "direct":
         model = {"current_state": ctx["current"], "tla_info": ctx["tla"]}.get(head)
         return bool(model and rest and _model_has_path(model, rest))
