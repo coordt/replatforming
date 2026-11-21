@@ -8,7 +8,7 @@ Discovery is a loop with four stages:
 
 1. **Collect evidence.** People and automated investigations put raw material into `data/<tla>/evidence/`.
 2. **Extract the current state.** The extraction agent turns the evidence into structured data.
-3. **Evolve the target state.** The decision agent applies the capability catalog, the other Rules and the human decisions to the current state, and produces the target state and the decisions that remain open.
+3. **Evolve the target state.** The target-state agent applies the capability catalog, the other Rules and the human decisions to the current state, and produces the target state and the decisions that remain open.
 4. **Assess readiness.** As target-state sections settle, readiness evidence is compared against them. A finding that changes a suggestion makes the affected decisions stale and returns discovery to stage 3.
 
 Discovery is done when all decisions are made, the target state has no unknowns, and every open question is closed. See [Discovery complete](data-phase-gate.md#discovery-complete).
@@ -17,7 +17,7 @@ Discovery is done when all decisions are made, the target state has no unknowns,
 flowchart TD
     SRC["External sources and repo investigations"] --> EV["evidence/"]
     EV -->|"extraction agent"| CS["tla_info.yaml and current_state.yaml"]
-    CS --> DA["Decision agent"]
+    CS --> DA["Target-state agent"]
     REF["reference/: capability catalog and decision catalog"] --> DA
     DA --> TS["target_state.yaml"]
     DA --> DEC["decisions/ with suggestions"]
@@ -35,7 +35,7 @@ flowchart TD
 
 - The Application Team and automated investigations provide evidence.
 - The extraction agent extracts data from evidence.
-- The decision agent manages decisions and the target state.
+- The target-state agent suggests answers for decision items and computes the target state.
 - BSC engineers run and maintain the investigations.
 
 The sections below explain each stage in more detail.
@@ -79,7 +79,7 @@ repositories:
 
 - Only `present` and `active` entries are copied into [`current_state` capabilities](data-current-state.md#repository-capabilities), with their `mechanisms` and consumer files. `absent` and `inactive` entries are not copied.
 - Any `unknown` applicability or activation fails the discovery phase gate (see [Discovery complete](data-phase-gate.md#discovery-complete)), so the report names the missing artifact or owner.
-- Each copied capability raises one TLA-level `capability` decision. See [adding a capability](adding-a-capability.md) to extend the catalog.
+- Each copied capability raises one `capability_disposition` item in the TLA's `capability_disposition` Decision. See [adding a capability](adding-a-capability.md) to extend the catalog.
 
 ### Extracted data
 
@@ -100,14 +100,14 @@ A post-deployment investigation is a discovery mode. It runs for an environment 
 
 The target state changes as decisions are made. Each decision can alter the target state and open new decisions. See [Decisions](#decisions) below.
 
-### What a decision agent run does
+### What a target-state agent run does
 
-Each run of the decision agent:
+Each run of the target-state agent:
 
-1. Applies each `capability` decision (retain, replace with a mechanism, or retire) and the catalog `../reference/capabilities.yaml` to the current capabilities, to produce [target capabilities](../data-target-state.md#target-capabilities). An example is "directory lookup: LDAP → Microsoft Graph".
+1. Applies each `capability_disposition` item (retain, replace with a mechanism, or retire) and the catalog `../reference/capabilities.yaml` to the current capabilities, to produce [target capabilities](../data-target-state.md#target-capabilities). An example is "directory lookup: LDAP → Microsoft Graph".
 2. Collects the configuration contracts of the target mechanisms from `capabilities.yaml#contracts`. A contract lists logical settings, each with a purpose, a sensitivity hint, and a required flag. A contract never contains values.
 3. Derives [retired configuration](data-target-state.md#retired-configuration). A key that has at least one consumer, where every one of its capabilities is decided `retire`, is suggested for removal.
-4. Rewrites the suggestions in each decision file, using the triggers and suggestion definitions in the decision catalog.
+4. Rewrites the suggestions in each Decision, using the triggers and suggestion definitions in the decision catalog.
 5. Writes `data/<tla>/target_state.yaml`. A value derived from a decision cites that decision's item ID, and the fingerprint of each part and environment section goes in `meta.fingerprints`.
 6. Opens and closes decision tickets.
 
@@ -125,7 +125,7 @@ As sections settle, the readiness evidence is compared against them. The result 
 
 ## Decisions
 
-A decision is a choice a human must make about a discovered current state. The decision agent may suggest an answer, but the human has the final say. Open questions (`open_questions_url`) are different: they are gaps in discovery, not decisions.
+A decision is a choice a human must make about a discovered current state. The target-state agent may suggest an answer, but the human has the final say. Open questions (`open_questions_url`) are different: they are gaps in discovery, not decisions.
 
 - Decisions are defined in the catalog, [reference/decisions.yaml](../reference/decisions.yaml). The files, statuses, fingerprints, and cascade cap are in [Decisions](data-decisions.md).
 - One decision has one file and one ticket. The Git commit, not the ticket, is the decision.

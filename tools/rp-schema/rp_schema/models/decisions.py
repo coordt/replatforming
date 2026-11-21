@@ -1,8 +1,8 @@
 """decisions/*.json (docs/data-decisions.md).
 
-Item fields vary per decision and are defined by reference/decisions.yaml. The models
+Item fields vary per decision type and are defined by reference/decisions.yaml. The models
 carry the union of every catalog item property, all optional; the catalog schemas (run
-by the phase gate) enforce which are required for which decision.
+by the phase gate) enforce which are required for which decision type.
 """
 
 from typing import Any, Literal
@@ -125,18 +125,18 @@ class DecisionItem(Model):
             "retire",
             "reroute",
         ]
-    ] = Field(default=None, description="What happens to the item. Allowed values depend on the decision.")
+    ] = Field(default=None, description="What happens to the item. Allowed values depend on the decision type.")
     target: Opt[str] = Field(
         default=None, description="The target the disposition points at.", examples=["department"]
     )
-    # directory_lookup
+    # graph_access
     calling_identity: Opt[CallingIdentity] = Field(
         default=None, description="The identity that calls the directory and other Azure services."
     )
     permissions: Opt[list[Literal["User.ReadBasic.All", "User.Read.All"]]] = Field(
         default=None, description="Graph permissions the calling identity needs."
     )
-    # authorization, token_contract
+    # app_roles, token_contract
     oes_path: Opt[str] = Field(default=None, description="The OES authorization path.")
     app_role: Opt[str] = Field(
         default=None,
@@ -196,10 +196,10 @@ class DecisionFile(Model):
     meta: Meta = Field(description="Standard metadata section carrying the schema version.")
     suggestions: dict[str, DecisionItem] = Field(
         description=(
-            "Owned by the decision agent, which rewrites this map on every run and never writes to `decisions`. "
+            "Owned by the target-state agent, which rewrites this map on every run and never writes to `decisions`. "
             "Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation."
         ),
-        examples=[{"ldap.reponame1.department": {"disposition": "token_claim", "target": "department"}}],
+        examples=[{"ldap_attributes.reponame1.department": {"disposition": "token_claim", "target": "department"}}],
     )
     decisions: dict[str, DecisionItem] = Field(
         description=(

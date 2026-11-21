@@ -47,15 +47,15 @@ checks:
     detail:
       strategy: [greenfield, brownfield, delete_then_greenfield]
 
-  - id: mirror_repos
-    question: Do mirror repositories exist for every application repo with will_migrate true?
-    scope: tla
+  - id: mirror_repo
+    question: Does the mirror repository exist for this application repository?
+    scope: repository
     discovery:
       performer: agent
       source: GitHub
-      lookup: For each target_state.application_repos entry with will_migrate true, confirm mirror_repo_url exists and is current. A value of create counts as missing.
-    detail:
-      missing_repos: list of repository names
+      lookup: >
+        Confirm the repository's target_state.application_repos mirror_repo_url exists and is current.
+        A value of create means not_started.
 
   - id: platform_onboarding
     question: Has the app been onboarded to the target platform (CKP cluster and namespace, or ACA environment)?
@@ -89,28 +89,28 @@ checks:
       performer: agent
       source: Entra ID and the cluster or ACA environment
       lookup: >
-        Using decisions/directory_lookup.json calling_identity.type, confirm the federated workload identity
+        Using decisions/graph_access.json calling_identity.type, confirm the federated workload identity
         (ckp) or the system- or user-assigned managed identity (aca) exists and is bound to the workload.
     detail:
       type: [workload_identity, system_assigned, user_assigned, unknown]
-    applies_when: {item: "directory_lookup.*"}
+    applies_when: {item: "graph_access.*"}
 
   - id: graph_permission_grant
-    question: Are the Microsoft Graph permissions from the directory lookup decision granted to the calling identity?
+    question: Are the Microsoft Graph permissions from the graph_access decision granted to the calling identity?
     scope: environment
     discovery:
       performer: human
       source: Entra ID
       lookup: >
-        List the Graph app role assignments of the calling identity and compare with decisions/directory_lookup.json
+        List the Graph app role assignments of the calling identity and compare with decisions/graph_access.json
         permissions. Confirm admin consent was given.
     detail:
       permissions: list of [User.ReadBasic.All, User.Read.All]
       admin_consent: [granted, not_granted, unknown]
-    applies_when: {item: "directory_lookup.*"}
+    applies_when: {item: "graph_access.*"}
 
   - id: role_assignments
-    question: Are the Entra app roles and role assignments required by the authorization decisions in place?
+    question: Are the Entra app roles and role assignments required by the app_roles decision in place?
     scope: environment
     discovery:
       performer: agent
@@ -137,8 +137,8 @@ checks:
       source: Network configuration and firewall rules
       lookup: >
         Check the target subnet's routes, firewall rules, and private endpoints for the Graph host and
-        login authority in the config items raised by directory_lookup.
-    applies_when: {item: "directory_lookup.*"}
+        login authority in the config items raised by graph_access.
+    applies_when: {item: "graph_access.*"}
 
   # --- Connectivity and configuration ---
   - id: certificates
@@ -176,7 +176,7 @@ checks:
         has read access to the keys in target_state.app_config_keys.
     applies_when: {item: "config.*", destination: app_config}
 
-  # --- External users (needed only when authorization.external_user_identity is required) ---
+  # --- External users (needed only when an external_user_identity item exists) ---
   - id: ping_client_registration
     question: Is the application registered as a client in the external user identity provider?
     scope: environment
@@ -184,7 +184,7 @@ checks:
       performer: human
       source: Ping
       lookup: Look up the client registration by application name.
-    applies_when: {item: authorization.external_user_identity}
+    applies_when: {item: "external_user_identity.*"}
 
   - id: oes_onboarding
     question: Is the application onboarded to OES for external user authorization?
@@ -193,7 +193,7 @@ checks:
       performer: human
       source: OES team records
       lookup: Confirm the application and its resources are onboarded.
-    applies_when: {item: authorization.external_user_identity}
+    applies_when: {item: "external_user_identity.*"}
 
   - id: directory_test_identities
     question: Do test identities exist in the directory for each caller type and role used in testing?
@@ -202,4 +202,4 @@ checks:
       performer: human
       source: Entra ID and the external user identity provider
       lookup: Confirm a test identity exists for each role in target_state.authorization and for each caller_type found.
-    applies_when: {item: authorization.external_user_identity}
+    applies_when: {item: "external_user_identity.*"}

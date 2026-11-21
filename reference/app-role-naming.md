@@ -1,6 +1,6 @@
 # App Role naming
 
-The `authorization` decision suggests `app_role` from the OES path. The function is deterministic, so the same `oes_path` gives the same `app_role` in every repository. The human may override the suggestion.
+The target-state agent suggests each `app_roles` item's `app_role` from the OES path. The function is deterministic, so the same `oes_path` gives the same `app_role` in every repository. The human may override the suggestion.
 
 1. Split the OES path on `/`.
 2. The first segment is the prefix. Write it in uppercase.

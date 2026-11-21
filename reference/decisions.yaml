@@ -1,5 +1,5 @@
-# Decision catalog. One entry per decision. The mechanism (files, suggestions vs decisions,
-# status, fingerprints) is in docs/data-decisions.md. This file owns what each decision asks.
+# Decision catalog. One entry per decision type. The mechanism (files, suggestions vs decisions,
+# status, fingerprints) is in docs/data-decisions.md. This file owns what each decision type asks.
 #
 # Entry fields:
 #   id, question
@@ -9,11 +9,14 @@
 #                  means that item is decided (not open, not stale) with that value.
 #                  `data:` is a condition over current_state or tla_info. When `when` stops holding,
 #                  the item becomes obsolete.
-#     item_id:     template for the stable item id.
+#     item_id:     template for the stable item id. It starts with the decision type id and a `.`.
 #     description: the trigger in prose.
+#   requires:   optional. Task ids (not decision type ids) the decision task needs complete first, for
+#               prerequisites `when` cannot express. The decision type ids `when` references are
+#               derived as requires and are not repeated here (ADR 0017).
 #   schema:     JSON Schema (2020-12) for one item's fields. Conditional requirements use if/then.
-#   suggestion: how the decision agent computes the suggestion. A suggestion may leave fields absent.
-#   sections:   the target_state sections the decision feeds.
+#   suggestion: how the target-state agent computes the suggestion. A suggestion may leave fields absent.
+#   sections:   the target_state sections the decision type feeds.
 #   resolves_in: optional. A Rule address (<file>#<path>, as in docs/specs/lineage-map-spec.md) for a
 #               mapping whose keys the decided value must be, for example
 #               networks.yaml#ckp_cluster.{business_unit}.{environment}.
@@ -22,12 +25,12 @@
 # Conventions:
 #   {repository}, {environment}, {name} in templates are bound by for_each: `<path> as <name>`, or a
 #   `{name}` in the path. `x` crosses sources. A source is `tla`, a current_state or tla_info path,
-#   `<decision>.<field>`, or a Rule address (<file>#<path>). `rp-schema check` verifies this.
+#   `<decision type>.<item field>`, or a Rule address (<file>#<path>). `rp-schema check` verifies this.
 #   Every environment name in an item is a TARGET environment name (target_platform.environments).
 #   Suggestions translate current environment names through environment_mapping.
 #   A target environment mapped to `new` gets no suggested value. A current environment that no
 #   target environment replaces gets no item.
-#   Repo-scoped decisions share the will_migrate condition below (anchor `repo_migrates`).
+#   Repo-scoped decision types share the will_migrate condition below (anchor `repo_migrates`).
 meta:
   version: "1.0"
 
@@ -200,12 +203,12 @@ decisions:
       - check: Every required setting in the capabilities.yaml#contracts entry of a decided capability mechanism has a config item.
       - check: Every current_state config item of a migrating repository has an item.
 
-  - id: capability
+  - id: capability_disposition
     question: What happens to each capability the TLA's code has?
     trigger:
       for_each: current_state.repositories.{repository}.capabilities.capability as capability
       when: [*repo_migrates]
-      item_id: capability.{capability}
+      item_id: capability_disposition.{capability}
       description: >
         One item per distinct capability across migrating repositories. The same capability in two
         repositories is one item (ADR 0015).
@@ -231,8 +234,8 @@ decisions:
       for_each: current_state.repositories.{repository}.ldap_lookups.*.attributes_consumed as attribute
       when:
         - *repo_migrates
-        - decided: {item: capability.directory_lookup, field: disposition}
-      item_id: ldap.{repository}.{attribute}
+        - decided: {item: capability_disposition.directory_lookup, field: disposition}
+      item_id: ldap_attributes.{repository}.{attribute}
       description: One item per consumed attribute per repository. The same attribute in two lookups is one item.
     schema:
       type: object
@@ -254,15 +257,15 @@ decisions:
     rules:
       - check: Every attribute in a lookup's attributes_consumed has an item.
 
-  - id: directory_lookup
+  - id: graph_access
     question: How do we call Microsoft Graph, and with which permissions?
     trigger:
       for_each: tla
       when:
         - data: any ldap_attributes item is decided with disposition approved_directory_lookup
         - decided: {item: "target_platform.{tla}", field: target_platform}
-        - decided: {item: capability.directory_lookup, field: disposition}
-      item_id: directory_lookup.{tla}
+        - decided: {item: capability_disposition.directory_lookup, field: disposition}
+      item_id: graph_access.{tla}
       description: One item, raised when at least one attribute is an approved_directory_lookup.
     schema:
       type: object
@@ -286,14 +289,14 @@ decisions:
       - check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
       - check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
 
-  - id: authorization
+  - id: app_roles
     question: Which App Role replaces each OES authorization path?
     trigger:
       for_each: current_state.repositories.{repository}.authorization.oes_resource_url_map as oes_path
       when:
         - *repo_migrates
-        - decided: {item: capability.security, field: disposition}
-      item_id: authorization.{repository}.{slug(oes_path)}
+        - decided: {item: capability_disposition.security, field: disposition}
+      item_id: app_roles.{repository}.{slug(oes_path)}
       description: >
         One item per distinct OES path per repository. url_paths, the URL paths that map to it, are read-only context.
         Role definitions only: assigning principals to roles is done in Entra after deployment, a readiness concern.
@@ -323,7 +326,7 @@ decisions:
     trigger:
       for_each: tla
       when:
-        - data: any authorization item exists, or the target platform exposes an API
+        - data: any app_roles item exists, or the target platform exposes an API
       item_id: token_contract.{tla}
       description: >
         One item per TLA. The token version is always 2.0, so it is not decided. issuer, audience, and tenant are
@@ -347,7 +350,7 @@ decisions:
     suggestion: access_token, required_roles as the union of the app_role values. allowed_callers has no suggestion.
     sections: [authorization.token_contract, authorization.apim_policies]
     rules:
-      - check: Every required_roles value is an app_role of an authorization item.
+      - check: Every required_roles value is an app_role of an app_roles item.
     notes: APIM enforces only this contract. authorization.apim_policies is computed from it and needs no decision.
 
   - id: identity_crosswalk
@@ -392,13 +395,13 @@ decisions:
     sections: [authorization.external_user_identity]
     rules: []
 
-  - id: infrastructure
+  - id: infrastructure_configurations
     question: Which infrastructure configurations do we need?
     trigger:
       for_each: tla x infrastructure-configurations.yaml#configurations as configuration
       when:
         - decided: {item: "target_platform.{tla}", field: target_platform}
-      item_id: infrastructure.{configuration}
+      item_id: infrastructure_configurations.{configuration}
       description: >
         One item per configuration listed in reference/infrastructure-configurations.yaml. The infrastructure
         and isolation zone repositories are not decided: they come from tla_info (reference/repository-naming.yaml).

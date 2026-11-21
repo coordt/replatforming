@@ -14,7 +14,7 @@ Transformation is done when all transformation tickets are closed and the target
 
 Every transformation follows the same steps. The transformation skill defines its own change and validation. The ticket names the inputs and may add checks specific to its scope.
 
-1. **Check the inputs.** Read the ticket and `target_state.yaml`. If the fingerprints recorded on the ticket no longer match the current sections, stop and mark the ticket stale. This also covers a transformation that a person started directly.
+1. **Check the inputs.** Read the ticket and `target_state.yaml`. If the fingerprints recorded on the ticket no longer match the current sections, stop and note on the ticket that its inputs changed; Ariad rewrites the ticket from the plan. This also covers a transformation that a person started directly.
 2. **Check the baseline.** Make sure the target repository is up to date and all of its tests pass. If it is not, record a blocker on the ticket and do not try to fix it.
 3. **Make the change.** Then run the skill's validation and any checks the ticket adds.
 4. **Report.** Update the ticket with the results, and write any blockers to `data/<tla>/evidence/`.
@@ -33,13 +33,13 @@ A transformation does not add to the target state. When it finds a need that the
 
 ## When the target state changes
 
-Each ticket records the per part and environment [sections](data-target-state.md#sections-and-fingerprints) of the target state that it reads. When those sections change, the flow uses the same fingerprint mechanism as decisions and handles the ticket by its state:
+Each node in `plan.yaml`, and its ticket, records the per part and environment [sections](data-target-state.md#sections-and-fingerprints) of the target state that it reads. When those sections change, the planner handles the node by its status (see [The plan never forgets](flow-planning.md#the-plan-never-forgets)):
 
-- An open ticket is marked stale and blocked.
-- A done ticket gets a follow-up ticket.
-- A ticket whose transformation is no longer required is marked obsolete.
+- A node that is not complete takes the new fingerprints, and Ariad rewrites its ticket. A run already under way stops at its next input check.
+- A `complete` node gets a follow-up node, and the follow-up gets its own ticket. A complete node whose check regresses gets one too.
+- A node whose transformation is no longer required becomes `withdrawn`.
 
-> **TODO (diagram): ticket state changes.** A small state diagram. States: open, stale/blocked, done, follow-up created, obsolete. Transitions are triggered by a change to the fingerprint of a target-state section the ticket reads: open → stale and blocked; done → a follow-up ticket is created; transformation no longer required → obsolete. Also show the normal path (blockers done → available for work → done).
+> **TODO (diagram): node status changes.** A small state diagram of node statuses. Normal path: `waiting_on_inputs` → `planned` (inputs settled; Ariad creates the ticket) → `complete` (every check `done` or `not_needed`). Any status → `withdrawn` when the trigger goes away. `complete` → a follow-up node with the next `n` when its frozen fingerprints no longer match or its check regresses. A `planned` node whose fingerprints change stays `planned`, and its ticket is rewritten.
 
 ## Hand-offs between agents and humans
 

@@ -16,7 +16,7 @@ Some target values exist only after a person or an agent completes work during t
 - **The Origin kind is `task`.** It is written `{task: <task_id>.{environment}.<field>}`, or `{task: <task_id>.<field>}` for a TLA-scoped task. It joins the kinds in ADR 0013, and it replaces "evidence becomes Direct through `current_state`".
 - **Not done yet is `pending_evidence`.** Until a task's result exists for an environment, the fields it sources are `pending_evidence` in that environment, the sentinel that already marks `flows` waiting for deployed evidence. Environments keep their keys, so a TLA onboarded in dev only reads as dev done and the rest pending, not as fields that don't apply.
 - **A ticket does not go stale on its own results.** The fingerprints a ticket records exclude the fields sourced from its own task id. Otherwise completing the task would change a section the ticket read, and the done ticket would get a follow-up ticket each time.
-- **Readiness stays the gate.** A readiness check whose work is a task passes when that task's result exists for the environment, as `infrastructure_endpoints` already passes when the deployed evidence exists. The check keeps `blocks`.
+- **Readiness stays the gate.** A readiness check whose work is a task passes when that task's result exists for the environment, as `infrastructure_endpoints` already passes when the deployed evidence exists. The check keeps `blocks` (superseded by ADR 0017: a check names its task and orders nothing).
 
 ## Applied to `authorization.token_contract.by_environment`
 

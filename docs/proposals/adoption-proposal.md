@@ -22,9 +22,9 @@ An application moves through three phases. Each builds on the record and adds to
 
 We start by collecting evidence about the application as it is today: its design document, its entry in the customer's configuration database, the permit to build, its configuration keys, and the results of automated investigations of its code. The extraction agent turns this into structured facts about the application and what parts of it are already done.
 
-From those facts, the decision agent proposes a target design on Azure. Some choices need a person, so the agent suggests an answer and a human makes the final call. Each decision updates the target design and may open the next one, so the design settles step by step. Parts of an application can move ahead while other decisions remain open. Discovery is finished when every decision is made and nothing in the target design is unknown.
+From those facts, the target-state agent proposes a target design on Azure. Some choices need a person, so the agent suggests an answer and a human makes the final call. Each decision updates the target design and may open the next one, so the design settles step by step. Parts of an application can move ahead while other decisions remain open. Discovery is finished when every decision is made and nothing in the target design is unknown.
 
-**An example.** The application has a configuration key that looks like it holds a password. Discovery records the key and the code that reads it. The decision agent suggests that the key be treated as a secret and kept in Azure Key Vault. A BSC team member reviews the suggestion and confirms it. That choice is saved in the repository, with the person's name. The target design now names exactly where this key will live.
+**An example.** The application has a configuration key that looks like it holds a password. Discovery records the key and the code that reads it. The target-state agent suggests that the key be treated as a secret and kept in Azure Key Vault. A BSC team member reviews the suggestion and confirms it. That choice is saved in the repository, with the person's name. The target design now names exactly where this key will live.
 
 ### Planning
 

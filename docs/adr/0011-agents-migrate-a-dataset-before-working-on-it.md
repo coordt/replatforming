@@ -6,7 +6,7 @@ status: accepted
 
 Supersedes ADR 0004.
 
-Before working on a dataset, the extraction agent and the decision agent check each versioned file's `meta.schema_version`:
+Before working on a dataset, the extraction agent and the target-state agent check each versioned file's `meta.schema_version`:
 
 - **Current:** proceed.
 - **Older:** run `uv run --project tools/rp-schema rp-schema migrate --dataset <tla>`, commit the result on its own (`Migrate <tla> to schema v<N>`), then proceed. If the migration fails, stop and report it.

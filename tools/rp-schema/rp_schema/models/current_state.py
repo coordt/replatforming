@@ -459,7 +459,7 @@ class Authorization(Model):
         description=(
             "Records copied from the `oesResourceUrlMap` application property: each URL path and the OES "
             "authorization path it maps to. The one place authorization keeps a configuration value, because "
-            "the `authorization` decision needs the OES paths."
+            "the `app_roles` decision type needs the OES paths."
         ),
     )
     resources: Opt[list[AuthzResource]] = Field(default=None, description="Resources and their rules. Evidence only.")
