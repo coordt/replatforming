@@ -146,7 +146,7 @@ Environments are ordered by `target_state.environments`. The application tasks f
 
 ### Deployed evidence
 
-Once an environment's infrastructure is deployed, the `infrastructure_deployed` [readiness check](data-readiness.md#infrastructure-and-registration-checks) triggers a post-deployment investigation, a [discovery](flow-discovery.md) mode. It writes `evidence/deployed/<environment>.yaml` and nothing else. That file is the only source of the endpoints and the deployed Azure values for `networks` and `flows`, and it confirms the `tla_info.deployed_networks` entries. Until it exists, `flows` for that environment is `pending_evidence`, and the rest of the application part is computed as usual.
+Once an environment's infrastructure is deployed, the `infrastructure_deployed` [readiness check](data-readiness.md#infrastructure-and-registration-checks) triggers a post-deployment investigation, a [discovery](flow-discovery.md) mode. It writes `evidence/tasks/infrastructure_deployed/<environment>.yaml` and nothing else, and extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) from it. That result is the only source of the migrated data store endpoints that `flows` needs, and it confirms the `tla_info.deployed_networks` entries for `networks`. Until it has an entry for the environment, `flows` for that environment is `pending_evidence`, and the rest of the application part is computed as usual.
 
 ## Network and Naming
 
@@ -175,7 +175,7 @@ networks:
 The target names and locations that [readiness](data-readiness.md#readiness) checks derive from. A value not yet found in the evidence is `unknown`, and any check that depends on it cannot be investigated.
 This is a map of environment name to a list of network records. Keys must match `target_state.environments`, and `name` is unique within an environment. The kinds:
 
-- `azure`: confirmed by the [deployed evidence](#deployed-evidence).
+- `azure`: confirmed by the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed).
 - `on_prem`: present only when `on_prem_access_required` is `true`.
 - `ckp_cluster`: present only when `target_platform` is `ckp`. There is no `ckp_cluster` record for `aca`, which deploys into the `azure` networks.
 
@@ -408,10 +408,13 @@ data_storage:
     target_service: Azure Database for PostgreSQL
     target_engine_version: "16"
     migration_approach: Dump and restore during the cutover window.
+    deployed_endpoint:
+      ip: 10.20.2.10
+      ports: [5432]
     item: data_storage.tst-orders.PROD
 ```
 
-One record per [data store](data-current-state.md#data-stores) record that is not retired. A kept store (`disposition: keep`) has a `destination` (`ip` and `ports`), its endpoint where it stays. A migrated store has none yet.
+One record per [data store](data-current-state.md#data-stores) record that is not retired. A kept store (`disposition: keep`) has a `destination` (`ip` and `ports`), its endpoint where it stays. A migrated store (`disposition: migrate`) has a `deployed_endpoint` instead, from the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed), and it is `pending_evidence` until the environment is deployed.
 
 ## Target Integrations
 
@@ -449,6 +452,6 @@ The input to the `firewall_requests` readiness check. It is computed, never edit
 
 - **source_network:** The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.
 - **destination_network:** The name of the network record containing the destination. For an on-prem destination, it is the record whose `ranges` contain the endpoint address.
-- **destination:** The endpoint and ports of the flow.
+- **destination:** The endpoint and ports of the flow: a migrated store's `deployed_endpoint`, a kept store's `destination`, or the integration's `destinations` entry.
 
-Until the deployed evidence exists for the environment, the environment's flows are `pending_evidence`.
+Until `task_results/infrastructure_deployed.yaml` has an entry for the environment, the environment's flows are `pending_evidence`.

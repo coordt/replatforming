@@ -21,7 +21,7 @@ class HealthNotification(Model):
 class DeployedNetwork(Model):
     """An `azure` network record known from the documents.
 
-    Seeds the `azure` records of `target_state.networks`; the deployed evidence confirms it.
+    Seeds the `azure` records of `target_state.networks`; the `infrastructure_deployed` task result confirms it.
     """
 
     name: str = Field(description="The name flows use to refer to the network.", examples=["tst-dev-vnet"])

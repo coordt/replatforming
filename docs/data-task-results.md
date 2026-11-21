@@ -45,3 +45,29 @@ Creates the API's app registration in Entra, in each target environment. Scope `
 - **ticket:** URL of the ticket that onboarded the environment.
 
 The `app_registration` readiness check passes for an environment when `task_results/entra_onboarding.yaml` has an entry for it.
+
+### `infrastructure_deployed`
+
+The post-deployment investigation of an environment's infrastructure, a [discovery](flow-discovery.md#readiness-investigations) mode. Scope `environment`. It runs when the environment's `infrastructure_deployed` readiness check is `done`, and its evidence is `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
+
+```yaml
+environments:
+  DEV:
+    networks:
+      - name: tst-dev-vnet
+        subscription: tst-dev-sub
+        vnet: tst-dev-vnet
+        subnets: [tst-dev-data-subnet]
+        ranges: [10.20.2.0/24]
+    data_stores:
+      tst-orders:
+        ip: 10.20.2.10
+        ports: [5432]
+    ticket: https://github.com/example/replatforming/issues/91
+```
+
+- **networks:** The deployed `azure` network records. They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`, which is known before deployment. The target-state agent compares the two and confirms the seed.
+- **data_stores:** Map of migrated data store name to its deployed endpoint (`ip` and `ports`). It sources `data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from. Kept stores are not listed, because their endpoint is decided.
+- **ticket:** URL of the ticket that produced the result.
+
+The `infrastructure_endpoints` readiness check passes for an environment when `task_results/infrastructure_deployed.yaml` has an entry for it. Until then, `target_state.flows` is `pending_evidence`.

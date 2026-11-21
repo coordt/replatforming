@@ -8,19 +8,27 @@ from rp_schema.lineage_check import check_catalog
 
 
 class Item(BaseModel):
+    """A named item in the current-state catalog models."""
+
     name: str
 
 
 class Repo(BaseModel):
+    """A repository with optional configuration items."""
+
     config_items: list[Item] | None = None
 
 
 class Cur(BaseModel):
+    """The current-state model supplied to the catalog checker."""
+
     repositories: dict[str, Repo]
     integrations: list[Item]
 
 
 class Tla(BaseModel):
+    """The top-level-application model supplied to the catalog checker."""
+
     tla: str
     application_repos: dict[str, str]
 
@@ -46,6 +54,7 @@ GOOD = {
 
 
 def run(tmp_path, *decisions, raw=None):
+    """Write a temporary reference catalog and check its decisions."""
     ref = tmp_path / "reference"
     ref.mkdir(exist_ok=True)
     (ref / "nets.yaml").write_text("nets: {a: {b: 1}}\n")
@@ -55,14 +64,17 @@ def run(tmp_path, *decisions, raw=None):
 
 
 def bad(d=None, **trigger):
+    """Build a `GOOD` decision with overridden trigger fields and extra values."""
     return {**GOOD, "trigger": {**GOOD["trigger"], **trigger}} | (d or {})
 
 
 def only(problems, *texts):
+    """Assert there is exactly one problem and it contains each expected text."""
     assert len(problems) == 1 and all(t in problems[0] for t in texts), problems
 
 
 def test_good_entry_passes(tmp_path):
+    """A valid decision with resolvable references has no problems."""
     assert run(tmp_path, GOOD) == []
 
 
@@ -76,6 +88,7 @@ def test_good_entry_passes(tmp_path):
     ],
 )
 def test_valid_for_each(tmp_path, for_each):
+    """Supported `for_each` sources and aliases resolve successfully."""
     entry = bad(for_each=for_each, item_id="dep", when=[])
     del entry["resolves_in"]
     assert run(tmp_path, entry) == []
@@ -92,34 +105,41 @@ def test_valid_for_each(tmp_path, for_each):
     ],
 )
 def test_for_each_does_not_resolve(tmp_path, for_each):
+    """Unknown or malformed `for_each` sources produce a targeted problem."""
     only(run(tmp_path, bad(for_each=for_each, item_id="dep")), "dep", "for_each")
 
 
 def test_decided_names_missing_decision(tmp_path):
+    """A `decided` condition referencing an unknown decision is reported."""
     cond = {"decided": {"item": "ghost.{tla}", "field": "target_platform"}}
     only(run(tmp_path, bad(when=[cond])), "decided", "ghost")
 
 
 def test_decided_names_missing_field(tmp_path):
+    """A `decided` condition referencing an unknown field is reported."""
     cond = {"decided": {"item": "target_platform.{tla}", "field": "nope"}}
     only(run(tmp_path, bad(when=[cond])), "decided", "nope")
 
 
 def test_item_id_placeholder_unbound(tmp_path):
+    """An `item_id` placeholder without a matching binding is reported."""
     only(run(tmp_path, bad(item_id="dep.{repository}.{ghost}")), "item_id", "ghost")
 
 
 def test_resolves_in_bad_address(tmp_path):
+    """A `resolves_in` address that does not resolve is reported."""
     only(run(tmp_path, GOOD | {"resolves_in": "nets.yaml#nope"}), "resolves_in", "nope")
 
 
 @pytest.mark.parametrize("trigger", [None, "x", ["a"], 3, {}, {"for_each": 3, "item_id": 4, "when": "x"}])
 def test_malformed_trigger_is_reported(tmp_path, trigger):
+    """Missing or malformed trigger values produce a problem for the decision."""
     problems = run(tmp_path, {"id": "dep", "trigger": trigger})
     assert problems and all("dep" in p for p in problems)
 
 
 def test_absent_trigger_is_reported(tmp_path):
+    """A decision without a trigger is reported."""
     only(run(tmp_path, {"id": "dep"}), "dep", "trigger")
 
 
@@ -127,15 +147,18 @@ def test_absent_trigger_is_reported(tmp_path):
     "when", [None, "x", [None, "x", {"decided": 3}, {"decided": {"item": 1, "field": 2}}, {"unknown": 1}]]
 )
 def test_malformed_when_is_reported(tmp_path, when):
+    """Malformed `when` values and conditions produce problems."""
     assert run(tmp_path, bad(when=when))
 
 
 @pytest.mark.parametrize("raw", ["", "[1]", "decisions: x", "decisions: [1, null]", ": : :"])
 def test_malformed_catalog_never_raises(tmp_path, raw):
+    """Malformed catalog documents are returned as problems rather than raised."""
     assert isinstance(run(tmp_path, raw=raw), list)
 
 
 def test_missing_catalog_is_reported(tmp_path):
+    """A missing `decisions.yaml` catalog is reported as one problem."""
     ref = tmp_path / "reference"
     ref.mkdir()
     only(check_catalog(Cur, Tla, ref), "decisions.yaml")
