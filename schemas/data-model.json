@@ -1432,10 +1432,10 @@
           "additionalProperties": {
             "$ref": "#/$defs/DecisionItem"
           },
-          "description": "Owned by the decision agent, which rewrites this map on every run and never writes to `decisions`. Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation.",
+          "description": "Owned by the target-state agent, which rewrites this map on every run and never writes to `decisions`. Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation.",
           "examples": [
             {
-              "ldap.reponame1.department": {
+              "ldap_attributes.reponame1.department": {
                 "disposition": "token_claim",
                 "target": "department"
               }
@@ -1642,7 +1642,7 @@
         },
         "disposition": {
           "default": null,
-          "description": "What happens to the item. Allowed values depend on the decision.",
+          "description": "What happens to the item. Allowed values depend on the decision type.",
           "enum": [
             "token_claim",
             "approved_directory_lookup",
@@ -2851,7 +2851,7 @@
           "title": "Needed",
           "type": "boolean",
           "x-origin": {
-            "decision": "infrastructure.needed"
+            "decision": "infrastructure_configurations.needed"
           }
         },
         "rationale": {
@@ -2863,7 +2863,7 @@
           "title": "Rationale",
           "type": "string",
           "x-origin": {
-            "decision": "infrastructure.rationale"
+            "decision": "infrastructure_configurations.rationale"
           }
         }
       },
@@ -3808,7 +3808,7 @@
               }
             ]
           },
-          "description": "Map of check id, from the readiness check catalog, to its result. A `tla`-scoped check has one result. An `environment`-scoped check is a map of environment name to result, with keys matching `target_state.environments`.",
+          "description": "Map of check id, from the readiness check catalog, to its result. A `tla`-scoped check has one result. An `environment`-scoped check is a map of environment name to result, with keys matching `target_state.environments`. A `repository`-scoped check is a map of repository name to result, one per application repository with `will_migrate` true.",
           "title": "Checks",
           "type": "object"
         }
@@ -4362,7 +4362,7 @@
           "title": "Status",
           "type": "string",
           "x-origin": {
-            "decision": "capability.disposition"
+            "decision": "capability_disposition.disposition"
           }
         },
         "mechanism": {
@@ -4374,7 +4374,7 @@
           "title": "Mechanism",
           "type": "string",
           "x-origin": {
-            "decision": "capability.mechanism"
+            "decision": "capability_disposition.mechanism"
           }
         },
         "from_mechanisms": {
@@ -4419,7 +4419,7 @@
           "title": "Reason",
           "type": "string",
           "x-origin": {
-            "decision": "capability.reason"
+            "decision": "capability_disposition.reason"
           }
         },
         "contract": {
@@ -4490,7 +4490,7 @@
             "type": "string"
           },
           "default": null,
-          "description": "Map of section name to fingerprint, written by the decision agent on every run. Sections are `infrastructure.<environment>` and `application.<environment>.<repository>`. Tickets copy these to tell a stale ticket from a current one.",
+          "description": "Map of section name to fingerprint, written by the target-state agent on every run. Sections are `infrastructure.<environment>` and `application.<environment>.<repository>`. Tickets copy these to tell a stale ticket from a current one.",
           "examples": [
             {
               "application.DEV.reponame1": "71d4b8fa",
@@ -5641,7 +5641,7 @@
           "title": "Type",
           "type": "string",
           "x-origin": {
-            "decision": "directory_lookup.calling_identity",
+            "decision": "graph_access.calling_identity",
             "note": "The `type` of the `calling_identity`. The decision item is TLA-level, and every environment gets a copy."
           }
         },
@@ -5658,7 +5658,7 @@
           "title": "Permissions",
           "type": "array",
           "x-origin": {
-            "decision": "directory_lookup.permissions"
+            "decision": "graph_access.permissions"
           }
         }
       },
@@ -5675,7 +5675,7 @@
       "properties": {
         "oes_resource_url_map": {
           "default": null,
-          "description": "Records copied from the `oesResourceUrlMap` application property: each URL path and the OES authorization path it maps to. The one place authorization keeps a configuration value, because the `authorization` decision needs the OES paths.",
+          "description": "Records copied from the `oesResourceUrlMap` application property: each URL path and the OES authorization path it maps to. The one place authorization keeps a configuration value, because the `app_roles` decision type needs the OES paths.",
           "items": {
             "$ref": "#/$defs/UrlMapping"
           },
@@ -6080,7 +6080,7 @@
           ],
           "title": "Roles",
           "x-origin": {
-            "decision": "authorization.app_role",
+            "decision": "app_roles.app_role",
             "note": "Every item decided `app_role`."
           }
         },

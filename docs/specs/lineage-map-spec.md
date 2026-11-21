@@ -27,15 +27,15 @@ Each field has exactly one entry, either its own or inherited from an ancestor f
 | Kind | Entry | Points at |
 |---|---|---|
 | Direct | `{direct: <path>}` | A field in the `CurrentState` or `TlaInfo` models. `<path>` starts with `current_state.` or `tla_info.`, then uses the row path syntax, for example `tla_info.application_repos` |
-| Decision | `{decision: <decision>.<item_field>}` | A decision and item in `reference/decisions.yaml` |
+| Decision | `{decision: <decision type>.<item_field>}` | A decision type and item field in `reference/decisions.yaml`, read from the matching item's answer, never its suggestion |
 | Rule | `{rule: <file>#<path>}` | A value in a YAML file in `reference/` |
 | Derived | `{derived: <target path>}` | Another `TargetState` field, in the row path syntax, including `[kind=…]` |
 | Task | `{task: <task_id>.{environment}.<field>}` or `{task: <task_id>.<field>}` | A field of the `task_results/<task_id>.yaml` model (ADR 0016). `{environment}` reads its `environments` map |
 | Gap | `{gap: "<what is missing>"}` | Nothing. This declares a known Gap |
 
 - **Dict fields** are fields whose real type is a `dict` (`networks`, `runtime_profile`, `application_repos`, …). They also carry `x-keys`: a list of entries in the same syntax that says where the keys come from. `x-keys` has one entry per dict level, outermost first (for `runtime_profile`: environments, then migrating repositories). A dict whose keys are a fixed, documented set is a model finding.
-- **No conditions.** A condition on a decision being asked lives in the `decisions.yaml` `trigger`. A condition on another target field makes that field a Derived input.
-- **Suggestions are not Origins.** A field set by a decision has only that decision as its Origin.
+- **No conditions.** A condition on an item being raised lives in the `decisions.yaml` `trigger`. A condition on another target field makes that field a Derived input.
+- **Suggestions are not Origins.** A field set by an answer has only that decision type and item field as its Origin.
 - **A field that seems to need two Origins** is a model finding to fix, not a reason to allow a list.
 - **Partial Origins:** a field with an Origin for only some cases is a whole-field Gap, and its note names the missing case.
 - **Task results (ADR 0016):** a value that exists only after a migration task runs, such as a generated client ID or a deployed endpoint, is a `task` Origin read from `task_results/<task_id>.yaml`. `current_state` describes only the legacy system. Until a task's file is modelled, the fields that depend on it are declared Gaps.
@@ -57,7 +57,7 @@ It fails on:
 1. A `TargetState` leaf field with no `x-origin` of its own and none inherited from an ancestor.
 2. A malformed `x-origin`: not exactly one entry, an unknown kind, missing keys, null, a scalar, or not a mapping. Each case is reported as a problem rather than a crash, and each has its own malformed-input test.
 3. A dangling `direct`: the path doesn't resolve in the `CurrentState` or `TlaInfo` models.
-4. A dangling `decision`: the decision or item field isn't in `reference/decisions.yaml`.
+4. A dangling `decision`: the decision type or item field isn't in `reference/decisions.yaml`.
 5. A dangling `derived`: the path isn't a `TargetState` field, or a `[kind=…]` value isn't one of that union's discriminator values.
 6. A bad `rule`: the file is missing, isn't YAML, or doesn't parse, or the path doesn't resolve. A literal key must exist. At a `{name}` or `[*]` segment there must be at least one entry, and the rest of the path must resolve under **every** entry. Value types are not checked against the model.
 7. A dict field with no `x-keys`, or with a different number of `x-keys` entries than it has dict levels. Each `x-keys` entry gets checks 2 to 6, and an `x-keys` Rule must resolve to a mapping.
@@ -85,7 +85,7 @@ The human view is a generated HTML explorer report that is **never committed**. 
 For any row that already has an `x-origin`, the panel has an Origin picker. The report embeds the candidate sources, and the picker shows them with one tab per Origin kind, a search box and each source's description. It never ranks or suggests matches.
 
 - **Direct:** the `current_state.*` and `tla_info.*` row paths, from the same walker over `CurrentState` and `TlaInfo`.
-- **Decision:** every `decision.item_field` pair in `reference/decisions.yaml`.
+- **Decision:** every `decision_type.item_field` pair in `reference/decisions.yaml`.
 - **Rule:** every node path (`[*]` for list items) in each `reference/*.yaml` file that has a top-level `meta.version`. Only paths the check accepts are offered, so a key that is missing from some `[*]` entry is not a candidate. The file's `meta` is not a candidate, and a file that does not parse is skipped. Clicking a concrete key in the picked address turns it into a `{name}` wildcard, and you type the name.
 - **Derived:** every `TargetState` row path and parent path, except paths at or above the rows the entry covers and paths that would create a `derived` cycle.
 

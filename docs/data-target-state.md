@@ -1,6 +1,6 @@
 # Target State
 
-`target_state.yaml` is fully computed by the decision agent and never edited by hand. Where each field comes from is recorded in the [Lineage map](specs/lineage-map-spec.md), which `uv run --project tools/rp-schema rp-schema lineage` renders. Fields come from [decisions](data-decisions.md#decisions), `tla_info.yaml`, rules and catalogs in `reference/`, and evidence, and some have no defined source yet. The file is rewritten on every run from the current `reference/`, so a rule change applies on the next run and may reopen the parts it affects. Completion is tracked per [part](#parts) and environment by the [phase gate](data-phase-gate.md#gate-scope). A field that depends on an `open` or `stale` item is `pending_decision`.
+`target_state.yaml` is fully computed by the target-state agent and never edited by hand. Where each field comes from is recorded in the [Lineage map](specs/lineage-map-spec.md), which `uv run --project tools/rp-schema rp-schema lineage` renders. Fields come from [decisions](data-decisions.md#decisions), `tla_info.yaml`, rules and catalogs in `reference/`, and evidence, and some have no defined source yet. The file is rewritten on every run from the current `reference/`, so a rule change applies on the next run and may reopen the parts it affects. Completion is tracked per [part](#parts) and environment by the [phase gate](data-phase-gate.md#gate-scope). A field that depends on an `open` or `stale` item is `pending_decision`.
 
 The target state is rolled out in [parts](#parts), per environment, so its fields are not all available at once.
 
@@ -99,7 +99,7 @@ deployment:
 ## Fields
 
 - **meta.schema_version:** The schema version of the file.
-- **meta.fingerprints:** A map of section name to fingerprint, written by the decision agent. See [Sections and fingerprints](#sections-and-fingerprints).
+- **meta.fingerprints:** A map of section name to fingerprint, written by the target-state agent. See [Sections and fingerprints](#sections-and-fingerprints).
 - **infrastructure_repos:** A list of infrastructure repository URLs, copied from `tla_info.infrastructure_repos`. Whether each exists is the `infrastructure_repo` [readiness check](data-readiness.md).
 - **isolation_zone_repo:** The isolation zone repository URL, copied from `tla_info.isolation_zone_repo`. Whether it exists is the `isolation_zone` [readiness check](data-readiness.md).
 - **on_prem_access_required:** `true` or `false`. It is `true` when the target state needs access to the on-prem network. When `true`, `networks` includes the `on_prem` record from `reference/networks.yaml`.
@@ -127,7 +127,7 @@ deployment:
 
 ## Sections and fingerprints
 
-A **section** follows the [parts](#parts). Each environment has one infrastructure section, named `infrastructure.<environment>`, and one application section per repository, named `application.<environment>.<repository>`. A section covers the fields of its part, limited to that environment and repository, so a change in one environment's infrastructure does not change another environment's fingerprints. The TLA-level fields `target_platform`, `environments`, `environment_mapping`, and `regions` are in no part. They belong to every section, infrastructure or application, that reads them. `meta` is in no part either: it holds the fingerprints of the sections. The decision agent writes each section's fingerprint to `meta.fingerprints` on every run. Tickets copy the fingerprints of the sections they read, which is how the [Transformation phase](flow-transformation.md#transformation-phase) tells a stale ticket from a current one.
+A **section** follows the [parts](#parts). Each environment has one infrastructure section, named `infrastructure.<environment>`, and one application section per repository, named `application.<environment>.<repository>`. A section covers the fields of its part, limited to that environment and repository, so a change in one environment's infrastructure does not change another environment's fingerprints. The TLA-level fields `target_platform`, `environments`, `environment_mapping`, and `regions` are in no part. They belong to every section, infrastructure or application, that reads them. `meta` is in no part either: it holds the fingerprints of the sections. The target-state agent writes each section's fingerprint to `meta.fingerprints` on every run. Tickets copy the fingerprints of the sections they read, which is how the [Transformation phase](flow-transformation.md#transformation-phase) tells a stale ticket from a current one.
 
 A section fingerprint is the hash of the section's canonical YAML. It includes `pending_decision` values, so a section that settles gets a new fingerprint.
 
@@ -142,7 +142,7 @@ The target state has two parts per environment. Each part is tracked and gated s
 - **Infrastructure part:** `infrastructure_repos`, `isolation_zone_repo`, `on_prem_access_required`, `infrastructure`, `data_storage`, `networks`, `workload_identity`, and `key_vault_secrets`.
 - **Application part:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`, `flows`, `authorization`, `runtime_profile`, and `deployment`.
 
-Environments are chained in the order of `target_state.environments`. The application part for an environment waits for that environment's infrastructure part to be deployed, and an environment waits for the previous environment to be finished. Planning takes these as dependencies. See [Planning](flow-planning.md).
+Environments are ordered by `target_state.environments`. The application tasks for an environment `require` that environment's infrastructure deployment, and a task marked `environments_in_order` waits for its node in the previous environment. Both are declared in the task catalog, not implied by the parts. See [Ordering the work](flow-planning.md#ordering-the-work).
 
 ### Deployed evidence
 
@@ -232,7 +232,7 @@ key_vault_secrets:
       - repository: reponame1
 ```
 
-`consumers` is the runtime producer→consumer link: the secret or key is the producer, and each record names the `repository` that reads it. Planning orders tickets only from these links, for example, a secret must exist before deployment verification of its consumer. Helm values ship with the repository's own deployment, so they need no link.
+`consumers` is the runtime producer→consumer link: the secret or key is the producer, and each record names the `repository` that reads it. Planning uses these links only as conditions on `requires` edges, and they add no nodes: a repository's deployment waits for secret migration in an environment only if it consumes a secret delivered there. Helm values ship with the repository's own deployment, so they need no link.
 
 ### Retired configuration
 
@@ -251,7 +251,7 @@ One record per `remove` config decision.
 - **retired_capabilities:** The capabilities that justify the removal.
 - **consumers:** The `file` and `capability` records copied from the config item, so a removal transformation knows which code to change.
 
-The decision agent suggests `remove` only when the item has at least one consumer with a `capability` and every such capability is decided `retire`. An item with no recorded consumers, or a consumer with no capability, is never suggested for removal, because it may be a gap in discovery. A human can still decide `remove`, with a `reason`.
+The target-state agent suggests `remove` only when the item has at least one consumer with a `capability` and every such capability is decided `retire`. An item with no recorded consumers, or a consumer with no capability, is never suggested for removal, because it may be a gap in discovery. A human can still decide `remove`, with a `reason`.
 
 ## Target Capabilities
 
@@ -276,7 +276,7 @@ capabilities:
     reason: The only protected call is to a service that is retired.
 ```
 
-What the code does in the target state, one record per capability of the TLA (ADR 0015). Each record is the TLA's [`capability` decision](../reference/decisions.yaml) `capability.{capability}` applied to the [current capabilities](data-current-state.md#repository-capabilities), with the catalog [`reference/capabilities.yaml`](../reference/capabilities.yaml) supplying the contract. Planning diffs current against target capabilities and emits the catalog's transformations for each outcome, per repository.
+What the code does in the target state, one record per capability of the TLA (ADR 0015). Each record is the TLA's [`capability_disposition`](../reference/decisions.yaml) item `capability_disposition.{capability}` applied to the [current capabilities](data-current-state.md#repository-capabilities), with the catalog [`reference/capabilities.yaml`](../reference/capabilities.yaml) supplying the contract. Planning diffs current against target capabilities and emits the catalog's transformations for each outcome, per repository.
 
 - **capability:** The capability id, from the current state.
 - **status:** `retain`, `replace`, or `retire`: the decision's `disposition`. `replace` means the same capability with a new mechanism.
@@ -330,11 +330,11 @@ authorization:
     subject_claim: sub
 ```
 
-Both are computed and are not edited by hand. While any item they depend on is `open` or `stale`, they are `pending_decision`. Each `authorization` part comes from its own decision, not from a single authorization file.
+Both are computed and are not edited by hand. While any item they depend on is `open` or `stale`, they are `pending_decision`. Each `authorization` part comes from its own decision type, not from a single authorization file.
 
 - **workload_identity:** A map of environment name to a record with `type` and `permissions`. Keys match `target_state.environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`.
 - **authorization.token_contract:** `token_type`, `allowed_callers`, `required_roles`, and `required_scopes`. The token version is always 2.0, so it is not recorded. `issuer`, `audience`, and `tenant` are computed per environment under `by_environment`, a map of environment name to an `EnvironmentToken` with all three, with a key for every target environment. `tenant` comes from `reference/entra-tenants.yaml`. `audience` is the client ID of the API's app registration, the `aud` of a v2.0 access token, from the [`entra_onboarding` task result](data-task-results.md#entra_onboarding). It is `pending_evidence` until the environment is onboarded. `issuer` is `https://login.microsoftonline.com/{tenant}/v2.0`.
-- **authorization.roles:** The `app_role` of every `authorization` item decided `app_role`. Role definitions only. Assigning principals to roles happens in Entra after deployment and is a readiness concern.
+- **authorization.roles:** The `app_role` of every `app_roles` item decided `app_role`. Role definitions only. Assigning principals to roles happens in Entra after deployment and is a readiness concern.
 - **authorization.claims:** The token claims: the targets of attributes decided `token_claim`.
 - **authorization.apim_policies:** The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else.
 - **authorization.identity_crosswalk:** `from` and `to`, plus the optional `method` (`graph_attribute_match` or `mapping_table`) and, for `graph_attribute_match`, `graph_property`. Absent when no lookup consumes the old directory key.

@@ -4,7 +4,7 @@ status: superseded by ADR 0011
 
 # Tools refuse or block on version mismatch and never migrate implicitly; migrations write sentinels, not guesses
 
-The extraction agent, decision agent, phase gate and CI all classify each file with one shared compatibility check before any work:
+The extraction agent, target-state agent, phase gate and CI all classify each file with one shared compatibility check before any work:
 
 - **OK:** same major, known version, at or above the tool's minimum minor.
 - **Refuse:** another major, an unknown version, or a version newer than the tooling knows. The message says to run `rp-schema migrate` or update the tooling.

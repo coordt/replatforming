@@ -36,11 +36,12 @@ class Readiness(Model):
     """Readiness results keyed by check id."""
 
     meta: Meta = Field(description="Standard metadata section carrying the schema version.")
-    # tla-scoped check: one result; environment-scoped: map of environment name to result.
+    # tla-scoped check: one result; environment- or repository-scoped: map of name to result.
     checks: dict[str, CheckResult | dict[str, CheckResult]] = Field(
         description=(
             "Map of check id, from the readiness check catalog, to its result. A `tla`-scoped check has one "
             "result. An `environment`-scoped check is a map of environment name to result, with keys matching "
-            "`target_state.environments`."
+            "`target_state.environments`. A `repository`-scoped check is a map of repository name to result, "
+            "one per application repository with `will_migrate` true."
         )
     )

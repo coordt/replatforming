@@ -1,6 +1,6 @@
 """target_state.yaml (docs/data-target-state.md).
 
-Fully computed by the decision agent and never edited by hand. Fields that depend on a
+Fully computed by the target-state agent and never edited by hand. Fields that depend on a
 decision accept `Pending` (unknown or pending_decision). `create` appears only on
 mirror_repo_url.
 """
@@ -325,13 +325,13 @@ class TargetCapability(Model):
     )
     status: Literal["retain", "replace", "retire"] = Field(
         description="What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it.",
-        json_schema_extra={"x-origin": {"decision": "capability.disposition"}},
+        json_schema_extra={"x-origin": {"decision": "capability_disposition.disposition"}},
     )
     mechanism: Opt[str] = Field(
         default=None,
         description="For `replace`, the target mechanism, a key of the capability's `mechanisms` in the catalog.",
         examples=["microsoft_graph"],
-        json_schema_extra={"x-origin": {"decision": "capability.mechanism"}},
+        json_schema_extra={"x-origin": {"decision": "capability_disposition.mechanism"}},
     )
     from_mechanisms: list[str] = Field(
         description="The mechanisms the code uses today.",
@@ -352,7 +352,7 @@ class TargetCapability(Model):
         default=None,
         description="Required for `retire`.",
         examples=["Replaced by platform-validated Entra tokens."],
-        json_schema_extra={"x-origin": {"decision": "capability.reason"}},
+        json_schema_extra={"x-origin": {"decision": "capability_disposition.reason"}},
     )
     contract: Opt[list[ContractSetting]] = Field(
         default=None,
@@ -563,7 +563,7 @@ class WorkloadIdentity(Model):
         examples=["workload_identity"],
         json_schema_extra={
             "x-origin": {
-                "decision": "directory_lookup.calling_identity",
+                "decision": "graph_access.calling_identity",
                 "note": "The `type` of the `calling_identity`. The decision item is TLA-level, and every "
                 "environment gets a copy.",
             }
@@ -572,7 +572,7 @@ class WorkloadIdentity(Model):
     permissions: list[str] = Field(
         description="Permissions the identity needs.",
         examples=[["User.ReadBasic.All"]],
-        json_schema_extra={"x-origin": {"decision": "directory_lookup.permissions"}},
+        json_schema_extra={"x-origin": {"decision": "graph_access.permissions"}},
     )
 
 
@@ -703,7 +703,7 @@ class Authorization(Model):
         examples=[["MMD.Admin"]],
         json_schema_extra={
             "x-origin": {
-                "decision": "authorization.app_role",
+                "decision": "app_roles.app_role",
                 "note": "Every item decided `app_role`.",
             }
         },
@@ -908,13 +908,13 @@ class InfraConfiguration(Model):
 
     needed: bool = Field(
         description="Whether this configuration is required by the infrastructure.",
-        json_schema_extra={"x-origin": {"decision": "infrastructure.needed"}},
+        json_schema_extra={"x-origin": {"decision": "infrastructure_configurations.needed"}},
     )
     rationale: Opt[str] = Field(
         default=None,
         description="Any notes on why `needed` is true or false.",
         examples=["Holds the secrets listed in `key_vault_secrets`."],
-        json_schema_extra={"x-origin": {"decision": "infrastructure.rationale"}},
+        json_schema_extra={"x-origin": {"decision": "infrastructure_configurations.rationale"}},
     )
 
 

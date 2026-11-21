@@ -1,6 +1,6 @@
 # Phase gate
 
-One tool in `tools/` runs locally and in CI, and reports each stage below per `target_state` section. It reads the data files, `decisions/`, and the catalogs. It does not hold back `target_state.yaml`: the decision agent writes that file on every run, with `pending_decision` for whatever is outstanding, so a target field can never block the decision it depends on. Rules that need `will_migrate` or the environments read them from `decisions`. A rule that reads `will_migrate` skips a repository until its `will_migrate` item is `decided`: an undecided repository gets no investigation requirements and no `runtime_profile` items, and `target_state` shows `pending_decision` for its `will_migrate`.
+One tool in `tools/` runs locally and in CI, and reports each stage below per `target_state` section. It reads the data files, `decisions/`, and the catalogs. It does not hold back `target_state.yaml`: the target-state agent writes that file on every run, with `pending_decision` for whatever is outstanding, so a target field can never block the decision it depends on. Rules that need `will_migrate` or the environments read them from `decisions`. A rule that reads `will_migrate` skips a repository until its `will_migrate` item is `decided`: an undecided repository gets no investigation requirements and no `runtime_profile` items, and `target_state` shows `pending_decision` for its `will_migrate`.
 
 ## Gate scope
 
@@ -8,27 +8,27 @@ The gate is evaluated per [part](data-target-state.md#parts) and environment. Fo
 
 ## Decisions stage
 
-A decision passes when its file validates against its catalog schema, no item is `open` or `stale`, and its catalog `rules` pass. `obsolete` items are ignored.
+A Decision passes, and so is `made`, when its file validates against its catalog schema, no item is `open` or `stale`, and its catalog `rules` pass. `obsolete` items are ignored. See [Decision status](data-decisions.md#decision-status).
 
-`will_migrate` is the first decision. While any of its items is not `decided`, the gate reports it as open for the whole TLA, and no later stage can finish.
+`will_migrate` is the first Decision. While any of its items is not `decided`, the gate reports it as `proposed` for the whole TLA, and no later stage can finish.
 
-A `target_state` section is settled when every decision that feeds it passes, it has no empty, `unknown`, `pending_decision`, or `pending_evidence` values, and rerunning the decision agent changes nothing. A run applies cascades for at most 3 rounds. If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates. `create` passes. Parts of a TLA can move ahead while other decisions are open.
+A `target_state` section is settled when every Decision that feeds it is `made`, it has no empty, `unknown`, `pending_decision`, or `pending_evidence` values, and rerunning the target-state agent changes nothing. A run applies cascades for at most 3 rounds. If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates. `create` passes. Parts of a TLA can move ahead while other Decisions are `proposed`.
 
 ## Readiness stage
 
 A check passes when, if it applies:
 
-1. `readiness.yaml` has a result for the check, and for each environment in `target_state.environments` if the check is environment-scoped.
+1. `readiness.yaml` has a result for the check, for each environment in `target_state.environments` if the check is environment-scoped, and for each application repository with `will_migrate` true if it is repository-scoped.
 2. No result has status `unknown`.
 3. `detail` satisfies the catalog's allowed values. For example, `infrastructure_repo` has a `strategy` from the catalog list.
 
-`requested` passes: the status is known, and the outstanding request becomes a follow-up ticket. A check that has not passed blocks only the transformations named in the catalog entry's `blocks` field. See [Readiness check catalog](data-readiness.md#readiness-check-catalog).
+`requested` passes: the status is known, and planning adopts the outstanding request as the ticket of the check's task. Passing this stage is not completion: a task's node is complete only when its checks are `done` or `not_needed`. Passing this stage orders nothing. A check decides whether its task is needed and finished, and only the tasks that `require` that task wait for it. See [Relationship to planning](data-readiness.md#relationship-to-planning).
 
 ## Discovery complete
 
 Discovery is complete for the TLA when:
 
-1. Every decision is made, including `will_migrate` for every repository.
+1. Every Decision that is not `obsolete` is `made`, including `will_migrate` for every repository.
 2. `target_state.yaml` has no empty, `unknown`, `pending_decision`, or `pending_evidence` values, and every part has passed in every environment.
 3. Every open question linked from `open_questions_url` is closed.
 4. Every capability evidence file `evidence/capability-<id>.md` has an evidence block with no `unknown` `applicability` or `activation` (ADR 0015, [Capability evidence](flow-discovery.md#capability-evidence)). A missing or malformed block is a gate failure.

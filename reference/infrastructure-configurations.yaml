@@ -1,4 +1,4 @@
-# Infrastructure configurations. One infrastructure.{configuration} item is raised per entry.
+# Infrastructure configurations. One infrastructure_configurations.{configuration} item is raised per entry.
 # Source: the Opinionated Core Infra repository
 # (https://github.com/northerntrust-internal/apm0003302-azr-opinionated-core-infra).
 # INCOMPLETE: only the configurations the docs already name are listed. Add the rest from that repository.

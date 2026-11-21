@@ -1,5 +1,5 @@
 # Network catalog. Placeholder values only: replace them with the real ranges and cluster names.
-# The decision agent copies a record into target_state.networks when it applies:
+# The target-state agent copies a record into target_state.networks when it applies:
 #   on_prem: when target_state.on_prem_access_required is true.
 #   ckp_cluster: when target_state.target_platform is ckp. Each key holds a list of candidate clusters;
 #     the ckp_cluster decision picks one by name and supplies the hostnames and namespace.

@@ -17,7 +17,7 @@ The flow uses Ariad and moves collaboration and shared context into a Git reposi
 | `data/<tla>/` | One directory per TLA (the application's three-letter identifier). |
 | `data/<tla>/evidence/` | Application-specific evidence submitted by humans or agents. |
 | `data/<tla>/reports/` | Agent-generated reports. They can be regenerated if needed. |
-| `data/<tla>/decisions/` | Human decisions about the discovered current state, one JSON file per decision (for example `directory_lookup.json` or `config.json`). See [Decisions](flow-discovery.md#decisions). |
+| `data/<tla>/decisions/` | The Decisions about the discovered current state, one JSON file per decision type (for example `graph_access.json` or `config.json`). See [Decisions](flow-discovery.md#decisions). |
 | `data/<tla>/*.yaml` | Structured data extracted from evidence. |
 | `` | Documentation for agents and humans about how things work. |
 | `../reference` | Material used by skills and agents: the capability catalog `capabilities.yaml` with its configuration contracts, the other Rules that determine the target state, and the decision catalog. A human or an automated process can update it. |
@@ -25,15 +25,17 @@ The flow uses Ariad and moves collaboration and shared context into a Git reposi
 | `tools/` | Custom tools that complete some tasks deterministically. |
 | `workspace/` | A directory whose contents Git ignores, meant for temporarily cloning other repositories. |
 
-> **TODO (diagram): annotated repository tree.** Render the table above as a tree (`data/<tla>/` with `evidence/`, `reports/`, `decisions/`, and the YAML files; ``; `reference/`; `skills/`; `tools/`; `workspace/`). Mark who writes each location (humans, extraction agent, decision agent, nobody/Git-ignored) and which paths trigger which agent. Lower priority than the agent diagram below, since the table already covers the content.
+> **TODO (diagram): annotated repository tree.** Render the table above as a tree (`data/<tla>/` with `evidence/`, `reports/`, `decisions/`, and the YAML files; ``; `reference/`; `skills/`; `tools/`; `workspace/`). Mark who writes each location (humans, extraction agent, target-state agent, nobody/Git-ignored) and which paths trigger which agent. Lower priority than the agent diagram below, since the table already covers the content.
 
 ## The shared context agents
 
 Two agents maintain the shared context. Both use the deterministic tools in `tools/` to validate, merge, and compute.
 
-**The extraction agent** extracts data from evidence into data files. It runs on commits that touch `evidence/` and writes `tla_info.yaml`, `current_state.yaml`, and `readiness.yaml`. It also runs for `readiness.yaml` when `target_state.environments` changes, because environment-scoped results are keyed by environment. Its commits are not marked `[skip agents]`, because they are the decision agent's input.
+**The extraction agent** extracts data from evidence into data files. It runs on commits that touch `evidence/` and writes `tla_info.yaml`, `current_state.yaml`, and `readiness.yaml`. It also runs for `readiness.yaml` when `target_state.environments` changes, because environment-scoped results are keyed by environment. Its commits are not marked `[skip agents]`, because they are the target-state agent's input.
 
-**The decision agent** manages decisions and evolves the target state. It runs on commits that touch the three data files above, `decisions/`, or `../reference`. It writes the `suggestions` in each decision file and writes `target_state.yaml`. Its own commits carry `[skip agents]`, because it writes to paths it watches.
+**The target-state agent** suggests answers for decision items and computes the target state. It never answers an item: only humans decide. It runs on commits that touch the three data files above, `decisions/`, or `../reference`. It writes the `suggestions` in each decision file and writes `target_state.yaml`. Its own commits carry `[skip agents]`, because it writes to paths it watches.
+
+As its last step, the target-state agent runs the planner in `tools/`, which regenerates `plan.yaml` from the data files, `decisions/`, `task_results/`, the previous `plan.yaml`, and the catalogs in `reference/`. It never reads ticket state. CI runs the planner too, and fails when the committed `plan.yaml` is out of date. See [Planning and orchestration](flow-planning.md#the-plan-file).
 
 ```mermaid
 flowchart LR
@@ -41,7 +43,7 @@ flowchart LR
     EA --> TLA["tla_info.yaml"]
     EA --> CUR["current_state.yaml"]
     EA --> RDY["readiness.yaml"]
-    TLA --> DA["Decision agent"]
+    TLA --> DA["Target-state agent"]
     CUR --> DA
     RDY --> DA
     DEC["decisions/ (human decides)"] --> DA
@@ -49,6 +51,8 @@ flowchart LR
     DA --> SUG["decisions/ (ai suggestions)"]
     SUG --> DEC
     DA --> TS["target_state.yaml"]
+    TS --> PL["Planner"]
+    PL --> PLAN["plan.yaml"]
     TS -.->|"environments changed"| EA
 ```
 

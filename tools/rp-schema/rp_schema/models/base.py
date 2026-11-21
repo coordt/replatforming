@@ -70,7 +70,7 @@ class TargetMeta(Meta):
     fingerprints: Opt[dict[str, str]] = Field(
         default=None,
         description=(
-            "Map of section name to fingerprint, written by the decision agent on every run. "
+            "Map of section name to fingerprint, written by the target-state agent on every run. "
             "Sections are `infrastructure.<environment>` and `application.<environment>.<repository>`. "
             "Tickets copy these to tell a stale ticket from a current one."
         ),

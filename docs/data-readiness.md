@@ -16,13 +16,13 @@ Each catalog entry has:
 
 - **id:** Stable snake_case identifier. It is the key used in `readiness.yaml`.
 - **question:** The question the check answers.
-- **scope:** `tla` (one result) or `environment` (one result per environment in `target_state.environments`). Region scope is not supported.
+- **scope:** `tla` (one result), `environment` (one result per environment in `target_state.environments`), or `repository` (one result per application repository with `will_migrate` true). Region scope is not supported. A check has the same scope as its task, so each result belongs to exactly one node.
 - **discovery:** How the answer is found: `source` (the source of truth), `lookup` (the query or lookup to perform), and `performer` (`agent` or `human`).
 - **detail:** Optional check-specific fields to record, with allowed values.
 - **applies_when:** Optional condition. The check applies only when at least one item that is not `obsolete` matches `item`, an ID pattern, and any other fields named. For example, `{item: "config.*", destination: app_config}`. Without it, the check always applies.
-- **blocks:** The transformations that depend on the check, such as the deployment or verification tickets for the repositories or items the check covers. Planning orders them after the check passes. See [Relationship to planning](#relationship-to-planning).
+- **task:** Required. The id of the task in `reference/tasks.yaml` that does the check's work, such as `entra_onboarding` for `app_registration`. Every task except a decision task is named by at least one check, which is how its completion is known. Several checks may name the same task. A check orders nothing: the tasks that depend on the work `require` its task. See [Relationship to planning](#relationship-to-planning).
 
-The `blocks` values in the examples on this page are illustrative. The real mapping lives only in `reference/readiness-checks.yaml`, which does not exist yet. See [Deferred](data-deferred.md).
+The entries in `reference/readiness-checks.yaml` do not have their `task` values yet. See [Deferred](data-deferred.md).
 
 The catalog is not pinned. Adding a check means adding a catalog entry, and existing `readiness.yaml` files then fail the gate on the next run until the new check is investigated. This may reopen the affected parts.
 
@@ -31,9 +31,10 @@ The catalog is not pinned. Adding a check means adding a catalog entry, and exis
 These checks are in `../reference/readiness-checks.yaml`:
 
 - `infrastructure_repo`, scope `tla`, with `detail.strategy`. It records whether the infrastructure repository exists and how it is built. A repository in `target_state.infrastructure_repos` that doesn't exist yet means the check is `not_started`.
+- `mirror_repo`, scope `repository`. It records whether the repository's mirror exists and is current. A `mirror_repo_url` of `create` means the check is `not_started`. Each repository's mirror is its own node, so a repository's transformations wait only for its own mirror.
 - `app_registration`, scope `environment`. It records whether the app registration exists in each environment. It passes when `task_results/entra_onboarding.yaml` has an entry for the environment, which records the registration's `client_id`. See [Task Results](data-task-results.md#entra_onboarding).
 - `infrastructure_deployed`, scope `environment`. It records whether the target infrastructure is deployed in the environment. When it becomes `done`, it triggers the post-deployment investigation, which writes the [deployed evidence](data-target-state.md#deployed-evidence).
-- `infrastructure_endpoints`, scope `environment`. It passes when the deployed evidence file for the environment exists. It blocks `firewall_requests`. Data stores that stay on-prem are exempt from both checks, because their endpoints come from a human decision.
+- `infrastructure_endpoints`, scope `environment`. It passes when the deployed evidence file for the environment exists. The `firewall_requests` task requires its task. Data stores that stay on-prem are exempt from both checks, because their endpoints come from a human decision.
 
 Both `infrastructure_*` checks apply to every environment in `target_state.environments`. They are not subject to the `will_migrate` skip, because the decided environments are always deployed.
 
@@ -47,14 +48,14 @@ These checks are in `../reference/readiness-checks.yaml`. All are scope `environ
 - `entra_sync_scope`.
 - `identity_egress`.
 
-`workload_identity`, `graph_permission_grant`, and `identity_egress` apply when a `directory_lookup` item exists. For TLAs with external users, the catalog also has `ping_client_registration`, `oes_onboarding`, and `directory_test_identities`. They apply when the `authorization.external_user_identity` item exists.
+`workload_identity`, `graph_permission_grant`, and `identity_egress` apply when a `graph_access` item exists. For TLAs with external users, the catalog also has `ping_client_registration`, `oes_onboarding`, and `directory_test_identities`. They apply when the `external_user_identity.{tla}` item exists.
 
 ### Connectivity and configuration checks
 
 These checks are in `../reference/readiness-checks.yaml`. All are scope `environment`:
 
 - `certificates`, for the `target_state.networks` hostnames.
-- `firewall_requests`, for the `target_state.flows`, which cover the target integrations and data stores that cross networks. It is blocked by `infrastructure_endpoints`.
+- `firewall_requests`, for the `target_state.flows`, which cover the target integrations and data stores that cross networks. Its task requires the task of `infrastructure_endpoints`.
 - `app_config`, which applies when a config item has `destination: app_config`.
 
 ## Readiness results
@@ -85,10 +86,19 @@ A result has:
 
 The evidence files say why a result is `unknown` or `not_needed`.
 
-For `environment`-scoped checks, the result is a map keyed by environment name. The keys must match `target_state.environments`.
+For `environment`-scoped checks, the result is a map keyed by environment name. The keys must match `target_state.environments`. For `repository`-scoped checks, it is a map keyed by repository name, one per application repository with `will_migrate` true.
 
 ## Relationship to planning
 
-Planning maps the difference between `current_state` and `target_state` to transformations, and `readiness` tells it what to do about each prerequisite. For example, `app_registration.UAT: requested` produces a "follow up on request" ticket, and `not_started` produces a "create" ticket. A `create` value in `target_state` means the matching repository check is `not_started`.
+Planning turns the data into task nodes: decisions, readiness checks, and the transformations that close the gap between `current_state` and `target_state`. A `create` value in `target_state` means the matching repository check is `not_started`.
 
-A check that has not passed blocks the transformations in its catalog `blocks` field, and planning orders those tickets after it. For example, `certificates` and `firewall_requests` block the deployment verification of the repositories that use the hostnames and flows, and `app_registration` blocks the transformations that create the secrets for it. Transformations not named in any unpassed check are not blocked.
+A check decides whether its task is needed and whether it is finished. It does not order anything (ADR 0017):
+
+- `not_started` or `requested`: the task's node is in the plan. With `requested`, the plan copies the result's `ticket` URL into the node and Ariad creates no ticket. For example, `app_registration.UAT: requested` makes that request the `entra_onboarding` ticket for UAT.
+- `done` or `not_needed`: the node is `complete`, even with no ticket, for example an Isolation Zone another team already built.
+- `unknown`: the node is `waiting_on_inputs`, and so are the nodes that require it.
+- A node whose ticket is closed but whose check is not `done` stays incomplete, so the tasks that require it keep waiting.
+
+When a task has several checks, its node is in the plan when any of them is `not_started` or `requested`, and complete only when all of them are `done` or `not_needed`. A complete node whose check later regresses gets a follow-up node. See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
+
+Ordering comes only from the `requires` of the tasks in `reference/tasks.yaml`. For example, a repository's deployment verification requires the `certificates` and `firewall_requests` tasks for its environment. See [Readiness and completion](flow-planning.md#readiness-and-completion).
