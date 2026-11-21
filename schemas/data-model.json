@@ -397,7 +397,7 @@
     },
     "AzureNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` network record, confirmed by the deployed evidence.",
+      "description": "An `azure` network record, confirmed by the `infrastructure_deployed` task result.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network.",
@@ -1963,9 +1963,74 @@
       "title": "DependencyLifecycle",
       "type": "object"
     },
+    "DeployedAzureNetwork": {
+      "additionalProperties": false,
+      "description": "An `azure` network record as deployed. It confirms the matching `tla_info.deployed_networks` record.",
+      "properties": {
+        "name": {
+          "description": "The name flows use to refer to the network.",
+          "examples": [
+            "tst-dev-vnet"
+          ],
+          "title": "Name",
+          "type": "string"
+        },
+        "subscription": {
+          "description": "The Azure subscription.",
+          "examples": [
+            "tst-dev-sub"
+          ],
+          "title": "Subscription",
+          "type": "string"
+        },
+        "vnet": {
+          "description": "The virtual network.",
+          "examples": [
+            "tst-dev-vnet"
+          ],
+          "title": "Vnet",
+          "type": "string"
+        },
+        "subnets": {
+          "description": "Subnets of the virtual network.",
+          "examples": [
+            [
+              "tst-dev-data-subnet"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Subnets",
+          "type": "array"
+        },
+        "ranges": {
+          "description": "Address ranges of the network.",
+          "examples": [
+            [
+              "10.20.2.0/24"
+            ]
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Ranges",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "subscription",
+        "vnet",
+        "subnets",
+        "ranges"
+      ],
+      "title": "DeployedAzureNetwork",
+      "type": "object"
+    },
     "DeployedNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` network record known from the documents.\n\nSeeds the `azure` records of `target_state.networks`; the deployed evidence confirms it.",
+      "description": "An `azure` network record known from the documents.\n\nSeeds the `azure` records of `target_state.networks`; the `infrastructure_deployed` task result confirms it.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network.",
@@ -2576,8 +2641,8 @@
           "$ref": "#/$defs/rp_schema__models__target_state__Destination",
           "description": "The endpoint address and ports the flow reaches.",
           "x-origin": {
-            "derived": "data_storage[*].destination",
-            "note": "For an integration flow, the endpoint is `integrations[*].destinations`."
+            "derived": "data_storage[*].deployed_endpoint",
+            "note": "For a kept store the endpoint is `data_storage[*].destination`, and for an integration flow `integrations[*].destinations`."
           }
         }
       },
@@ -2905,6 +2970,76 @@
         "configurations"
       ],
       "title": "Infrastructure",
+      "type": "object"
+    },
+    "InfrastructureDeployed": {
+      "additionalProperties": false,
+      "description": "task_results/infrastructure_deployed.yaml: the deployed values per environment.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta",
+          "description": "Standard metadata section carrying the schema version."
+        },
+        "environments": {
+          "additionalProperties": {
+            "$ref": "#/$defs/InfrastructureDeployedEnvironment"
+          },
+          "description": "Map of target environment name to its result. An environment without an entry is not deployed yet.",
+          "title": "Environments",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "environments"
+      ],
+      "title": "InfrastructureDeployed",
+      "type": "object"
+    },
+    "InfrastructureDeployedEnvironment": {
+      "additionalProperties": false,
+      "description": "The post-deployment result for one environment.",
+      "properties": {
+        "networks": {
+          "description": "The deployed `azure` network records. They confirm `tla_info.deployed_networks` and are not an Origin.",
+          "items": {
+            "$ref": "#/$defs/DeployedAzureNetwork"
+          },
+          "title": "Networks",
+          "type": "array"
+        },
+        "data_stores": {
+          "additionalProperties": {
+            "$ref": "#/$defs/rp_schema__models__target_state__Destination"
+          },
+          "description": "Map of migrated data store name to its deployed endpoint. Kept stores are not listed.",
+          "examples": [
+            {
+              "tst-orders": {
+                "ip": "10.20.2.10",
+                "ports": [
+                  5432
+                ]
+              }
+            }
+          ],
+          "title": "Data Stores",
+          "type": "object"
+        },
+        "ticket": {
+          "description": "URL of the ticket that produced this result.",
+          "examples": [
+            "https://github.com/example/replatforming/issues/91"
+          ],
+          "title": "Ticket",
+          "type": "string"
+        }
+      },
+      "required": [
+        "networks",
+        "ticket"
+      ],
+      "title": "InfrastructureDeployedEnvironment",
       "type": "object"
     },
     "Ingress": {
@@ -5012,7 +5147,7 @@
               "type": "string"
             }
           ],
-          "description": "The network flows covering the integrations and data stores that cross networks. `pending_evidence` until the deployed evidence exists for the environment.",
+          "description": "The network flows covering the integrations and data stores that cross networks. `pending_evidence` until `task_results/infrastructure_deployed.yaml` has an entry for the environment.",
           "title": "Flows"
         },
         "workload_identity": {
@@ -6311,7 +6446,25 @@
           "description": "The endpoint of a kept store. Required when `disposition` is `keep`.",
           "x-origin": {
             "decision": "data_storage.destination",
-            "note": "Decided only for a kept store. A migrated store's endpoint is a Gap until deployed evidence is modeled."
+            "note": "Decided only for a kept store. A migrated store's endpoint is `deployed_endpoint`."
+          }
+        },
+        "deployed_endpoint": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/rp_schema__models__target_state__Destination"
+            },
+            {
+              "const": "pending_evidence",
+              "type": "string"
+            }
+          ],
+          "default": null,
+          "description": "The deployed endpoint of a migrated store. `pending_evidence` until the infrastructure is deployed in the target environment that `source_environment` maps to. Absent for a kept store.",
+          "title": "Deployed Endpoint",
+          "x-origin": {
+            "note": "The entry keyed by the store's `name`.",
+            "task": "infrastructure_deployed.{environment}.data_stores.*"
           }
         },
         "item": {

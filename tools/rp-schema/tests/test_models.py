@@ -241,6 +241,20 @@ def test_entra_onboarding_results_are_keyed_by_environment_with_a_ticket():
     assert m.__name__ in _schema()["$defs"]
 
 
+def test_infrastructure_deployed_results_hold_networks_and_store_endpoints_per_environment():
+    """#68: the deployed azure records and migrated store endpoints, keyed by environment, with a ticket."""
+    from rp_schema.models import TASK_RESULTS
+
+    m = TASK_RESULTS["infrastructure_deployed"]
+    net = {"name": "v", "subscription": "s", "vnet": "v", "subnets": ["a"], "ranges": ["10.0.0.0/24"]}
+    env = {"networks": [net], "data_stores": {"tst-orders": {"ip": "10.0.0.5", "ports": [5432]}}, "ticket": "u"}
+    r = m.model_validate({"meta": {"schema_version": 1}, "environments": {"DEV": env}})
+    assert r.environments["DEV"].data_stores["tst-orders"].ports == [5432]
+    with pytest.raises(ValidationError):  # the ticket URL is required
+        m.model_validate({"meta": {"schema_version": 1}, "environments": {"DEV": {"networks": [net]}}})
+    assert m.__name__ in _schema()["$defs"]
+
+
 def test_audience_is_pending_evidence_until_onboarded_but_tenant_is_not():
     """Only the task-sourced `audience` names the `pending_evidence` sentinel in the export."""
     props = _schema()["$defs"]["EnvironmentToken"]["properties"]

@@ -56,6 +56,7 @@ def test_authorization_claims_is_the_ldap_attributes_target_decision_alone():
 
 
 def test_ckp_cluster_network_is_the_ckp_cluster_decision_not_a_gap():
+    """The `ckp_cluster` network record is the `ckp_cluster` decision, not a Gap."""
     from rp_schema.models.target_state import CkpClusterNetwork
 
     for name, f in CkpClusterNetwork.model_fields.items():
@@ -66,6 +67,7 @@ def test_ckp_cluster_network_is_the_ckp_cluster_decision_not_a_gap():
 
 
 def test_ckp_cluster_decision_resolves_in_the_networks_catalog():
+    """The `ckp_cluster` decision resolves in the networks catalog."""
     import yaml
 
     from rp_schema.lineage_check import rule_problem
@@ -94,14 +96,27 @@ def test_data_storage_catalog_requires_destination_only_for_keep():
 
 
 def test_datastore_destination_is_the_data_storage_destination_decision():
+    """A kept store's `destination` is the `data_storage.destination` decision."""
     defs = TargetState.model_json_schema()["$defs"]
     assert defs["DataStore"]["properties"]["destination"]["x-origin"]["decision"] == "data_storage.destination"
     assert "destination" not in defs["DataStore"].get("required", [])
 
 
-def test_flow_destination_is_derived_from_the_data_store_destination():
+def test_migrated_store_endpoint_is_a_task_origin_not_a_gap():
+    """#68: a migrated store's endpoint comes from the infrastructure_deployed result."""
+    props = TargetState.model_json_schema()["$defs"]["DataStore"]["properties"]
+    assert props["deployed_endpoint"]["x-origin"]["task"] == "infrastructure_deployed.{environment}.data_stores.*"
+    assert "gap" not in props["destination"]["x-origin"]
+    assert {"const": "pending_evidence", "type": "string"} in props["deployed_endpoint"]["anyOf"]
+    assert not [
+        p for p in check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE, TASK_RESULTS) if "data_storage" in p
+    ]
+
+
+def test_flow_destination_is_derived_from_the_deployed_endpoint():
+    """#68: the flow endpoint is Derived from the task-sourced endpoint."""
     flow = TargetState.model_json_schema()["$defs"]["Flow"]["properties"]["destination"]
-    assert flow["x-origin"]["derived"] == "data_storage[*].destination"
+    assert flow["x-origin"]["derived"] == "data_storage[*].deployed_endpoint"
 
 
 def test_by_environment_is_environment_keyed_environment_token_model():

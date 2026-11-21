@@ -46,7 +46,7 @@ This data comes from static documents and describes the TLA and the work scope.
 
   In both conventions `{apm_id}` is written as is and `{tla}` is lowercased, so `apm0000001` and `TST` give `apm0000001-tst-infrastructure`. A repository that doesn't exist yet is still recorded by its URL. The [readiness checks](data-readiness.md) record whether it exists.
 - **target_regions:** A list of target regions, or `unknown`. For example, `centralus`, `eastus2`. Copied to `target_state.regions`.
-- **deployed_networks:** A map of environment name to the `azure` [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents. It seeds the `azure` records of `target_state.networks`, and the [deployed evidence](data-target-state.md#deployed-evidence) confirms it. It holds no `on_prem` or `ckp_cluster` records. Those come from `reference/networks.yaml`, see `target_state.on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
+- **deployed_networks:** A map of environment name to the `azure` [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents. It seeds the `azure` records of `target_state.networks`, and the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) confirms it. It holds no `on_prem` or `ckp_cluster` records. Those come from `reference/networks.yaml`, see `target_state.on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
 
 Typical sources of evidence for this section are:
 

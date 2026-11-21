@@ -101,7 +101,7 @@ The first-pass inventory (`../research/target-state-origin-inventory.md`) found:
 - 8 prose/model disagreements
 - 5 dangling references
 
-At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist. ADR 0015 closed it with the catalog `reference/capabilities.yaml`. Other Gaps include `on_prem_access_required` and `flows[*].source_network` for `aca`. ADR 0016 closed `authorization.token_contract.by_environment.*` with the `task` Origin kind.
+At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist. ADR 0015 closed it with the catalog `reference/capabilities.yaml`. Other Gaps include `on_prem_access_required` and `flows[*].source_network` for `aca`. ADR 0016 closed `authorization.token_contract.by_environment.*` with the `task` Origin kind, and the migrated data store endpoint with the `infrastructure_deployed` task result.
 
 ## Follow-up work (separate efforts)
 
@@ -114,7 +114,7 @@ At the time, the largest Gap was `capabilities[*]`, because the capability rules
 4. **Model findings** (the model wins, ADR 0001):
    - `CkpClusterNetwork` is Decision `ckp_cluster.ckp_cluster`. The `ckp_cluster` catalog entry gains `resolves_in`, written as a Rule address (for example `networks.yaml#ckp_cluster.{business_unit}.{environment}`), meaning the decided value is a key in that mapping. The catalog's `meta.version` is not bumped while the catalog is still being settled.
    - `authorization.claims` stops copying `oid`/`tid` and is Decision `ldap_attributes.target` alone.
-   - `DataStore` gains `destination: Opt[Destination]` (singular, since a `data_storage` item is already per environment). A kept store's endpoint is a new `data_storage.destination` decision field, required when `disposition` is `keep`. A migrated store's destination stays a declared Gap until deployed evidence is modeled. `Flow.destination` is then Derived.
+   - `DataStore` gains `destination: Opt[Destination]` (singular, since a `data_storage` item is already per environment). A kept store's endpoint is a new `data_storage.destination` decision field, required when `disposition` is `keep`. A migrated store's endpoint is `deployed_endpoint`, a `task` Origin from `infrastructure_deployed` (ADR 0016, #68). `Flow.destination` is Derived from it.
    - `authorization.token_contract.by_environment` becomes a dict of an `EnvironmentToken` model with `issuer`, `audience` and `tenant`.
    - `identity_crosswalk.to` moves from prose into `reference/ldap-attribute-map.yaml` as `identity_crosswalk.to`, so its Origin is `{rule: ldap-attribute-map.yaml#identity_crosswalk.to}`.
 5. **Docs:** fix the 8 prose/model disagreements in `../data-target-state.md`, then replace its Origin statements with a link to the Lineage map. D2 is fixed in the `decisions.yaml` rule text, not the prose. D5 is fixed in `../data-deferred.md`: `runtime_behavior` is not an Origin, but it may inform the deployment suggestion.

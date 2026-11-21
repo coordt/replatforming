@@ -26,7 +26,7 @@ _CKP_RECORD: dict[str, JsonValue] = {
 
 
 class AzureNetwork(Model):
-    """An `azure` network record, confirmed by the deployed evidence."""
+    """An `azure` network record, confirmed by the `infrastructure_deployed` task result."""
 
     name: str = Field(
         description="The name flows use to refer to the network.",
@@ -440,8 +440,20 @@ class DataStore(Model):
         json_schema_extra={
             "x-origin": {
                 "decision": "data_storage.destination",
-                "note": "Decided only for a kept store. A migrated store's endpoint is a Gap until deployed "
-                "evidence is modeled.",
+                "note": "Decided only for a kept store. A migrated store's endpoint is `deployed_endpoint`.",
+            }
+        },
+    )
+    deployed_endpoint: Opt[Destination | Literal["pending_evidence"]] = Field(
+        default=None,
+        description=(
+            "The deployed endpoint of a migrated store. `pending_evidence` until the infrastructure is deployed "
+            "in the target environment that `source_environment` maps to. Absent for a kept store."
+        ),
+        json_schema_extra={
+            "x-origin": {
+                "task": "infrastructure_deployed.{environment}.data_stores.*",
+                "note": "The entry keyed by the store's `name`.",
             }
         },
     )
@@ -545,8 +557,9 @@ class Flow(Model):
         description="The endpoint address and ports the flow reaches.",
         json_schema_extra={
             "x-origin": {
-                "derived": "data_storage[*].destination",
-                "note": "For an integration flow, the endpoint is `integrations[*].destinations`.",
+                "derived": "data_storage[*].deployed_endpoint",
+                "note": "For a kept store the endpoint is `data_storage[*].destination`, and for an integration "
+                "flow `integrations[*].destinations`.",
             }
         },
     )
@@ -1027,7 +1040,7 @@ class TargetState(Model):
     flows: Pending[list[Flow]] | Literal["pending_evidence"] = Field(
         description=(
             "The network flows covering the integrations and data stores that cross networks. "
-            "`pending_evidence` until the deployed evidence exists for the environment."
+            "`pending_evidence` until `task_results/infrastructure_deployed.yaml` has an entry for the environment."
         )
     )
     workload_identity: Pending[dict[str, WorkloadIdentity]] = Field(

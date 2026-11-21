@@ -94,7 +94,7 @@ The key-to-consumer-to-capability trace is what later allows the flow to tell wh
 
 Readiness investigations answer the question "what has already been done?" They are skills in `skills/` and can run at any time. Their findings are evidence, and decision suggestions may cite them.
 
-A post-deployment investigation is a discovery mode. It runs for an environment when that environment's `infrastructure_deployed` check is `done`, and it writes only `evidence/deployed/<environment>.yaml`. See [Deployed evidence](data-target-state.md#deployed-evidence).
+A post-deployment investigation is a discovery mode. It runs for an environment when that environment's `infrastructure_deployed` check is `done`, and it writes only `evidence/tasks/infrastructure_deployed/<environment>.yaml`. Extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) from it. See [Deployed evidence](data-target-state.md#deployed-evidence).
 
 ## Target state evolution
 
