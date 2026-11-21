@@ -196,7 +196,7 @@ While any item it depends on is `open` or `stale`, a field is `pending_decision`
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
-| `authorization.token_contract.token_type` | Decision `token_contract.token_type` | `token_contract` raised (some `authorization` item exists, or "the target platform exposes an API": no data path) | D3 | TS L327; DY L284-312 |
+| `authorization.token_contract.token_type` | Decision `token_contract.token_type` | `token_contract` raised (some `authorization` item exists, or some `current_state.deployment` app declares an http route; see #69) | D3 | TS L327; DY L284-312 |
 | `authorization.token_contract.token_version` | Decision `token_contract.token_version` | same | | DY L297 |
 | `authorization.token_contract.allowed_callers` | Decision `token_contract.allowed_callers` (no suggestion) | same | | DY L298-302 |
 | `authorization.token_contract.required_roles` | Decision `token_contract.required_roles` (suggested as the union of `authorization.app_role`) | same | | DY L303, L308 |
@@ -293,5 +293,5 @@ The probe rows collapse `liveness` and `readiness` with `{...}` (12 model leaves
 
 - **Cross-part dependency.** `key_vault_secrets` is in the infrastructure part (TS L139), but `consumers[*].capability` depends on `capabilities`, which is in the application part.
 - **Unresolvable `unknown`.** `regions` copies `ti.target_regions`, which may be `unknown`. No decision resolves it, so the gate can only pass by editing `tla_info`.
-- **Untyped trigger.** The `token_contract` trigger "the target platform exposes an API" (DY L289) has no data path, so `authorization.token_contract` is conditional on something nothing records.
+- **Untyped trigger. Resolved by #69:** the trigger now reads `current_state.deployment` http routes. Kept as the historical record. The `token_contract` trigger "the target platform exposes an API" (DY L289) has no data path, so `authorization.token_contract` is conditional on something nothing records.
 - **Unconstrained schema.** `authorization.token_contract.by_environment` is typed `dict[str, dict[str, str]]` in M. The keys `issuer`, `audience` and `tenant` are documented but not enforced.
