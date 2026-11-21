@@ -88,6 +88,10 @@ _Avoid_: Rework, reopen
 A task's declared dependency on another task. It is the only declared source of edges between nodes; the planner also generates `environments_in_order` and `same_repository` edges. A required task with no node is an error unless a named edge condition excludes it.
 _Avoid_: After, blocks, depends on
 
+**Edge condition**:
+A named condition on a `requires` edge, such as `consumes_secret`, that lets the required task legitimately have no node, so a repository that consumes nothing does not wait.
+_Avoid_: Guard, filter
+
 **Plan**:
 `data/<tla>/plan.yaml`, the DAG of nodes and edges that a deterministic planner generates and Ariad syncs tickets to. Nobody edits it by hand; Ariad writes only each node's `ticket`.
 _Avoid_: Schedule, roadmap
