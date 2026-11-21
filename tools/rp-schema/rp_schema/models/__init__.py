@@ -10,6 +10,8 @@ from .target_state import TargetState
 from .task_results import TASK_RESULTS
 from .tla_info import TlaInfo
 
+# ruff: file-ignore[non-empty-init-module]
+
 SCHEMA_VERSION = 1
 
 FILE_MODELS = [TlaInfo, CurrentState, TargetState, DecisionFile, Readiness, *TASK_RESULTS.values()]

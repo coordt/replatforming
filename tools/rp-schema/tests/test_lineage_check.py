@@ -1,5 +1,7 @@
 """Seams: `check_lineage(...)` and `rule_problem(...)`, the Lineage map check (spec: "The check")."""
 
+# ruff: file-ignore[import-private-name]
+
 from typing import Annotated, Literal
 
 import pytest
@@ -18,24 +20,34 @@ DIRECT = {"direct": "current_state.name"}
 
 
 class Item(BaseModel):
+    """An item in the current-state catalog."""
+
     id: str
 
 
 class Cur(BaseModel):
+    """Current-state model used to resolve direct lineage addresses."""
+
     name: str
     items: list[Item]
 
 
 class Tla(BaseModel):
+    """Top-level-application model used to resolve direct addresses."""
+
     tla: str
 
 
 class Az(BaseModel):
+    """Azure network variant used to validate derived paths."""
+
     kind: Literal["azure"] = Field(json_schema_extra={"x-origin": DIRECT})
     name: str = Field(json_schema_extra={"x-origin": DIRECT})
 
 
 class Op(BaseModel):
+    """On-premises network variant used to validate derived paths."""
+
     kind: Literal["on_prem"] = Field(json_schema_extra={"x-origin": DIRECT})
     name: str = Field(json_schema_extra={"x-origin": DIRECT})
 
@@ -65,11 +77,12 @@ TASKS = {"onboard": EnvTask, "once": TlaTask}
 
 
 def target(**fields):
-    """Name -> (type, extra dict or None)"""
+    """Build a target model from field names, types, and schema extras."""
     return create_model("Target", **{k: (t, Field(json_schema_extra=e)) for k, (t, e) in fields.items()})
 
 
 def run(tmp_path, **fields):
+    """Write reference catalogs and check lineage for a generated target model."""
     ref = tmp_path / "reference"
     ref.mkdir(exist_ok=True)
     (ref / "decisions.yaml").write_text(
@@ -82,24 +95,32 @@ def run(tmp_path, **fields):
 
 
 def o(**entry):
+    """Wrap an origin entry in the `x-origin` schema-extra shape."""
     return {"x-origin": entry}
 
 
 def only(problems, text):
+    """Assert exactly one reported problem contains the expected text."""
     assert len(problems) == 1 and text in problems[0], problems
 
 
 def test_valid_fixture_has_no_problems_and_prints_summary(tmp_path, capsys):
+    """Valid direct and decision origins pass and contribute to the summary."""
     assert run(tmp_path, a=(str, o(direct="current_state.name")), b=(str, o(decision="dec.field"))) == []
     assert "lineage: 2 fields, 0 gaps, 0 blocked by gap" in capsys.readouterr().err
 
 
 def test_missing_x_origin(tmp_path):
+    """A target field without `x-origin` is reported."""
     only(run(tmp_path, a=(str, None)), "a: no x-origin")
 
 
 def test_origin_inherited_from_ancestor(tmp_path):
+    """A model's origin applies to its nested fields."""
+
     class Sub(BaseModel):
+        """A nested model used to check inherited origin metadata."""
+
         x: str
         y: str
 
@@ -136,18 +157,22 @@ def test_origin_inherited_from_ancestor(tmp_path):
     ],
 )
 def test_malformed_x_origin_is_reported_not_raised(tmp_path, bad):
+    """Malformed origin values are reported rather than raising exceptions."""
     only(run(tmp_path, a=(str, {"x-origin": bad})), "a: malformed x-origin")
 
 
 def test_note_is_allowed(tmp_path):
+    """An optional note can accompany a valid origin."""
     assert run(tmp_path, a=(str, o(direct="current_state.name", note="hi"))) == []
 
 
 def test_non_dict_json_schema_extra_is_treated_as_missing(tmp_path):
+    """A non-mapping schema extra is treated as a missing origin."""
     only(run(tmp_path, a=(str, lambda s: None)), "a: no x-origin")
 
 
 def test_dangling_direct(tmp_path):
+    """Direct origins must resolve, including through list items and TLA fields."""
     only(run(tmp_path, a=(str, o(direct="current_state.nope"))), "dangling direct")
     only(run(tmp_path, a=(str, o(direct="elsewhere.name"))), "dangling direct")
     ok = run(tmp_path, a=(str, o(direct="current_state.items[*].id")), b=(str, o(direct="tla_info.tla")))
@@ -155,12 +180,14 @@ def test_dangling_direct(tmp_path):
 
 
 def test_dangling_decision(tmp_path):
+    """Decision origins require an existing decision and field."""
     only(run(tmp_path, a=(str, o(decision="nope.field"))), "dangling decision")
     only(run(tmp_path, a=(str, o(decision="dec.nope"))), "dangling decision")
     only(run(tmp_path, a=(str, o(decision="dec"))), "dangling decision")
 
 
 def test_malformed_decision_catalog_is_a_problem(tmp_path):
+    """An invalid decisions catalog leaves the referenced decision dangling."""
     (tmp_path / "reference").mkdir()
     (tmp_path / "reference" / "decisions.yaml").write_text("- 1\n- 2\n")
     problems = check_lineage(target(a=(str, o(decision="dec.field"))), Cur, Tla, tmp_path / "reference")
@@ -168,6 +195,7 @@ def test_malformed_decision_catalog_is_a_problem(tmp_path):
 
 
 def test_derived(tmp_path):
+    """Derived paths resolve through discriminated unions and reject unknown paths."""
     n = (list[Net], None)
     assert run(tmp_path, n=n, m=(str, o(derived="n[kind=azure].name"))) == []
     only(run(tmp_path, a=(str, o(derived="zzz"))), "dangling derived")
@@ -175,6 +203,7 @@ def test_derived(tmp_path):
 
 
 def test_rule_address(tmp_path):
+    """Rule addresses validate paths, files, YAML content, and malformed inputs."""
     ref = tmp_path
     (ref / "nets.yaml").write_text(
         "meta: {version: '1.0'}\non_prem:\n  DEV: [{ranges: [a]}]\n  UAT: [{ranges: [b]}]\n"
@@ -204,15 +233,18 @@ def test_rule_address(tmp_path):
 
 
 def test_rule_path_must_resolve_under_every_entry(tmp_path):
+    """A wildcard rule path must resolve for every matching entry."""
     # UAT's entry lacks `ranges`
     only(run(tmp_path, a=(str, o(rule="nets.yaml#on_prem.{environment}[*].ranges"))), "ranges")
 
 
 def test_rule_wildcard_needs_at_least_one_entry(tmp_path):
+    """A wildcard rule path with no matching entries is reported."""
     only(run(tmp_path, a=(str, o(rule="nets.yaml#empty.{x}"))), "no entries")
 
 
 def test_dict_field_needs_x_keys_of_right_length(tmp_path):
+    """Dictionary fields require one valid `x-keys` entry per key type."""
     base = o(direct="current_state.name")
     only(run(tmp_path, d=(dict[str, str], base)), "d: dict field needs 1 x-keys")
     only(run(tmp_path, d=(dict[str, str], {**base, "x-keys": [DIRECT, DIRECT]})), "d: dict field needs 1 x-keys")
@@ -224,11 +256,13 @@ def test_dict_field_needs_x_keys_of_right_length(tmp_path):
     "bad", [None, "x", {"direct": "current_state.name"}, [None], [{"bogus": 1}], [{"direct": "no"}]]
 )
 def test_malformed_x_keys_is_reported_not_raised(tmp_path, bad):
+    """Malformed dictionary key metadata is reported, not raised."""
     problems = run(tmp_path, d=(dict[str, str], {**o(direct="current_state.name"), "x-keys": bad}))
     assert problems and all("d:" in p for p in problems)
 
 
 def test_x_keys_rule_must_resolve_to_mapping(tmp_path):
+    """An `x-keys` rule must point to a mapping in the rule catalog."""
     ok = {**o(direct="current_state.name"), "x-keys": [{"rule": "nets.yaml#on_prem"}]}
     assert run(tmp_path, d=(dict[str, str], ok)) == []
     bad = {**o(direct="current_state.name"), "x-keys": [{"rule": "nets.yaml#flat.k"}]}
@@ -236,22 +270,26 @@ def test_x_keys_rule_must_resolve_to_mapping(tmp_path):
 
 
 def test_derived_cycle(tmp_path):
+    """Circular derived origins are reported as a cycle."""
     only(run(tmp_path, a=(str, o(derived="b")), b=(str, o(derived="a"))), "derived cycle")
 
 
 def test_gap_and_field_derived_from_it_are_counted_not_failed(tmp_path, capsys):
+    """A gap and its derived field are counted in the summary, not reported as errors."""
     problems = run(tmp_path, g=(str, o(gap="missing rules")), d=(str, o(derived="g")), ok=(str, o(**DIRECT)))
     assert problems == []
     assert "lineage: 3 fields, 1 gaps, 1 blocked by gap" in capsys.readouterr().err
 
 
 def test_blocked_through_a_chain(tmp_path, capsys):
+    """The summary counts each derived field blocked by a gap in its chain."""
     run(tmp_path, g=(str, o(gap="x")), d=(str, o(derived="g")), e=(str, o(derived="d")))
     assert "3 fields, 1 gaps, 2 blocked by gap" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("text", ["- 1\n- 2\n", "decisions: 3\n", "decisions: [1, {id: 2}, {id: ok}]\n", "{: bad", ""])
 def test_load_decisions_never_raises_and_keeps_only_valid_items(tmp_path, text):
+    """Decision loading is resilient and retains only entries with string IDs."""
     (tmp_path / "decisions.yaml").write_text(text)
     load_decisions(tmp_path)
     assert all(isinstance(d["id"], str) for d in decision_items(tmp_path))
@@ -259,16 +297,19 @@ def test_load_decisions_never_raises_and_keeps_only_valid_items(tmp_path, text):
 
 
 def test_load_decisions_missing_file(tmp_path):
+    """A missing decisions file returns a read problem and no decision items."""
     assert load_decisions(tmp_path)[1] == "decisions.yaml: cannot read: FileNotFoundError"
     assert decision_items(tmp_path) == []
 
 
 @pytest.mark.parametrize("path", ["", "a..b", ".a", "a.", "a[", "a]b", "a{b", "a[*]b"])
 def test_tokens_rejects_malformed_paths(path):
+    """Malformed lineage paths do not produce token sequences."""
     assert _tokens(path) is None
 
 
 def test_tokens_splits_valid_paths():
+    """Valid lineage paths are split into field, selector, and placeholder tokens."""
     assert _tokens("a.b[*].c[kind=x].{n}") == ["a", "b", "[*]", "c", "[kind=x]", "{n}"]
 
 
@@ -287,27 +328,36 @@ def test_tokens_splits_valid_paths():
     ],
 )
 def test_load_rule_file_problems(tmp_path, address, setup, text):
+    """Invalid rule addresses, files, and YAML documents return descriptive problems."""
     ref = tmp_path / "reference"
     ref.mkdir()
     (tmp_path / "x.yaml").write_text("p: 1")
     if setup is not None:
         (ref / address.partition("#")[0]).write_text(setup)
     doc, path, problem = _load_rule_file(ref, address)
-    assert doc is None and path == "" and text in problem
+    assert doc is None
+    assert not path
+    assert problem and text in problem
 
 
 def test_load_rule_file_non_utf8(tmp_path):
+    """A non-UTF-8 rule file is reported as a parse problem."""
     (tmp_path / "f.yaml").write_bytes(b"\xff\xfe\x00bad")
     assert "does not parse" in _load_rule_file(tmp_path, "f.yaml#p")[2]
 
 
 def test_dict_field_row_is_not_matched_by_sibling_prefix(tmp_path):
+    """A dictionary field does not match a sibling with a shared name prefix."""
     keyed = {**o(direct="current_state.name"), "x-keys": [DIRECT]}
     assert run(tmp_path, deployment=(str, o(**DIRECT)), deploy=(dict[str, str], keyed)) == []
 
 
 def test_dict_field_with_no_rows_is_a_problem_not_an_error(tmp_path):
+    """A dictionary with no model rows reports missing key metadata cleanly."""
+
     class Empty(BaseModel):
+        """An empty model used as a dictionary value type."""
+
         pass
 
     only(run(tmp_path, d=(dict[str, Empty], o(**DIRECT))), "d: dict field needs 1 x-keys")
