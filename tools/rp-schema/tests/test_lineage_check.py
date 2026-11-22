@@ -128,6 +128,18 @@ def test_origin_inherited_from_ancestor(tmp_path):
     assert run(tmp_path, a=(Sub, o(direct="current_state.name"))) == []
 
 
+def test_inherited_bad_origin_is_reported_once(tmp_path):
+    """A bad entry inherited by several rows is one problem, at the first row, not one per row."""
+
+    class Sub(BaseModel):
+        """A nested model whose rows share their parent's origin."""
+
+        x: str
+        y: str
+
+    only(run(tmp_path, a=(Sub, o(direct="current_state.nope"))), "a.x: dangling direct")
+
+
 @pytest.mark.parametrize(
     "bad",
     [
