@@ -276,7 +276,7 @@ capabilities:
     reason: The only protected call is to a service that is retired.
 ```
 
-What the code does in the target state, one record per capability of the TLA (ADR 0015). Each record is the TLA's [`capability_disposition`](../reference/decisions.yaml) item `capability_disposition.{capability}` applied to the [current capabilities](data-current-state.md#repository-capabilities), with the catalog [`reference/capabilities.yaml`](../reference/capabilities.yaml) supplying the contract. Planning diffs current against target capabilities and emits the catalog's transformations for each outcome, per repository.
+What the code does in the target state, one record per capability of the TLA (ADR 0022). Each record is the TLA's [`capability_disposition`](../reference/decisions.yaml) item `capability_disposition.{capability}` applied to the [current capabilities](data-current-state.md#repository-capabilities), with the catalog [`reference/capabilities.yaml`](../reference/capabilities.yaml) supplying the contract. Planning diffs current against target capabilities and emits the catalog's transformations for each outcome, per repository.
 
 - **capability:** The capability id, from the current state.
 - **status:** `retain`, `replace`, or `retire`: the decision's `disposition`. `replace` means the same capability with a new mechanism.

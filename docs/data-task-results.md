@@ -1,6 +1,6 @@
 # Task Results
 
-Some target values exist only after a person or an agent does work during the migration, such as the client ID Entra generates when an application is onboarded. Those values are recorded in `task_results/`, one versioned file per task id, and target-state fields cite them with the `task` Origin kind. See ADR 0016.
+Some target values exist only after a person or an agent does work during the migration, such as the client ID Entra generates when an application is onboarded. Those values are recorded in `task_results/`, one versioned file per task id, and target-state fields cite them with the `task` Origin kind. See ADR 0021.
 
 ## Task ids and tickets
 

@@ -316,7 +316,7 @@ class ContractSetting(Model):
 
 
 class TargetCapability(Model):
-    """What the code does in the target state, one record per capability of the TLA (ADR 0015)."""
+    """What the code does in the target state, one record per capability of the TLA (ADR 0022)."""
 
     capability: str = Field(
         description="The capability id from `reference/capabilities.yaml`.",

@@ -1,4 +1,4 @@
-"""Lineage map row walker (ADR 0014): one row per real-type leaf path of a model."""
+"""Lineage map row walker (ADR 0021): one row per real-type leaf path of a model."""
 
 import types
 from dataclasses import dataclass
@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
 SENTINEL_LITERALS = {"pending_evidence"}
-EXCLUDED = {("TargetState", "meta")}  # meta is outside lineage (ADR 0014)
+EXCLUDED = {("TargetState", "meta")}  # meta is outside lineage (ADR 0021)
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ def strip(tp: Any) -> tuple[Any, str | None]:
 
 
 def walk(model: type[BaseModel]) -> Walk:
-    """List every Lineage map row of `model` (ADR 0014)."""
+    """List every Lineage map row of `model` (ADR 0021)."""
     rows: list[Row] = []
     levels: dict[str, int] = {}
 

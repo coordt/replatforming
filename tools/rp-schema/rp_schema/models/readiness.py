@@ -15,7 +15,7 @@ from .base import Maybe, Meta, Model, Opt
 class CheckResult(Model):
     """The result of one readiness check."""
 
-    # `unknown` is the shared sentinel, never a member of this enum (ADR 0006).
+    # `unknown` is the shared sentinel, never a member of this enum (ADR 0019).
     status: Maybe[Literal["not_needed", "not_started", "requested", "done"]] = Field(
         description="Where the prerequisite stands. The evidence files say why a result is `unknown` or `not_needed`."
     )

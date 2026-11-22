@@ -1,4 +1,4 @@
-"""`rp-schema check`: the one required CI step (ADR 0009, 0010). Returns a list of problems."""
+"""`rp-schema check`: the one required CI step (ADR 0019, 0020). Returns a list of problems."""
 
 import json
 import re
@@ -141,7 +141,7 @@ def breaking_changes(old: Any, new: Any, path: str = "$", defs: Any = None) -> l
 
     Allowed: new optional property, new enum value, new anyOf member (a sentinel),
     new $defs entry, title/description edits, a free-form string map replaced by a `$ref` to
-    a model whose properties are all plain strings (ADR 0009, #54). Everything else,
+    a model whose properties are all plain strings (ADR 0019, #54). Everything else,
     including anything not recognized, is breaking.
 
     Args:

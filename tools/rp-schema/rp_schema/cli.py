@@ -1,4 +1,4 @@
-"""`uv run --project tools/rp-schema rp-schema check|migrate|generate|lineage [apply]` (ADR 0010)."""
+"""`uv run --project tools/rp-schema rp-schema check|migrate|generate|lineage [apply]` (ADR 0020)."""
 
 import json
 from pathlib import Path

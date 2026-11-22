@@ -131,7 +131,7 @@ def test_by_environment_is_environment_keyed_environment_token_model():
     origins = {
         k: {kind: v for kind, v in p["x-origin"].items() if kind != "note"} for k, p in token["properties"].items()
     }
-    assert origins == {  # #67, ADR 0016
+    assert origins == {  # #67, ADR 0021
         "tenant": {"rule": "entra-tenants.yaml#tenants.{environment}.tenant"},
         "audience": {"task": "entra_onboarding.{environment}.client_id"},
         "issuer": {"derived": "authorization.token_contract.by_environment.*.tenant"},

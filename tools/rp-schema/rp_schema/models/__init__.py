@@ -1,4 +1,4 @@
-"""Source of truth for the data model (ADR 0009). Bump SCHEMA_VERSION only in a bump PR."""
+"""Source of truth for the data model (ADR 0019). Bump SCHEMA_VERSION only in a bump PR."""
 
 from pydantic.json_schema import models_json_schema
 

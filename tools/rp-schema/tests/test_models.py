@@ -1,4 +1,4 @@
-"""Seam: the public models package and its JSON Schema export (ADR 0006, 0009)."""
+"""Seam: the public models package and its JSON Schema export (ADR 0019)."""
 
 import json
 from pathlib import Path

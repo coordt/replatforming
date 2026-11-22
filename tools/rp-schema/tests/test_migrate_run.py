@@ -1,4 +1,4 @@
-"""Seam: `rp-schema migrate` via cli (ADR 0010). SCHEMA_VERSION is 1, so fixture hops are v0_to_v1."""
+"""Seam: `rp-schema migrate` via cli (ADR 0020). SCHEMA_VERSION is 1, so fixture hops are v0_to_v1."""
 
 import json
 

@@ -1,4 +1,4 @@
-"""Lineage map check (spec "The check", ADR 0012-0014): the `x-origin` problem class of `rp-schema check`.
+"""Lineage map check (spec "The check", ADR 0021): the `x-origin` problem class of `rp-schema check`.
 
 `check_lineage` returns problems and prints the one-line summary to stderr. `rule_problem` resolves a
 Rule address against `reference/`; the catalog check reuses it for `resolves_in`.
@@ -374,7 +374,7 @@ def _transformations_problem(where: str, node: Any) -> list[str]:
 
 
 def _capability_problems(cid: str, c: Any) -> list[str]:
-    """Problems in one `capabilities.yaml` entry (ADR 0015)."""
+    """Problems in one `capabilities.yaml` entry (ADR 0022)."""
     if not isinstance(c, dict):
         return [f"{cid}: not a mapping"]
     problems = []
