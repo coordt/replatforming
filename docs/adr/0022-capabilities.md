@@ -20,6 +20,14 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   Discovery copies a capability into `current_state` only when that block says it is `present`
   and `active` in a repository, with at least one consumer file.
   Any `unknown` applicability or activation fails the discovery phase gate.
+- **Investigations come in two kinds, split by disposition.**
+  A capability investigation collects evidence for one capability's `capability_disposition` item.
+  An inventory investigation, `investigation/inventory-<id>.md`, collects inventory facts that have no disposition,
+  such as the framework, the dependency list, end-of-life components or the configuration key inventory,
+  and writes `data/<tla>/evidence/inventory-<id>.md`.
+  A finding that would have a disposition belongs to a capability investigation;
+  one that would not is an inventory fact.
+  A component can appear in both: an inventory records its lifecycle status, a capability records it as a mechanism.
 - **One item per capability, per TLA.**
   Every discovered capability raises one `capability_disposition.{capability}` item,
   however many repositories it appears in.
@@ -56,5 +64,8 @@ Adding a capability follows `docs/adding-a-capability.md`.
   and per-repository items would repeat the same answer.
 - **A capability catalog in prose, or split into one file per capability:** rejected.
   A Rule must be data that `rp-schema check` can resolve, and one file keeps the `contracts` addresses short.
+- **Every investigation is a capability investigation:** rejected.
+  Facts such as the framework or the dependency list have no disposition,
+  so as capabilities they would raise a `capability_disposition` item nobody can answer.
 - **Contracts nested under each mechanism:** rejected because a Rule path needs an entry under every `{name}`,
   so every mechanism would need a contract, even one with no settings.

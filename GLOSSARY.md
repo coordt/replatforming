@@ -101,8 +101,23 @@ _Avoid_: Rework, reopen
 
 **Transformation**: An agent-run task that makes a change:
 its executor is a skill whose parent is a transformation skill.
-An investigation is an agent-run task that only reads; every other task is a human task.
+Every task that is neither a transformation nor an investigation is a human task.
 _Avoid_: Code transformation, change task
+
+**Investigation**: An agent-run task that only reads.
+It is either a capability investigation or an inventory investigation,
+depending on whether its findings would have a disposition.
+_Avoid_: Discovery phase, analysis
+
+**Capability investigation**: An investigation that collects the evidence for one capability,
+so that its `capability_disposition` item can be decided.
+_Avoid_: Repository investigation, investigation subskill
+
+**Inventory investigation**: An investigation that collects inventory facts.
+_Avoid_: Repository investigation, fact investigation, phase
+
+**Inventory fact**: A finding about a repository that has no disposition, such as its framework or dependency list.
+_Avoid_: Repository fact, fact
 
 **Transformation chain**: The total order the planner generates over the triggered transformations
 that change one repository, application or infrastructure: `reference/tasks.yaml` order, then environment order.
@@ -153,6 +168,10 @@ _Avoid_: Feature, function
 such as `ldap` or `microsoft_graph` for `directory_lookup`.
 The current state records the mechanisms in use; a `replace` answer names the target one.
 _Avoid_: Implementation, technology
+
+**Missing capability**: A capability that code does but the capability catalog does not yet list,
+described by what the code does, never by mechanism.
+_Avoid_: Capability gap, Gap
 
 **Current state**: What discovery finds as it is now, including infrastructure already deployed for the move.
 _Avoid_: Before state, source state
