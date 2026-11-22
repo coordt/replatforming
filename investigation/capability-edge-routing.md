@@ -14,7 +14,7 @@ The capability is `edge_routing` in `reference/capabilities.yaml`; its `detects`
 1. Read `data/<tla>/tla_info.yaml` for the application, infrastructure and isolation-zone repositories.
    Skip a repository that doesn't exist yet.
    Resolve each to a local checkout and report missing checkouts.
-2. Read existing evidence for the TLA, especially `configuration-findings.md` and the PCF manifests, and cite it.
+2. Read existing evidence for the TLA, especially `inventory-configuration.md` and the PCF manifests, and cite it.
 
 ## Evidence to collect
 
@@ -38,7 +38,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Unknowns and conflicts`.
 Use a compact table per repository (`Route or filter`, `Behavior`, `Configuration`, `Evidence`).
 Say `none found in source` for a repository with nothing.
-Cite each finding once with the normalized citation format used by the other investigation subskills.
+Cite each finding once with the normalized citation format used by the other capability investigations.
 
 On rerun, refresh affected repositories, preserve unrelated findings,
 and flag conflicts rather than overwriting either side.

@@ -97,7 +97,7 @@ repositories:
       summary: This is an app service.
 ```
 
-A record from doing a "description" investigation pass during discovery.
+A record from the description inventory investigation (`investigation/inventory-description.md`) during discovery.
 Its purpose is to provide a high-level summary of the repository.
 
 - **type:** The classification of this repository, such as `app_service`, `infrastructure`, `library`,
@@ -358,9 +358,8 @@ repositories:
 
 The capabilities present and active in the repository (ADR 0022).
 A capability is what the code does, never the mechanism that does it.
-Each capability's investigation subskill (`investigation/capability-<id>.md`) writes
-`data/<tla>/evidence/capability-<id>.md`, and discovery copies an entry here only when that evidence says it is
-`present` and `active`.
+Each capability investigation (`investigation/capability-<id>.md`) writes `data/<tla>/evidence/capability-<id>.md`,
+and discovery copies an entry here only when that evidence says it is `present` and `active`.
 An absent or inactive capability is not listed.
 Each listed capability raises one [`capability_disposition`](../reference/decisions.yaml) item for the TLA.
 

@@ -1,6 +1,6 @@
 # Configuration inventory
 
-The result of this phase is a Markdown file called `configuration-findings.md` that is stored in `data/<tla>/evidence/`.
+This inventory investigation writes `data/<tla>/evidence/inventory-configuration.md`.
 
 If the document exists, do not rescan repositories already covered
 unless extending their previously unsupported runtime coverage.
@@ -12,19 +12,18 @@ older sections without an inventory status remain readable, but new or updated a
 
 Title the document `<TLA> configuration findings`
 
-Later phases (database coupling, framework hazards, identity, shared services) should cite this file
-for configuration evidence instead of re-scanning.
+Capability investigations cite this file for configuration evidence instead of re-scanning.
 
-Record current state only.
-Do not recommend target-state homes (Key Vault, App Configuration, env vars) for keys;
-`replatform-discovery` owns target mapping.
+Record inventory facts only and never choose a target (ADR 0022).
+Do not recommend target-state homes (Key Vault, App Configuration, env vars) for keys.
 
 ## Scope
 
 1. `tla_info.yaml` is the authoritative repository scope.
    Process only repositories listed there;
-   ignore other workspace checkouts and do not audit repository-list mismatches with `repository-description.md`.
-2. Use matching `repository-description.md` entries as repository context, not as the scope selector.
+   ignore other workspace checkouts and do not audit repository-list mismatches with
+   `data/<tla>/evidence/inventory-description.md`.
+2. Use matching `data/<tla>/evidence/inventory-description.md` entries as repository context, not as the scope selector.
    For every listed app repository, write one Java/Spring, Python, or Node.js/TypeScript inventory;
    use the short "not inventoried" section for unsupported runtimes.
    Definition-only repositories remain source evidence for listed apps.
@@ -68,29 +67,20 @@ The main agent verifies scope, classifications, and citations before accepting f
    Work from each listed repository root independently; do not search the TLA workspace root.
 2. Confirm CGC is in `per-repo` mode and `cgc list` identifies the listed repository being scanned.
    Run `cgc index .` when it has no index; refresh an existing index with `cgc update` from that repository root.
-3. Run the key-only extractor on each listed repository root:
-
-   ```bash
-   uv run .agents/skills/replatform-investigation/scripts/extract-config-keys.py <listed-repository-root>
-   ```
-
-   It recursively searches Java, Python, and JS/TS source
+3. Search each listed repository root recursively for key names only, never values: Java, Python, and JS/TS source
    (`.js`, `.jsx`, `.mjs`, `.cjs`, `.ts`, `.tsx`),
    named settings/config modules, properties and `.env` files, selected application/bootstrap YAML/JSON, manifests,
    Helm/Kubernetes configuration, workflows, Terraform `app_settings`/`env` blocks and `.tfvars`, shell assignments,
    and Dockerfile `ENV`/`ARG` names.
-   It excludes `.git`, build output, `node_modules`, Python virtual environments/caches, and nested Git repositories.
-   YAML/JSON is parsed with `yq`; other formats emit key names only.
-   Output is JSON Lines containing key, binding, file path, and line number; it never includes configuration values.
-   If a Python or YAML/JSON file cannot be parsed, the extractor reports its path without values and stops:
-   scan unaffected files as explicit inputs, record the failed file as an unresolved gap,
+   Exclude `.git`, build output, `node_modules`, Python virtual environments/caches, and nested Git repositories.
+   Record each key with its binding, file path, and line number.
+   If a file cannot be parsed, record its path as an unresolved gap without values,
    and do not claim a complete inventory until it is reviewed.
 4. Use CGC or targeted key-only searches to navigate binding consumers, including Java annotations,
    Python `os.getenv`/`os.environ`, JS/TS `process.env` and `import.meta.env`.
-   Verify extractor candidates and inspect indirect settings-library access, destructuring, imported aliases,
-   dynamic expressions, template literals, nested config objects, and framework conventions without displaying values.
-   The extractor covers direct syntax and flat config-module keys, not every framework integration;
-   record missed/ambiguous access under `Unresolved keys` with a cited location and artifact or owner needed.
+   Inspect indirect settings-library access, destructuring, imported aliases, dynamic expressions, template literals,
+   nested config objects, and framework conventions without displaying values.
+   Record missed/ambiguous access under `Unresolved keys` with a cited location and artifact or owner needed.
    Review `package.json` and `pyproject.toml` for runtime/config clues only;
    do not inventory dependency or build-tool metadata as app keys.
 5. Cross-reference keys to definitions using binding rules.
@@ -148,10 +138,10 @@ The main agent verifies scope, classifications, and citations before accepting f
 10. **Coverage:** record `**Inventory status:** complete` only after definition and consumer checks,
     with no known indirect/dynamic or unsupported-syntax gaps.
     If a key has no consumer, explicitly use `none-found` after checking;
-    absence of extractor matches alone is insufficient.
+    absence of search matches alone is insufficient.
     Use `incomplete` when any gap remains, cite the affected path,
     and state what artifact or owner could resolve it under `Unresolved keys`.
-    The validator checks status consistency when present; legacy sections without a status remain accepted.
+    Legacy sections without a status remain accepted.
 
 ## Templates
 
@@ -209,7 +199,7 @@ Add a `Scan scope` section before repository sections:
 ```
 
 The scan scope section records only repositories listed in `tla_info.yaml`;
-it does not audit repository-description mismatches.
+it does not audit repository-list mismatches with the description inventory.
 
 End the document with:
 
@@ -231,6 +221,3 @@ Completion check:
    Unknown sensitivity and unresolved keys name the owner or artifact needed.
 5. Generated paths are excluded and the exact listed repositories, searched roots,
    and exclusions appear in `Scan scope`.
-6. `uv run .agents/skills/replatform-investigation/scripts/test-config-inventory-tools.py` and
-   `uv run .agents/skills/replatform-investigation/scripts/validate-configuration-findings.py data/<tla>/evidence/configuration-findings.md`
-   both pass.

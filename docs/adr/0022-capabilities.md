@@ -15,7 +15,7 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   for example `mechanism: microsoft_graph`.
   `replace` means the same capability with a new mechanism.
 - **Evidence decides presence.**
-  Each capability has one investigation subskill, `investigation/capability-<id>.md`.
+  Each capability has one capability investigation, `investigation/capability-<id>.md`.
   It writes `data/<tla>/evidence/capability-<id>.md`, which ends with a fixed YAML block.
   Discovery copies a capability into `current_state` only when that block says it is `present`
   and `active` in a repository, with at least one consumer file.
@@ -34,7 +34,7 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   The item's outcome is `retain`, `replace` (with `mechanism`) or `retire` (with `reason`).
   The target record keeps `repositories`.
 - **The catalog is one Rule file.**
-  For each capability, `reference/capabilities.yaml` lists its description, its investigation subskill,
+  For each capability, `reference/capabilities.yaml` lists its description, its capability investigation,
   the mechanisms it `detects`, the item's suggestion, the valid target mechanisms,
   and the transformations for each outcome.
   The transformation lists are sets of task ids, ordered by `reference/tasks.yaml`

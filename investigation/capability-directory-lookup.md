@@ -10,7 +10,7 @@ This is a required evidence artifact for downstream discovery,
 not an approved LDAP replacement design and not a change to `tla_info.yaml`.
 This phase is independent of `capability-security.md` and may run in parallel with it.
 It owns detailed LDAP lookup contracts and attribute lineage;
-the `security` subskill retains only LDAP context needed to understand identity and authorization flows.
+the `security` capability investigation retains only LDAP context needed to understand identity and authorization flows.
 
 ## Inputs and scope
 

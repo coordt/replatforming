@@ -68,22 +68,23 @@ Examples:
 - configuration keys for App Config
 - a vulnerability scan
 
-Repository investigations are triggered to produce evidence the external sources do not contain.
+[Inventory investigations](adr/0022-capabilities.md), `investigation/inventory-<id>.md`,
+are triggered to produce inventory facts the external sources do not contain.
+Each writes `data/<tla>/evidence/inventory-<id>.md`.
 Examples:
 
 - a description and summary of the application
 - its dependencies
-- database coupling
 - configuration keys
 - runtime behavior
 
-Repository investigations write their findings into `data/<tla>/evidence`, like any other evidence.
+Inventory investigations write their findings into `data/<tla>/evidence`, like any other evidence.
 Each finding records the observed behavior with its citation, where it applies, the evidence gaps, and its limits.
 An investigation records what it observed and never chooses a replacement policy; that is for decisions.
 
 ### Capability evidence
 
-Each capability in [`reference/capabilities.yaml`](../reference/capabilities.yaml) has one investigation subskill,
+Each capability in [`reference/capabilities.yaml`](../reference/capabilities.yaml) has one capability investigation,
 `investigation/capability-<id>.md`, which writes `data/<tla>/evidence/capability-<id>.md` (ADR 0022).
 The report ends with a fixed YAML block, and the extraction agent reads only that block:
 

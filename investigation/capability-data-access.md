@@ -1,6 +1,6 @@
 # Data access
 
-The result of this subskill is a Markdown file called `capability-data-access.md`
+The result of this capability investigation is a Markdown file called `capability-data-access.md`
 that is stored in `data/<tla>/evidence/`.
 The capability is `data_access` in `reference/capabilities.yaml`.
 
