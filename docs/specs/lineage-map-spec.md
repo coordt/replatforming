@@ -4,7 +4,7 @@ This spec covers how each target-state field's Origin is recorded, checked and v
 
 ## Scope
 
-- **Rows (ADR 0021):** one for each `TargetState` leaf path, taken from the Pydantic models (ADR 0019). A leaf is a leaf of the field's **real type**: sentinel members (`Unknown`, `PendingDecision`, `Create`, `pending_evidence`) and `Opt` are removed first, so a sentinel never makes a row.
+- **Rows (ADR 0021):** one for each `TargetState` leaf path, taken from the Pydantic models (ADR 0019). A leaf is a leaf of the field's **real type**: sentinel members (`Unknown`, `PendingDecision`, `Create`, `PendingEvidence`) and `Opt` are removed first, so a sentinel never makes a row.
 - **Path syntax:** `.` between fields, `*` for a map key, `[*]` for a list item, and `[kind=<value>]` for one branch of a discriminated union, for example `networks.*[kind=azure].name`. Derived paths use the same syntax.
 - **`meta` is outside lineage.** `meta.schema_version` and `meta.fingerprints` make no rows and carry no `x-origin`.
 - **Direction:** target-first only. Current-state data and decisions that feed no target field are out of scope.

@@ -47,7 +47,7 @@ Applied to `authorization.token_contract.by_environment`: the token version is a
 
 ## Lineage map rows
 
-The Lineage map has one row per leaf of a field's **real type**: the type that remains after removing every sentinel (`Unknown`, `PendingDecision`, `Create`, `pending_evidence`) and the `Opt` wrapper. A sentinel is a state of the field, not a path, so it never makes a row.
+The Lineage map has one row per leaf of a field's **real type**: the type that remains after removing every sentinel (`Unknown`, `PendingDecision`, `Create`, `PendingEvidence`) and the `Opt` wrapper. A sentinel is a state of the field, not a path, so it never makes a row.
 
 - **Path syntax.** `.` separates fields, `*` stands for a map key, `[*]` for a list item, and `[kind=<value>]` for one branch of a discriminated union, using the union's discriminator field. For example, `networks.*[kind=azure].name` and `networks.*[kind=ckp_cluster].name` are two rows. Each union class carries `x-origin` on its own fields. Derived paths use the same syntax, and `rp-schema check` checks that each `[kind=…]` value is one of the union's discriminator values. Rule paths keep their own syntax and never use `[kind=…]`.
 - **`meta` is outside lineage.** The tooling sets `meta.schema_version`, and `meta.fingerprints` hashes whole sections, so `meta` makes no rows and carries no `x-origin`.
