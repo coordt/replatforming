@@ -10,7 +10,7 @@ Before any transformation is planned, discovery must establish the *status* of t
 
 ## Readiness check catalog
 
-The catalog defines which checks exist and how to investigate each. It is shared by all TLAs, not stored per TLA, in `reference/readiness-checks.yaml`. `reference/` is outside the schema version (ADR 0005, 0010), so catalog changes apply on the next run.
+The catalog defines which checks exist and how to investigate each. It is shared by all TLAs, not stored per TLA, in `reference/readiness-checks.yaml`. `reference/` is outside the schema version (ADR 0019), so catalog changes apply on the next run.
 
 Each catalog entry has:
 
@@ -19,7 +19,7 @@ Each catalog entry has:
 - **scope:** `tla` (one result), `environment` (one result per environment in `target_state.environments`), or `repository` (one result per application repository with `will_migrate` true). Region scope is not supported. A check has the same scope as its task, so each result belongs to exactly one node.
 - **discovery:** How the answer is found: `source` (the source of truth), `lookup` (the query or lookup to perform), and `performer` (`agent` or `human`).
 - **detail:** Optional check-specific fields to record, with allowed values.
-- **applies_when:** None. A check applies wherever its task has a node, so its condition is its task's `applies_when` trigger (ADR 0018). The entries in `reference/readiness-checks.yaml` still carry `applies_when` until the first task catalog moves each one to its task.
+- **applies_when:** None. A check applies wherever its task has a node, so its condition is its task's `applies_when` trigger (ADR 0023). The entries in `reference/readiness-checks.yaml` still carry `applies_when` until the first task catalog moves each one to its task.
 - **task:** Required. The id of the task in `reference/tasks.yaml` that does the check's work, such as `entra_onboarding` for `app_registration`. Every task except a decision task is named by at least one check, which is how its completion is known. Several checks may name the same task. A check orders nothing: the tasks that depend on the work `require` its task. See [Relationship to planning](#relationship-to-planning).
 
 The entries in `reference/readiness-checks.yaml` do not have their `task` values yet, and still carry the `applies_when` conditions that move to their tasks. See [Deferred](data-deferred.md).
@@ -90,7 +90,7 @@ For `environment`-scoped checks, the result is a map keyed by environment name. 
 
 ## Relationship to planning
 
-Planning turns everything that needs doing into task nodes (ADR 0017). A task's trigger decides whether its node exists. Its checks decide where the node stands, and they order nothing (ADR 0018). A `create` value in `target_state` means the matching repository check is `not_started`.
+Planning turns everything that needs doing into task nodes (ADR 0023). A task's trigger decides whether its node exists. Its checks decide where the node stands, and they order nothing (ADR 0023). A `create` value in `target_state` means the matching repository check is `not_started`.
 
 While a task's node exists, its checks set its status:
 

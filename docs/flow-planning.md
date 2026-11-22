@@ -1,6 +1,6 @@
 # Planning and orchestration phase
 
-Planning turns everything that needs doing for a TLA into an ordered set of tickets. A deterministic planner computes the plan, a dependency graph (DAG) of task nodes, and writes it to `data/<tla>/plan.yaml`. Ariad syncs tickets to that plan, and tickets are the hand-off to the humans and agents who carry out the work. See ADR 0017.
+Planning turns everything that needs doing for a TLA into an ordered set of tickets. A deterministic planner computes the plan, a dependency graph (DAG) of task nodes, and writes it to `data/<tla>/plan.yaml`. Ariad syncs tickets to that plan, and tickets are the hand-off to the humans and agents who carry out the work. See ADR 0023.
 
 ## The big picture
 
@@ -21,7 +21,7 @@ Everything that needs doing is a task: access and tooling requests, capability i
 
 - **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
 - **executor:** exactly one of `skill` (the subskill; its parent investigation or transformation skill runs it) or `human` (an owning `role` and an `instructions` document). A human task's ticket gets that owner and how-to.
-- **trigger:** what decides whether the task has a node (ADR 0018):
+- **trigger:** what decides whether the task has a node (ADR 0023):
   - `always`, such as access to the TLA's repositories.
   - `applies_when`, a condition on data, such as `{item: "graph_access.*"}`: at least one item that is not `obsolete` matches `item`, an ID pattern, and any other fields named. Readiness checks have no `applies_when` of their own; a check applies wherever its task has a node.
   - `capability_outcome`: a capability outcome lists the task in its `transformations` (see [`capabilities.yaml`](../reference/capabilities.yaml)).
@@ -72,7 +72,7 @@ Every edge is in `plan.yaml`, and each one records the kind that produced it. Se
 
 ### Transformation chains
 
-A transformation chain runs the transformations that change one repository one at a time, so each leaves the repository stable for the next (ADR 0018). It is a total order, not a DAG: two transformations on one repository at once would conflict.
+A transformation chain runs the transformations that change one repository one at a time, so each leaves the repository stable for the next (ADR 0023). It is a total order, not a DAG: two transformations on one repository at once would conflict.
 
 - A transformation with `changes_repository: application` joins the chain of its node's repository. One with `changes_repository: infrastructure` joins the chain of the TLA's infrastructure repository, whatever its scope. A transformation without `changes_repository` is not chained.
 - The chain orders the triggered transformations by their `reference/tasks.yaml` order, then by `target_state.environments` order for the nodes of one task, such as `helm_values(DEV, repo1)` before `helm_values(UAT, repo1)`. Its edges have kind `same_repository`.
@@ -97,7 +97,7 @@ For an edge A → B, the planner evaluates B's trigger:
 
 ## Readiness and completion
 
-Each readiness check names the task that does its work and has the same scope as that task. Every task except a decision task is named by at least one check, because the check is how its completion is known. A task may have several checks. The task's trigger decides whether its node exists; while it does, the check results decide its status (ADR 0018):
+Each readiness check names the task that does its work and has the same scope as that task. Every task except a decision task is named by at least one check, because the check is how its completion is known. A task may have several checks. The task's trigger decides whether its node exists; while it does, the check results decide its status (ADR 0023):
 
 - Any check `not_started` or `requested`: the node is `planned`. With `requested`, the plan copies the result's `ticket` URL into the node, and Ariad uses that request instead of creating a ticket.
 - Every check `done` or `not_needed`: the node is `complete`, even with no ticket, such as an Isolation Zone another team built. The node exists, so a task that requires it does not fail the plan.

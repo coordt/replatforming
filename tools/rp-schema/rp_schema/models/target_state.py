@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, JsonValue
 
-from .base import Create, Maybe, Model, Opt, Pending, TargetMeta
+from .base import Create, Maybe, Model, Opt, Pending, PendingEvidence, TargetMeta
 
 # ---- networks ----
 
@@ -316,7 +316,7 @@ class ContractSetting(Model):
 
 
 class TargetCapability(Model):
-    """What the code does in the target state, one record per capability of the TLA (ADR 0015)."""
+    """What the code does in the target state, one record per capability of the TLA (ADR 0022)."""
 
     capability: str = Field(
         description="The capability id from `reference/capabilities.yaml`.",
@@ -444,7 +444,7 @@ class DataStore(Model):
             }
         },
     )
-    deployed_endpoint: Opt[Destination | Literal["pending_evidence"]] = Field(
+    deployed_endpoint: Opt[Destination | PendingEvidence] = Field(
         default=None,
         description=(
             "The deployed endpoint of a migrated store. `pending_evidence` until the infrastructure is deployed "
@@ -602,7 +602,7 @@ class EnvironmentToken(Model):
             }
         },
     )
-    audience: str | Literal["pending_evidence"] = Field(
+    audience: str | PendingEvidence = Field(
         description=(
             "Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. "
             "`pending_evidence` until the environment is onboarded to Entra."
@@ -1037,7 +1037,7 @@ class TargetState(Model):
     )
     data_storage: Pending[list[DataStore]] = Field(description="The target data stores.")
     integrations: Pending[list[Integration]] = Field(description="The target integrations.")
-    flows: Pending[list[Flow]] | Literal["pending_evidence"] = Field(
+    flows: Pending[list[Flow]] | PendingEvidence = Field(
         description=(
             "The network flows covering the integrations and data stores that cross networks. "
             "`pending_evidence` until `task_results/infrastructure_deployed.yaml` has an entry for the environment."

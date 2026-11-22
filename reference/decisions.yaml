@@ -13,7 +13,7 @@
 #     description: the trigger in prose.
 #   requires:   optional. Task ids (not decision type ids) the decision task needs complete first, for
 #               prerequisites `when` cannot express. The decision type ids `when` references are
-#               derived as requires and are not repeated here (ADR 0017).
+#               derived as requires and are not repeated here (ADR 0023).
 #   schema:     JSON Schema (2020-12) for one item's fields. Conditional requirements use if/then.
 #   suggestion: how the target-state agent computes the suggestion. A suggestion may leave fields absent.
 #   sections:   the target_state sections the decision type feeds.
@@ -211,7 +211,7 @@ decisions:
       item_id: capability_disposition.{capability}
       description: >
         One item per distinct capability across migrating repositories. The same capability in two
-        repositories is one item (ADR 0015).
+        repositories is one item (ADR 0022).
     schema:
       type: object
       required: [disposition]

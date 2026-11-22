@@ -1,4 +1,4 @@
-"""Shared base model and sentinels (ADR 0006).
+"""Shared base model and sentinels (ADR 0019).
 
 Sentinels are single-member enums, so the export defines each once under `$defs`.
 Optional fields are annotated with their plain type and default to None: an absent
@@ -29,6 +29,12 @@ class PendingDecision(str, Enum):
     """A human choice is outstanding. Appears only in target_state."""
 
     pending_decision = "pending_decision"
+
+
+class PendingEvidence(str, Enum):
+    """A task result has not landed yet. Appears only in target_state, on task-sourced fields."""
+
+    pending_evidence = "pending_evidence"
 
 
 class Create(str, Enum):

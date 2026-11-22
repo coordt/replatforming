@@ -1,4 +1,4 @@
-"""Seam: `check_capabilities(...)`, the shape check of `reference/capabilities.yaml` (ADR 0015)."""
+"""Seam: `check_capabilities(...)`, the shape check of `reference/capabilities.yaml` (ADR 0022)."""
 
 from pathlib import Path
 

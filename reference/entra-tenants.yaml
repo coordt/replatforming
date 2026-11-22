@@ -1,4 +1,4 @@
-# Entra tenant per target environment (ADR 0016). An organization constant, so a Rule.
+# Entra tenant per target environment (ADR 0021). An organization constant, so a Rule.
 # Cited by target_state authorization.token_contract.by_environment.*.tenant.
 # ponytail: placeholder tenant IDs; replace with the real ones before any TLA reaches that environment.
 meta:

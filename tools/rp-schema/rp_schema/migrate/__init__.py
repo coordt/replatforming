@@ -1,1 +1,1 @@
-"""Schema migration tooling (ADR 0009, 0010)."""
+"""Schema migration tooling (ADR 0019, 0020)."""

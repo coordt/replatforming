@@ -573,7 +573,7 @@
     },
     "Capability": {
       "additionalProperties": false,
-      "description": "A capability the repository has, present and active, with the mechanisms it uses today.\n\nA capability is what the code does, never the mechanism that does it (ADR 0015).",
+      "description": "A capability the repository has, present and active, with the mechanisms it uses today.\n\nA capability is what the code does, never the mechanism that does it (ADR 0022).",
       "properties": {
         "capability": {
           "description": "A capability id from `reference/capabilities.yaml`.",
@@ -2473,8 +2473,7 @@
               "type": "string"
             },
             {
-              "const": "pending_evidence",
-              "type": "string"
+              "$ref": "#/$defs/PendingEvidence"
             }
           ],
           "description": "Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. `pending_evidence` until the environment is onboarded to Entra.",
@@ -3772,6 +3771,14 @@
       "title": "PendingDecision",
       "type": "string"
     },
+    "PendingEvidence": {
+      "description": "A task result has not landed yet. Appears only in target_state, on task-sourced fields.",
+      "enum": [
+        "pending_evidence"
+      ],
+      "title": "PendingEvidence",
+      "type": "string"
+    },
     "Probes": {
       "additionalProperties": false,
       "description": "The probes of a workload.",
@@ -4474,7 +4481,7 @@
     },
     "TargetCapability": {
       "additionalProperties": false,
-      "description": "What the code does in the target state, one record per capability of the TLA (ADR 0015).",
+      "description": "What the code does in the target state, one record per capability of the TLA (ADR 0022).",
       "properties": {
         "capability": {
           "description": "The capability id from `reference/capabilities.yaml`.",
@@ -5143,8 +5150,7 @@
               "$ref": "#/$defs/PendingDecision"
             },
             {
-              "const": "pending_evidence",
-              "type": "string"
+              "$ref": "#/$defs/PendingEvidence"
             }
           ],
           "description": "The network flows covering the integrations and data stores that cross networks. `pending_evidence` until `task_results/infrastructure_deployed.yaml` has an entry for the environment.",
@@ -6455,8 +6461,7 @@
               "$ref": "#/$defs/rp_schema__models__target_state__Destination"
             },
             {
-              "const": "pending_evidence",
-              "type": "string"
+              "$ref": "#/$defs/PendingEvidence"
             }
           ],
           "default": null,

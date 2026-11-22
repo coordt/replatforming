@@ -107,7 +107,7 @@ def test_migrated_store_endpoint_is_a_task_origin_not_a_gap():
     props = TargetState.model_json_schema()["$defs"]["DataStore"]["properties"]
     assert props["deployed_endpoint"]["x-origin"]["task"] == "infrastructure_deployed.{environment}.data_stores.*"
     assert "gap" not in props["destination"]["x-origin"]
-    assert {"const": "pending_evidence", "type": "string"} in props["deployed_endpoint"]["anyOf"]
+    assert {"$ref": "#/$defs/PendingEvidence"} in props["deployed_endpoint"]["anyOf"]
     assert not [
         p for p in check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE, TASK_RESULTS) if "data_storage" in p
     ]
@@ -131,7 +131,7 @@ def test_by_environment_is_environment_keyed_environment_token_model():
     origins = {
         k: {kind: v for kind, v in p["x-origin"].items() if kind != "note"} for k, p in token["properties"].items()
     }
-    assert origins == {  # #67, ADR 0016
+    assert origins == {  # #67, ADR 0021
         "tenant": {"rule": "entra-tenants.yaml#tenants.{environment}.tenant"},
         "audience": {"task": "entra_onboarding.{environment}.client_id"},
         "issuer": {"derived": "authorization.token_contract.by_environment.*.tenant"},

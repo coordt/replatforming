@@ -1,4 +1,4 @@
-"""task_results/<task_id>.yaml (docs/data-task-results.md, ADR 0016).
+"""task_results/<task_id>.yaml (docs/data-task-results.md, ADR 0021).
 
 One file per task id whose results are an Origin. Extraction writes it from
 `evidence/tasks/<task_id>/<environment>.yaml`. An environment-scoped task keys its

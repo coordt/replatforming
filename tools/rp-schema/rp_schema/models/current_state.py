@@ -285,7 +285,7 @@ class ConfigItem(Model):
 class Capability(Model):
     """A capability the repository has, present and active, with the mechanisms it uses today.
 
-    A capability is what the code does, never the mechanism that does it (ADR 0015).
+    A capability is what the code does, never the mechanism that does it (ADR 0022).
     """
 
     capability: str = Field(

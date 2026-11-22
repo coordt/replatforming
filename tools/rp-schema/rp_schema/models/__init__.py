@@ -1,8 +1,8 @@
-"""Source of truth for the data model (ADR 0009). Bump SCHEMA_VERSION only in a bump PR."""
+"""Source of truth for the data model (ADR 0019). Bump SCHEMA_VERSION only in a bump PR."""
 
 from pydantic.json_schema import models_json_schema
 
-from .base import Create, Maybe, Meta, Opt, Pending, PendingDecision, TargetMeta, Unknown
+from .base import Create, Maybe, Meta, Opt, Pending, PendingDecision, PendingEvidence, TargetMeta, Unknown
 from .current_state import CurrentState
 from .decisions import DecisionFile
 from .readiness import Readiness
@@ -28,6 +28,7 @@ __all__ = [
     "Opt",
     "Pending",
     "PendingDecision",
+    "PendingEvidence",
     "Readiness",
     "TargetMeta",
     "TargetState",

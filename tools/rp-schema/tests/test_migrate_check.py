@@ -1,4 +1,4 @@
-"""Seams: `rp-schema check` (cli) and the additive-change allowlist (breaking_changes), ADR 0009."""
+"""Seams: `rp-schema check` (cli) and the additive-change allowlist (breaking_changes), ADR 0019."""
 
 import json
 import subprocess
@@ -88,7 +88,7 @@ def string_model_doc(model_props, old=STRING_MAP, ref="#/$defs/M"):
     )
 
 
-def test_free_form_string_map_becoming_an_all_string_model_is_additive():  # ADR 0009, #54
+def test_free_form_string_map_becoming_an_all_string_model_is_additive():  # ADR 0019, #54
     """Free form string map becoming an all string model is additive."""
     assert breaking_changes(*string_model_doc({"a": S, "b": S})) == []
     # also as the value of a map, the by_environment shape

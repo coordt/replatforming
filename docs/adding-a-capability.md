@@ -1,6 +1,6 @@
 # Adding a capability
 
-A capability is what code does, never the mechanism that does it (ADR 0015). Adding one, or a mechanism to one, is a change to the catalog `reference/capabilities.yaml` and its investigation subskill.
+A capability is what code does, never the mechanism that does it (ADR 0022). Adding one, or a mechanism to one, is a change to the catalog `reference/capabilities.yaml` and its investigation subskill.
 
 1. **Add the `capabilities.yaml` entry** under `capabilities:`, with a mechanism-free id: `description`, `investigation` (the subskill path), `detects` (the current mechanisms), `suggestion` (`{disposition: retain}`, `{disposition: replace, mechanism: <m>}` or `{disposition: retire, reason: ...}`), `retire: {transformations: []}`, and `mechanisms` (each valid target mechanism with `transformations: []`; `{}` when none is defined yet). A new current mechanism for an existing capability only extends `detects`.
 2. **Add its `contracts` entry, if any.** Under `contracts.<capability>.<mechanism>`, list the logical settings the target mechanism needs, each with `setting`, `purpose`, `sensitivity` (`secret`, `not_secret` or `unknown`) and `required`. Never a value. A mechanism that needs no settings gets no entry.

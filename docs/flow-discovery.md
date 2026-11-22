@@ -68,7 +68,7 @@ Repository investigations write their findings into `data/<tla>/evidence`, like 
 
 ### Capability evidence
 
-Each capability in [`reference/capabilities.yaml`](../reference/capabilities.yaml) has one investigation subskill, `investigation/capability-<id>.md`, which writes `data/<tla>/evidence/capability-<id>.md` (ADR 0015). The report ends with a fixed YAML block, and the extraction agent reads only that block:
+Each capability in [`reference/capabilities.yaml`](../reference/capabilities.yaml) has one investigation subskill, `investigation/capability-<id>.md`, which writes `data/<tla>/evidence/capability-<id>.md` (ADR 0022). The report ends with a fixed YAML block, and the extraction agent reads only that block:
 
 ```yaml
 capability: resilience

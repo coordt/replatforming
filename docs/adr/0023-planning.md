@@ -1,0 +1,102 @@
+---
+status: accepted
+consolidates: [0016, 0017, 0018]
+---
+
+# Planning
+
+Planning is a deterministic DAG over a task catalog. A planner in `tools/` writes it to `data/<tla>/plan.yaml`.
+
+## Tasks
+
+Everything that needs doing is a task: access and tooling requests, capability investigations, decisions, readiness work, transformations and verification. A human or an agent does it. The plan has no phases.
+
+A **task id** is a stable name for a unit of work, for example `entra_onboarding`. A **ticket** is one instance of it.
+
+`reference/tasks.yaml` is the only list of task ids other than decision tasks. Each task has:
+
+- **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
+- **executor:** exactly one of `skill` (a subskill, run by its parent investigation or transformation skill) or `human` (an owning `role` and an `instructions` document).
+- **trigger:** `always`, `applies_when` (the shared condition shape), or `capability_outcome` (the task is named in a capability outcome's `transformations`, ADR 0022).
+- **requires:** the task ids it depends on, each optionally limited by a named condition.
+- **environments_in_order:** when true, the task's node for an environment requires its node for the previous environment.
+- **changes_repository:** for a transformation, either `application` (the repository of its node) or `infrastructure` (the TLA's infrastructure repository).
+
+A **transformation** is an agent-run task that makes a change: its executor is a `skill` whose parent is a transformation skill. An **investigation** is an agent-run task that only reads. Every other task is a human task.
+
+Capability `transformations`, readiness checks and `task` Origins (ADR 0021) all refer to these ids. `rp-schema check` rejects an unknown task id and a cycle in the `requires` graph.
+
+**Decision tasks come from the decision catalog.** Each decision type in `reference/decisions.yaml` is a decision task with the decision type's id. Its one node is the TLA's Decision, TLA-scoped whatever the type's `for_each` is. Its `requires` are derived from two sources: the decision type ids its `when` references, and the task ids in the decision type's optional `requires`, for prerequisites `when` can't express. `rp-schema check` rejects a declared `requires` that could be derived, and a task id that is also a decision type id.
+
+## Nodes and existence
+
+A node is a unit of planned work. Its key is `(task_id, environment?, repository?, n)`, with only the dimensions the task's scope has. `n` is 0 for the original and counts follow-ups. A node has at most one ticket.
+
+**A trigger decides whether a node exists, and checks decide where it stands.** While a task's trigger holds, its node exists. A task whose work was done elsewhere is a `complete` node with no ticket, so a task that requires it never points at a missing node.
+
+**A Decision gates work through triggers and sections, never through `requires`.** A node whose trigger reads an item of a Decision that isn't `made` doesn't exist yet, and nodes that require it are `waiting_on_inputs`. A node that reads a section a Decision feeds is `waiting_on_inputs` until that section is settled. Decision type ids are valid in `requires` only on decision types, where they are derived from `when`. A decision task's node is in the plan while its Decision is `proposed`, is `complete` once it is `made`, and is `withdrawn` when it is `obsolete`.
+
+## Readiness checks
+
+Readiness decides whether work is needed and whether it is complete, never the order. Each check names the one task that does its work, and it has that task's scope. Every task except a decision task is named by at least one check. Checks have no `applies_when`, and `rp-schema check` rejects one. A check applies wherever its task has a node. Transformations and verification have checks too, because a check is how anyone knows a task is complete.
+
+When a check's status is `requested`, the plan copies the result's `ticket` URL into the node, and Ariad creates no ticket. A closed ticket whose check isn't `done` leaves the node incomplete. For example, `java17_upgrade(repo1)` is complete when its check, the repo1 mirror building green on Java 17, is `done`, not when its ticket closes.
+
+## Status
+
+The planner decides a node's status from data alone, taking the first rule that matches:
+
+1. The trigger is false: `withdrawn`.
+2. The trigger can't be evaluated yet because it reads a `pending_decision` or `unknown` input: `waiting_on_inputs`.
+3. Every check is `done` or `not_needed`, or, for a decision task, the Decision is `made`: `complete`.
+4. Some check is `unknown`, or a section the node reads isn't settled: `waiting_on_inputs`.
+5. Otherwise, where some check is `not_started` or `requested`: `planned`.
+
+Whether a planned node is blocked follows from its edges and isn't stored. The planner never reads ticket state or queries the ticketing system, so the plan is a function of the repository's data alone.
+
+## Edges
+
+`requires` is the only declared ordering. When A requires B and their scopes differ, the dimensions they share must match. A dimension that only B has expands to all of B's nodes. A dimension that only A has adds no constraint. Infrastructure-before-application is a `requires`. A `create` value is planned through the readiness check that reports it as `not_started`. Producer-consumer links add no nodes. Instead they are named conditions on a `requires` edge, such as `consumes_secret`, so a repository that consumes nothing doesn't wait. A real dependency between two transformations, such as Java 21 on Java 17, is a `requires` too.
+
+The planner also generates edges that no `requires` declares:
+
+- **`environments_in_order`:** from the task flag.
+- **`same_repository`:** each repository that transformations change gets one **transformation chain**. The chain is a total order over the triggered transformations that change that repository: `reference/tasks.yaml` order first, then `target_state.environments` order for the nodes of a single task. `mirror_repo` is first in `tasks.yaml`, so it heads its repository's chain. A transformation without `changes_repository` isn't chained. Different repositories run in parallel.
+- **`follow_up`:** from a follow-up node to its predecessor.
+
+An edge is one entry in a node's `requires` in `plan.yaml`: `{node, kind, when?}`. `node` is the required node's key, `kind` is `requires`, `environments_in_order`, `same_repository` or `follow_up`, and `when` is the edge condition on a conditional `requires`.
+
+**A required task with no node is an error.** For an edge A → B, the planner evaluates B's trigger:
+
+- If it holds, the edge is created.
+- If it can't be evaluated yet, A is `waiting_on_inputs`.
+- If it's false, or B's node is `withdrawn` while A is live, the planner fails, and so does CI. The catalog is wrong, and the error message names the edge. A dependency that may legitimately be absent needs a named edge condition.
+
+`rp-schema check` catches the static cases. An unconditional `requires` needs B's trigger to be either `always` or the same as A's, and the two scopes must be compatible. Anything else must carry an edge condition. Plan time is the complete check, because whether one `applies_when` implies another can't be decided in general.
+
+## The plan file
+
+`plan.yaml` holds the nodes, their edges, and each node's status, ticket and the fingerprints of the sections it reads. It has a Pydantic model and a schema version, and it is migrated like other versioned files (ADR 0020). Nobody edits it by hand. The planner owns every field except `ticket`, which Ariad writes once when it creates the node's ticket, and which the planner carries through every regeneration.
+
+**The plan never forgets.** Regenerating it merges by node key and never deletes a node. A node's fingerprints track the current values until the node is complete, then freeze. A complete node gets a follow-up node with the next `n`, which requires its predecessor, when either of two things happens: its frozen fingerprints stop matching, or one of its checks regresses. Dependents wait on the latest follow-up that isn't `withdrawn`. Node and ticket fingerprints both exclude the fields sourced from the node's own task id, so completing `entra_onboarding(UAT)` doesn't create a follow-up of its own.
+
+**Tickets follow settled inputs.** Ariad creates a node's ticket when the node becomes `planned`, unless the plan already has a `ticket`. It adds a ticket relationship for each edge once both ends have tickets. A ticket also records the fingerprints it was written against. Ticket relationships are a projection of the plan, so Ariad syncs tickets but doesn't decide order.
+
+**When the planner runs.** It runs last in the shared-context pass, after extraction and the target-state agent. That covers every change to `data/<tla>/` other than `plan.yaml` and `reports/`, and every change to `reference/`. CI runs the planner and fails when the committed `plan.yaml` is out of date.
+
+## Considered Options
+
+- **Ariad reasons out the order on each run:** rejected because the order wouldn't be reproducible, testable or diffable.
+- **The order lives only as ticket relationships:** rejected. The plan would sit in a system that varies by customer, and CI couldn't check it.
+- **Rebuilding the plan from scratch on each run:** rejected because it forgets done and externally satisfied work as soon as a trigger changes.
+- **Readiness `blocks` beside task `requires`:** rejected because two places would state the same dependency. A check observes the world, and a task does work.
+- **A readiness status as a trigger:** rejected because existence would then come from two sources, and the same condition would be stated on both the task and the check.
+- **Any task may `require` a decision type:** rejected because triggers and section settledness already order work after a Decision, and at a finer grain. The cost is that a task's ticket shows no relationship to the decision ticket.
+- **Decision task `requires` declared as well as derived from `when`:** rejected because it states the same dependency twice.
+- **Completion learned from ticket state:** rejected because a closed ticket with a red build isn't done.
+- **One check result fanned out to several nodes:** rejected because the planner would have to parse free-form `detail` lists.
+- **Phases in the plan:** rejected because the executor already says what kind of work a task is.
+- **A node per secret or config key:** rejected because producer-consumer links only decide whether a repository waits.
+- **Parallel transformations on one repository, or a chain keyed on scope:** rejected. Concurrent changes to one repository conflict. Transformations of different scopes can change the same repository, and some transformations change none.
+- **Ordering transformations only by `requires` between them:** rejected because which transformations apply differs by repository, so the edges would point at missing nodes.
+- **Edges as bare node keys:** rejected because a reader, Ariad and a plan diff couldn't tell a declared `requires` from a generated edge.
