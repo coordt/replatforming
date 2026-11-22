@@ -25,4 +25,6 @@ This information is stored per TLA in the following files under `data/<tla>/`:
 | `evidence/` | application-specific evidence submitted by humans or agents |
 | `reports/` | Output for humans, written by the planning agent from `target_state` and the gate results. You can regenerate these files if needed. No agent, gate, or ticket reads them. |
 
-The files are split by group because different actors (the extraction agent, the target-state agent, humans) write them at different times. Splitting avoids merge conflicts between parallel writers and keeps each file small as the number of repositories grows.
+The files are split by group because different actors
+(the extraction agent, the target-state agent, humans) write them at different times.
+Splitting avoids merge conflicts between parallel writers and keeps each file small as the number of repositories grows.

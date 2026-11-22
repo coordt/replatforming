@@ -2,15 +2,20 @@
 
 The result of this phase is a Markdown file called `eol-items-findings.md` that is stored in `discovery-data/<tla>/`.
 
-If the document exists, update existing repository entries as needed (refresh versions/lifecycle sources) and add any newly discovered repositories; avoid duplicating unchanged sections.
+If the document exists, update existing repository entries as needed
+(refresh versions/lifecycle sources) and add any newly discovered repositories; avoid duplicating unchanged sections.
 
 Title the document `<TLA> EOL and end-of-support items`
 
 If possible, use the `cgc-cli` skill for easier discovery.
 
-This phase is narrower than framework rewrite hazards. Its purpose is to inventory specific runtime, framework, and platform items that are end of life, out of vendor support, or retired enough that they should be upgraded or replaced during Azure migration.
+This phase is narrower than framework rewrite hazards.
+Its purpose is to inventory specific runtime, framework, and platform items that are end of life, out of vendor support,
+or retired enough that they should be upgraded or replaced during Azure migration.
 
-Search the application code under `workspaces/` for each in-scope repository. Prefer build files, manifests, dependency catalogs, Java annotations, application config, Dockerfiles, and CI/workflow files.
+Search the application code under `workspaces/` for each in-scope repository.
+Prefer build files, manifests, dependency catalogs, Java annotations, application config, Dockerfiles,
+and CI/workflow files.
 
 At minimum, check for these categories:
 
@@ -19,7 +24,8 @@ At minimum, check for these categories:
 - Spring Cloud Config Server or Config Client usage
 - Netflix OSS retired components such as Zuul 1, Hystrix, Ribbon, and Eureka Server
 - Spring Cloud Connectors / PCF-specific auto-wiring libraries
-- PCF-only operational dependencies such as `VCAP_SERVICES`, user-provided services, route-services, buildpack cert injection, or `cf ssh`
+- PCF-only operational dependencies such as `VCAP_SERVICES`, user-provided services, route-services,
+  buildpack cert injection, or `cf ssh`
 - Any other dependency or runtime that the repo clearly pins to an end-of-life or unsupported major version
 
 For each item that is found:
@@ -27,8 +33,12 @@ For each item that is found:
 1. Name the item and the repository.
 2. Quote the local evidence with a file path and line number.
 3. Determine the current version or current usage from source.
-4. After identifying the current version or usage, search for an authoritative vendor or project source and confirm whether the item is end of life, out of support, retired, or still supported.
-5. Record the lifecycle-status source as evidence. If lifecycle status cannot be confirmed from a trustworthy source, write `Lifecycle status: Unknown` and do not claim the item is EOL.
+4. After identifying the current version or usage,
+   search for an authoritative vendor or project source and confirm whether the item is end of life, out of support,
+   retired, or still supported.
+5. Record the lifecycle-status source as evidence.
+   If lifecycle status cannot be confirmed from a trustworthy source,
+   write `Lifecycle status: Unknown` and do not claim the item is EOL.
 6. State why the confirmed or suspected lifecycle posture matters for Azure migration.
 7. If possible, note the current/latest supported replacement or target version from an official vendor source.
 8. If no authoritative latest version can be confirmed, write `Latest version or target: Unknown` rather than guessing.
@@ -59,9 +69,12 @@ If no EOL or end-of-support items are found for a repository, replace the `EOL i
 Cross-repo summary expectations:
 
 - Call out repeated estate-wide items, such as Java 8 or Spring Boot 2.x, in a short summary section at the top.
-- Separate version upgrades from architectural replacements. Example: Java 8 -> Java 21 is a version upgrade; Hystrix -> Resilience4j is an architectural replacement.
+- Separate version upgrades from architectural replacements.
+  Example: Java 8 -> Java 21 is a version upgrade; Hystrix -> Resilience4j is an architectural replacement.
 - If a repo already has an Azure variant, still document lingering EOL items if they remain in that Azure repo.
-- Do not label an item as EOL or end-of-support unless that status is confirmed by a cited lifecycle source. If the repo evidence is clear but the lifecycle reference is missing, keep the item in the findings and mark lifecycle status as unknown.
+- Do not label an item as EOL or end-of-support unless that status is confirmed by a cited lifecycle source.
+  If the repo evidence is clear but the lifecycle reference is missing,
+  keep the item in the findings and mark lifecycle status as unknown.
 
 Completion check:
 

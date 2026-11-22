@@ -33,20 +33,43 @@ This data comes from static documents and describes the TLA and the work scope.
 - **tla:** Three-letter acronym for the application portfolio.
 - **apm_id:** Application portfolio identifier.
 - **business_unit:** Owning business unit.
-- **business_unit_abbr:** Business unit abbreviation, used in tagging and CKP cluster assignment. The sources disagree, so a human always confirms it in the [business unit decision](../reference/decisions.yaml), and consumers read the decision, not this field.
+- **business_unit_abbr:** Business unit abbreviation, used in tagging and CKP cluster assignment.
+  The sources disagree, so a human always confirms it in the [business unit decision](../reference/decisions.yaml),
+  and consumers read the decision, not this field.
 - **cost_center:** Cost center code.
 - **dr_tier:** Disaster recovery tier from 0 to 4.
 - **app_owner:** Application owner.
 - **app_architect:** Application architect.
-- **open_questions_url:** Questions that require resolution before the target state can be fully populated and work can continue. The questions are tickets linked to the ticket at this URL. The [phase gate](data-phase-gate.md#phase-gate) checks that they are closed. Open question management is still experimental and will be addressed in a separate proposal.
+- **open_questions_url:** Questions that require resolution before the target state can be fully populated
+  and work can continue.
+  The questions are tickets linked to the ticket at this URL.
+  The [phase gate](data-phase-gate.md#phase-gate) checks that they are closed.
+  Open question management is still experimental and will be addressed in a separate proposal.
 - **health_notifications:** Name and email records for recipients of health notifications.
-- **application_repos:** A mapping of repository name to URL. The repository name is used in other sections.
-- **infrastructure_repos:** A list of infrastructure repository URLs. It always includes the repository named by the enforced convention in [`repository-naming.yaml`](../reference/repository-naming.yaml), `{apm_id}-{tla}-infrastructure`, whether or not the documents list it, plus any other infrastructure repositories the documents name.
-- **isolation_zone_repo:** The isolation zone repository URL, always named by the convention in [`repository-naming.yaml`](../reference/repository-naming.yaml), `{apm_id}-{tla}-isolation-zone`.
+- **application_repos:** A mapping of repository name to URL.
+  The repository name is used in other sections.
+- **infrastructure_repos:** A list of infrastructure repository URLs.
+  It always includes the repository named by the enforced convention in
+  [`repository-naming.yaml`](../reference/repository-naming.yaml), `{apm_id}-{tla}-infrastructure`, whether or not the
+  documents list it, plus any other infrastructure repositories the documents name.
+- **isolation_zone_repo:** The isolation zone repository URL,
+  always named by the convention in [`repository-naming.yaml`](../reference/repository-naming.yaml),
+  `{apm_id}-{tla}-isolation-zone`.
 
-  In both conventions `{apm_id}` is written as is and `{tla}` is lowercased, so `apm0000001` and `TST` give `apm0000001-tst-infrastructure`. A repository that doesn't exist yet is still recorded by its URL. The [readiness checks](data-readiness.md) record whether it exists.
-- **target_regions:** A list of target regions, or `unknown`. For example, `centralus`, `eastus2`. Copied to `target_state.regions`.
-- **deployed_networks:** A map of environment name to the `azure` [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents. It seeds the `azure` records of `target_state.networks`, and the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) confirms it. It holds no `on_prem` or `ckp_cluster` records. Those come from `reference/networks.yaml`, see `target_state.on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
+  In both conventions `{apm_id}` is written as is and `{tla}` is lowercased,
+  so `apm0000001` and `TST` give `apm0000001-tst-infrastructure`.
+  A repository that doesn't exist yet is still recorded by its URL.
+  The [readiness checks](data-readiness.md) record whether it exists.
+- **target_regions:** A list of target regions, or `unknown`.
+  For example, `centralus`, `eastus2`.
+  Copied to `target_state.regions`.
+- **deployed_networks:** A map of environment name to the `azure`
+  [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents.
+  It seeds the `azure` records of `target_state.networks`,
+  and the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) confirms it.
+  It holds no `on_prem` or `ckp_cluster` records.
+  Those come from `reference/networks.yaml`,
+  see `target_state.on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
 
 Typical sources of evidence for this section are:
 

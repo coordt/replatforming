@@ -1,18 +1,39 @@
 title: Access token claims reference - Microsoft identity platform | Microsoft Learn
+
 # LDAP lookup migration reference for Microsoft Entra ID
 
-Use this reference to inventory LDAP lookups and decide whether each value should come from an access-token claim, an approved Entra-backed directory lookup, or nowhere in the target design. It summarizes the Microsoft Entra access-token, ID-token, optional-claims, and claims-customization references listed at the end.
+Use this reference to inventory LDAP lookups and decide whether each value should come from an access-token claim,
+an approved Entra-backed directory lookup, or nowhere in the target design.
+It summarizes the Microsoft Entra access-token, ID-token, optional-claims,
+and claims-customization references listed at the end.
 
 ## Migration principles
 
-- Start from what the application actually consumes, not just the LDAP attributes requested by a query. Record the lookup purpose, filter, search scope, caller, and every consumer.
-- Use Entra `oid` as the stable user object identifier within a tenant. Include `tid` where tenant context is needed. `sub` is stable but pairwise to an application; usernames, email addresses, and display names are mutable and are not authorization keys.
-- Use access tokens to authorize API calls. An ID token is for the client that signed in the user; an API must not accept an ID token in place of its access token.
-- A claim is available only when the token configuration and flow provide it. Do not assume a claim is always present or appears in a particular order. Check actual tokens issued for the target application and environment.
-- Claims added to an access token are configured on the API/resource application that receives the token, not on the client requesting it. Confirm the token version and token type as well as the receiving API's configuration.
-- Prefer app roles for application entitlements and delegated scopes for delegated API access. Do not equate an LDAP attribute or group name with an authorization decision without documenting and testing the existing policy.
-- Use Microsoft Graph or another approved Entra-backed lookup only when a required value is not adequately available in claims. Confirm the API, permission model, consent, calling identity, data minimization, and runtime behavior with the Entra and application owners.
-- Treat claims customization as configuration, not a way to redefine restricted claims. Claims mapping policies supersede other claims customization for the affected application; agree which mechanism owns the configuration.
+- Start from what the application actually consumes, not just the LDAP attributes requested by a query.
+  Record the lookup purpose, filter, search scope, caller, and every consumer.
+- Use Entra `oid` as the stable user object identifier within a tenant.
+  Include `tid` where tenant context is needed.
+  `sub` is stable but pairwise to an application; usernames, email addresses,
+  and display names are mutable and are not authorization keys.
+- Use access tokens to authorize API calls.
+  An ID token is for the client that signed in the user;
+  an API must not accept an ID token in place of its access token.
+- A claim is available only when the token configuration and flow provide it.
+  Do not assume a claim is always present or appears in a particular order.
+  Check actual tokens issued for the target application and environment.
+- Claims added to an access token are configured on the API/resource application that receives the token,
+  not on the client requesting it.
+  Confirm the token version and token type as well as the receiving API's configuration.
+- Prefer app roles for application entitlements and delegated scopes for delegated API access.
+  Do not equate an LDAP attribute or group name with an authorization decision without documenting
+  and testing the existing policy.
+- Use Microsoft Graph or another approved Entra-backed lookup only
+  when a required value is not adequately available in claims.
+  Confirm the API, permission model, consent, calling identity, data minimization,
+  and runtime behavior with the Entra and application owners.
+- Treat claims customization as configuration, not a way to redefine restricted claims.
+  Claims mapping policies supersede other claims customization for the affected application;
+  agree which mechanism owns the configuration.
 
 ## Lookup-to-target mapping
 
@@ -29,21 +50,39 @@ Use this reference to inventory LDAP lookups and decide whether each value shoul
 | `memberOf` | Group-based access or group display | Prefer Entra app roles for application entitlements. If direct group membership is still required, configure and validate the `groups` claim or use an approved Graph lookup | Group claims require application configuration and can be omitted for overage. Handle overage using Microsoft Graph; do not rely on legacy Azure AD Graph URLs in token data. Group membership is not automatically equivalent to OES policy. |
 | LDAP bind account and search | Read directory records on behalf of the application | Workload identity plus an approved Entra-backed API and least-privilege permissions | A managed identity or app registration is a caller identity, not a drop-in LDAP bind. Confirm delegated versus application permissions, admin consent, data access, throttling, paging, caching, and failure behavior. |
 
-The table gives candidates, not a promise that a claim will be emitted. Validate the selected source and claim name with the Entra application owner. Claims customization supports configured user attributes and transformations, but restricted claim names cannot be used as custom claim types.
+The table gives candidates, not a promise that a claim will be emitted.
+Validate the selected source and claim name with the Entra application owner.
+Claims customization supports configured user attributes and transformations,
+but restricted claim names cannot be used as custom claim types.
 
 ## Inventory and decision workflow
 
-1. Find every LDAP search and record the base DN, filter, scope, requested attributes, bind identity, and configuration source. Trace each returned field to its mapper, API response, UI, authorization check, persistence, and downstream caller.
-2. Record the behavior for each lookup: who can call it, how the search key is supplied, what happens for the current user versus a supplied user ID, what fields are returned, and whether an authorization decision is made.
-3. Classify each attribute as `token-claim`, `approved-directory-lookup`, or `not-needed`. An attribute with no decision yet is unresolved: leave its disposition absent. Do not add a `tbd` value, because the [`ldap_attributes` decision](decisions.yaml) has only these three dispositions. For a directory lookup, name the approved mechanism and record its permissions and calling identity.
-4. Configure and validate API access-token handling separately: issuer, environment-specific audience, tenant, allowed calling applications, token type, and required roles or scopes. Do not infer this contract from an ID token or from source configuration alone.
-5. Test the target behavior against the legacy behavior in non-production, including allowed and denied calls, missing attributes, duplicate or unknown search results, group overage, and lookup/API failures. Remove the LDAP path only after the required replacement behavior is in place and validated.
+1. Find every LDAP search and record the base DN, filter, scope, requested attributes, bind identity,
+   and configuration source.
+   Trace each returned field to its mapper, API response, UI, authorization check, persistence, and downstream caller.
+2. Record the behavior for each lookup: who can call it, how the search key is supplied,
+   what happens for the current user versus a supplied user ID, what fields are returned,
+   and whether an authorization decision is made.
+3. Classify each attribute as `token-claim`, `approved-directory-lookup`, or `not-needed`.
+   An attribute with no decision yet is unresolved: leave its disposition absent.
+   Do not add a `tbd` value, because the [`ldap_attributes` decision](decisions.yaml) has only these three dispositions.
+   For a directory lookup, name the approved mechanism and record its permissions and calling identity.
+4. Configure and validate API access-token handling separately: issuer, environment-specific audience, tenant,
+   allowed calling applications, token type, and required roles or scopes.
+   Do not infer this contract from an ID token or from source configuration alone.
+5. Test the target behavior against the legacy behavior in non-production, including allowed and denied calls,
+   missing attributes, duplicate or unknown search results, group overage, and lookup/API failures.
+   Remove the LDAP path only after the required replacement behavior is in place and validated.
 
-For user-supplied values used in LDAP filters, inspect escaping and validation. When moving to Graph, use typed API parameters and encode values according to the API contract; do not carry unsafe string concatenation into a replacement search.
+For user-supplied values used in LDAP filters, inspect escaping and validation.
+When moving to Graph, use typed API parameters and encode values according to the API contract;
+do not carry unsafe string concatenation into a replacement search.
 
 ## MMD example
 
-The MMD API findings illustrate why requested attributes and required attributes must be separated. The source binds to LDAP and searches by `sAMAccountName`; it requests `cn`, `sn`, `givenname`, `mail`, phone/mobile, `memberOf`, `mailNickname`, and `department`.
+The MMD API findings illustrate why requested attributes and required attributes must be separated.
+The source binds to LDAP and searches by `sAMAccountName`; it requests `cn`, `sn`, `givenname`, `mail`, phone/mobile,
+`memberOf`, `mailNickname`, and `department`.
 
 | Observed MMD field or behavior | Finding | Mapping decision to validate |
 | --- | --- | --- |
@@ -54,15 +93,27 @@ The MMD API findings illustrate why requested attributes and required attributes
 | `memberOf` | Requested by LDAP but not consumed by the inspected mapper. | Mark not needed unless another consumer or effective policy is found. Do not add a Graph group lookup solely because LDAP requests it. |
 | Name search | Returns directory results; no visible entitlement check was found in the inspected source. | Confirm the intended access boundary and search restrictions with API/security owners before preserving the behavior. |
 
-These are source observations, not proof of deployed LDAP policy, effective bind permissions, or production authorization. New lookup-contract evidence belongs in each TLA's `evidence/capability-directory-lookup.md`; the [MMD identity and authorization findings](discovery-data/mmd/identity-authorization-findings.md) are an existing example, not the new report contract.
+These are source observations, not proof of deployed LDAP policy, effective bind permissions,
+or production authorization.
+New lookup-contract evidence belongs in each TLA's `evidence/capability-directory-lookup.md`;
+the [MMD identity and authorization findings](discovery-data/mmd/identity-authorization-findings.md) are an existing
+example, not the new report contract.
 
 ## Token and claim checks
 
-- Validate JWT signature, issuer, audience, and time validity with the API's supported security framework. Apply tenant and calling-application restrictions at the approved enforcement point. Do not authorize from a decoded but unvalidated token.
-- `roles` represents assigned app roles and can represent application permissions in app-only tokens. `scp` represents delegated scopes in user tokens. Validate expected values against the API's configured permissions.
-- `groups` is optional and can be omitted when membership exceeds token-size limits. If an overage marker is present, follow an approved Microsoft Graph retrieval design. Avoid depending on the token-provided legacy endpoint URL.
-- `idtyp` can identify app-only access tokens when configured as documented. Do not infer a human user from the presence of a token alone.
-- Do not use opaque/internal claims such as `aio` or `rh` as application data. Do not hard-depend on optional claims being present.
+- Validate JWT signature, issuer, audience, and time validity with the API's supported security framework.
+  Apply tenant and calling-application restrictions at the approved enforcement point.
+  Do not authorize from a decoded but unvalidated token.
+- `roles` represents assigned app roles and can represent application permissions in app-only tokens.
+  `scp` represents delegated scopes in user tokens.
+  Validate expected values against the API's configured permissions.
+- `groups` is optional and can be omitted when membership exceeds token-size limits.
+  If an overage marker is present, follow an approved Microsoft Graph retrieval design.
+  Avoid depending on the token-provided legacy endpoint URL.
+- `idtyp` can identify app-only access tokens when configured as documented.
+  Do not infer a human user from the presence of a token alone.
+- Do not use opaque/internal claims such as `aio` or `rh` as application data.
+  Do not hard-depend on optional claims being present.
 
 ## Source references
 
@@ -72,27 +123,37 @@ These are source observations, not proof of deployed LDAP policy, effective bind
 - [Claims customization](https://learn.microsoft.com/en-us/entra/identity-platform/reference-claims-customization)
 - [Repository identity and authorization target guidance](docs/agents/replatform-target-state-reference.md#identity-and-authorization)
 - [Repository identity schema](.agents/skills/replatform-discovery/data-model.md#identity-and-authorization-contract)
+
 ---
 
-# Access token claims reference - Microsoft identity platform | Microsoft Learn
+## Access token claims reference - Microsoft identity platform | Microsoft Learn
 
-Access tokens are [JSON web tokens (JWT)](https://wikipedia.org/wiki/JSON_Web_Token). JWTs contain the following pieces:
+Access tokens are [JSON web tokens (JWT)](https://wikipedia.org/wiki/JSON_Web_Token).
+JWTs contain the following pieces:
 
-- **Header** - Provides information about how to validate the token including information about the type of token and its signing method.
+- **Header** - Provides information about how to validate the token including information about the type of token
+  and its signing method.
 - **Payload** - Contains all of the important data about the user or application that's attempting to call the service.
 - **Signature** - Is the raw material used to validate the token.
 
 Each piece is separated by a period (`.`) and separately Base 64 encoded.
 
-Claims are present only if a value exists to fill it. An application shouldn't take a dependency on a claim being present. Examples include `pwd_exp` (not every tenant requires passwords to expire) and `family_name` ([client credential](v2-oauth2-client-creds-grant-flow) flows are on behalf of applications that don't have names). The access token will always contain sufficient claims for access evaluation.
+Claims are present only if a value exists to fill it.
+An application shouldn't take a dependency on a claim being present.
+Examples include `pwd_exp` (not every tenant requires passwords to expire) and `family_name`
+([client credential](v2-oauth2-client-creds-grant-flow) flows are on behalf of applications that don't have names).
+The access token will always contain sufficient claims for access evaluation.
 
-The Microsoft identity platform uses some claims to help secure tokens for reuse. The description of `Opaque` marks these claims as not being for public consumption. These claims may or may not appear in a token, and new ones may be added without notice.
+The Microsoft identity platform uses some claims to help secure tokens for reuse.
+The description of `Opaque` marks these claims as not being for public consumption.
+These claims may or may not appear in a token, and new ones may be added without notice.
 
 Important
 
-Applications should not take hard dependency on claims being present or in specific order. New claims can be added or a claim can be changed from optional to required as new features are supported.
+Applications should not take hard dependency on claims being present or in specific order.
+New claims can be added or a claim can be changed from optional to required as new features are supported.
 
-## Header claims
+### Header claims
 
 | Claim | Format | Description |
 | --- | --- | --- |
@@ -101,7 +162,7 @@ Applications should not take hard dependency on claims being present or in speci
 | `kid` | String | Specifies the thumbprint for the public key used for validating the signature of the token. Emitted in both v1.0 and v2.0 access tokens. |
 | `x5t` | String | Functions the same (in use and value) as `kid`. `x5t` and is a legacy claim emitted only in v1.0 access tokens for compatibility purposes. |
 
-## Payload claims
+### Payload claims
 
 | Claim | Format | Description | Authorization considerations |
 | --- | --- | --- | --- |
@@ -139,11 +200,18 @@ Applications should not take hard dependency on claims being present or in speci
 
 Note
 
-The `roles`, `groups`, `scp`, and `wids` claims are not an exhaustive list of how a resource might authorize a user or application, nor are they an exhaustive list of permissions granted to the caller. The target resource may use another method to authorize access to its protected resources.
+The `roles`, `groups`, `scp`, and `wids` claims are not an exhaustive list of how a resource might authorize a user
+or application, nor are they an exhaustive list of permissions granted to the caller.
+The target resource may use another method to authorize access to its protected resources.
 
-### Groups overage claim
+#### Groups overage claim
 
-Microsoft Entra ID limits the number of object IDs that it includes in the groups claim to stay within the size limit of the HTTP header. If a user is a member of more groups than the overage limit (150 for SAML tokens, 200 for JWT tokens), then Microsoft Entra ID doesn't emit the groups claim in the token. Instead, it includes an overage claim in the token that indicates to the application to query the Microsoft Graph API to retrieve the group membership of the user.
+Microsoft Entra ID limits the number of object IDs
+that it includes in the groups claim to stay within the size limit of the HTTP header.
+If a user is a member of more groups than the overage limit
+(150 for SAML tokens, 200 for JWT tokens), then Microsoft Entra ID doesn't emit the groups claim in the token.
+Instead, it includes an overage claim in the token
+that indicates to the application to query the Microsoft Graph API to retrieve the group membership of the user.
 
 ```JSON
 {
@@ -160,15 +228,21 @@ Microsoft Entra ID limits the number of object IDs that it includes in the group
 }
 ```
 
-Use the `BulkCreateGroups.ps1` provided in the [App Creation Scripts](https://github.com/Azure-Samples/active-directory-aspnetcore-webapp-openidconnect-v2/tree/master/5-WebApp-AuthZ/5-2-Groups/AppCreationScripts) folder to help test overage scenarios.
+Use the `BulkCreateGroups.ps1` provided in the
+[App Creation Scripts](https://github.com/Azure-Samples/active-directory-aspnetcore-webapp-openidconnect-v2/tree/master/5-WebApp-AuthZ/5-2-Groups/AppCreationScripts)
+folder to help test overage scenarios.
 
 Note
 
-The URL returned will be an Azure AD Graph URL (that is, graph.windows.net). Instead of relying on this URL, services should instead use the `idtyp` optional claim (which identifies whether the token is an app or app+user token) to construct a Microsoft Graph URL for querying the full list of groups.
+The URL returned will be an Azure AD Graph URL (that is, graph.windows.net).
+Instead of relying on this URL, services should instead use the `idtyp` optional claim
+(which identifies whether the token is an app or app+user token)
+to construct a Microsoft Graph URL for querying the full list of groups.
 
-### v1.0 basic claims
+#### v1.0 basic claims
 
-The v1.0 tokens include the following claims if applicable, but not v2.0 tokens by default. To use these claims for v2.0, the application requests them using [optional claims](optional-claims).
+The v1.0 tokens include the following claims if applicable, but not v2.0 tokens by default.
+To use these claims for v2.0, the application requests them using [optional claims](optional-claims).
 
 | Claim | Format | Description |
 | --- | --- | --- |
@@ -182,9 +256,11 @@ The v1.0 tokens include the following claims if applicable, but not v2.0 tokens 
 | `given_name` | String | Provides the first or given name of the user, as set on the user object. |
 | `upn` | String | The username of the user. May be a phone number, email address, or unformatted string. Only use for display purposes and providing username hints in reauthentication scenarios. |
 
-### amr claim
+#### amr claim
 
-Identities can authenticate in different ways, which may be relevant to the application. The `amr` claim is an array that can contain multiple items, such as `["mfa", "rsa", "pwd"]`, for an authentication that used both a password and the Authenticator app.
+Identities can authenticate in different ways, which may be relevant to the application.
+The `amr` claim is an array that can contain multiple items, such as `["mfa", "rsa", "pwd"]`,
+for an authentication that used both a password and the Authenticator app.
 
 | Value | Description |
 | --- | --- |
@@ -199,30 +275,57 @@ Identities can authenticate in different ways, which may be relevant to the appl
 | `none` | Indicates no completed authentication. |
 
 ---
-title: Claims customization - Microsoft identity platform | Microsoft Learn
-canonicalUrl: https://learn.microsoft.com/en-us/entra/identity-platform/reference-claims-customization
----
 
-# Claims customization - Microsoft identity platform | Microsoft Learn
+### title: Claims customization - Microsoft identity platform | Microsoft Learn canonicalUrl: https://learn.microsoft.com/en-us/entra/identity-platform/reference-claims-customization
 
-A policy object represents a set of rules enforced on individual applications or on all applications in an organization. Each type of policy has a unique structure, with a set of properties that are then applied to objects to which they're assigned.
+## Claims customization - Microsoft identity platform | Microsoft Learn
+
+A policy object represents a set of rules enforced on individual applications or on all applications in an organization.
+Each type of policy has a unique structure,
+with a set of properties that are then applied to objects to which they're assigned.
 
 Microsoft Entra ID supports two ways to customize claims using Microsoft Graph/PowerShell for your applications:
 
 - Using [Custom Claims Policy (Preview)](claims-customization-custom-claims-policy)
 - Using [Claims Mapping Policy](claims-customization-powershell)
 
-Custom claims policy and claims mapping policy are two different types of policy objects that modify the claims included in tokens.
+Custom claims policy and claims mapping policy are two different types of policy objects
+that modify the claims included in tokens.
 
-[Custom Claims Policy(Preview)](/en-us/graph/api/resources/customclaimspolicy) allows admins to customize additional claims for their applications. It can be used interchangeably with the [claims customization](saml-claims-customization) offered through the Microsoft Entra admin center allowing admins to manage claims either through the Microsoft Entra admin center or MS Graph/PowerShell. Both Custom Claims Policy and [claims customization](saml-claims-customization) offered through Microsoft Entra admin center use the same underlying policy to configure additional claims for the service principals. However, admins can only configure one [Custom Claims Policy(Preview)](/en-us/graph/api/resources/customclaimspolicy) per service principal. The `PUT` method allows admins to create or replace an existing a policy object with the values passed in the request body while `PATCH` method allows admins to update the policy object with the values which are passed in the request body. Learn [how to configure and manage](claims-customization-custom-claims-policy) additional claims using Custom Claims Policy here.
+[Custom Claims Policy(Preview)](/en-us/graph/api/resources/customclaimspolicy) allows admins to customize additional
+claims for their applications.
+It can be used interchangeably with the [claims customization](saml-claims-customization) offered through the Microsoft
+Entra admin center allowing admins to manage claims either through the Microsoft Entra admin center or MS
+Graph/PowerShell.
+Both Custom Claims Policy and [claims customization](saml-claims-customization) offered through Microsoft Entra admin
+center use the same underlying policy to configure additional claims for the service principals.
+However, admins can only configure one [Custom Claims Policy(Preview)](/en-us/graph/api/resources/customclaimspolicy)
+per service principal.
+The `PUT` method allows admins to create
+or replace an existing a policy object with the values passed in the request body
+while `PATCH` method allows admins to update the policy object with the values which are passed in the request body.
+Learn [how to configure and manage](claims-customization-custom-claims-policy) additional claims using Custom Claims
+Policy here.
 
-[Claims Mapping Policy](/en-us/graph/api/resources/claimsmappingpolicy) also allows admins to customize additional claims for their applications. Admins can configure one Claims Mapping Policy and assign it to multiple applications in their tenant. If an admin chooses to use Claims Mapping Policy to manage additional claims for their applications, they won't be able to edit or update the claims in the [claims customization](saml-claims-customization) blade in Microsoft Entra admin center for those applications. Learn [how to configure and manage](claims-customization-powershell) additional claims using Claims Mapping Policy here.
+[Claims Mapping Policy](/en-us/graph/api/resources/claimsmappingpolicy) also allows admins to customize additional
+claims for their applications.
+Admins can configure one Claims Mapping Policy and assign it to multiple applications in their tenant.
+If an admin chooses to use Claims Mapping Policy to manage additional claims for their applications,
+they won't be able to edit or update the claims in the [claims customization](saml-claims-customization) blade in
+Microsoft Entra admin center for those applications.
+Learn [how to configure and manage](claims-customization-powershell) additional claims using Claims Mapping Policy here.
 
 Note
 
-Claims Mapping Policy supersedes both Custom Claims policy and the [claims customization](saml-claims-customization) offered through the Microsoft Entra admin center. Customizing claims for an application using the Claims Mapping Policy means that tokens issued for that application will ignore the configuration in Custom Claims Policy or the configuration in [claims customization](saml-claims-customization) blade on Microsoft Entra admin center. For more information on claims customization, see [Customize claims issued in the token for enterprise applications](saml-claims-customization).
+Claims Mapping Policy supersedes both Custom Claims policy
+and the [claims customization](saml-claims-customization) offered through the Microsoft Entra admin center.
+Customizing claims for an application using the Claims Mapping Policy means that tokens issued for
+that application will ignore the configuration in Custom Claims Policy
+or the configuration in [claims customization](saml-claims-customization) blade on Microsoft Entra admin center.
+For more information on claims customization,
+see [Customize claims issued in the token for enterprise applications](saml-claims-customization).
 
-## Claim sets
+### Claim sets
 
 The following table lists the sets of claims that define how and when they're used in tokens.
 
@@ -232,7 +335,7 @@ The following table lists the sets of claims that define how and when they're us
 | Basic claim set | Includes the claims that are included by default for tokens in addition to the core claim set. You can omit or modify basic claims by using the custom claims policies and claims mapping policies. |
 | Restricted claim set | Can't be modified using a policy. The data source can't be changed, and no transformation is applied when generating these claims. |
 
-### JSON Web Token (JWT) restricted claim set
+#### JSON Web Token (JWT) restricted claim set
 
 The following claims are in the restricted claim set for a JWT.
 
@@ -426,7 +529,7 @@ Note
 
 Any claim starting with `xms_` is restricted.
 
-### SAML restricted claim set
+#### SAML restricted claim set
 
 The following table lists the SAML claims that are in the restricted claim set.
 
@@ -477,7 +580,9 @@ Restricted Claim type (URI):
 - `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn`
 - `http://schemas.xmlsoap.org/ws/2009/09/identity/claims/actor`
 
-These claims are restricted by default, but aren't restricted if you have a [custom signing key](jwt-claims-customization#configure-a-custom-signing-key). Avoid setting `acceptMappedClaims` in the app manifest.
+These claims are restricted by default,
+but aren't restricted if you have a [custom signing key](jwt-claims-customization#configure-a-custom-signing-key).
+Avoid setting `acceptMappedClaims` in the app manifest.
 
 - `http://schemas.microsoft.com/ws/2008/06/identity/claims/windowsaccountname`
 - `http://schemas.microsoft.com/ws/2008/06/identity/claims/primarysid`
@@ -485,14 +590,17 @@ These claims are restricted by default, but aren't restricted if you have a [cus
 - `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/sid`
 - `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/x500distinguishedname`
 
-These claims are restricted by default, but aren't restricted if you have a [custom signing key](jwt-claims-customization#configure-a-custom-signing-key):
+These claims are restricted by default,
+but aren't restricted if you have a [custom signing key](jwt-claims-customization#configure-a-custom-signing-key):
 
 - `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn`
 - `http://schemas.microsoft.com/ws/2008/06/identity/claims/role`
 
-## Properties of the policy used for claims customization
+### Properties of the policy used for claims customization
 
-To control the claims that are included and where the data comes from, use the properties of the policy for claims customization. Without a policy, the system issues tokens with the following claims:
+To control the claims that are included and where the data comes from,
+use the properties of the policy for claims customization.
+Without a policy, the system issues tokens with the following claims:
 
 - The core claim set.
 - The basic claim set.
@@ -507,16 +615,19 @@ Claims in the core claim set are present in every token, regardless of what this
 | **IncludeBasicClaimSet** | Boolean (True or False) | Determines whether the basic claim set is included in tokens affected by this policy. If set to True, all claims in the basic claim set are emitted in tokens affected by the policy. If set to False, claims in the basic claim set aren't in the tokens, unless they're individually added in the claims schema property of the same policy. |
 | **ClaimsSchema** | JSON blob with one or more claim schema entries | Defines which claims are present in the tokens affected by the policy, in addition to the basic claim set and the core claim set. For each claim schema entry defined in this property, certain information is required. Specify where the data is coming from (**Value**, **Source/ID pair**, or **Source/ExtensionID pair**), and **Claim Type**, which is emitted as (**JWTClaimType** or **SamlClaimType**). |
 
-### Claim schema entry elements
+#### Claim schema entry elements
 
 - **Value** - Defines a static value as the data to be emitted in the claim.
-- **SAMLNameForm**- Defines the value for the NameFormat attribute for this claim. If present, the allowed values are:
+- **SAMLNameForm**- Defines the value for the NameFormat attribute for this claim.
+  If present, the allowed values are:
     - `urn:oasis:names:tc:SAML:2.0:attrname-format:unspecified`
     - `urn:oasis:names:tc:SAML:2.0:attrname-format:uri`
     - `urn:oasis:names:tc:SAML:2.0:attrname-format:basic`
 - **Source/ID pair** - Defines where the data in the claim is sourced from.
-- **Source/ExtensionID pair** - Defines the directory extension attribute where the data in the claim is sourced from. For more information, see [Using directory extension attributes in claims](schema-extensions).
-- **Claim Type** - The **JwtClaimType** and **SamlClaimType**elements define which claim this claim schema entry refers to.
+- **Source/ExtensionID pair** - Defines the directory extension attribute where the data in the claim is sourced from.
+  For more information, see [Using directory extension attributes in claims](schema-extensions).
+- **Claim Type** - The **JwtClaimType** and **SamlClaimType**elements define
+  which claim this claim schema entry refers to.
     - The **JwtClaimType** must contain the name of the claim to be emitted in JWTs.
     - The **SamlClaimType** must contain the URI of the claim to be emitted in SAML tokens.
 
@@ -531,7 +642,8 @@ Set the **Source** element to one of the values in the following table.
 | `company` | Property on the resource tenant's Company object. |
 | `transformation` | Claims transformation. When you use this claim, the **TransformationID** element must be included in the claim definition. The **TransformationID** element must match the ID element of the transformation entry in the **ClaimsTransformation** property that defines how the data for the claim is generated. |
 
-The ID element identifies the property on the source that provides the value for the claim. The following table lists the values of the ID element for each value of Source.
+The ID element identifies the property on the source that provides the value for the claim.
+The following table lists the values of the ID element for each value of Source.
 
 | Source | ID | Description |
 | --- | --- | --- |
@@ -594,32 +706,41 @@ The ID element identifies the property on the source that provides the value for
 | `application`, `resource`, `audience` | `tags` | The service principal tag of the object. |
 | `company` | `tenantcountry` | The country/region of the tenant. |
 
-The only available multi-valued claim sources on a user object are multi-valued extension attributes that have been synced from Active Directory Connect. Other properties, such as `othermails` and `tags`, are multi-valued but only one value is emitted when selected as a source.
+The only available multi-valued claim sources on a user object are multi-valued extension attributes
+that have been synced from Active Directory Connect.
+Other properties, such as `othermails` and `tags`,
+are multi-valued but only one value is emitted when selected as a source.
 
 Names and URIs of claims in the restricted claim set can't be used for the claim type elements.
 
-### Group Filter
+#### Group Filter
 
 - **String** - GroupFilter
 - **Data type:** - JSON blob
-- **Summary** - Use this property to apply a filter on the user’s groups to be included in the group claim. This property can be a useful means of reducing the token size.
-- **MatchOn:** - Identifies the group attribute on which to apply the filter. Set the **MatchOn**property to one of the following values:
+- **Summary** - Use this property to apply a filter on the user’s groups to be included in the group claim.
+  This property can be a useful means of reducing the token size.
+- **MatchOn:** - Identifies the group attribute on which to apply the filter.
+  Set the **MatchOn**property to one of the following values:
     - `displayname` - The group display name.
     - `samaccountname` - The on-premises SAM account name.
-- **Type** - Defines the type of filter applied to the attribute selected by the **MatchOn** property. Set the **Type**property to one of the following values:
+- **Type** - Defines the type of filter applied to the attribute selected by the **MatchOn** property.
+  Set the **Type**property to one of the following values:
     - `prefix` - Include groups where the **MatchOn** property starts with the provided **Value** property.
     - `suffix` Include groups where the **MatchOn** property ends with the provided **Value** property.
     - `contains` - Include groups where the **MatchOn** property contains with the provided **Value** property.
 
-### Claims transformation
+#### Claims transformation
 
 - **String** - ClaimsTransformation
 - **Data type** - JSON blob, with one or more transformation entries
-- **Summary** - Use this property to apply common transformations to source data to generate the output data for claims specified in the Claims Schema.
-- **ID** - References the transformation entry in the TransformationID Claims Schema entry. This value must be unique for each transformation entry within this policy.
+- **Summary** - Use this property to apply common transformations to source data to generate the output data
+  for claims specified in the Claims Schema.
+- **ID** - References the transformation entry in the TransformationID Claims Schema entry.
+  This value must be unique for each transformation entry within this policy.
 - **TransformationMethod** - Identifies the operation that's performed to generate the data for the claim.
 
-Based on the method chosen, a set of inputs and outputs is expected. Define the inputs and outputs by using the **InputClaims**, **InputParameters** and **OutputClaims** elements.
+Based on the method chosen, a set of inputs and outputs is expected.
+Define the inputs and outputs by using the **InputClaims**, **InputParameters** and **OutputClaims** elements.
 
 | TransformationMethod | Expected input | Expected output | Description |
 | --- | --- | --- | --- |
@@ -629,20 +750,34 @@ Based on the method chosen, a set of inputs and outputs is expected. Define the 
 | **ToUppercase()** | string | output string | Converts the characters of the selected attribute into uppercase characters. |
 | **RegexReplace()** |  |  | RegexReplace() transformation accepts as input parameters:- Parameter 1: a user attribute as regex input- An option to trust the source as multivalued- Regex pattern- Replacement pattern. The replacement pattern may contain static text format along with a reference that points to regex output groups and more input parameters. |
 
-- **InputClaims** - Used to pass the data from a claim schema entry to a transformation. It has three attributes: **ClaimTypeReferenceId**, **TransformationClaimType** and **TreatAsMultiValue**.
-    - **ClaimTypeReferenceId** - Joined with the ID element of the claim schema entry to find the appropriate input claim.
-    - **TransformationClaimType** Gives a unique name to this input. This name must match one of the expected inputs for the transformation method.
-    - **TreatAsMultiValue** is a Boolean flag that indicates whether the transform should be applied to all values or just the first. By default, transformations are only applied to the first element in a multi-value claim. Setting this value to true ensures it's applied to all. ProxyAddresses and groups are two examples for input claims that you would likely want to treat as a multi-value claim.
-- **InputParameters** - Passes a constant value to a transformation. It has two attributes: **Value** and **ID**.
+- **InputClaims** - Used to pass the data from a claim schema entry to a transformation.
+  It has three attributes: **ClaimTypeReferenceId**, **TransformationClaimType** and **TreatAsMultiValue**.
+    - **ClaimTypeReferenceId** - Joined with the ID element of the claim schema entry to find the appropriate input
+      claim.
+    - **TransformationClaimType** Gives a unique name to this input.
+      This name must match one of the expected inputs for the transformation method.
+    - **TreatAsMultiValue** is a Boolean flag that indicates whether the transform should be applied to all values
+      or just the first.
+      By default, transformations are only applied to the first element in a multi-value claim.
+      Setting this value to true ensures it's applied to all.
+      ProxyAddresses and groups are two examples for input claims that you would likely want to treat
+      as a multi-value claim.
+- **InputParameters** - Passes a constant value to a transformation.
+  It has two attributes: **Value** and **ID**.
     - **Value** is the actual constant value to be passed.
-    - **ID** is used to give a unique name to the input. The name must match one of the expected inputs for the transformation method.
-- **OutputClaims** - Holds the data generated by a transformation, and ties it to a claim schema entry. It has two attributes: **ClaimTypeReferenceId** and **TransformationClaimType**.
+    - **ID** is used to give a unique name to the input.
+      The name must match one of the expected inputs for the transformation method.
+- **OutputClaims** - Holds the data generated by a transformation, and ties it to a claim schema entry.
+  It has two attributes: **ClaimTypeReferenceId** and **TransformationClaimType**.
     - **ClaimTypeReferenceId** is joined with the ID of the claim schema entry to find the appropriate output claim.
-    - **TransformationClaimType** is used to give a unique name to the output. The name must match one of the expected outputs for the transformation method.
+    - **TransformationClaimType** is used to give a unique name to the output.
+      The name must match one of the expected outputs for the transformation method.
 
-### Exceptions and restrictions
+#### Exceptions and restrictions
 
-**SAML NameID and UPN** - The attributes from which you source the NameID and UPN values, and the claims transformations that are permitted, are limited. Custom claim provider attributes cannot be used as NameID source in Microsoft Entra ID SAML SSO.
+**SAML NameID and UPN** - The attributes from which you source the NameID and UPN values,
+and the claims transformations that are permitted, are limited.
+Custom claim provider attributes cannot be used as NameID source in Microsoft Entra ID SAML SSO.
 
 | Source | ID | Description |
 | --- | --- | --- |
@@ -674,35 +809,44 @@ The transformation methods listed in the following table are allowed for SAML Na
 | **ExtractMailPrefix** | None |
 | **Join** | The suffix being joined must be a verified domain of the resource tenant. |
 
-### Issuer With Application ID
+#### Issuer With Application ID
 
 - **String** - issuerWithApplicationId
 - **Data type**- Boolean (True or False)
     - If set to `True`, the application ID is added to the issuer claim in tokens affected by the policy.
     - If set to `False`, the application ID isn't added to the issuer claim in tokens affected by the policy. (default)
-- **Summary** - Enables the application ID to be included in the issuer claim. Ensures that multiple instances of the same application have a unique claim value for each instance. This setting is ignored if a custom signing key isn't configured for the application.
+- **Summary** - Enables the application ID to be included in the issuer claim.
+  Ensures that multiple instances of the same application have a unique claim value for each instance.
+  This setting is ignored if a custom signing key isn't configured for the application.
 
-### Audience Override
+#### Audience Override
 
 - **String** - audienceOverride
 - **Data type** - String
-- **Summary** - Enables you to override the audience claim sent to the application. The value provided must be a valid absolute URI. This setting is ignored if no custom signing key is configured for the application.
+- **Summary** - Enables you to override the audience claim sent to the application.
+  The value provided must be a valid absolute URI.
+  This setting is ignored if no custom signing key is configured for the application.
 
 ---
-title: ID token claims reference - Microsoft identity platform | Microsoft Learn
-canonicalUrl: https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference
----
 
-# ID token claims reference - Microsoft identity platform | Microsoft Learn
+### title: ID token claims reference - Microsoft identity platform | Microsoft Learn canonicalUrl: https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference
 
-ID tokens are [JSON web tokens (JWT)](https://wikipedia.org/wiki/JSON_Web_Token). The v1.0 and v2.0 ID tokens have differences in the information they carry. The version is based on the endpoint from where it was requested. While existing applications likely use the Azure AD v1.0 endpoint, new applications should use the v2.0 endpoint.
+## ID token claims reference - Microsoft identity platform | Microsoft Learn
+
+ID tokens are [JSON web tokens (JWT)](https://wikipedia.org/wiki/JSON_Web_Token).
+The v1.0 and v2.0 ID tokens have differences in the information they carry.
+The version is based on the endpoint from where it was requested.
+While existing applications likely use the Azure AD v1.0 endpoint, new applications should use the v2.0 endpoint.
 
 - v1.0: `https://login.microsoftonline.com/common/oauth2/authorize`
 - v2.0: `https://login.microsoftonline.com/common/oauth2/v2.0/authorize`
 
-All JWT claims listed in the following sections appear in both v1.0 and v2.0 tokens unless stated otherwise. ID tokens consist of a header, payload, and signature. The header and signature are used to verify the authenticity of the token, while the payload contains the information about the user requested by your client.
+All JWT claims listed in the following sections appear in both v1.0 and v2.0 tokens unless stated otherwise.
+ID tokens consist of a header, payload, and signature.
+The header and signature are used to verify the authenticity of the token,
+while the payload contains the information about the user requested by your client.
 
-## Header claims
+### Header claims
 
 The following table shows header claims present in ID tokens.
 
@@ -713,9 +857,11 @@ The following table shows header claims present in ID tokens.
 | `kid` | String | Specifies the thumbprint for the public key that can be used to validate the token's signature. Emitted in both v1.0 and v2.0 ID tokens. |
 | `x5t` | String | Functions the same (in use and value) as `kid`. `x5t` is a legacy claim emitted only in v1.0 ID tokens for compatibility purposes. |
 
-## Payload claims
+### Payload claims
 
-The following table shows the claims that are in most ID tokens by default (except where noted). However, your app can use [optional claims](optional-claims) to request more claims in the ID token. Optional claims can range from the `groups` claim to information about the user's name.
+The following table shows the claims that are in most ID tokens by default (except where noted).
+However, your app can use [optional claims](optional-claims) to request more claims in the ID token.
+Optional claims can range from the `groups` claim to information about the user's name.
 
 | Claim | Format | Description |
 | --- | --- | --- |
@@ -744,21 +890,44 @@ The following table shows the claims that are in most ID tokens by default (exce
 | `hasgroups` | Boolean | If present, always true, denoting the user is in at least one group. Indicates that the client should use the Microsoft Graph API to determine the user's groups (`https://graph.microsoft.com/v1.0/users/{userID}/getMemberObjects`). |
 | `groups:src1` | JSON object | For token requests that aren't limited in length (see `hasgroups`) but still too large for the token, a link to the full groups list for the user is included. For JWTs as a distributed claim, for SAML as a new claim in place of the `groups` claim. **Example JWT Value**: `"groups":"src1"``"_claim_sources`: `"src1" : { "endpoint" : "https://graph.microsoft.com/v1.0/users/{userID}/getMemberObjects" }` For more info, see Groups overage claim. |
 
-## Use claims to reliably identify a user
+### Use claims to reliably identify a user
 
-When identifying a user, it's critical to use information that remains constant and unique across time. Legacy applications sometimes use fields like the email address, phone number, or UPN. All of these fields can change over time, and can also be reused over time. For example, when an employee changes their name, or an employee is given an email address that matches that of a previous, no longer present employee. Your application mustn't use human-readable data to identify a user. You can use extension claims provided by Microsoft, such as the `sub` and `oid` claims.
+When identifying a user, it's critical to use information that remains constant and unique across time.
+Legacy applications sometimes use fields like the email address, phone number, or UPN.
+All of these fields can change over time, and can also be reused over time.
+For example, when an employee changes their name,
+or an employee is given an email address that matches that of a previous, no longer present employee.
+Your application mustn't use human-readable data to identify a user.
+You can use extension claims provided by Microsoft, such as the `sub` and `oid` claims.
 
-To correctly store information per-user, use `sub` or `oid` alone (which as GUIDs are unique), with `tid` used for routing or sharding if needed. If you need to share data across services, `oid` and `tid` is best as all apps get the same `oid` and `tid` claims for a user acting in a tenant. The `sub` claim is a pair-wise value that's unique. The value is based on a combination of the token recipient, tenant, and user. Two apps that request ID tokens for a user receive different `sub` claims, but the same `oid` claims for that user.
+To correctly store information per-user, use `sub` or `oid` alone
+(which as GUIDs are unique), with `tid` used for routing or sharding if needed.
+If you need to share data across services,
+`oid` and `tid` is best as all apps get the same `oid` and `tid` claims for a user acting in a tenant.
+The `sub` claim is a pair-wise value that's unique.
+The value is based on a combination of the token recipient, tenant, and user.
+Two apps that request ID tokens for a user receive different `sub` claims, but the same `oid` claims for that user.
 
 Note
 
-Don't use the `idp` claim to store information about a user in an attempt to correlate users across tenants. It doesn't work, as the `oid` and `sub` claims for a user change across tenants, by design, to ensure that applications can't track users across tenants.
+Don't use the `idp` claim to store information about a user in an attempt to correlate users across tenants.
+It doesn't work, as the `oid` and `sub` claims for a user change across tenants, by design,
+to ensure that applications can't track users across tenants.
 
-Guest scenarios, where a user is homed in one tenant, and authenticates in another, should treat the user as if they're a brand new user to the service. Your documents and privileges in one tenant shouldn't apply in another tenant. This restriction is important to prevent accidental data leakage across tenants, and enforcement of data lifecycles. Evicting a guest from a tenant should also remove their access to the data they created in that tenant.
+Guest scenarios, where a user is homed in one tenant, and authenticates in another,
+should treat the user as if they're a brand new user to the service.
+Your documents and privileges in one tenant shouldn't apply in another tenant.
+This restriction is important to prevent accidental data leakage across tenants, and enforcement of data lifecycles.
+Evicting a guest from a tenant should also remove their access to the data they created in that tenant.
 
-## Groups overage claim
+### Groups overage claim
 
-To ensure that the token size doesn't exceed HTTP header size limits, the number of object IDs that it includes in the `groups` claim is limited. If a user is a member of more groups than the overage limit (150 for SAML tokens, 200 for JWT tokens), the groups claim isn't included in the token. Instead, it includes an overage claim in the token that indicates to the application to query the Microsoft Graph API to retrieve the user's group membership.
+To ensure that the token size doesn't exceed HTTP header size limits,
+the number of object IDs that it includes in the `groups` claim is limited.
+If a user is a member of more groups than the overage limit
+(150 for SAML tokens, 200 for JWT tokens), the groups claim isn't included in the token.
+Instead, it includes an overage claim in the token
+that indicates to the application to query the Microsoft Graph API to retrieve the user's group membership.
 
 ```json
 {
@@ -778,11 +947,10 @@ To ensure that the token size doesn't exceed HTTP header size limits, the number
 ```
 
 ---
-title: Optional claims reference - Microsoft identity platform | Microsoft Learn
-canonicalUrl: https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference
----
 
-# Optional claims reference - Microsoft identity platform | Microsoft Learn
+### title: Optional claims reference - Microsoft identity platform | Microsoft Learn canonicalUrl: https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference
+
+## Optional claims reference - Microsoft identity platform | Microsoft Learn
 
 You can use optional claims to:
 
@@ -790,20 +958,32 @@ You can use optional claims to:
 - Change the behavior of certain claims that the Microsoft identity platform returns in tokens.
 - Add and access custom claims for your application.
 
-While optional claims are supported in both v1.0 and v2.0 format tokens and SAML tokens, they provide most of their value when moving from v1.0 to v2.0. In the Microsoft identity platform, smaller token sizes are used to ensure optimal performance by clients. As a result, several claims formerly included in the access and ID tokens are no longer present in v2.0 tokens and must be asked for specifically on a per-application basis.
+While optional claims are supported in both v1.0 and v2.0 format tokens and SAML tokens,
+they provide most of their value when moving from v1.0 to v2.0.
+In the Microsoft identity platform, smaller token sizes are used to ensure optimal performance by clients.
+As a result, several claims formerly included in the access and ID tokens are no longer present in v2.0 tokens
+and must be asked for specifically on a per-application basis.
 
 | Account Type | v1.0 tokens | v2.0 tokens |
 | --- | --- | --- |
 | Personal Microsoft account | N/A | Supported |
 | Microsoft Entra account | Supported | Supported |
 
-## v1.0 and v2.0 optional claims set
+### v1.0 and v2.0 optional claims set
 
-The set of optional claims available by default for applications to use are listed in the following table. You can use custom data in extension attributes and directory extensions to add optional claims for your application. When you add claims to the access token, the claims apply to access tokens requested *for* the application (a web API), not claims requested *by* the application. No matter how the client accesses your API, the right data is present in the access token that's used to authenticate against your API.
+The set of optional claims available by default for applications to use are listed in the following table.
+You can use custom data in extension attributes and directory extensions to add optional claims for your application.
+When you add claims to the access token, the claims apply to access tokens requested *for* the application
+(a web API), not claims requested *by* the application.
+No matter how the client accesses your API,
+the right data is present in the access token that's used to authenticate against your API.
 
 Note
 
-The majority of these claims can be included in JWTs for v1.0 and v2.0 tokens, but not SAML tokens, except where noted in the Token Type column. Consumer accounts support a subset of these claims, marked in the User Type column. Many of the claims listed don't apply to consumer users (they have no tenant, so `tenant_ctry` has no value).
+The majority of these claims can be included in JWTs for v1.0 and v2.0 tokens, but not SAML tokens,
+except where noted in the Token Type column.
+Consumer accounts support a subset of these claims, marked in the User Type column.
+Many of the claims listed don't apply to consumer users (they have no tenant, so `tenant_ctry` has no value).
 
 The following table lists the v1.0 and v2.0 optional claim set.
 
@@ -833,11 +1013,14 @@ The following table lists the v1.0 and v2.0 optional claim set.
 
 Warning
 
-Never use `email` or `upn` claim values to store or determine whether the user in an access token should have access to data. Mutable claim values like these can change over time, making them insecure and unreliable for authorization.
+Never use `email` or `upn` claim values to store or determine
+whether the user in an access token should have access to data.
+Mutable claim values like these can change over time, making them insecure and unreliable for authorization.
 
-## v2.0-specific optional claims set
+### v2.0-specific optional claims set
 
-These claims are always included in v1.0 tokens, but not included in v2.0 tokens unless requested. These claims are only applicable for JWTs (ID tokens and access tokens).
+These claims are always included in v1.0 tokens, but not included in v2.0 tokens unless requested.
+These claims are only applicable for JWTs (ID tokens and access tokens).
 
 | JWT Claim | Name | Description | Notes |
 | --- | --- | --- | --- |
@@ -851,18 +1034,24 @@ These claims are always included in v1.0 tokens, but not included in v2.0 tokens
 | `upn` | User Principal Name | An identifier for the user that can be used with the `username_hint` parameter. Not a durable identifier for the user and shouldn't be used for authorization or to uniquely identity user information (for example, as a database key). For more information, see [Secure applications and APIs by validating claims](claims-validation). Instead, use the user object ID (`oid`) as a database key. Users signing in with an [alternate login ID](../identity/authentication/howto-authentication-use-email-signin) shouldn't be shown their User Principal Name (UPN). Instead, use the following `preferred_username` claim for displaying sign-in state to the user. | Requires the `profile` scope. |
 | `amr` | Authentication Method Reference | Identifies how the subject of the token was authenticated. For the values that Microsoft Entra ID emits for each authentication method, see AMR values for Microsoft Entra authentication methods. |  |
 
-## v1.0-specific optional claims set
+### v1.0-specific optional claims set
 
-Some of the improvements of the v2 token format are available to apps that use the v1 token format, as they help improve security and reliability. These improvements only apply to JWTs, not SAML tokens.
+Some of the improvements of the v2 token format are available to apps that use the v1 token format,
+as they help improve security and reliability.
+These improvements only apply to JWTs, not SAML tokens.
 
 | JWT Claim | Name | Description | Notes |
 | --- | --- | --- | --- |
 | `aud` | Audience | Always present in JWTs, but in v1 access tokens it can be emitted in various ways - any appID URI, with or without a trailing slash, and the client ID of the resource. This randomization can be hard to code against when performing token validation. Use `additionalProperties` for this claim to ensure it's always set to the resource's client ID in v1 access tokens. | v1 JWT access tokens only |
 | `preferred_username` | Preferred username | Provides the preferred username claim within v1 tokens. This claim makes it easier for apps to provide username hints and show human readable display names, regardless of their token type. It's recommended that you use this optional claim instead of using, `upn` or `unique_name`. | v1 ID tokens and access tokens |
 
-### `additionalProperties` of optional claims
+#### `additionalProperties` of optional claims
 
-Some optional claims can be configured to change the way the claim is returned. These `additionalProperties` are mostly used to help migration of on-premises applications with different data expectations. For example, `include_externally_authenticated_upn_without_hash` helps with clients that can't handle hash marks (`#`) in the UPN.
+Some optional claims can be configured to change the way the claim is returned.
+These `additionalProperties` are mostly used to help migration of on-premises applications with different data
+expectations.
+For example, `include_externally_authenticated_upn_without_hash` helps with clients
+that can't handle hash marks (`#`) in the UPN.
 
 | Property name | `additionalProperty`name | Description |
 | --- | --- | --- |
@@ -874,7 +1063,7 @@ Some optional claims can be configured to change the way the claim is returned. 
 | `idtyp` |  | This claim is used to get the type of token (app, user, device). By default it's only emitted for app-only tokens. Like all optional claims that affect the access token, the resource in the request must set this optional claim, since resources own the access token. |
 |  | `include_user_token` | Emits the `idtyp` claim for users token. Without this optional additional property for the idtyp claim set, an API only gets the claim for app tokens. |
 
-#### `additionalProperties` example
+##### `additionalProperties` example
 
 ```json
 "optionalClaims": {
@@ -890,15 +1079,23 @@ Some optional claims can be configured to change the way the claim is returned. 
 }
 ```
 
-This `optionalClaims` object causes the ID token returned to the client to include a `upn` claim with the other home tenant and resource tenant information. The `upn` claim is only changed in the token if the user is a guest in the tenant (that uses a different IDP for authentication).
+This `optionalClaims` object causes the ID token returned to the client to include a `upn` claim with the other home
+tenant and resource tenant information.
+The `upn` claim is only changed in the token if the user is a guest in the tenant
+(that uses a different IDP for authentication).
 
-## AMR values for Microsoft Entra authentication methods
+### AMR values for Microsoft Entra authentication methods
 
-The `amr` (authentication method references) claim identifies how the user authenticated. The `amr` claim is sent by default for Salesforce applications, so no configuration change is required for those apps. For all other SAML applications, the application administrator must add the optional `amr` claim with the `include_granular_amr` additional property to the app registration to request AMR claims. The `multipleauthn` and `mfa` values are emitted only when the user has completed MFA.
+The `amr` (authentication method references) claim identifies how the user authenticated.
+The `amr` claim is sent by default for Salesforce applications, so no configuration change is required for those apps.
+For all other SAML applications, the application administrator must add the optional `amr` claim with the
+`include_granular_amr` additional property to the app registration to request AMR claims.
+The `multipleauthn` and `mfa` values are emitted only when the user has completed MFA.
 
 For SAML, see [authnmethodreferences](single-sign-on-saml-protocol#authnmethodreferences) for more details.
 
-For OIDC, see the following table, which lists the `authnmethodsreferences` values that Microsoft Entra ID sends for each authentication method:
+For OIDC, see the following table, which lists the `authnmethodsreferences` values that Microsoft Entra ID sends
+for each authentication method:
 
 | Microsoft Entra authentication method | OIDC v2.0 token claims |
 | --- | --- |
@@ -919,4 +1116,12 @@ For OIDC, see the following table, which lists the `authnmethodsreferences` valu
 | Windows integrated authentication (Kerberos) | `wia` |
 | Device based X509 authentication | `x509` |
 
-Microsoft includes `x509` in the `amr` claim for both single-factor Certificate-Based Authentication (CBA) and device-based X.509 authentication. However, the presence of x509 alone does not qualify as phishing-resistant MFA (PRMFA). To meet PRMFA requirements, the user must also complete an additional MFA factor, which will be reflected by other authentication method indicators in the authentication context. Microsoft Entra ID forwards the `amr` values sent from an external MFA provider along with the `amr` values for the authentication methods performed in Microsoft Entra ID. For more information, see [Supported AMR claims](../identity/authentication/concept-authentication-external-method-provider#supported-amr-claims).
+Microsoft includes `x509` in the `amr` claim for both single-factor Certificate-Based Authentication (CBA)
+and device-based X.509 authentication.
+However, the presence of x509 alone does not qualify as phishing-resistant MFA (PRMFA).
+To meet PRMFA requirements, the user must also complete an additional MFA factor,
+which will be reflected by other authentication method indicators in the authentication context.
+Microsoft Entra ID forwards the `amr` values sent from an external MFA provider along with the `amr` values
+for the authentication methods performed in Microsoft Entra ID.
+For more information, see
+[Supported AMR claims](../identity/authentication/concept-authentication-external-method-provider#supported-amr-claims).

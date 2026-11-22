@@ -4,19 +4,27 @@ source: "https://docs.cloudfoundry.org/devguide/deploy-apps/manifest-attributes.
 ---
 ## App manifest attribute reference
 
-You can manage app properties and behavior using cf CLI commands or the app manifest (a YAML properties file). This topic describes manifest formatting and provides a list of attributes available for app manifests. You can use it with [Deploying with app manifests](https://docs.cloudfoundry.org/devguide/deploy-apps/manifest.html), which provides basic procedures and guidance for deploying apps with manifests.
+You can manage app properties and behavior using cf CLI commands or the app manifest (a YAML properties file).
+This topic describes manifest formatting and provides a list of attributes available for app manifests.
+You can use it with [Deploying with app manifests](https://docs.cloudfoundry.org/devguide/deploy-apps/manifest.html),
+which provides basic procedures and guidance for deploying apps with manifests.
 
-For more information about V3 manifest properties, see the [Cloud Foundry API (CAPI) V3 documentation](http://v3-apidocs.cloudfoundry.org/index.html#space-manifest).
+For more information about V3 manifest properties,
+see the [Cloud Foundry API (CAPI) V3 documentation](http://v3-apidocs.cloudfoundry.org/index.html#space-manifest).
 
 ## Manifest format
 
-Manifests are written in YAML. The following manifest illustrates some YAML conventions:
+Manifests are written in YAML.
+The following manifest illustrates some YAML conventions:
 
 - The manifest begins with three dashes.
-- The `version` property specifies a manifest schema version. This property is optional. For more information, see [Add schema version to a manifest](#manifest-schema-version).
+- The `version` property specifies a manifest schema version.
+  This property is optional.
+  For more information, see [Add schema version to a manifest](#manifest-schema-version).
 - The `applications` block begins with a heading followed by a colon.
 - The app `name` is preceded by a single dash and one space.
 - Subsequent lines in the block are indented two spaces to align with `name`.
+
 ```
 ---
 version: 1
@@ -26,118 +34,149 @@ applications:
   instances: 2
 ```
 
-**Important** If your app name begins with the dash character (`-`), you cannot interact with the app using the cf CLI. This is because the cf CLI interprets the dash as a flag.
+**Important** If your app name begins with the dash character (`-`), you cannot interact with the app using the cf CLI.
+This is because the cf CLI interprets the dash as a flag.
 
 ### Add schema version to a manifest
 
-**Important** This attribute is available with CAPI V3 only. To push a manifest that uses this attribute, do one of the following:
-- Use cf CLI v8. See [Upgrading to cf CLI v8](https://docs.cloudfoundry.org/cf-cli/v8.html).
-- Run `cf push APP-NAME`. Enter `cf help push` for information about this function.
+**Important** This attribute is available with CAPI V3 only.
+To push a manifest that uses this attribute, do one of the following:
 
-You can specify the schema version in the `versions` property of the manifest. This property is optional.
+- Use cf CLI v8.
+  See [Upgrading to cf CLI v8](https://docs.cloudfoundry.org/cf-cli/v8.html).
+- Run `cf push APP-NAME`.
+  Enter `cf help push` for information about this function.
 
-The only supported version is `1`. If not specified, the default value for the `versions` property is `1`.
+You can specify the schema version in the `versions` property of the manifest.
+This property is optional.
+
+The only supported version is `1`.
+If not specified, the default value for the `versions` property is `1`.
 
 ### Add variables to a manifest
 
-You can use variables to create app manifests with values shared across all applicable environments in combination with references to environment-specific differences defined in separate files.
+You can use variables to create app manifests with values shared across all applicable environments in combination with
+references to environment-specific differences defined in separate files.
 
 To add variables to an app manifest:
 
 1. Create a file called `vars.yml`.
-2. Add attributes to your `vars.yml` file. For example:
-	```
-	instances: 2
-	memory: 1G
-	```
-3. Add the variables to your app manifest file using the following format: `((VARIABLE-NAME))`. For example:
-	```
-	---
-	applications:
-	- name: test-app
-	  instances: ((instances))
-	  memory: ((memory))
-	  buildpacks:
-	  - go_buildpack
-	  env:
-	    GOPACKAGENAME: go_calls_ruby
-	  command: go_calls_ruby
-	```
-	**Note** You can also use variables for partial values. For example, you can specify `host` in your variables file and `- route: ((host)).env.com` in your manifest file.
+2. Add attributes to your `vars.yml` file.
+   For example:
+   ```
+   intances: 2
+   memory: 1G
+   ```
+3. Add the variables to your app manifest file using the following format: `((VARIABLE-NAME))`.
+   For example:
+   ```
+   ---
+   applications:
+   - name: test-app
+     instances: ((instances))
+     memory: ((memory))
+     buildpacks:
+     - go_buildpack
+     env:
+       GOPACKAGENAME: go_calls_ruby
+     command: go_calls_ruby
+   ```
+   **Note** You can also use variables for partial values.
+   For example, you can specify `host` in your variables file and `- route: ((host)).env.com` in your manifest file.
 4. Run:
-	```
-	cf push --vars-file /PATH/vars.yml
-	```
-	Where `PATH` is the path to the file you created.
+   ```
+   push --vars-file /PATH/vars.yml
+   ```
+   Where `PATH` is the path to the file you created.
 
 ### Minimize duplication with YAML anchors
 
-Top-level attributes are deprecated in favor of YAML anchors. For more information, see [Top-level attributes](#top-level-attributes).
+Top-level attributes are deprecated in favor of YAML anchors.
+For more information, see [Top-level attributes](#top-level-attributes).
 
-In manifests where multiple apps share settings or services, you might see duplicated content. While the manifests still work, duplication increases the risk of typographical errors, which cause deployments to fail.
+In manifests where multiple apps share settings or services, you might see duplicated content.
+While the manifests still work, duplication increases the risk of typographical errors, which cause deployments to fail.
 
-You can declare shared configuration using a YAML anchor, to which the manifest refers in app declarations by using an alias.
+You can declare shared configuration using a YAML anchor,
+to which the manifest refers in app declarations by using an alias.
 
 ```
 ---
-defaults: &amp;defaults
+defaults: &defaults
   buildpacks:
     - staticfile_buildpack
   memory: 1G
 
 applications:
 - name: bigapp
-  &lt;&lt;: *defaults
+  <<: *defaults
 - name: smallapp
-  &lt;&lt;: *defaults
+  <<: *defaults
   memory: 256M
 ```
 
-In the example, manifest pushes two apps with the `staticfile` buildpack, `smallapp` and `bigapp`, with 256 M of memory for `smallapp` and 1 G of memory for `bigapp`.
+In the example, manifest pushes two apps with the `staticfile` buildpack, `smallapp` and `bigapp`,
+with 256 M of memory for `smallapp` and 1 G of memory for `bigapp`.
 
 ## App attributes
 
-This section explains how to describe optional app attributes in manifests. You can also specify each of these attributes using a command line option. Command-line options override the manifest.
+This section explains how to describe optional app attributes in manifests.
+You can also specify each of these attributes using a command line option.
+Command-line options override the manifest.
 
 ### buildpacks
 
-You can refer to a buildpack by name in a manifest or a command-line option. The `cf buildpacks` command lists the buildpacks that you can use.
+You can refer to a buildpack by name in a manifest or a command-line option.
+The `cf buildpacks` command lists the buildpacks that you can use.
 
-- **Custom buildpacks:** If your app requires a custom buildpack, you can use the `buildpacks` attribute to specify it in a number of ways:
-	- By name: `BUILDPACK`.
-		- By GitHub URL:
-		- For the source code repo: `https://github.com/cloudfoundry/java-buildpack.git` or
-		- For a fully-packaged asset: `https://github.com/cloudfoundry/java-buildpack/releases/download/v4.76.0/java-buildpack-v4.76.0.zip`
-		- By GitHub URL with a branch or tag: `https://github.com/cloudfoundry/java-buildpack.git#v3.3.0` for the `v3.3.0` tag.
-	```
-	---
-	  ...
-	  buildpacks:
-	    - buildpack_URL
-	```
-- **Multiple buildpacks:** If you are using multiple buildpacks, you can provide an additional `-b` flag or add an additional value to your manifest:
-	```
-	---
-	  ...
-	  buildpacks:
-	    - buildpack_URL
-	    - buildpack_URL
-	```
-	**Important**
-	- This feature does not work with the deprecated `buildpack` attribute. For more information, see [buildpack](#buildpack-deprecated).
-	- You must specify multiple buildpacks in the correct order: the buildpack uses the app start command given by the final buildpack. For more information, see the [multi-buildpack](https://github.com/cloudfoundry/multi-buildpack#usageapp) repository on GitHub.
+- **Custom buildpacks:** If your app requires a custom buildpack,
+  you can use the `buildpacks` attribute to specify it in a number of ways:
+  - By name: `BUILDPACK`.
+    - By GitHub URL:
+    - For the source code repo: `https://github.com/cloudfoundry/java-buildpack.git` or
+    - For a fully-packaged asset:
+      `https://github.com/cloudfoundry/java-buildpack/releases/download/v4.76.0/java-buildpack-v4.76.0.zip`
+    - By GitHub URL with a branch or tag:
+      `https://github.com/cloudfoundry/java-buildpack.git#v3.3.0` for the `v3.3.0` tag.
+   ```
+   ---
+     ...
+     buildpacks:
+       - buildpack_URL
+   ```
+- **Multiple buildpacks:** If you are using multiple buildpacks,
+  you can provide an additional `-b` flag or add an additional value to your manifest:
+   ```
+   ---
+     ...
+     buildpacks:
+       - buildpack_URL
+       - buildpack_URL
+   ```
+   **Important**
+   - This feature does not work with the deprecated `buildpack` attribute.
+   For more information, see [buildpack](#buildpack-deprecated).
+   - You must specify multiple buildpacks in the correct order:
+     the buildpack uses the app start command given by the final buildpack.
+     For more information, see the [multi-buildpack](https://github.com/cloudfoundry/multi-buildpack#usageapp)
+     repository on GitHub.
 
 The `-b` command-line flag overrides this attribute.
 
-For more information, see [Pushing an app with multiple buildpacks](https://docs.cloudfoundry.org/buildpacks/use-multiple-buildpacks.html).
+For more information, see
+[Pushing an app with multiple buildpacks](https://docs.cloudfoundry.org/buildpacks/use-multiple-buildpacks.html).
 
 ### command
 
-Some languages and frameworks require that you provide a custom command to start an app. To find out if you need to provide a custom start command, see [Buildpacks](https://docs.cloudfoundry.org/buildpacks/).
+Some languages and frameworks require that you provide a custom command to start an app.
+To find out if you need to provide a custom start command, see [Buildpacks](https://docs.cloudfoundry.org/buildpacks/).
 
-You can provide the custom start command in your app manifest or on the command line. For more information about how Cloud Foundry determines its default start command, see [Starting, restarting, and restaging apps](https://docs.cloudfoundry.org/devguide/deploy-apps/start-restart-restage.html).
+You can provide the custom start command in your app manifest or on the command line.
+For more information about how Cloud Foundry determines its default start command, see
+[Starting, restarting, and restaging apps](https://docs.cloudfoundry.org/devguide/deploy-apps/start-restart-restage.html).
 
-To specify the custom start command in your app manifest, add it in the `command: START-COMMAND` format. For example:
+To specify the custom start command in your app manifest, add it in the `command: START-COMMAND` format.
+For example:
 
 ```
 ---
@@ -145,7 +184,10 @@ To specify the custom start command in your app manifest, add it in the `command
   command: bundle exec rake VERBOSE=true
 ```
 
-The start command you specify becomes the default for your app. To return to using the original default start command set by your buildpack, you must explicitly set the attribute to `null`. For example:
+The start command you specify becomes the default for your app.
+To return to using the original default start command set by your buildpack,
+you must explicitly set the attribute to `null`.
+For example:
 
 ```
 ---
@@ -153,30 +195,51 @@ The start command you specify becomes the default for your app. To return to usi
   command: null
 ```
 
-On the command line, you can specify the custom start command by including the `-c` flag, similar to the following example:
+On the command line, you can specify the custom start command by including the `-c` flag,
+similar to the following example:
 
 ```
 cf push my-app -c "bundle exec rake VERBOSE=true"
 ```
 
-The `-c` option with a value of `null` forces `cf push` to use the buildpack start command. For more information, see [Forcing cf push to use the Buildpack Start Command](https://docs.cloudfoundry.org/devguide/deploy-apps/start-restart-restage.html#revert) in *Starting, restarting, and restaging apps*.
+The `-c` option with a value of `null` forces `cf push` to use the buildpack start command.
+For more information, see
+[Forcing cf push to use the Buildpack Start Command](https://docs.cloudfoundry.org/devguide/deploy-apps/start-restart-restage.html#revert)
+in *Starting, restarting, and restaging apps*.
 
-If you override the start command for a Buildpack app, Linux uses `bash -c COMMAND` to run your app. If you override the start command for a Docker app, Linux uses `sh -c COMMAND` to run your app. Because of this, if you override a start command, you must prefix `exec` to the final command in your custom composite start command.
+If you override the start command for a Buildpack app, Linux uses `bash -c COMMAND` to run your app.
+If you override the start command for a Docker app, Linux uses `sh -c COMMAND` to run your app.
+Because of this, if you override a start command,
+you must prefix `exec` to the final command in your custom composite start command.
 
-An app must catch termination signals and clean up appropriately. Because of the way that shells manage process trees, the use of custom composite shell commands, particularly those that create child processes using `&`, `&&`, `||`, and so on, can prevent your app from receiving signals that are sent to the top-level bash process. For more information, see [Considerations for designing and running an app in the cloud](https://docs.cloudfoundry.org/devguide/deploy-apps/prepare-to-deploy.html#moving-apps).
+An app must catch termination signals and clean up appropriately.
+Because of the way that shells manage process trees, the use of custom composite shell commands,
+particularly those that create child processes using `&`, `&&`, `||`, and so on,
+can prevent your app from receiving signals that are sent to the top-level bash process.
+For more information, see
+[Considerations for designing and running an app in the cloud](https://docs.cloudfoundry.org/devguide/deploy-apps/prepare-to-deploy.html#moving-apps).
 
 To resolve this issue, you can use `exec` to replace the bash process with your own process.
 
 For example:
 
-- `bin/rake cf:on_first_instance db:migrate && bin/rails server -p $PORT -e $RAILS_ENV`: The process tree is bash -> ruby, so on graceful shutdown only the bash process receives the TERM signal, not the ruby process.
-- `bin/rake cf:on_first_instance db:migrate && exec bin/rails server -p $PORT -e $RAILS_ENV`: Because of the `exec` prefix included on the final command, the Ruby process that is run by Rails takes over the bash process managing the execution of the composite command. The process tree is only Ruby, so the Ruby web server receives the TERM signal and can shut down gracefully for 10 seconds.
+- `bin/rake cf:on_first_instance db:migrate && bin/rails server -p $PORT -e $RAILS_ENV`:
+  The process tree is bash -> ruby, so on graceful shutdown only the bash process receives the TERM signal,
+  not the ruby process.
+- `bin/rake cf:on_first_instance db:migrate && exec bin/rails server -p $PORT -e $RAILS_ENV`:
+  Because of the `exec` prefix included on the final command,
+  the Ruby process that is run by Rails takes over the bash process managing the execution of the composite command.
+  The process tree is only Ruby, so the Ruby web server receives the TERM signal and can shut down gracefully
+  for 10 seconds.
 
-In more complex situations, like making a custom buildpack, you might want to use bash `trap`, `wait`, and background processes to manage your process tree and shut down apps gracefully. In most situations, however, a well-placed `exec` is sufficient.
+In more complex situations, like making a custom buildpack, you might want to use bash `trap`, `wait`,
+and background processes to manage your process tree and shut down apps gracefully.
+In most situations, however, a well-placed `exec` is sufficient.
 
 ### disk\_quota
 
-The `disk_quota` attribute allocates the disk space for your app instance. This attribute requires a unit of measurement: `M`, `MB`, `G`, or `GB`, in either uppercase or lowercase.
+The `disk_quota` attribute allocates the disk space for your app instance.
+This attribute requires a unit of measurement: `M`, `MB`, `G`, or `GB`, in either uppercase or lowercase.
 
 For example:
 
@@ -190,7 +253,8 @@ The `-k` command-line flag overrides this attribute.
 
 ### docker
 
-If your app is contained in a Docker image, the `docker` attribute specifies it and an Docker user name (optional). This attribute is a combination of `push` options that include `--docker-image` and `--docker-username`.
+If your app is contained in a Docker image, the `docker` attribute specifies it and an Docker user name (optional).
+This attribute is a combination of `push` options that include `--docker-image` and `--docker-username`.
 
 For example:
 
@@ -202,15 +266,22 @@ For example:
     username: docker-user-name
 ```
 
-The `--docker-image` or `-o` command-line flag overrides `docker.image`. The `--docker-username` command-line flag overrides `docker.username`.
+The `--docker-image` or `-o` command-line flag overrides `docker.image`.
+The `--docker-username` command-line flag overrides `docker.username`.
 
-The manifest attribute `docker.username` is optional. If it is used, the password must be provided in the environment variable `CF_DOCKER_PASSWORD`. If a Docker user name is specified, then a Docker image must also be specified.
+The manifest attribute `docker.username` is optional.
+If it is used, the password must be provided in the environment variable `CF_DOCKER_PASSWORD`.
+If a Docker user name is specified, then a Docker image must also be specified.
 
 **Important** Using the `docker` attribute with the `buildpacks` or `path` attributes causes an error.
 
 ### features
 
-App features can be set using the manifest attribute `features`. The attribute value is a key-value mapping of app feature names to Boolean values indicating whether the feature is enabled or not. If omitted, a feature is enabled or disabled based on its default value (e.g. `revisions` is enabled by default, and the `ssh` status depends on the configuration of the foundation).
+App features can be set using the manifest attribute `features`.
+The attribute value is a key-value mapping of app feature names to Boolean values indicating
+whether the feature is enabled or not.
+If omitted, a feature is enabled or disabled based on its default value
+(e.g. `revisions` is enabled by default, and the `ssh` status depends on the configuration of the foundation).
 
 For example:
 
@@ -226,7 +297,8 @@ For example:
 
 ### health-check-type
 
-The `health-check-type` attribute sets the `health_check_type` flag to either `port`, `process` or `http`. If you do not provide a `health-check-type` attribute, the default is `port`.
+The `health-check-type` attribute sets the `health_check_type` flag to either `port`, `process` or `http`.
+If you do not provide a `health-check-type` attribute, the default is `port`.
 
 For example:
 
@@ -240,7 +312,8 @@ The `-u` command-line flag overrides this attribute.
 
 ### health-check-http-endpoint
 
-The `health-check-http-endpoint` attribute customizes the endpoint for the `http` health check type. If you do not provide a `health-check-http-endpoint` attribute, it uses endpoint `/`.
+The `health-check-http-endpoint` attribute customizes the endpoint for the `http` health check type.
+If you do not provide a `health-check-http-endpoint` attribute, it uses endpoint `/`.
 
 For example:
 
@@ -253,7 +326,9 @@ For example:
 
 ### health-check-invocation-timeout
 
-The `health-check-invocation-timeout` attribute specifies the timeout in seconds for individual health check requests for http and port health checks. The default value is 1.
+The `health-check-invocation-timeout` attribute specifies the timeout in seconds for individual health check requests
+for http and port health checks.
+The default value is 1.
 
 For example:
 
@@ -271,11 +346,14 @@ cf set-health-check APP-NAME http --invocation-timeout 10
 
 Where `APP-NAME` is the name of your app.
 
-Within the manifest, the health check invocation timeout is controlled by the `health-check-invocation-timeout` attribute.
+Within the manifest, the health check invocation timeout is controlled by the `health-check-invocation-timeout`
+attribute.
 
 ### health-check-interval
 
-The `health-check-interval` attribute specifies the time in seconds between starting individual health check requests for HTTP and port health checks. The default value is 30.
+The `health-check-interval` attribute specifies the time in seconds between starting individual health check requests
+for HTTP and port health checks.
+The default value is 30.
 
 For example:
 
@@ -287,7 +365,8 @@ For example:
 
 ### readiness-health-check-type
 
-The `readiness-health-check-type` attribute sets the readiness health check type to `port`, `process` or `http`. If you do not provide a `readiness-health-check-type` attribute, the default is `process`.
+The `readiness-health-check-type` attribute sets the readiness health check type to `port`, `process` or `http`.
+If you do not provide a `readiness-health-check-type` attribute, the default is `process`.
 
 For example:
 
@@ -299,7 +378,9 @@ For example:
 
 ### readiness-health-check-http-endpoint
 
-The `readiness-health-check-http-endpoint` attribute customizes the endpoint for the `http` readiness health check types. If you do not provide a `readiness-health-check-http-endpoint` attribute, it uses endpoint `/`.
+The `readiness-health-check-http-endpoint` attribute customizes the endpoint
+for the `http` readiness health check types.
+If you do not provide a `readiness-health-check-http-endpoint` attribute, it uses endpoint `/`.
 
 For example:
 
@@ -312,7 +393,9 @@ For example:
 
 ### readiness-health-check-invocation-timeout
 
-The `readiness-health-check-invocation-timeout` attribute specifies the timeout in seconds for individual readiness health check requests for HTTP and port health checks. The default value is 1.
+The `readiness-health-check-invocation-timeout` attribute specifies the timeout in seconds
+for individual readiness health check requests for HTTP and port health checks.
+The default value is 1.
 
 For example:
 
@@ -324,7 +407,8 @@ For example:
 
 ### readiness-health-check-interval
 
-The `readiness-health-check-interval` attribute specifies the amount of time in seconds between starting individual readiness health check requests for HTTP and port health checks.
+The `readiness-health-check-interval` attribute specifies the amount of time in seconds between starting individual
+readiness health check requests for HTTP and port health checks.
 
 For example:
 
@@ -348,11 +432,13 @@ For example:
 
 The default number of instances is 1.
 
-To ensure that platform maintenance does not interrupt your app, Cloud Foundry recommends running at least two instances.
+To ensure that platform maintenance does not interrupt your app,
+Cloud Foundry recommends running at least two instances.
 
 ### lifecycle
 
-The `lifecycle` attribute specifies which application lifecycle to use for staging and running the application. Three variants are supported at the moment:
+The `lifecycle` attribute specifies which application lifecycle to use for staging and running the application.
+Three variants are supported at the moment:
 
 - [buildpack](https://docs.cloudfoundry.org/buildpacks/classic.html)
 - [cnb](https://docs.cloudfoundry.org/buildpacks/cnb/)
@@ -370,7 +456,9 @@ The default is `buildpack` unless the [`docker`](#docker) attribute is specified
 
 ### log-rate-limit-per-second
 
-The `log-rate-limit-per-second` attribute specifies the log rate limit for all instances of an app. This attribute requires a unit of measurement: `B`, `K`, `KB`, `M`, `MB`, `G`, or `GB`, in either uppercase or lowercase.
+The `log-rate-limit-per-second` attribute specifies the log rate limit for all instances of an app.
+This attribute requires a unit of measurement: `B`, `K`, `KB`, `M`, `MB`, `G`, or `GB`,
+in either uppercase or lowercase.
 
 For example:
 
@@ -382,13 +470,15 @@ For example:
 
 To configure each app instance to send an unlimited number of logs to Loggregator, specify `-1`.
 
-The default log rate limit is 16 K. If you know that your app instances do not require the default log rate limit, you might want to specify a smaller limit in your manifest to conserve quota space.
+The default log rate limit is 16 K. If you know that your app instances do not require the default log rate limit,
+you might want to specify a smaller limit in your manifest to conserve quota space.
 
 The `-l` command-line flag overrides this attribute.
 
 ### memory
 
-The `memory` attribute specifies the memory limit for all instances of an app. This attribute requires a unit of measurement: `M`, `MB`, `G`, or `GB`, in either uppercase or lowercase.
+The `memory` attribute specifies the memory limit for all instances of an app.
+This attribute requires a unit of measurement: `M`, `MB`, `G`, or `GB`, in either uppercase or lowercase.
 
 For example:
 
@@ -398,13 +488,17 @@ For example:
   memory: 1024M
 ```
 
-The default memory limit is 1 G. If you know that your app instances do not require 1 G of memory, you might want to specify a smaller limit to conserve quota space.
+The default memory limit is 1 G. If you know that your app instances do not require 1 G of memory,
+you might want to specify a smaller limit to conserve quota space.
 
 The `-m` command-line flag overrides this attribute.
 
 ### metadata
 
-The `metadata` attribute tags your apps with additional information. You can specify two types of metadata: `labels` and `annotations`. For more information, see [Types of metadata](https://docs.cloudfoundry.org/adminguide/metadata.html#types) in *Using Metadata*.
+The `metadata` attribute tags your apps with additional information.
+You can specify two types of metadata: `labels` and `annotations`.
+For more information, see [Types of metadata](https://docs.cloudfoundry.org/adminguide/metadata.html#types) in
+*Using Metadata*.
 
 For example:
 
@@ -420,9 +514,11 @@ For more information about metadata, see [Using metadata](https://docs.cloudfoun
 
 ### no-route
 
-**Important** If you use the `no-route` flag attribute in the manifest or the flag option, it overrides all route-related attributes.
+**Important** If you use the `no-route` flag attribute in the manifest or the flag option,
+it overrides all route-related attributes.
 
-By default, `cf push` assigns a route to every app. But, some apps process data while running in the background and must not be assigned routes.
+By default, `cf push` assigns a route to every app.
+But, some apps process data while running in the background and must not be assigned routes.
 
 You can use the `no-route` attribute with a value of `true` to prevent a route from being created for your app.
 
@@ -436,7 +532,11 @@ For example:
 
 The `--no-route` command-line flag overrides this attribute.
 
-In the Diego architecture, `no-route` skips creating and binding a route for the app, but does not specify which type of health check to perform. If your app does not listen on a port because it is a worker or a scheduler app, then it does not satisfy the port-based health check, and Cloud Foundry marks it as failed. To prevent this, deactivate the port-based health check by running:
+In the Diego architecture, `no-route` skips creating and binding a route for the app,
+but does not specify which type of health check to perform.
+If your app does not listen on a port because it is a worker or a scheduler app,
+then it does not satisfy the port-based health check, and Cloud Foundry marks it as failed.
+To prevent this, deactivate the port-based health check by running:
 
 ```
 cf set-health-check APP-NAME --process
@@ -449,11 +549,15 @@ To remove a route from an existing app:
 1. Remove the route using the `cf unmap-route` command.
 2. Push the app again with the `no-route: true` attribute in the manifest or the `--no-route` command line option.
 
-For more information, see [Deploy multiple apps with one manifest](https://docs.cloudfoundry.org/devguide/deploy-apps/manifest.html#multi-apps) in *Deploying with App Manifests*.
+For more information, see
+[Deploy multiple apps with one manifest](https://docs.cloudfoundry.org/devguide/deploy-apps/manifest.html#multi-apps) in
+*Deploying with App Manifests*.
 
 ### path
 
-The `path` attribute tells Cloud Foundry the directory location in which it can find your app. The directory specified as the `path`, either as an attribute or as a parameter on the command line, becomes the location where the buildpack `Detect` script runs.
+The `path` attribute tells Cloud Foundry the directory location in which it can find your app.
+The directory specified as the `path`, either as an attribute or as a parameter on the command line,
+becomes the location where the buildpack `Detect` script runs.
 
 For example:
 
@@ -465,15 +569,22 @@ For example:
 
 The `-p` command-line flag overrides this attribute.
 
-For more information, see [How cf push finds the app](https://docs.cloudfoundry.org/cf-cli/getting-started.html#find-app) in *Getting Started with the cf CLI*.
+For more information, see
+[How cf push finds the app](https://docs.cloudfoundry.org/cf-cli/getting-started.html#find-app) in
+*Getting Started with the cf CLI*.
 
 ### processes
 
-**Important** This attribute is available with CAPI V3 only. To push a manifest that uses this attribute, do one of the following:
-- Use cf CLI v8. See [Upgrading to cf CLI v8](https://docs.cloudfoundry.org/cf-cli/v8.html).
-- Run `cf push APP-NAME`. Enter `cf help push` for information about this function.
+**Important** This attribute is available with CAPI V3 only.
+To push a manifest that uses this attribute, do one of the following:
 
-The `processes` attribute pushes apps that run multiple processes, such as a web app that has a UI process and a worker process.
+- Use cf CLI v8.
+  See [Upgrading to cf CLI v8](https://docs.cloudfoundry.org/cf-cli/v8.html).
+- Run `cf push APP-NAME`.
+  Enter `cf help push` for information about this function.
+
+The `processes` attribute pushes apps that run multiple processes,
+such as a web app that has a UI process and a worker process.
 
 For example:
 
@@ -497,15 +608,19 @@ processes:
   timeout: 15
 ```
 
-For detailed information about the process-level configuration, see the [CAPI documentation](https://v3-apidocs.cloudfoundry.org/version/3.76.0/index.html#app-manifest).
+For detailed information about the process-level configuration,
+see the [CAPI documentation](https://v3-apidocs.cloudfoundry.org/version/3.76.0/index.html#app-manifest).
 
-For more information about pushing an app with multiple processes, see [Pushing an app with multiple processes](https://docs.cloudfoundry.org/devguide/multiple-processes.html).
+For more information about pushing an app with multiple processes,
+see [Pushing an app with multiple processes](https://docs.cloudfoundry.org/devguide/multiple-processes.html).
 
 ### random-route
 
-If you push your app without specifying any route-related CLI options or app manifest flags, the cf CLI attempts to generate a route based on the app name, which can cause collisions.
+If you push your app without specifying any route-related CLI options or app manifest flags,
+the cf CLI attempts to generate a route based on the app name, which can cause collisions.
 
-You can use the `random-route` attribute to generate a unique route and avoid name collisions. When you use `random-route`, the cf CLI generates one of the following:
+You can use the `random-route` attribute to generate a unique route and avoid name collisions.
+When you use `random-route`, the cf CLI generates one of the following:
 
 - An HTTP route with a random host, if no value is specified for `host`
 - A TCP route with an unused port number.
@@ -520,20 +635,28 @@ For example:
 
 The following example use cases demonstrate when you might use the `random-route` attribute:
 
-- You deploy the same app to multiple spaces for testing purposes. In this situation, you can use `random-route` to randomize routes declared with the route attribute in the app manifest.
-- You use an app manifest for a classroom training exercise in which multiple users deploy the same app to the same space.
+- You deploy the same app to multiple spaces for testing purposes.
+  In this situation, you can use `random-route` to randomize routes declared with the route attribute in the app
+  manifest.
+- You use an app manifest for a classroom training exercise in
+  which multiple users deploy the same app to the same space.
 
 The `--random-route` command-line flag overrides this attribute.
 
 ### routes
 
-The `routes` attribute in the manifest provides multiple HTTP and TCP routes. Each route for this app is created if it does not already exist.
+The `routes` attribute in the manifest provides multiple HTTP and TCP routes.
+Each route for this app is created if it does not already exist.
 
 In cf CLI v8+, the `routes` flag can be used.
 
-You can specify the `protocol` attribute to configure which network protocol the route uses for app ingress traffic. This is optional. The available protocols are `http2`, `http1`, and `tcp`.
+You can specify the `protocol` attribute to configure which network protocol the route uses for app ingress traffic.
+This is optional.
+The available protocols are `http2`, `http1`, and `tcp`.
 
-**Important** The `protocol` route attribute is available only for Cloud Foundry deployments that use HTTP/2 routing. For information about configuring support for HTTP/2 in Cloud Foundry, see [Configuring HTTP/2 Support](https://docs.cloudfoundry.org/adminguide/supporting-http2.html).
+**Important** The `protocol` route attribute is available only for Cloud Foundry deployments that use HTTP/2 routing.
+For information about configuring support for HTTP/2 in Cloud Foundry,
+see [Configuring HTTP/2 Support](https://docs.cloudfoundry.org/adminguide/supporting-http2.html).
 
 For example:
 
@@ -547,13 +670,19 @@ For example:
   - route: tcp-example.com:1234
 ```
 
-Under each route, you can optionally include an `options` attribute to configure per-route options as described in [Configuring per-route options](https://docs.cloudfoundry.org/devguide/custom-per-route-options.html).
+Under each route, you can optionally include an `options` attribute to configure per-route options
+as described in [Configuring per-route options](https://docs.cloudfoundry.org/devguide/custom-per-route-options.html).
 
 Available options are:
 
-- `loadbalancing` - defines how Gorouter distributes requests across the application backends. Valid values are `round-robin`, `least-connection` and `hash`.
-- `hash_header` - defines the HTTP header used for hash-based routing decisions. Required when `loadbalancing` is set to `hash`.
-- `hash_balance` - defines the balance factor used to manage load imbalance for hash-based routing. Optional when `loadbalancing` is set to `hash`. Values in the 1.1-2.0 range provide the best balance of even distribution and performance. Omitting `hash_balance` or setting it explicitly to 0 indicates that the load situation will not be considered.
+- `loadbalancing` - defines how Gorouter distributes requests across the application backends.
+  Valid values are `round-robin`, `least-connection` and `hash`.
+- `hash_header` - defines the HTTP header used for hash-based routing decisions.
+  Required when `loadbalancing` is set to `hash`.
+- `hash_balance` - defines the balance factor used to manage load imbalance for hash-based routing.
+  Optional when `loadbalancing` is set to `hash`.
+  Values in the 1.1-2.0 range provide the best balance of even distribution and performance.
+  Omitting `hash_balance` or setting it explicitly to 0 indicates that the load situation will not be considered.
 
 For example:
 
@@ -576,7 +705,8 @@ For example:
 
 #### Manifest attributes
 
-If you use the `routes` attribute with the `host`, `hosts`, `domain`, `domains`, or `no-hostname` attributes, an error results.
+If you use the `routes` attribute with the `host`, `hosts`, `domain`, `domains`, or `no-hostname` attributes,
+an error results.
 
 #### push flag options
 
@@ -589,11 +719,16 @@ This attribute has unique interactions with different command-line options.
 
 ### sidecars
 
-**Important** This attribute is available with CAPI V3 only. To push a manifest that uses this attribute, do one of the following:
-- Use cf CLI v8. See [Upgrading to cf CLI v8](https://docs.cloudfoundry.org/cf-cli/v8.html).
-- Run `cf push APP-NAME`. Enter `cf help push` for information about this function.
+**Important** This attribute is available with CAPI V3 only.
+To push a manifest that uses this attribute, do one of the following:
 
-The `sidecars` attribute specifies additional processes to run in the same container as your app. Each sidecar must have values for `name`, `process_types`, and `command`, whereas `memory` is optional.
+- Use cf CLI v8.
+  See [Upgrading to cf CLI v8](https://docs.cloudfoundry.org/cf-cli/v8.html).
+- Run `cf push APP-NAME`.
+  Enter `cf help push` for information about this function.
+
+The `sidecars` attribute specifies additional processes to run in the same container as your app.
+Each sidecar must have values for `name`, `process_types`, and `command`, whereas `memory` is optional.
 
 For example:
 
@@ -609,7 +744,8 @@ sidecars:
   memory: 900M
 ```
 
-For more information about sidecars, see [Pushing apps with sidecar processes](https://docs.cloudfoundry.org/devguide/sidecars.html).
+For more information about sidecars,
+see [Pushing apps with sidecar processes](https://docs.cloudfoundry.org/devguide/sidecars.html).
 
 ### stack
 
@@ -629,7 +765,8 @@ The `-s` command-line flag overrides this attribute.
 
 ### timeout
 
-The `timeout` attribute defines the number of seconds that Cloud Foundry allocates for starting your app. It is related to the `health-check-type` attribute.
+The `timeout` attribute defines the number of seconds that Cloud Foundry allocates for starting your app.
+It is related to the `health-check-type` attribute.
 
 For example:
 
@@ -639,13 +776,17 @@ For example:
   timeout: 80
 ```
 
-You can increase the timeout length for very large apps that require more time to start. The default for the `timeout` attribute is `60`, but you can set it to any value up to the Cloud Controller’s `cc.maximum_health_check_timeout` property.
+You can increase the timeout length for very large apps that require more time to start.
+The default for the `timeout` attribute is `60`,
+but you can set it to any value up to the Cloud Controller’s `cc.maximum_health_check_timeout` property.
 
-`cc.maximum_health_check_timeout` defaults to the maximum of `180` seconds, but your Cloud Foundry operator can set it to a different value.
+`cc.maximum_health_check_timeout` defaults to the maximum of `180` seconds,
+but your Cloud Foundry operator can set it to a different value.
 
 The `-t` command-line flag overrides this attribute.
 
-**Important** If you configure `timeout` with a value greater than `cc.maximum_health_check_timeout`, the Cloud Controller reports a validation error with the maximum limit.
+**Important** If you configure `timeout` with a value greater than `cc.maximum_health_check_timeout`,
+the Cloud Controller reports a validation error with the maximum limit.
 
 ## Environment variables
 
@@ -661,47 +802,60 @@ For example:
     RACK_ENV: production
 ```
 
-`cf push` deploys the app to a container on the server. The variables belong to the container environment.
+`cf push` deploys the app to a container on the server.
+The variables belong to the container environment.
 
 **Important**
-- You must name variables with alphanumeric characters and underscores. Non-conforming variable names might cause unpredictable behavior.
-- Do not use user-provided environment variables for security sensitive information such as credentials, because they might unintentionally show up in cf CLI output and Cloud Controller logs. Use [user-provided service instances](https://docs.cloudfoundry.org/devguide/services/user-provided.html) instead. Credentials that are provided to the app through service bindings are redacted for user roles such as Space Supporter and in Cloud Controller log files.
+
+- You must name variables with alphanumeric characters and underscores.
+  Non-conforming variable names might cause unpredictable behavior.
+- Do not use user-provided environment variables for security sensitive information such as credentials,
+  because they might unintentionally show up in cf CLI output and Cloud Controller logs.
+  Use [user-provided service instances](https://docs.cloudfoundry.org/devguide/services/user-provided.html) instead.
+  Credentials that are provided to the app through service bindings are redacted for user roles such as Space Supporter
+  and in Cloud Controller log files.
 
 While the app is running, you can edit environment variables using one of these methods:
 
 - To view all variables, run:
-	```
-	cf env APP-NAME
-	```
-	Where `APP-NAME` is the name of your app.
+   ```
+   cf env APP-NAME
+   ```
+   Where `APP-NAME` is the name of your app.
 - To set an individual variable, run:
-	```
-	cf set-env APP-NAME VARIABLE-NAME VARIABLE-VALUE
-	```
-	Where:
-	- `APP-NAME` is the name of your app.
-		- `VARIABLE-NAME` is the environment variable you want to set.
-		- `VARIABLE-VALUE` is the value of the environment value.
-- Removing an environment variable from the manifest YAML file is not sufficient to un-set it. To un-set an environment variable, run:
-	```
-	cf unset-env APP-NAME VARIABLE-NAME
-	```
-	Where:
-	- `APP-NAME` is the name of your app.
-		- `VARIABLE-NAME` is the environment variable you want to un-set.
+   ```
+   cf set-env APP-NAME VARIABLE-NAME VARIABLE-VALUE
+   ```
+   Where:
+   - `APP-NAME` is the name of your app.
+      - `VARIABLE-NAME` is the environment variable you want to set.
+      - `VARIABLE-VALUE` is the value of the environment value.
+- Removing an environment variable from the manifest YAML file is not sufficient to un-set it.
+  To un-set an environment variable, run:
+   ```
+   cf unset-env APP-NAME VARIABLE-NAME
+   ```
+   Where:
+   - `APP-NAME` is the name of your app.
+      - `VARIABLE-NAME` is the environment variable you want to un-set.
 
 Environment variables interact with manifests in the following ways:
 
-- When you deploy an app for the first time, Cloud Foundry reads the variables described in the environment block of the manifest and adds them to the environment of the container where the app is staged, and the environment of the container where the app is deployed.
+- When you deploy an app for the first time,
+  Cloud Foundry reads the variables described in the environment block of the manifest
+  and adds them to the environment of the container where the app is staged,
+  and the environment of the container where the app is deployed.
 - When you stop and then restart an app, its environment variables persist.
 
 ## Services
 
 Apps can bind to services such as databases, messaging, and key-value stores.
 
-Apps are deployed into app spaces. An app can only bind to services instances that exist in the target app space before the app is deployed.
+Apps are deployed into app spaces.
+An app can only bind to services instances that exist in the target app space before the app is deployed.
 
-The `services` block consists of a heading and one or more service instance names. The following ‘services’ attributes are allowed:
+The `services` block consists of a heading and one or more service instance names.
+The following ‘services’ attributes are allowed:
 
 ```
 ---
@@ -718,7 +872,8 @@ The `services` block consists of a heading and one or more service instance name
       binding_name: binding-1
 ```
 
-The person who creates the service chooses the service instance names. These names can convey logical information, describe the nature of the service, or neither.
+The person who creates the service chooses the service instance names.
+These names can convey logical information, describe the nature of the service, or neither.
 
 For example:
 
@@ -730,17 +885,21 @@ For example:
    - instance_XYZ
 ```
 
-For more information, see [Bind a service](https://docs.cloudfoundry.org/devguide/services/application-binding.html#bind) in *Delivering Service Credentials to an App*.
+For more information, see
+[Bind a service](https://docs.cloudfoundry.org/devguide/services/application-binding.html#bind) in
+*Delivering Service Credentials to an App*.
 
 ## Deprecated app manifest features
 
 This section describes app manifest features that are deprecated in favor of other features.
 
-**Caution** Running `cf push app -f manifest.yml` fails if your manifest uses any of these deprecated features with the feature that replaces it.
+**Caution** Running `cf push app -f manifest.yml` fails
+if your manifest uses any of these deprecated features with the feature that replaces it.
 
 ### Top-level attributes
 
-Previously, you could declare top-level attributes, which are also known as global attributes. For example, you can move an attribute above the `applications` block, where it need appear only once.
+Previously, you could declare top-level attributes, which are also known as global attributes.
+For example, you can move an attribute above the `applications` block, where it need appear only once.
 
 The following example demonstrates how this was used to manage duplicated settings:
 
@@ -762,7 +921,8 @@ applications:
 
 Top-level attributes are deprecated in favor of YAML aliases.
 
-The following example demonstrates how to specify a shared configuration using a YAML anchor, which the manifest refers to in app declarations by using an alias:
+The following example demonstrates how to specify a shared configuration using a YAML anchor,
+which the manifest refers to in app declarations by using an alias:
 
 ```
 ---
@@ -773,13 +933,14 @@ defaults: &amp;defaults
 
 applications:
 - name: bigapp
-  &lt;&lt;: *defaults
+  <<: *defaults
 - name: smallapp
-  &lt;&lt;: *defaults
+  <<: *defaults
   memory: 256M
 ```
 
-When pushing the app, make explicit the attributes in each app’s declaration. To do this, assign the anchors and include the app-level attributes with YAML aliases in each app declaration.
+When pushing the app, make explicit the attributes in each app’s declaration.
+To do this, assign the anchors and include the app-level attributes with YAML aliases in each app declaration.
 
 ### domain, domains, host, hosts, and no-hostname attributes
 
@@ -804,12 +965,16 @@ applications:
 
 ### Inheritance
 
-This feature is deprecated and replaced by variable substitution. For more information, see [Variable substitution](#variable-substitution).
+This feature is deprecated and replaced by variable substitution.
+For more information, see [Variable substitution](#variable-substitution).
 
-With inheritance, child manifests inherited configurations from a parent manifest. The child manifests can use the inherited configurations as provided, extend them, or override them.
+With inheritance, child manifests inherited configurations from a parent manifest.
+The child manifests can use the inherited configurations as provided, extend them, or override them.
 
 ### buildpack
 
-The singular `buildpack` attribute is deprecated. It is replaced by `buildpacks`, which specifies multiple buildpacks. For more information, see [buildpacks](#buildpacks).
+The singular `buildpack` attribute is deprecated.
+It is replaced by `buildpacks`, which specifies multiple buildpacks.
+For more information, see [buildpacks](#buildpacks).
 
 [Create a pull request or raise an issue on the source for this page in GitHub](https://github.com/cloudfoundry/docs-dev-guide/tree/master/deploy-apps/manifest-attributes.html.md.erb)

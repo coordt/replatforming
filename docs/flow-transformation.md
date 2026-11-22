@@ -1,45 +1,88 @@
 # Transformation phase
 
-Transformation carries out the tickets that planning created and then verifies that the target state was reached. An agent or workflow orchestrates each transformation, and individual steps are completed by humans and agents. The output is updated tickets with results, and new evidence or data written to `data/<tla>/`.
+Transformation carries out the tickets that planning created and then verifies that the target state was reached.
+An agent or workflow orchestrates each transformation, and individual steps are completed by humans and agents.
+The output is updated tickets with results, and new evidence or data written to `data/<tla>/`.
 
 ## The big picture
 
-A transformation is a series of steps that completes a specific outcome, using the data in `data/<tla>/` as inputs. Transformations are skills in `skills/`. A ticket is available for work when its node in `plan.yaml` is `planned` and every node it requires is `complete`. The transformations that change one repository run one at a time, in their [transformation chain](flow-planning.md#transformation-chains), and different repositories run in parallel. See [Ordering the work](flow-planning.md#ordering-the-work). Orchestration then starts the transformation: Ariad, or a person telling the transformer to do that ticket. When it finishes, it updates the triggering ticket with the results and writes any new evidence or data to `data/<tla>/`.
+A transformation is a series of steps that completes a specific outcome, using the data in `data/<tla>/` as inputs.
+Transformations are skills in `skills/`.
+A ticket is available for work when its node in `plan.yaml` is `planned` and every node it requires is `complete`.
+The transformations that change one repository run one at a time,
+in their [transformation chain](flow-planning.md#transformation-chains), and different repositories run in parallel.
+See [Ordering the work](flow-planning.md#ordering-the-work).
+Orchestration then starts the transformation: Ariad, or a person telling the transformer to do that ticket.
+When it finishes, it updates the triggering ticket with the results and writes any new evidence
+or data to `data/<tla>/`.
 
-A transformation always leaves its target repository stable. It is done only when the repository builds and the transformation's validation passes. Otherwise it merges nothing, records a blocker on its ticket, and writes any new need to `data/<tla>/evidence/`. Results, such as the build and test outcome and any external gates still pending, go on the ticket.
+A transformation always leaves its target repository stable.
+It is done only when the repository builds and the transformation's validation passes.
+Otherwise it merges nothing, records a blocker on its ticket, and writes any new need to `data/<tla>/evidence/`.
+Results, such as the build and test outcome and any external gates still pending, go on the ticket.
 
 Transformation is done when all transformation tickets are closed and the target state is verified.
 
 ## The transformation contract
 
-Every transformation follows the same steps. The transformation skill defines its own change and validation. The ticket names the inputs and may add checks specific to its scope.
+Every transformation follows the same steps.
+The transformation skill defines its own change and validation.
+The ticket names the inputs and may add checks specific to its scope.
 
-1. **Check the inputs.** Read the ticket and `target_state.yaml`. If the fingerprints recorded on the ticket no longer match the current sections, stop and note on the ticket that its inputs changed; Ariad rewrites the ticket from the plan. This also covers a transformation that a person started directly.
-2. **Check the baseline.** Make sure the target repository is up to date and all of its tests pass. If it is not, record a blocker on the ticket and do not try to fix it.
-3. **Make the change.** Then run the skill's validation and any checks the ticket adds.
-4. **Report.** Update the ticket with the results, and write any blockers to `data/<tla>/evidence/`.
+1. **Check the inputs.**
+   Read the ticket and `target_state.yaml`.
+   If the fingerprints recorded on the ticket no longer match the current sections,
+   stop and note on the ticket that its inputs changed; Ariad rewrites the ticket from the plan.
+   This also covers a transformation that a person started directly.
+2. **Check the baseline.**
+   Make sure the target repository is up to date and all of its tests pass.
+   If it is not, record a blocker on the ticket and do not try to fix it.
+3. **Make the change.**
+   Then run the skill's validation and any checks the ticket adds.
+4. **Report.**
+   Update the ticket with the results, and write any blockers to `data/<tla>/evidence/`.
 
-A transformation that is interrupted and restarted inspects the actual repository and ticket state to see what remains. It keeps no log of attempts.
+A transformation that is interrupted and restarted inspects the actual repository and ticket state to see what remains.
+It keeps no log of attempts.
 
 These shared steps become a parent transformation skill once a second transformation skill exists.
 
 ## Reading configuration
 
-Transformations read concrete configuration names and stores from `target_state.yaml` and never invent them. Capability transformations (for example LDAP to Microsoft Graph) and configuration or secret transformations read the same entries. Because every transformation draws names from one source, two transformations that touch the same setting cannot disagree about what it is called.
+Transformations read concrete configuration names and stores from `target_state.yaml` and never invent them.
+Capability transformations (for example LDAP to Microsoft Graph) and configuration
+or secret transformations read the same entries.
+Because every transformation draws names from one source,
+two transformations that touch the same setting cannot disagree about what it is called.
 
 ## Transformations never extend the target state
 
-A transformation does not add to the target state. When it finds a need that the target state does not cover, for example a consumer that discovery missed, it writes that need to `data/<tla>/evidence/` and returns it as a blocker. The shared context agents then handle it through decisions, as described in [Discovery](flow-discovery.md#decisions).
+A transformation does not add to the target state.
+When it finds a need that the target state does not cover, for example a consumer that discovery missed,
+it writes that need to `data/<tla>/evidence/` and returns it as a blocker.
+The shared context agents then handle it through decisions, as described in [Discovery](flow-discovery.md#decisions).
 
 ## When the target state changes
 
-Each node in `plan.yaml`, and its ticket, records the per part and environment [sections](data-target-state.md#sections-and-fingerprints) of the target state that it reads. When those sections change, the planner handles the node by its status (see [The plan never forgets](flow-planning.md#the-plan-never-forgets)):
+Each node in `plan.yaml`, and its ticket,
+records the per part and environment [sections](data-target-state.md#sections-and-fingerprints) of the target state
+that it reads.
+When those sections change, the planner handles the node by its status
+(see [The plan never forgets](flow-planning.md#the-plan-never-forgets)):
 
-- A node that is not complete takes the new fingerprints, and Ariad rewrites its ticket. A run already under way stops at its next input check.
-- A `complete` node gets a follow-up node, and the follow-up gets its own ticket. A complete node whose check regresses gets one too.
+- A node that is not complete takes the new fingerprints, and Ariad rewrites its ticket.
+  A run already under way stops at its next input check.
+- A `complete` node gets a follow-up node, and the follow-up gets its own ticket.
+  A complete node whose check regresses gets one too.
 - A node whose transformation is no longer required becomes `withdrawn`.
 
-> **TODO (diagram): node status changes.** A small state diagram of node statuses. Normal path: `waiting_on_inputs` → `planned` (inputs settled; Ariad creates the ticket) → `complete` (every check `done` or `not_needed`). Any status → `withdrawn` when the trigger goes away. `complete` → a follow-up node with the next `n` when its frozen fingerprints no longer match or its check regresses. A `planned` node whose fingerprints change stays `planned`, and its ticket is rewritten.
+> **TODO (diagram): node status changes.**
+> A small state diagram of node statuses.
+> Normal path: `waiting_on_inputs` → `planned` (inputs settled; Ariad creates the ticket) → `complete`
+> (every check `done` or `not_needed`).
+> Any status → `withdrawn` when the trigger goes away.
+> `complete` → a follow-up node with the next `n` when its frozen fingerprints no longer match or its check regresses.
+> A `planned` node whose fingerprints change stays `planned`, and its ticket is rewritten.
 
 ## Hand-offs between agents and humans
 
@@ -49,8 +92,12 @@ Tickets are how work passes between an agent and a human.
 2. The human completes the ticket and adds any required information to it.
 3. The agent monitors the ticket and continues when the ticket is closed.
 
-External controls, such as gateway, identity-provider, certificate, and downstream contracts, are always human-targeted tickets with a named owner. A successful repository build never proves that they work.
+External controls, such as gateway, identity-provider, certificate, and downstream contracts,
+are always human-targeted tickets with a named owner.
+A successful repository build never proves that they work.
 
 ## Verification
 
-The last step confirms that the target state in `target_state.yaml` was reached. The verification ticket depends on all the other transformation tickets, as set out in [Planning and orchestration](flow-planning.md#ordering-the-work).
+The last step confirms that the target state in `target_state.yaml` was reached.
+The verification ticket depends on all the other transformation tickets,
+as set out in [Planning and orchestration](flow-planning.md#ordering-the-work).

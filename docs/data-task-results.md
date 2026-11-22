@@ -1,16 +1,29 @@
 # Task Results
 
-Some target values exist only after a person or an agent does work during the migration, such as the client ID Entra generates when an application is onboarded. Those values are recorded in `task_results/`, one versioned file per task id, and target-state fields cite them with the `task` Origin kind. See ADR 0021.
+Some target values exist only after a person or an agent does work during the migration,
+such as the client ID Entra generates when an application is onboarded.
+Those values are recorded in `task_results/`, one versioned file per task id,
+and target-state fields cite them with the `task` Origin kind.
+See ADR 0021.
 
 ## Task ids and tickets
 
-A **task id** is a stable name for a unit of work, for example `entra_onboarding`. A **ticket** is one instance of it. An environment-scoped task has one ticket per environment.
+A **task id** is a stable name for a unit of work, for example `entra_onboarding`.
+A **ticket** is one instance of it.
+An environment-scoped task has one ticket per environment.
 
-Only a task whose result is an Origin of some target field has a results file. Every other task keeps its validation information on the ticket. A value that can be chosen before the task runs is a Decision or a Rule, not a task result: the task implements it and verifies it.
+Only a task whose result is an Origin of some target field has a results file.
+Every other task keeps its validation information on the ticket.
+A value that can be chosen before the task runs is a Decision or a Rule, not a task result:
+the task implements it and verifies it.
 
 ## Files
 
-`task_results/<task_id>.yaml` has the standard meta section. An environment-scoped task keys its entries by target environment under `environments`. Each entry records the URL of the ticket that produced it. The shape of each task id's file is a model in `rp-schema` (`rp_schema/models/task_results.py`), and the file is migrated like the other versioned files.
+`task_results/<task_id>.yaml` has the standard meta section.
+An environment-scoped task keys its entries by target environment under `environments`.
+Each entry records the URL of the ticket that produced it.
+The shape of each task id's file is a model in `rp-schema` (`rp_schema/models/task_results.py`),
+and the file is migrated like the other versioned files.
 
 ```yaml
 meta:
@@ -21,34 +34,50 @@ environments:
     ticket: https://github.com/example/replatforming/issues/88
 ```
 
-A target field cites a result as `{task: <task_id>.{environment}.<field>}`, or `{task: <task_id>.<field>}` for a TLA-scoped task. Until a task's result exists for an environment, the fields it sources are `pending_evidence` in that environment. The environment keeps its key, so a TLA onboarded in DEV only reads as DEV done and the rest pending.
+A target field cites a result as `{task: <task_id>.{environment}.<field>}`,
+or `{task: <task_id>.<field>}` for a TLA-scoped task.
+Until a task's result exists for an environment, the fields it sources are `pending_evidence` in that environment.
+The environment keeps its key, so a TLA onboarded in DEV only reads as DEV done and the rest pending.
 
 ## How results are populated
 
 Results follow the evidence-first principle, the same way `readiness.yaml` is generated from evidence:
 
 1. The ticket is closed with the values the task produced.
-2. The agent watching the ticket copies those values, with the ticket link, to `evidence/tasks/<task_id>/<environment>.yaml`.
+2. The agent watching the ticket copies those values, with the ticket link,
+   to `evidence/tasks/<task_id>/<environment>.yaml`.
 3. Extraction writes `task_results/<task_id>.yaml` from that evidence.
 
-The [readiness check](data-readiness.md#infrastructure-and-registration-checks) whose work is the task passes when the task's result exists for the environment.
+The [readiness check](data-readiness.md#infrastructure-and-registration-checks) whose work is the task passes
+when the task's result exists for the environment.
 
-A ticket's own results never make it stale: the fingerprints a ticket records exclude the fields sourced from its own task id. See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints).
+A ticket's own results never make it stale:
+the fingerprints a ticket records exclude the fields sourced from its own task id.
+See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints).
 
 ## Task ids
 
 ### `entra_onboarding`
 
-Creates the API's app registration in Entra, in each target environment. Scope `environment`. Environments are onboarded in order: DEV, then UAT, then PROD.
+Creates the API's app registration in Entra, in each target environment.
+Scope `environment`.
+Environments are onboarded in order: DEV, then UAT, then PROD.
 
-- **client_id:** The client ID of the app registration. It is the `aud` of a v2.0 access token, so it sources `authorization.token_contract.by_environment.*.audience`. The App ID URI is left at its default.
+- **client_id:** The client ID of the app registration.
+  It is the `aud` of a v2.0 access token, so it sources `authorization.token_contract.by_environment.*.audience`.
+  The App ID URI is left at its default.
 - **ticket:** URL of the ticket that onboarded the environment.
 
-The `app_registration` readiness check passes for an environment when `task_results/entra_onboarding.yaml` has an entry for it.
+The `app_registration` readiness check passes for an environment when `task_results/entra_onboarding.yaml` has an entry
+for it.
 
 ### `infrastructure_deployed`
 
-The post-deployment investigation of an environment's infrastructure, a [discovery](flow-discovery.md#readiness-investigations) mode. Scope `environment`. It runs when the environment's `infrastructure_deployed` readiness check is `done`, and its evidence is `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
+The post-deployment investigation of an environment's infrastructure,
+a [discovery](flow-discovery.md#readiness-investigations) mode.
+Scope `environment`.
+It runs when the environment's `infrastructure_deployed` readiness check is `done`,
+and its evidence is `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
 
 ```yaml
 environments:
@@ -66,8 +95,15 @@ environments:
     ticket: https://github.com/example/replatforming/issues/91
 ```
 
-- **networks:** The deployed `azure` network records. They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`, which is known before deployment. The target-state agent compares the two and confirms the seed.
-- **data_stores:** Map of migrated data store name to its deployed endpoint (`ip` and `ports`). It sources `data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from. Kept stores are not listed, because their endpoint is decided.
+- **networks:** The deployed `azure` network records.
+  They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`,
+  which is known before deployment.
+  The target-state agent compares the two and confirms the seed.
+- **data_stores:** Map of migrated data store name to its deployed endpoint (`ip` and `ports`).
+  It sources `data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from.
+  Kept stores are not listed, because their endpoint is decided.
 - **ticket:** URL of the ticket that produced the result.
 
-The `infrastructure_endpoints` readiness check passes for an environment when `task_results/infrastructure_deployed.yaml` has an entry for it. Until then, `target_state.flows` is `pending_evidence`.
+The `infrastructure_endpoints` readiness check passes for an environment
+when `task_results/infrastructure_deployed.yaml` has an entry for it.
+Until then, `target_state.flows` is `pending_evidence`.

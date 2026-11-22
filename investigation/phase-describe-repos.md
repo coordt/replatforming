@@ -1,6 +1,7 @@
 # Describe the repositories
 
-The result of this phase is a Markdown file called `repository-description.md` that is stored in `discovery-data/<tla>/`.
+The result of this phase is a Markdown file called `repository-description.md`
+that is stored in `discovery-data/<tla>/`.
 
 If the document exists, only describe repositories that are not already in the document.
 
@@ -11,7 +12,10 @@ Title the document `<TLA> repository descriptions`
 Completion check:
 
 1. Every in-scope repo has one section with type, runtime, framework, container readiness, probes, and summary.
-2. Each section includes enough evidence to help downstream discovery resolve container-readiness unknowns such as stdout logging, graceful shutdown behavior, and obvious stateful filesystem use when those signals are visible in source. Configuration sourcing is covered by `phase-configuration-inventory.md`.
+2. Each section includes enough evidence to help downstream discovery resolve container-readiness unknowns such
+   as stdout logging, graceful shutdown behavior,
+   and obvious stateful filesystem use when those signals are visible in source.
+   Configuration sourcing is covered by `phase-configuration-inventory.md`.
 
 For each repository in the workspace, describe it using this template
 

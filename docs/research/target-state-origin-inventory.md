@@ -1,6 +1,11 @@
 # Target-state fields and their Origins: first-pass inventory
 
-Research for issue #31 (parent map #29). Historical record: R4 and the `capabilities` Gaps were resolved by ADR 0015. A draft row list: every leaf field path of the Pydantic `TargetState` model, with the Origin(s) the repo currently gives it. It is evidence for the other tickets, not the final Lineage map. Nothing in the repo was changed.
+Research for issue #31 (parent map #29).
+Historical record: R4 and the `capabilities` Gaps were resolved by ADR 0015.
+A draft row list: every leaf field path of the Pydantic `TargetState` model,
+with the Origin(s) the repo currently gives it.
+It is evidence for the other tickets, not the final Lineage map.
+Nothing in the repo was changed.
 
 ## Summary
 
@@ -15,21 +20,45 @@ Research for issue #31 (parent map #29). Historical record: R4 and the `capabili
 
 Headline findings:
 
-- **The capability rules do not exist.** Docs name "the capability rules in `reference/`" and "the capability catalog in `reference/`" as the source of `capabilities`. No such file exists ([flow-discovery.md L122](../flow-discovery.md) says they "still need to be written"). So `capabilities[*].status`, `replaces`, `reason` and all of `contract[*]` except `item` have no defined path. `key_vault_secrets`/`app_config_keys` `consumers[*].capability` and `retired_config[*].retired_capabilities` depend on them.
-- **`on_prem_access_required`** is "derived from the solution design document (SDD) evidence". There is no decision, `tla_info` or `current_state` path for it, but it controls whether the `on_prem` network record exists, which then feeds `flows`.
-- **`authorization.token_contract.by_environment.*` (`issuer`, `audience`, `tenant`)** are "computed per environment". No input is named.
-- **`flows`** has two holes. The destination of a kept (on-prem) data store comes "from a human decision", but no decision has an endpoint field. `source_network` is defined as the `ckp_cluster` record, which does not exist for `aca`.
-- **`application_repos`** contradicts itself. A decisions.yaml rule says a repository decided `will_migrate: false` does not appear in `target_state.application_repos`. The doc example and the model both keep it, with `mirror_repo_url` absent.
+- **The capability rules do not exist.**
+  Docs name "the capability rules in `reference/`" and "the capability catalog in `reference/`"
+  as the source of `capabilities`.
+  No such file exists ([flow-discovery.md L122](../flow-discovery.md) says they "still need to be written").
+  So `capabilities[*].status`, `replaces`, `reason` and all of `contract[*]` except `item` have no defined path.
+  `key_vault_secrets`/`app_config_keys` `consumers[*].capability`
+  and `retired_config[*].retired_capabilities` depend on them.
+- **`on_prem_access_required`** is "derived from the solution design document (SDD) evidence".
+  There is no decision, `tla_info` or `current_state` path for it,
+  but it controls whether the `on_prem` network record exists, which then feeds `flows`.
+- **`authorization.token_contract.by_environment.*` (`issuer`, `audience`, `tenant`)** are "computed per environment".
+  No input is named.
+- **`flows`** has two holes.
+  The destination of a kept (on-prem) data store comes "from a human decision", but no decision has an endpoint field.
+  `source_network` is defined as the `ckp_cluster` record, which does not exist for `aca`.
+- **`application_repos`** contradicts itself.
+  A decisions.yaml rule says a repository decided `will_migrate: false` does not appear in
+  `target_state.application_repos`.
+  The doc example and the model both keep it, with `mirror_repo_url` absent.
 
 ## Sources and abbreviations
 
-- **TS**: [docs/data-target-state.md](../data-target-state.md). **M**: [tools/rp-schema/rp_schema/models/target_state.py](../../tools/rp-schema/rp_schema/models/target_state.py). `schemas/data-model.json` is generated from M, so it has the same fields.
-- **DY**: [reference/decisions.yaml](../../reference/decisions.yaml). **TI**: [docs/data-tla-info.md](../data-tla-info.md). **CS**: [docs/data-current-state.md](../data-current-state.md).
-- **Origin kinds**: **Direct** `path` (a `current_state` / `tla_info` path), **Decision** `decision.field` (catalog decision id and item field), **Rule** `file` (a `reference/` file), **Derived** (other target fields). Line numbers (`L`) are at commit `5d9be1e`.
-- **Flag column**: **GAP** (no defined path), **PARTIAL** (a path for only some cases), **D#** (disagreement, see [Disagreements](#disagreements)), **R#** (dangling reference, see [Dangling references](#dangling-references)).
+- **TS**: [docs/data-target-state.md](../data-target-state.md).
+  **M**: [tools/rp-schema/rp_schema/models/target_state.py](../../tools/rp-schema/rp_schema/models/target_state.py).
+  `schemas/data-model.json` is generated from M, so it has the same fields.
+- **DY**: [reference/decisions.yaml](../../reference/decisions.yaml).
+  **TI**: [docs/data-tla-info.md](../data-tla-info.md).
+  **CS**: [docs/data-current-state.md](../data-current-state.md).
+- **Origin kinds**: **Direct** `path` (a `current_state` / `tla_info` path), **Decision** `decision.field`
+  (catalog decision id and item field), **Rule** `file` (a `reference/` file), **Derived** (other target fields).
+  Line numbers (`L`) are at commit `5d9be1e`.
+- **Flag column**: **GAP** (no defined path), **PARTIAL** (a path for only some cases), **D#**
+  (disagreement, see [Disagreements](#disagreements)),
+  **R#** (dangling reference, see [Dangling references](#dangling-references)).
 - `cs.` = `current_state.`, `ti.` = `tla_info.`.
 
-Repo-scoped decisions (`config`, `ldap_attributes`, `authorization`, `runtime_profile`, `deployment`) are raised only when `will_migrate.<repo>` is decided `true` (DY L144-145). That condition applies to every row they feed and is not repeated below.
+Repo-scoped decisions (`config`, `ldap_attributes`, `authorization`, `runtime_profile`, `deployment`) are raised only
+when `will_migrate.<repo>` is decided `true` (DY L144-145).
+That condition applies to every row they feed and is not repeated below.
 
 ## Inventory
 
@@ -42,7 +71,8 @@ Repo-scoped decisions (`config`, `ldap_attributes`, `authorization`, `runtime_pr
 
 ### TLA-level fields
 
-TS says that TLA-level fields "belong to every infrastructure section that reads them" (L129), but the Parts list (L139-140) does not place them (D8).
+TS says that TLA-level fields "belong to every infrastructure section that reads them" (L129),
+but the Parts list (L139-140) does not place them (D8).
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
@@ -63,7 +93,16 @@ TS says that TLA-level fields "belong to every infrastructure section that reads
 
 ### Infrastructure part: `networks`
 
-Keys come from Derived `environments`. The record kind sets the source: `azure` from Direct `ti.deployed_networks.<env>[*]`, confirmed by `evidence/deployed/<env>.yaml` (an unmodeled evidence file); `on_prem` from Rule `reference/networks.yaml` `on_prem.<env>`; `ckp_cluster` from Rule `reference/networks.yaml` `ckp_cluster.<bu>.<env>`. The `ckp_cluster` record is selected by Decision `ckp_cluster.ckp_cluster` and keyed by Decision `business_unit.business_unit_abbr`. Conditions: `on_prem` only when `on_prem_access_required` is true; `ckp_cluster` only when `target_platform` is `ckp` (TS L173-179; DY L108-137).
+Keys come from Derived `environments`.
+The record kind sets the source: `azure` from Direct `ti.deployed_networks.<env>[*]`,
+confirmed by `evidence/deployed/<env>.yaml`
+(an unmodeled evidence file);
+`on_prem` from Rule `reference/networks.yaml` `on_prem.<env>`;
+`ckp_cluster` from Rule `reference/networks.yaml` `ckp_cluster.<bu>.<env>`.
+The `ckp_cluster` record is selected by Decision `ckp_cluster.ckp_cluster`
+and keyed by Decision `business_unit.business_unit_abbr`.
+Conditions: `on_prem` only when `on_prem_access_required` is true; `ckp_cluster` only when `target_platform` is `ckp`
+(TS L173-179; DY L108-137).
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
@@ -148,7 +187,9 @@ There is one record per config item decided `remove` (TS L246).
 
 ### Application part: `capabilities`
 
-TS says these are computed from `cs.repositories.*.capabilities`, "the capability rules in `reference/`", and the decisions (TS L115, L277). No capability rule or catalog file exists in `reference/` (R4).
+TS says these are computed from `cs.repositories.*.capabilities`, "the capability rules in `reference/`",
+and the decisions (TS L115, L277).
+No capability rule or catalog file exists in `reference/` (R4).
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
@@ -178,7 +219,9 @@ There is one record per `cs.integrations` record whose decision is not `retire` 
 
 ### Application part: `flows`
 
-`flows` is computed. It is `pending_evidence` until `evidence/deployed/<env>.yaml` exists, and it has records only where the source and destination networks differ (TS L118, L146, L439-445).
+`flows` is computed.
+It is `pending_evidence` until `evidence/deployed/<env>.yaml` exists,
+and it has records only where the source and destination networks differ (TS L118, L146, L439-445).
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
@@ -216,7 +259,9 @@ While any item it depends on is `open` or `stale`, a field is `pending_decision`
 
 ### Application part: `runtime_profile`
 
-Keys are Derived `environments` × migrating repositories (DY L393-398). Every field is suggested from Direct `cs.runtime_profile.<mapped env>.<repo>`; an environment mapped to `new` gets no suggestion (DY L420-422).
+Keys are Derived `environments` × migrating repositories (DY L393-398).
+Every field is suggested from Direct `cs.runtime_profile.<mapped env>.<repo>`;
+an environment mapped to `new` gets no suggestion (DY L420-422).
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
@@ -234,7 +279,12 @@ Keys are Derived `environments` × migrating repositories (DY L393-398). Every f
 
 ### Application part: `deployment`
 
-The whole map exists only when `target_platform` is `ckp` (TS L125; DY L434). Keys are `environments` × migrating repositories. Every field is Decision `deployment.workloads[*].<same path>` (DY L439-500). The suggestion applies Rule `reference/pcf-to-k8s-mapping.yaml` to Direct `cs.deployment.<mapped env>.<repo>[*]` (DY L501-508). The Origin column names the mapping row and the Direct source behind each suggestion.
+The whole map exists only when `target_platform` is `ckp` (TS L125; DY L434).
+Keys are `environments` × migrating repositories.
+Every field is Decision `deployment.workloads[*].<same path>` (DY L439-500).
+The suggestion applies Rule `reference/pcf-to-k8s-mapping.yaml` to Direct `cs.deployment.<mapped env>.<repo>[*]`
+(DY L501-508).
+The Origin column names the mapping row and the Direct source behind each suggestion.
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
@@ -268,30 +318,85 @@ The whole map exists only when `target_platform` is `ckp` (TS L125; DY L434). Ke
 | `deployment.*.*.workloads[*].labels` | Decision; Direct `cs.deployment.*.*[*].metadata.labels` (mapping `metadata`) | ckp | | TS L368; mapping L251-256 |
 | `deployment.*.*.workloads[*].annotations` | Decision; Direct `cs.deployment.*.*[*].metadata.annotations`, plus invalid label values | ckp | | same |
 
-The probe rows collapse `liveness` and `readiness` with `{...}` (12 model leaves in 6 rows). The 135-row count is of model leaves.
+The probe rows collapse `liveness` and `readiness` with `{...}` (12 model leaves in 6 rows).
+The 135-row count is of model leaves.
 
 ## Disagreements
 
-1. **D1 `workload_identity` absence.** TS L326 and the M field description say it is "Absent when no attribute is an `approved_directory_lookup`", but M L641 types it `Pending[dict[...]]` with no default, so it is required.
-2. **D2 non-migrating repositories.** DY L56 has the rule "A repository decided will_migrate false does not appear in target_state.application_repos." TS L27-28 (example `reponame2: will_migrate: false`), TS L349 and M L235-241 ("Absent when `will_migrate` is false") all keep the repository.
-3. **D3 `authorization` source.** TS L120 and the M `Authorization` docstring say "from `decisions/authorization.json`". Per data-decisions.md, each decision has its own file. `token_contract`, `identity_crosswalk` and `external_user_identity` are separate decisions (DY L284-354), and the `authorization` decision only feeds `authorization.roles` (DY L279).
-4. **D4 "every field comes from a decision or `tla_info`".** The TS intro (L3) and the M `TargetState` docstring say every field comes from a decision, `tla_info`, or (for `capabilities`) the rules. That is contradicted by `on_prem_access_required` (SDD evidence), `networks` (`reference/networks.yaml`, deployed evidence), `flows` (deployed evidence) and `meta`.
-5. **D5 probes from `runtime_behavior`.** docs/data-deferred.md L6-8 says `runtime_behavior` is evidence-only and "nothing derives ... probes ... from them yet". DY L504-506 and the mapping (L129) say a `runtime_behavior` probe replaces the manifest-derived one.
-6. **D6 fields in M but not in TS prose.** `authorization.token_contract.required_scopes`, `authorization.identity_crosswalk.method` / `graph_property` (TS defers to the catalog), and `meta.schema_version`, which is not in the TS Fields list. No TS field is missing from M.
-7. **D7 M vs catalog strictness (the Decision-to-target boundary).** M requires `runtime_profile.*.*.storage`, but the catalog makes it optional. The catalog requires `infrastructure.rationale`, workload `ports`, the http probe `path`, and integration `destinations` (non-retire), but M makes them all `Opt`.
-8. **D8 Parts list incomplete.** TS L139-140 does not place `on_prem_access_required`, `target_platform`, `environments`, `environment_mapping`, `regions` or `meta` in either part. L129 says TLA-level fields belong to every infrastructure section "that reads them".
+1. **D1 `workload_identity` absence.**
+   TS L326 and the M field description say it is "Absent when no attribute is an `approved_directory_lookup`",
+   but M L641 types it `Pending[dict[...]]` with no default, so it is required.
+2. **D2 non-migrating repositories.**
+   DY L56 has the rule "A repository decided will_migrate false does not appear in target_state.application_repos."
+   TS L27-28 (example `reponame2: will_migrate: false`), TS L349 and M L235-241
+   ("Absent when `will_migrate` is false") all keep the repository.
+3. **D3 `authorization` source.**
+   TS L120 and the M `Authorization` docstring say "from `decisions/authorization.json`".
+   Per data-decisions.md, each decision has its own file.
+   `token_contract`, `identity_crosswalk` and `external_user_identity` are separate decisions
+   (DY L284-354), and the `authorization` decision only feeds `authorization.roles` (DY L279).
+4. **D4 "every field comes from a decision or `tla_info`".**
+   The TS intro (L3) and the M `TargetState` docstring say every field comes from a decision, `tla_info`, or
+   (for `capabilities`) the rules.
+   That is contradicted by `on_prem_access_required` (SDD evidence), `networks`
+   (`reference/networks.yaml`, deployed evidence), `flows` (deployed evidence) and `meta`.
+5. **D5 probes from `runtime_behavior`.** docs/data-deferred.md L6-8 says `runtime_behavior` is evidence-only
+   and "nothing derives ... probes ... from them yet".
+   DY L504-506 and the mapping (L129) say a `runtime_behavior` probe replaces the manifest-derived one.
+6. **D6 fields in M but not in TS prose.**
+   `authorization.token_contract.required_scopes`, `authorization.identity_crosswalk.method` / `graph_property`
+   (TS defers to the catalog), and `meta.schema_version`, which is not in the TS Fields list.
+   No TS field is missing from M.
+7. **D7 M vs catalog strictness (the Decision-to-target boundary).**
+   M requires `runtime_profile.*.*.storage`, but the catalog makes it optional.
+   The catalog requires `infrastructure.rationale`, workload `ports`, the http probe `path`,
+   and integration `destinations` (non-retire), but M makes them all `Opt`.
+8. **D8 Parts list incomplete.**
+   TS L139-140 does not place `on_prem_access_required`, `target_platform`, `environments`, `environment_mapping`,
+   `regions` or `meta` in either part.
+   L129 says TLA-level fields belong to every infrastructure section "that reads them".
 
 ## Dangling references
 
-1. **R1 (Decision).** "For a data store that stays on-prem, the endpoint from a human decision" (TS L443, M `Flow.destination`). The `data_storage` decision (DY L524-536) has no endpoint, `ip` or `ports` field, and no other decision does.
-2. **R2 (Decision).** `decisions/authorization.json` is named as the source of `token_contract`, `identity_crosswalk` and `external_user_identity` (TS L120). The `authorization` decision's item fields are `oes_path`, `disposition`, `app_role`, `reason` (DY L264-270). See D3.
-3. **R3 (Decision).** Workload `image` is `pending_decision` "until the mirror repository's pipeline produces it" (TS L361, DY L451). No decision field or data path records the pipeline's output. A human must type it into `deployment.workloads[*].image`.
-4. **R4 (Rule). Resolved by ADR 0015:** `reference/capabilities.yaml` is the capability catalog and the `capability` decision sets each status; target `consumers[*].capability` was removed. Kept below as the historical record. "The capability rules in `reference/`" and "the capability catalog in `reference/`" (TS L115, L277-286; CS L292). No such file exists, so every `capabilities` field, and the consumer-to-target-capability mapping, has no rule source.
-5. **R5 (catalog `sections`).** `ckp_cluster.sections` is `[infrastructure.<environment>, field networks]` (DY L134), which is not a section name. `business_unit.sections` names `infrastructure.<environment>` (DY L103), but no target field holds `business_unit_abbr`: it is only the key into `reference/networks.yaml`, and the "tagging" use it cites has no target field.
+1. **R1 (Decision).**
+   "For a data store that stays on-prem, the endpoint from a human decision" (TS L443, M `Flow.destination`).
+   The `data_storage` decision (DY L524-536) has no endpoint, `ip` or `ports` field, and no other decision does.
+2. **R2 (Decision).**
+   `decisions/authorization.json` is named as the source of `token_contract`,
+   `identity_crosswalk` and `external_user_identity` (TS L120).
+   The `authorization` decision's item fields are `oes_path`, `disposition`, `app_role`, `reason` (DY L264-270).
+   See D3.
+3. **R3 (Decision).**
+   Workload `image` is `pending_decision` "until the mirror repository's pipeline produces it" (TS L361, DY L451).
+   No decision field or data path records the pipeline's output.
+   A human must type it into `deployment.workloads[*].image`.
+4. **R4 (Rule).
+   Resolved by ADR 0015:** `reference/capabilities.yaml` is the capability catalog
+   and the `capability` decision sets each status; target `consumers[*].capability` was removed.
+   Kept below as the historical record.
+   "The capability rules in `reference/`" and "the capability catalog in `reference/`" (TS L115, L277-286; CS L292).
+   No such file exists, so every `capabilities` field, and the consumer-to-target-capability mapping,
+   has no rule source.
+5. **R5 (catalog `sections`).**
+   `ckp_cluster.sections` is `[infrastructure.<environment>, field networks]` (DY L134), which is not a section name.
+   `business_unit.sections` names `infrastructure.<environment>`
+   (DY L103),
+   but no target field holds `business_unit_abbr`: it is only the key into `reference/networks.yaml`,
+   and the "tagging" use it cites has no target field.
 
 ## Other observations
 
-- **Cross-part dependency.** `key_vault_secrets` is in the infrastructure part (TS L139), but `consumers[*].capability` depends on `capabilities`, which is in the application part.
-- **Unresolvable `unknown`.** `regions` copies `ti.target_regions`, which may be `unknown`. No decision resolves it, so the gate can only pass by editing `tla_info`.
-- **Untyped trigger. Resolved by #69:** the trigger now reads `current_state.deployment` http routes. Kept as the historical record. The `token_contract` trigger "the target platform exposes an API" (DY L289) has no data path, so `authorization.token_contract` is conditional on something nothing records.
-- **Unconstrained schema.** `authorization.token_contract.by_environment` is typed `dict[str, dict[str, str]]` in M. The keys `issuer`, `audience` and `tenant` are documented but not enforced.
+- **Cross-part dependency.**
+  `key_vault_secrets` is in the infrastructure part
+  (TS L139), but `consumers[*].capability` depends on `capabilities`, which is in the application part.
+- **Unresolvable `unknown`.**
+  `regions` copies `ti.target_regions`, which may be `unknown`.
+  No decision resolves it, so the gate can only pass by editing `tla_info`.
+- **Untyped trigger.
+  Resolved by #69:** the trigger now reads `current_state.deployment` http routes.
+  Kept as the historical record.
+  The `token_contract` trigger "the target platform exposes an API"
+  (DY L289) has no data path, so `authorization.token_contract` is conditional on something nothing records.
+- **Unconstrained schema.**
+  `authorization.token_contract.by_environment` is typed `dict[str, dict[str, str]]` in M.
+  The keys `issuer`, `audience` and `tenant` are documented but not enforced.

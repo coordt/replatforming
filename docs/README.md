@@ -1,7 +1,8 @@
 # Replatforming docs
 
 Process documentation (Flow) and the data model (Data) for replatforming on-prem applications to Azure.
-The [Flow documents](flow-overview.md) own the process. The [Data documents](data-overview.md) own the schemas and the rules for data, decisions, and gates.
+The [Flow documents](flow-overview.md) own the process.
+The [Data documents](data-overview.md) own the schemas and the rules for data, decisions, and gates.
 
 ## Flow
 

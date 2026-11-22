@@ -1,38 +1,72 @@
 # Phase gate
 
-One tool in `tools/` runs locally and in CI, and reports each stage below per `target_state` section. It reads the data files, `decisions/`, and the catalogs. It does not hold back `target_state.yaml`: the target-state agent writes that file on every run, with `pending_decision` for whatever is outstanding, so a target field can never block the decision it depends on. Rules that need `will_migrate` or the environments read them from `decisions`. A rule that reads `will_migrate` skips a repository until its `will_migrate` item is `decided`: an undecided repository gets no investigation requirements and no `runtime_profile` items, and `target_state` shows `pending_decision` for its `will_migrate`.
+One tool in `tools/` runs locally and in CI, and reports each stage below per `target_state` section.
+It reads the data files, `decisions/`, and the catalogs.
+It does not hold back `target_state.yaml`: the target-state agent writes that file on every run,
+with `pending_decision` for whatever is outstanding, so a target field can never block the decision it depends on.
+Rules that need `will_migrate` or the environments read them from `decisions`.
+A rule that reads `will_migrate` skips a repository until its `will_migrate` item is `decided`:
+an undecided repository gets no investigation requirements and no `runtime_profile` items,
+and `target_state` shows `pending_decision` for its `will_migrate`.
 
 ## Gate scope
 
-The gate is evaluated per [part](data-target-state.md#parts) and environment. For example, the infrastructure part of DEV can pass while its application part and every later environment stay blocked. The TLA-level gate passes only when every part has passed in every environment. A part's result is its completion record: when `reference/` changes, only the parts whose result changes reopen.
+The gate is evaluated per [part](data-target-state.md#parts) and environment.
+For example, the infrastructure part of DEV can pass while its application part
+and every later environment stay blocked.
+The TLA-level gate passes only when every part has passed in every environment.
+A part's result is its completion record: when `reference/` changes, only the parts whose result changes reopen.
 
 ## Decisions stage
 
-A Decision passes, and so is `made`, when its file validates against its catalog schema, no item is `open` or `stale`, and its catalog `rules` pass. `obsolete` items are ignored. See [Decision status](data-decisions.md#decision-status).
+A Decision passes, and so is `made`, when its file validates against its catalog schema, no item is `open` or `stale`,
+and its catalog `rules` pass.
+`obsolete` items are ignored.
+See [Decision status](data-decisions.md#decision-status).
 
-`will_migrate` is the first Decision. While any of its items is not `decided`, the gate reports it as `proposed` for the whole TLA, and no later stage can finish.
+`will_migrate` is the first Decision.
+While any of its items is not `decided`, the gate reports it as `proposed` for the whole TLA,
+and no later stage can finish.
 
-A `target_state` section is settled when every Decision that feeds it is `made`, it has no empty, `unknown`, `pending_decision`, or `pending_evidence` values, and rerunning the target-state agent changes nothing. A run applies cascades for at most 3 rounds. If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates. `create` passes. Parts of a TLA can move ahead while other Decisions are `proposed`.
+A `target_state` section is settled when every Decision that feeds it is `made`, it has no empty, `unknown`,
+`pending_decision`, or `pending_evidence` values, and rerunning the target-state agent changes nothing.
+A run applies cascades for at most 3 rounds.
+If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates.
+`create` passes.
+Parts of a TLA can move ahead while other Decisions are `proposed`.
 
 ## Readiness stage
 
 A check passes when, if it applies:
 
-1. `readiness.yaml` has a result for the check, for each environment in `target_state.environments` if the check is environment-scoped, and for each application repository with `will_migrate` true if it is repository-scoped.
+1. `readiness.yaml` has a result for the check,
+   for each environment in `target_state.environments` if the check is environment-scoped,
+   and for each application repository with `will_migrate` true if it is repository-scoped.
 2. No result has status `unknown`.
-3. `detail` satisfies the catalog's allowed values. For example, `infrastructure_repo` has a `strategy` from the catalog list.
+3. `detail` satisfies the catalog's allowed values.
+   For example, `infrastructure_repo` has a `strategy` from the catalog list.
 
-`requested` passes: the status is known, and planning adopts the outstanding request as the ticket of the check's task. Passing this stage is not completion: a task's node is complete only when its checks are `done` or `not_needed`. Passing this stage orders nothing. A check decides whether its task is needed and finished, and only the tasks that `require` that task wait for it. See [Relationship to planning](data-readiness.md#relationship-to-planning).
+`requested` passes: the status is known, and planning adopts the outstanding request as the ticket of the check's task.
+Passing this stage is not completion: a task's node is complete only when its checks are `done` or `not_needed`.
+Passing this stage orders nothing.
+A check decides whether its task is needed and finished, and only the tasks that `require` that task wait for it.
+See [Relationship to planning](data-readiness.md#relationship-to-planning).
 
 ## Discovery complete
 
 Discovery is complete for the TLA when:
 
 1. Every Decision that is not `obsolete` is `made`, including `will_migrate` for every repository.
-2. `target_state.yaml` has no empty, `unknown`, `pending_decision`, or `pending_evidence` values, and every part has passed in every environment.
+2. `target_state.yaml` has no empty, `unknown`, `pending_decision`, or `pending_evidence` values,
+   and every part has passed in every environment.
 3. Every open question linked from `open_questions_url` is closed.
-4. Every capability evidence file `evidence/capability-<id>.md` has an evidence block with no `unknown` `applicability` or `activation` (ADR 0022, [Capability evidence](flow-discovery.md#capability-evidence)). A missing or malformed block is a gate failure.
+4. Every capability evidence file `evidence/capability-<id>.md` has an evidence block with no `unknown` `applicability`
+   or `activation` (ADR 0022, [Capability evidence](flow-discovery.md#capability-evidence)).
+   A missing or malformed block is a gate failure.
 
 ## Malformed input
 
-The tool must treat a missing or malformed file, or a missing, null, scalar, or non-mapping item or check result, as a gate failure rather than an error, and it needs a malformed-input test case. Each rule does the same for the values it reads, such as an absent, null, scalar, or non-mapping `attributes_consumed`, `permissions`, `actions`, or `representable_as_role`, and each needs its own malformed-input test case.
+The tool must treat a missing or malformed file, or a missing, null, scalar, or non-mapping item or check result,
+as a gate failure rather than an error, and it needs a malformed-input test case.
+Each rule does the same for the values it reads, such as an absent, null, scalar, or non-mapping `attributes_consumed`,
+`permissions`, `actions`, or `representable_as_role`, and each needs its own malformed-input test case.
