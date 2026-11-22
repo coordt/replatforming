@@ -1,6 +1,7 @@
 # End-of-life and end-of-support items
 
-The result of this phase is a Markdown file called `eol-items-findings.md` that is stored in `discovery-data/<tla>/`.
+This inventory investigation writes `data/<tla>/evidence/inventory-eol.md`.
+It records inventory facts only and never chooses a target (ADR 0022).
 
 If the document exists, update existing repository entries as needed
 (refresh versions/lifecycle sources) and add any newly discovered repositories; avoid duplicating unchanged sections.
@@ -9,9 +10,14 @@ Title the document `<TLA> EOL and end-of-support items`
 
 If possible, use the `cgc-cli` skill for easier discovery.
 
-This phase is narrower than framework rewrite hazards.
+This investigation is narrower than framework rewrite hazards.
 Its purpose is to inventory specific runtime, framework, and platform items that are end of life, out of vendor support,
 or retired enough that they should be upgraded or replaced during Azure migration.
+
+Some components here, such as Hystrix, Ribbon and Eureka,
+also appear in the resilience and service-discovery capability investigations.
+This inventory records a component's **lifecycle status**;
+a capability investigation records it as a **mechanism** that feeds a `capability_disposition` item.
 
 Search the application code under `workspaces/` for each in-scope repository.
 Prefer build files, manifests, dependency catalogs, Java annotations, application config, Dockerfiles,
@@ -70,7 +76,8 @@ Cross-repo summary expectations:
 
 - Call out repeated estate-wide items, such as Java 8 or Spring Boot 2.x, in a short summary section at the top.
 - Separate version upgrades from architectural replacements.
-  Example: Java 8 -> Java 21 is a version upgrade; Hystrix -> Resilience4j is an architectural replacement.
+  Example: Java 8 -> Java 21 is a version upgrade;
+  replacing Hystrix with another resilience mechanism is an architectural change.
 - If a repo already has an Azure variant, still document lingering EOL items if they remain in that Azure repo.
 - Do not label an item as EOL or end-of-support unless that status is confirmed by a cited lifecycle source.
   If the repo evidence is clear but the lifecycle reference is missing,

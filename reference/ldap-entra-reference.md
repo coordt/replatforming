@@ -95,9 +95,7 @@ The source binds to LDAP and searches by `sAMAccountName`; it requests `cn`, `sn
 
 These are source observations, not proof of deployed LDAP policy, effective bind permissions,
 or production authorization.
-New lookup-contract evidence belongs in each TLA's `evidence/capability-directory-lookup.md`;
-the [MMD identity and authorization findings](discovery-data/mmd/identity-authorization-findings.md) are an existing
-example, not the new report contract.
+New lookup-contract evidence belongs in each TLA's `evidence/capability-directory-lookup.md`.
 
 ## Token and claim checks
 

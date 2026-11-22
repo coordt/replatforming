@@ -5,12 +5,11 @@ and readiness for moving applications to a new platform.
 
 ## Language
 
+### Schema and versioning
+
 **Schema version**: The number in a data file's `meta.schema_version` naming the version of the schema it conforms to.
 It goes up by one with each breaking change.
 _Avoid_: Format version, data version
-
-**Migration**: A forward-only step that rewrites a data file from one schema version to the next.
-_Avoid_: Upgrade, conversion
 
 **Additive change**: A schema change after which every previously valid data file is still valid.
 It needs no new schema version.
@@ -19,6 +18,9 @@ _Avoid_: Minor version, compatible change
 **Breaking change**: Any schema change that is not additive.
 It needs a new schema version and a migration.
 _Avoid_: Major version, breaking release
+
+**Migration**: A forward-only step that rewrites a data file from one schema version to the next.
+_Avoid_: Upgrade, conversion
 
 **Sentinel**: A reserved value (`unknown`, `pending_decision`, `create`) that stands in for a value a tool needs
 but the data does not yet hold.
@@ -29,6 +31,11 @@ _Avoid_: Placeholder, null, default
 It is not versioned by the schema version.
 _Avoid_: Catalog file, config file
 
+### Lineage
+
+**Current state**: What discovery finds as it is now, including infrastructure already deployed for the move.
+_Avoid_: Before state, source state
+
 **Lineage map**: The record of how every target-state field gets its value, one row per field,
 grouped for human reading.
 _Avoid_: Data flow map, field mapping, traceability matrix
@@ -37,6 +44,21 @@ _Avoid_: Data flow map, field mapping, traceability matrix
 (one item field of a decision type, `<decision type>.<item_field>`, read from the matching item's answer,
 never its suggestion), Rule (a rule in `reference/`), Derived (other target-state fields), or Task (a task result).
 _Avoid_: Source, provenance, lineage
+
+**Rule**: A definition in a `reference/` data file that computes or looks up a target-state value from its inputs,
+such as the on-prem network table or the capability catalog `capabilities.yaml`.
+Prose guidance, and a file that only suggests an item's answer, are not Rules.
+_Avoid_: Policy, mapping
+
+**Gap**: A target-state field with no defined Origin.
+A field waiting on an item that is not `decided` is not a Gap.
+_Avoid_: Missing mapping, orphan field
+
+**Blocked field**: A target-state field whose Origin is Derived, directly or through other Derived fields, from a Gap.
+It has an Origin, so it is not itself a Gap, but it can't be filled until the Gap is closed.
+_Avoid_: Transitive Gap, derived Gap
+
+### Decisions
 
 **Decision type**: An entry in the decision catalog `reference/decisions.yaml`: its question, trigger, item schema,
 suggestion method, sections, and rules.
@@ -73,6 +95,25 @@ _Avoid_: Decision, choice, response
 It never answers an item.
 _Avoid_: Decision agent
 
+### Capabilities
+
+**Capability**: What a repository's code does, never the mechanism that does it,
+named by an id from the capability catalog `reference/capabilities.yaml` (for example `directory_lookup`).
+Each capability the code has is retained, replaced
+(same capability, new mechanism) or retired, by one `capability_disposition` item per TLA.
+_Avoid_: Feature, function
+
+**Mechanism**: The library, platform feature or protocol that implements a capability,
+such as `ldap` or `microsoft_graph` for `directory_lookup`.
+The current state records the mechanisms in use; a `replace` answer names the target one.
+_Avoid_: Implementation, technology
+
+**Missing capability**: A capability that code does but the capability catalog does not yet list,
+described by what the code does, never by mechanism.
+_Avoid_: Capability gap, Gap
+
+### Tasks and investigations
+
 **Task id**: A stable name for a unit of migration work, such as `entra_onboarding`.
 Origins and results files are addressed by it, never by a ticket number.
 Tasks and decisions both use "type" for the kind and "id" for its name.
@@ -88,26 +129,43 @@ Its one node is the TLA's Decision, which is complete when the Decision is `made
 Its `requires` are the decision type ids its `when` references, plus the decision type's optional `requires`.
 _Avoid_: Decision node, decision ticket
 
+**Transformation**: An agent-run task that makes a change:
+its executor is a skill whose parent is a transformation skill.
+Every task that is neither a transformation nor an investigation is a human task.
+_Avoid_: Code transformation, change task
+
+**Investigation**: An agent-run task that only reads.
+It is either a capability investigation or an inventory investigation,
+depending on whether its findings would have a disposition.
+_Avoid_: Discovery phase, analysis
+
+**Capability investigation**: An investigation that collects the evidence for one capability,
+so that its `capability_disposition` item can be decided.
+_Avoid_: Repository investigation, investigation subskill
+
+**Inventory investigation**: An investigation that collects inventory facts.
+_Avoid_: Repository investigation, fact investigation, phase
+
+**Inventory fact**: A finding about a repository that has no disposition, such as its framework or dependency list.
+_Avoid_: Repository fact, fact
+
+**Task result**: A value that exists only after a ticket is done, such as a generated client ID,
+recorded with the ticket's URL in `task_results/<task_id>.yaml`.
+Only results that are the Origin of a target-state field are recorded.
+_Avoid_: Task output, evidence
+
+### Planning
+
+**Plan**: `data/<tla>/plan.yaml`, the DAG of nodes and edges that a deterministic planner generates
+and Ariad syncs tickets to.
+Nobody edits it by hand; Ariad writes only each node's `ticket`.
+_Avoid_: Schedule, roadmap
+
 **Node**: One unit of planned work: a task id together with the environment and repository its scope has,
 and a follow-up ordinal.
 Its status is `waiting_on_inputs`, `planned`, `complete`, or `withdrawn`.
 It has at most one ticket.
 _Avoid_: Step, job, task instance
-
-**Follow-up**: The node with the next ordinal that the planner adds
-when a `complete` node's frozen fingerprints no longer match, or its readiness check regresses.
-It requires its predecessor, and dependents wait on the latest follow-up that is not `withdrawn`.
-_Avoid_: Rework, reopen
-
-**Transformation**: An agent-run task that makes a change:
-its executor is a skill whose parent is a transformation skill.
-An investigation is an agent-run task that only reads; every other task is a human task.
-_Avoid_: Code transformation, change task
-
-**Transformation chain**: The total order the planner generates over the triggered transformations
-that change one repository, application or infrastructure: `reference/tasks.yaml` order, then environment order.
-Its edges have kind `same_repository`, so one repository's transformations run one at a time.
-_Avoid_: Same-repository chain, transformation DAG
 
 **Requires**: A task's declared dependency on another task.
 It is the only declared source of edges between nodes; the planner also generates `environments_in_order`,
@@ -125,42 +183,15 @@ _Avoid_: Link, dependency
 that lets the required task legitimately have no node, so a repository that consumes nothing does not wait.
 _Avoid_: Guard, filter
 
-**Plan**: `data/<tla>/plan.yaml`, the DAG of nodes and edges that a deterministic planner generates
-and Ariad syncs tickets to.
-Nobody edits it by hand; Ariad writes only each node's `ticket`.
-_Avoid_: Schedule, roadmap
+**Follow-up**: The node with the next ordinal that the planner adds
+when a `complete` node's frozen fingerprints no longer match, or its readiness check regresses.
+It requires its predecessor, and dependents wait on the latest follow-up that is not `withdrawn`.
+_Avoid_: Rework, reopen
+
+**Transformation chain**: The total order the planner generates over the triggered transformations
+that change one repository, application or infrastructure: `reference/tasks.yaml` order, then environment order.
+Its edges have kind `same_repository`, so one repository's transformations run one at a time.
+_Avoid_: Same-repository chain, transformation DAG
 
 **Ticket**: The ticketing-system record of one node.
 _Avoid_: Issue, request
-
-**Task result**: A value that exists only after a ticket is done, such as a generated client ID,
-recorded with the ticket's URL in `task_results/<task_id>.yaml`.
-Only results that are the Origin of a target-state field are recorded.
-_Avoid_: Task output, evidence
-
-**Rule**: A definition in a `reference/` data file that computes or looks up a target-state value from its inputs,
-such as the on-prem network table or the capability catalog `capabilities.yaml`.
-Prose guidance, and a file that only suggests an item's answer, are not Rules.
-_Avoid_: Policy, mapping
-
-**Capability**: What a repository's code does, never the mechanism that does it,
-named by an id from the capability catalog `reference/capabilities.yaml` (for example `directory_lookup`).
-Each capability the code has is retained, replaced
-(same capability, new mechanism) or retired, by one `capability_disposition` item per TLA.
-_Avoid_: Feature, function
-
-**Mechanism**: The library, platform feature or protocol that implements a capability,
-such as `ldap` or `microsoft_graph` for `directory_lookup`.
-The current state records the mechanisms in use; a `replace` answer names the target one.
-_Avoid_: Implementation, technology
-
-**Current state**: What discovery finds as it is now, including infrastructure already deployed for the move.
-_Avoid_: Before state, source state
-
-**Gap**: A target-state field with no defined Origin.
-A field waiting on an item that is not `decided` is not a Gap.
-_Avoid_: Missing mapping, orphan field
-
-**Blocked field**: A target-state field whose Origin is Derived, directly or through other Derived fields, from a Gap.
-It has an Origin, so it is not itself a Gap, but it can't be filled until the Gap is closed.
-_Avoid_: Transitive Gap, derived Gap

@@ -1,7 +1,7 @@
-# Describe the repositories
+# Description inventory
 
-The result of this phase is a Markdown file called `repository-description.md`
-that is stored in `discovery-data/<tla>/`.
+This inventory investigation writes `data/<tla>/evidence/inventory-description.md`.
+It records inventory facts only and never chooses a target (ADR 0022).
 
 If the document exists, only describe repositories that are not already in the document.
 
@@ -15,7 +15,7 @@ Completion check:
 2. Each section includes enough evidence to help downstream discovery resolve container-readiness unknowns such
    as stdout logging, graceful shutdown behavior,
    and obvious stateful filesystem use when those signals are visible in source.
-   Configuration sourcing is covered by `phase-configuration-inventory.md`.
+   Configuration sourcing is covered by `inventory-configuration.md`.
 
 For each repository in the workspace, describe it using this template
 
