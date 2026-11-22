@@ -1,0 +1,155 @@
+"""Task catalog check (ADR 0023): `tasks.yaml`, `readiness-checks.yaml` and every task id reference.
+
+`check_tasks` returns `<file>: ...` problem strings and never raises. Without `tasks.yaml` only the
+readiness catalog model is checked.
+"""
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+from pydantic import BaseModel, ValidationError
+
+from .lineage_check import decision_items, find_cycles, task_id_problem
+from .models.catalogs import CatalogMeta, ReadinessCheck, Task
+
+
+def _load(path: Path, key: str) -> tuple[Any, list[str]]:
+    """`path`'s `meta` checked and its `key` value. Returns (value, problems)."""
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+        return None, [f"{path.name}: cannot read: {type(e).__name__}"]
+    if not isinstance(doc, dict):
+        return None, [f"{path.name}: not a mapping"]
+    _, err = _validate(CatalogMeta, doc.get("meta"))
+    return doc.get(key), [f"{path.name}: meta: {err}"] if err else []
+
+
+def _validate[M: BaseModel](model: type[M], value: Any) -> tuple[M | None, str | None]:
+    """The validated model, or one problem string joining every validation error."""
+    try:
+        return model.model_validate(value), None
+    except ValidationError as e:
+        return None, "; ".join(f"{'.'.join(map(str, x['loc'])) or 'value'}: {x['msg']}" for x in e.errors())
+
+
+def _checks(reference: Path) -> tuple[list[ReadinessCheck], list[str]]:
+    """The valid readiness checks, and the problems of the rest."""
+    path = reference / "readiness-checks.yaml"
+    if not path.exists():
+        return [], []
+    raw, problems = _load(path, "checks")
+    if not isinstance(raw, list):
+        return [], [*problems, f"{path.name}: checks is absent or not a list"]
+    valid = []
+    for i, c in enumerate(raw):
+        check, err = _validate(ReadinessCheck, c)
+        if check:
+            valid.append(check)
+        else:
+            cid = c.get("id") if isinstance(c, dict) and isinstance(c.get("id"), str) else f"checks[{i}]"
+            problems.append(f"{path.name}: {cid}: {err}")
+    return valid, problems
+
+
+def _tasks(reference: Path) -> tuple[dict[str, Any], dict[str, Task], list[str]]:
+    """The raw `tasks` mapping, its valid tasks, and the problems of the rest."""
+    raw, problems = _load(reference / "tasks.yaml", "tasks")
+    if not isinstance(raw, dict):
+        return {}, {}, [*problems, "tasks.yaml: tasks is absent or not a mapping"]
+    valid = {}
+    for tid, t in raw.items():
+        model, err = _validate(Task, t)
+        if model:
+            valid[str(tid)] = model
+        else:
+            problems.append(f"tasks.yaml: {tid}: {err}")
+    return raw, valid, problems
+
+
+def _transformations(reference: Path) -> list[tuple[str, Any]]:
+    """(where, entry) for every capability transformation; malformed shapes are skipped."""
+    try:
+        doc = yaml.safe_load((reference / "capabilities.yaml").read_text(encoding="utf-8"))
+    except OSError, yaml.YAMLError, UnicodeDecodeError:
+        return []
+    caps = doc.get("capabilities") if isinstance(doc, dict) else None
+    out = []
+    for cid, c in caps.items() if isinstance(caps, dict) else ():
+        if not isinstance(c, dict):
+            continue
+        mechs = c.get("mechanisms")
+        nodes = {"retire": c.get("retire")} | (
+            {f"mechanisms.{m}": n for m, n in mechs.items()} if isinstance(mechs, dict) else {}
+        )
+        for where, node in nodes.items():
+            ts = node.get("transformations") if isinstance(node, dict) else None
+            out += [(f"{cid}.{where}", t) for t in ts] if isinstance(ts, list) else []
+    return out
+
+
+def check_tasks(reference: Path) -> list[str]:
+    """Check the task and readiness catalogs, and every task id that `reference/` names."""
+    reference = Path(reference)
+    checks, problems = _checks(reference)
+    decisions = {d["id"]: d for d in decision_items(reference)}
+    decision_requires, more = _decision_requires(decisions)
+    problems += more
+    if not (reference / "tasks.yaml").exists():
+        return problems
+    raw, tasks, more = _tasks(reference)
+    problems += more
+    ids = {k for k in raw if isinstance(k, str)}
+    edges: dict[str, list[str]] = {}
+
+    problems += [f"tasks.yaml: {t}: is also a decision type id" for t in sorted(ids & decisions.keys())]
+    for tid, t in tasks.items():
+        refs = [r if isinstance(r, str) else r.task for r in t.requires]
+        edges[tid] = refs
+        problems += [f"tasks.yaml: {tid}.requires: {e}" for r in refs if (e := task_id_problem(r, ids, decisions))]
+    problems += _check_task_problems(checks, tasks, ids, decisions)
+    for where, t in _transformations(reference):
+        if err := task_id_problem(t, ids, decisions):
+            problems.append(f"capabilities.yaml: {where}.transformations: {err}")
+    problems += [
+        f"decisions.yaml: {did}.requires: {e}"
+        for did, reqs in decision_requires.items()
+        for r in reqs
+        if (e := task_id_problem(r, ids, decisions))
+    ]
+    for did, reqs in decision_requires.items():  # a colliding task id keeps its own edges; the collision is reported
+        edges.setdefault(did, reqs)
+    return problems + [f"tasks.yaml: requires cycle: {c}" for c in find_cycles(edges)]
+
+
+def _check_task_problems(
+    checks: list[ReadinessCheck], tasks: dict[str, Task], ids: set[str], decisions: dict
+) -> list[str]:
+    """A check's `task` is a catalog task id with the check's scope."""
+    problems = []
+    for c in checks:
+        if c.task is None:
+            continue
+        if err := task_id_problem(c.task, ids, decisions):
+            problems.append(f"readiness-checks.yaml: {c.id}.task: {err}")
+        elif c.task in tasks and tasks[c.task].scope != c.scope:
+            problems.append(
+                f"readiness-checks.yaml: {c.id}: scope {c.scope!r} differs from task {c.task!r} "
+                f"scope {tasks[c.task].scope!r}"
+            )
+    return problems
+
+
+def _decision_requires(decisions: dict[str, dict]) -> tuple[dict[str, list[str]], list[str]]:
+    """Each decision type's optional `requires`, when it is a list of strings, and the problems of the rest."""
+    valid, problems = {}, []
+    for did, d in decisions.items():
+        if "requires" not in d:
+            continue
+        reqs = d["requires"]
+        if isinstance(reqs, list) and all(isinstance(r, str) for r in reqs):
+            valid[did] = reqs
+        else:
+            problems.append(f"decisions.yaml: {did}.requires: must be a list of task id strings")
+    return valid, problems

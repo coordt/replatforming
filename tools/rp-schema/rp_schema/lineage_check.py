@@ -149,6 +149,30 @@ def decision_items(reference: Path) -> list[dict]:
     return [d for d in load_decisions(reference)[0] if isinstance(d, dict) and isinstance(d.get("id"), str)]
 
 
+def catalog_task_ids(reference: Path) -> set[str] | None:
+    """The task ids (keys) of `tasks.yaml`, or None when the file is absent. Never raises."""
+    path = Path(reference) / "tasks.yaml"
+    if not path.exists():
+        return None
+    try:
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except OSError, yaml.YAMLError, UnicodeDecodeError:
+        return set()
+    tasks = doc.get("tasks") if isinstance(doc, dict) else None
+    return {k for k in tasks if isinstance(k, str)} if isinstance(tasks, dict) else set()
+
+
+def task_id_problem(tid: Any, task_ids: set[str], decision_ids: Mapping[str, Any] | set[str]) -> str | None:
+    """Why `tid` is not a catalog task id, or None. A decision type id is never one (ADR 0023)."""
+    if not isinstance(tid, str):
+        return f"task id {tid!r} is not a string"
+    if tid in task_ids:
+        return None
+    if tid in decision_ids:
+        return f"{tid!r} is a decision type id, not a task id"
+    return f"unknown task id {tid!r}"
+
+
 def _decision_fields(reference: Path) -> dict[str, set[str]]:
     """Decision id -> its item fields, from `decisions.yaml`."""
     out: dict[str, set[str]] = {}
@@ -181,6 +205,10 @@ def _entry_problem(entry: Any, ctx: dict, *, mapping: bool = False) -> str | Non
     value = entry[kind]
     if kind == "rule":
         return rule_problem(ctx["reference"], value, mapping=mapping)
+    if kind == "task" and ctx["task_ids"] is not None:
+        err = task_id_problem(value.partition(".")[0], ctx["task_ids"], ctx["decisions"])
+        if err:
+            return f"task {value!r}: {err}"
     return None if kind == "gap" or _resolves(kind, value, ctx) else f"dangling {kind} {value!r}"
 
 
@@ -217,6 +245,7 @@ def check_lineage(
         "reference": reference,
         "decisions": _decision_fields(reference),
         "tasks": tasks or {},
+        "task_ids": catalog_task_ids(reference),
     }
     problems, origin = _origin_problems(w, ctx)
     problems += _key_problems(w, ctx)
@@ -231,7 +260,7 @@ def check_lineage(
             if p not in blocked and any(o in gaps or o in blocked for o in outs):
                 blocked.add(p)
                 changed = True
-    problems += [f"derived cycle: {c}" for c in _cycles(edges)]
+    problems += [f"derived cycle: {c}" for c in find_cycles(edges)]
     print(f"lineage: {len(w.rows)} fields, {len(gaps)} gaps, {len(blocked)} blocked by gap", file=sys.stderr)
     return problems
 
@@ -271,7 +300,7 @@ def _key_problems(w: Walk, ctx: dict) -> list[str]:
     return problems
 
 
-def _cycles(edges: dict[str, list[str]]) -> list[str]:
+def find_cycles(edges: dict[str, list[str]]) -> list[str]:
     """Check 8: each cycle found by DFS over the derived edges, as `a -> b -> a`."""
     state: dict[str, int] = {}  # 1 = on the DFS stack, 2 = done
     found: list[str] = []

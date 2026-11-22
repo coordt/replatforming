@@ -1,0 +1,108 @@
+"""Reference catalog models: `reference/tasks.yaml` and `reference/readiness-checks.yaml` (ADR 0023).
+
+Reference files, not data files: kept out of `FILE_MODELS` and the schema export.
+"""
+
+from typing import Any, Literal, Self
+
+from pydantic import Field, model_validator
+
+from .base import Model, Opt
+
+TaskScope = Literal["tla", "environment", "repository", "environment_repository"]
+EdgeCondition = Literal["consumes_secret", "consumes_app_config_key"]
+
+
+class CatalogMeta(Model):
+    """The `meta` section of a reference catalog."""
+
+    version: str = Field(description="Catalog version.", examples=["1.0"])
+
+
+class HumanExecutor(Model):
+    """A human task's owning role and how-to document."""
+
+    role: str = Field(description="The role that owns the task's ticket.")
+    instructions: str = Field(min_length=1, description="Path of the instructions document. Not checked to exist.")
+
+
+class Executor(Model):
+    """Who does the task: exactly one of `skill` or `human`."""
+
+    skill: Opt[str] = Field(default=None, description="Path of the subskill that runs the task.")
+    human: Opt[HumanExecutor] = Field(default=None, description="The owner and instructions of a human task.")
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> Self:
+        if (self.skill is None) == (self.human is None):
+            raise ValueError("needs exactly one of skill or human")
+        return self
+
+
+class AppliesWhen(Model):
+    """A trigger on data: an item matching `item`, an ID pattern, and any other fields named."""
+
+    applies_when: dict[str, Any] = Field(description="`{item: <pattern>, ...}`, the readiness `applies_when` shape.")
+
+    @model_validator(mode="after")
+    def _has_item(self) -> Self:
+        if not isinstance(self.applies_when.get("item"), str):
+            raise ValueError("applies_when needs an item pattern string")
+        return self
+
+
+class ConditionalRequire(Model):
+    """A `requires` entry limited by an edge condition."""
+
+    task: str = Field(description="The required task id.")
+    when: EdgeCondition = Field(description="The edge condition that lets the required task have no node.")
+
+
+class Task(Model):
+    """One `tasks.yaml` entry."""
+
+    scope: TaskScope = Field(description="What one node of the task covers.")
+    executor: Executor = Field(description="A skill or a human role.")
+    trigger: Literal["always", "capability_outcome"] | AppliesWhen = Field(
+        description="What decides whether the task has a node."
+    )
+    requires: list[str | ConditionalRequire] = Field(default_factory=list, description="Task ids it depends on.")
+    environments_in_order: bool = Field(default=False, description="Each environment's node waits on the previous.")
+    changes_repository: Opt[Literal["application", "infrastructure"]] = Field(
+        default=None, description="The repository a transformation changes; places it in a transformation chain."
+    )
+
+
+class TaskCatalog(Model):
+    """reference/tasks.yaml: every task id other than decision tasks."""
+
+    meta: CatalogMeta
+    tasks: dict[str, Task] = Field(description="Map of task id to task.")
+
+
+class Discovery(Model):
+    """How a readiness check finds its answer."""
+
+    performer: Literal["human", "agent"]
+    source: str
+    lookup: str
+
+
+class ReadinessCheck(Model):
+    """One `readiness-checks.yaml` entry."""
+
+    id: str
+    question: str
+    scope: Literal["tla", "environment", "repository"]
+    discovery: Discovery
+    detail: Opt[dict[str, Any]] = None
+    # ponytail: optional until #76 moves it to task triggers and rejects it here.
+    applies_when: Opt[dict[str, Any]] = None
+    task: Opt[str] = Field(default=None, description="The task whose node this check completes.")
+
+
+class ReadinessCatalog(Model):
+    """reference/readiness-checks.yaml: the readiness check catalog."""
+
+    meta: CatalogMeta
+    checks: list[ReadinessCheck]
