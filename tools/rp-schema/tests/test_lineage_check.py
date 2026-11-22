@@ -404,3 +404,18 @@ def test_task_origin_is_dangling_when_no_task_models_are_given(tmp_path):
     """Without task models every task Origin is dangling."""
     (tmp_path / "decisions.yaml").write_text("decisions: []\n")
     only(check_lineage(target(a=(str, o(task="once.url"))), Cur, Tla, tmp_path), "dangling task")
+
+
+def test_task_origin_must_name_a_catalog_task_id(tmp_path):
+    """With a `tasks.yaml`, a task Origin naming a results model but no catalog task is rejected."""
+    (tmp_path / "reference").mkdir()
+    (tmp_path / "reference" / "tasks.yaml").write_text("tasks: {onboard: {}}\n")
+    assert run(tmp_path, a=(str, o(task="onboard.{environment}.client_id"))) == []
+    only(run(tmp_path, a=(str, o(task="once.url"))), "unknown task id 'once'")
+
+
+def test_decision_type_id_is_not_a_task_origin(tmp_path):
+    """A decision type id in a task Origin is reported as such."""
+    (tmp_path / "reference").mkdir()
+    (tmp_path / "reference" / "tasks.yaml").write_text("tasks: {onboard: {}}\n")
+    only(run(tmp_path, a=(str, o(task="dec.field"))), "'dec' is a decision type id")

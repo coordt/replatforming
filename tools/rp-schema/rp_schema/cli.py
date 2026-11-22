@@ -12,6 +12,7 @@ from .migrate.check import base_from_git
 from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
 from .models import SCHEMA_VERSION, TASK_RESULTS, CurrentState, TargetState, TlaInfo, export_schema
+from .task_check import check_tasks
 
 ROOT = click.Path(exists=True, file_okay=False, path_type=Path)
 SCHEMA_FILE = Path("schemas") / "data-model.json"  # under the repo root
@@ -55,6 +56,7 @@ def check_cmd(base: str, root: Path) -> None:
         problems += check_catalog(CurrentState, TlaInfo, root / "reference")
     if (root / "reference" / "capabilities.yaml").exists():
         problems += check_capabilities(root / "reference")
+    problems += check_tasks(root / "reference")
     problems += check_lineage(TargetState, CurrentState, TlaInfo, root / "reference", TASK_RESULTS)
     for p in problems:
         click.echo(p, err=True)
