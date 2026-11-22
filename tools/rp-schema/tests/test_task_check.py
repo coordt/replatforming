@@ -122,36 +122,50 @@ def test_without_tasks_yaml_readiness_model_still_validates(tmp_path):
 # --- task-id rules ---
 
 
-@pytest.mark.parametrize(
+BAD_ID = pytest.mark.parametrize(
     ("ref", "text"),
     [("nope", "unknown task id 'nope'"), ("dec", "'dec' is a decision type id")],
     ids=["unknown", "decision"],
 )
-def test_bad_id_in_task_requires(tmp_path, ref, text):
+
+
+@BAD_ID
+@pytest.mark.parametrize("conditional", [False, True], ids=["plain", "conditional"])
+def test_bad_id_in_task_requires(tmp_path, ref, text, conditional):
     """A task's `requires`, plain or conditional, names only catalog tasks."""
-    only(run(tmp_path, {"a": task(requires=[ref])}), "tasks.yaml: a.requires", text)
-    only(run(tmp_path, {"a": task(requires=[{"task": ref, "when": "consumes_secret"}])}), "a.requires", text)
+    entry = {"task": ref, "when": "consumes_secret"} if conditional else ref
+    only(run(tmp_path, {"a": task(requires=[entry])}), "tasks.yaml: a.requires", text)
 
 
-@pytest.mark.parametrize(
-    ("ref", "text"), [("nope", "unknown task id"), ("dec", "is a decision type id")], ids=["unknown", "decision"]
-)
+@BAD_ID
 def test_bad_id_as_check_task(tmp_path, ref, text):
     """A readiness check's `task` names a catalog task."""
     only(run(tmp_path, {"a": task()}, checks=[CHECK | {"task": ref}]), "readiness-checks.yaml: chk.task", text)
 
 
+@BAD_ID
 @pytest.mark.parametrize(
-    ("ref", "text"), [("nope", "unknown task id"), ("dec", "is a decision type id")], ids=["unknown", "decision"]
+    ("cap", "path"),
+    [
+        ({"retire": {"transformations": ["REF"]}, "mechanisms": {}}, "cap.retire"),
+        ({"retire": {"transformations": []}, "mechanisms": {"m": {"transformations": ["REF"]}}}, "cap.mechanisms.m"),
+    ],
+    ids=["retire", "mechanism"],
 )
-@pytest.mark.parametrize("where", ["retire", "mechanism"])
-def test_bad_id_as_transformation(tmp_path, ref, text, where):
+def test_bad_id_as_transformation(tmp_path, ref, text, cap, path):
     """Capability `retire` and `mechanisms.*` transformations name catalog tasks."""
-    cap = {"retire": {"transformations": []}, "mechanisms": {"m": {"transformations": []}}}
-    node = cap["retire"] if where == "retire" else cap["mechanisms"]["m"]
-    node["transformations"] = [ref]
-    path = "cap.retire" if where == "retire" else "cap.mechanisms.m"
+    cap = yaml.safe_load(yaml.safe_dump(cap).replace("REF", ref))
     only(run(tmp_path, {"a": task()}, capabilities={"cap": cap}), f"capabilities.yaml: {path}", text)
+
+
+@pytest.mark.parametrize(
+    "caps",
+    [5, None, ["cap"], {"cap": 5}, {"cap": {"retire": None, "mechanisms": 5}}, {"cap": {"mechanisms": {"m": None}}}],
+    ids=["scalar", "null", "list", "scalar-capability", "null-retire", "null-mechanism"],
+)
+def test_malformed_capabilities_are_skipped_not_raised(tmp_path, caps):
+    """Malformed capability shapes give no task-id problems; `check_capabilities` reports the shape."""
+    assert run(tmp_path, {"a": task()}, capabilities=caps) == []
 
 
 def test_unknown_edge_condition(tmp_path):
@@ -172,9 +186,7 @@ def test_check_scope_differs_from_its_task(tmp_path, scope):
     only(run(tmp_path, {"a": task(scope=scope)}, checks=[CHECK | {"task": "a"}]), "chk", "scope")
 
 
-@pytest.mark.parametrize(
-    ("ref", "text"), [("nope", "unknown task id"), ("dec", "is a decision type id")], ids=["unknown", "decision"]
-)
+@BAD_ID
 def test_bad_id_in_decision_requires(tmp_path, ref, text):
     """A decision type's `requires` names catalog tasks; decision ids are derived from `when` instead."""
     d = {**DECISION, "id": "d2", "requires": [ref]}
@@ -263,10 +275,16 @@ def test_check_with_non_string_task(tmp_path, bad):
 @pytest.mark.parametrize(
     "bad", ["a", None, [5], [None], {"a": 1}], ids=["scalar", "null", "int-entry", "null-entry", "mapping"]
 )
-def test_malformed_decision_requires(tmp_path, bad):
-    """A decision type's `requires` is a list of strings."""
+@pytest.mark.parametrize("tasks", [{"a": task()}, None], ids=["with-tasks-yaml", "without-tasks-yaml"])
+def test_malformed_decision_requires(tmp_path, bad, tasks):
+    """A decision type's `requires` is a list of strings, checked with or without `tasks.yaml`."""
     d = {**DECISION, "id": "d2", "requires": bad}
-    only(run(tmp_path, {"a": task()}, decisions=[d]), "decisions.yaml: d2.requires")
+    only(run(tmp_path, tasks, decisions=[d]), "decisions.yaml: d2.requires")
+
+
+def test_known_task_id_in_decision_requires_is_accepted(tmp_path):
+    """A decision type may require a catalog task."""
+    assert run(tmp_path, {"a": task()}, decisions=[{**DECISION, "id": "d2", "requires": ["a"]}]) == []
 
 
 def test_malformed_readiness_file_is_a_problem(tmp_path):
@@ -274,4 +292,5 @@ def test_malformed_readiness_file_is_a_problem(tmp_path):
     ref = tmp_path / "reference"
     run(tmp_path)
     (ref / "readiness-checks.yaml").write_text("checks: 5\n")
-    assert check_tasks(ref) and all(p.startswith("readiness-checks.yaml") for p in check_tasks(ref))
+    problems = check_tasks(ref)
+    assert problems and all(p.startswith("readiness-checks.yaml") for p in problems)

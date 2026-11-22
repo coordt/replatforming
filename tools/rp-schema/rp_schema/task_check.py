@@ -93,12 +93,14 @@ def check_tasks(reference: Path) -> list[str]:
     """Check the task and readiness catalogs, and every task id that `reference/` names."""
     reference = Path(reference)
     checks, problems = _checks(reference)
+    decisions = {d["id"]: d for d in decision_items(reference)}
+    decision_requires, more = _decision_requires(decisions)
+    problems += more
     if not (reference / "tasks.yaml").exists():
         return problems
     raw, tasks, more = _tasks(reference)
     problems += more
     ids = {k for k in raw if isinstance(k, str)}
-    decisions = {d["id"]: d for d in decision_items(reference)}
     edges: dict[str, list[str]] = {}
 
     problems += [f"tasks.yaml: {t}: is also a decision type id" for t in sorted(ids & decisions.keys())]
@@ -110,7 +112,14 @@ def check_tasks(reference: Path) -> list[str]:
     for where, t in _transformations(reference):
         if err := task_id_problem(t, ids, decisions):
             problems.append(f"capabilities.yaml: {where}.transformations: {err}")
-    problems += _decision_requires_problems(decisions, ids, edges)
+    problems += [
+        f"decisions.yaml: {did}.requires: {e}"
+        for did, reqs in decision_requires.items()
+        for r in reqs
+        if (e := task_id_problem(r, ids, decisions))
+    ]
+    for did, reqs in decision_requires.items():  # a colliding task id keeps its own edges; the collision is reported
+        edges.setdefault(did, reqs)
     return problems + [f"tasks.yaml: requires cycle: {c}" for c in find_cycles(edges)]
 
 
@@ -132,16 +141,15 @@ def _check_task_problems(
     return problems
 
 
-def _decision_requires_problems(decisions: dict[str, dict], ids: set[str], edges: dict[str, list[str]]) -> list[str]:
-    """A decision type's optional `requires` is a list of catalog task ids. Adds its edges to `edges`."""
-    problems = []
+def _decision_requires(decisions: dict[str, dict]) -> tuple[dict[str, list[str]], list[str]]:
+    """Each decision type's optional `requires`, when it is a list of strings, and the problems of the rest."""
+    valid, problems = {}, []
     for did, d in decisions.items():
         if "requires" not in d:
             continue
         reqs = d["requires"]
-        if not (isinstance(reqs, list) and all(isinstance(r, str) for r in reqs)):
+        if isinstance(reqs, list) and all(isinstance(r, str) for r in reqs):
+            valid[did] = reqs
+        else:
             problems.append(f"decisions.yaml: {did}.requires: must be a list of task id strings")
-            continue
-        edges[did] = reqs
-        problems += [f"decisions.yaml: {did}.requires: {e}" for r in reqs if (e := task_id_problem(r, ids, decisions))]
-    return problems
+    return valid, problems

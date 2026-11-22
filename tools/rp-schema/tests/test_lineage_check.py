@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, create_model
 from rp_schema.lineage_check import (
     _load_rule_file,
     _tokens,
+    catalog_task_ids,
     check_lineage,
     decision_items,
     load_decisions,
@@ -406,12 +407,29 @@ def test_task_origin_is_dangling_when_no_task_models_are_given(tmp_path):
     only(check_lineage(target(a=(str, o(task="once.url"))), Cur, Tla, tmp_path), "dangling task")
 
 
+def test_task_origin_naming_a_catalog_task_resolves(tmp_path):
+    """With a `tasks.yaml`, a task Origin naming a catalog task and a results field resolves."""
+    (tmp_path / "reference").mkdir()
+    (tmp_path / "reference" / "tasks.yaml").write_text("tasks: {onboard: {}}\n")
+    assert run(tmp_path, a=(str, o(task="onboard.{environment}.client_id"))) == []
+
+
 def test_task_origin_must_name_a_catalog_task_id(tmp_path):
     """With a `tasks.yaml`, a task Origin naming a results model but no catalog task is rejected."""
     (tmp_path / "reference").mkdir()
     (tmp_path / "reference" / "tasks.yaml").write_text("tasks: {onboard: {}}\n")
-    assert run(tmp_path, a=(str, o(task="onboard.{environment}.client_id"))) == []
     only(run(tmp_path, a=(str, o(task="once.url"))), "unknown task id 'once'")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["", "tasks: 5\n", "tasks: [onboard]\n", "- onboard\n", ": : :\n"],
+    ids=["empty", "scalar-tasks", "list-tasks", "list-doc", "unparseable"],
+)
+def test_malformed_tasks_yaml_has_no_task_ids(tmp_path, text):
+    """A malformed `tasks.yaml` is reported by `check_tasks`; here it just names no task ids."""
+    (tmp_path / "tasks.yaml").write_text(text)
+    assert catalog_task_ids(tmp_path) == set()
 
 
 def test_decision_type_id_is_not_a_task_origin(tmp_path):
