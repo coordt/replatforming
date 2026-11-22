@@ -95,6 +95,11 @@ _Avoid_: Decision, choice, response
 It never answers an item.
 _Avoid_: Decision agent
 
+**Phase gate**: The read-only check that reports, per part and environment, which Decisions are `made`,
+which readiness checks pass, and whether the Discovery phase is complete.
+"Phase" means a phase of the flow, not of the plan, which has none.
+_Avoid_: Gate, readiness gate, validation
+
 ### Capabilities
 
 **Capability**: What a repository's code does, never the mechanism that does it,
