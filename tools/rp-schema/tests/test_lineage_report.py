@@ -18,8 +18,8 @@ def target():
 
     return create_model(
         "T",
+        gap2=f({"gap": "x", "note": "other"}),  # first, so the ranking must reorder the gaps
         gapf=f({"gap": "x", "note": "no input named"}),
-        gap2=f({"gap": "x", "note": "other"}),
         dec=f({"decision": "dec.field"}),
         mid=f({"derived": "gapf"}),
         top=f({"derived": "mid"}),
