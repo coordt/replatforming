@@ -4,7 +4,7 @@ status: accepted
 
 # Planning is a deterministic DAG over a task catalog
 
-Amends ADR 0016.
+Amends ADR 0016. Amended by ADR 0018: a trigger decides whether a node exists and readiness checks decide where it stands, checks lose `applies_when`, the `difference` trigger is `capability_outcome`, transformations chain per repository changed, and edges record their kind.
 
 Planning was described as Ariad mapping target-state differences to transformations and ordering them from four sources: parts and environment order, producer-consumer links, `create` values, and readiness `blocks`. No vocabulary of units of work existed beyond `entra_onboarding`, the capability catalog's `transformations` lists pointed at nothing, and work that is not a target-state difference (access requests, investigations, decisions) had no place in the order even though it blocks everything after it.
 

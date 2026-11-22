@@ -7,8 +7,8 @@
 #   suggestion:    the `capability_disposition` item's suggestion: {disposition, mechanism} or {disposition, reason}.
 #   retire:        the transformations when the capability is retired.
 #   mechanisms:    the target mechanisms a `replace` may choose, each with its transformations.
-#                  Transformation lists are sets: the planner orders a repository's transformations by
-#                  their position in reference/tasks.yaml (ADR 0017).
+#                  Transformation lists are sets: a repository's transformation chain orders them by
+#                  their position in reference/tasks.yaml (ADR 0017, 0018).
 #                  Empty when no replacement is defined yet.
 # contracts.<capability>.<mechanism> lists the logical settings a target mechanism needs. A mechanism with
 # no settings has no entry. Contracts sit apart because a Rule path needs an entry under every {name}.

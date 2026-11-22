@@ -11,7 +11,7 @@ The flow moves an application from an on-prem platform to Azure. Ariad orchestra
 The flow has three phases, and each one produces the input for the next.
 
 1. **Discovery** gathers evidence of the application's current state, then evolves the target state through decisions, section by section, until it settles. Its output is a set of structured data files for the application. See [Discovery](flow-discovery.md).
-2. **Planning and orchestration** maps the difference between the current state and the target state to transformations, puts them in order, and creates a ticket for each one. See [Planning and orchestration](flow-planning.md).
+2. **Planning and orchestration** turns everything that needs doing (access requests, investigations, decisions, readiness work, transformations, and verification) into a DAG of task nodes in `plan.yaml`, and creates a ticket for each one. See [Planning and orchestration](flow-planning.md).
 3. **Transformation** carries out the tickets and then verifies that the target state was reached. See [Transformation](flow-transformation.md).
 
 The phases are not strictly sequential. A section of the target state can settle while other decisions are still open, and planning can create a ticket as soon as every section it reads is settled. Decisions can also arise during planning and transformation, in which case they send the affected part back to discovery.
@@ -42,6 +42,6 @@ All three phases work against one Git repository, described in [A shared context
 |---|---|
 | How the repository and the two shared-context agents work | [A shared context](flow-shared-context.md) |
 | How evidence becomes a settled target state | [Discovery](flow-discovery.md) |
-| How target-state differences become ordered tickets | [Planning and orchestration](flow-planning.md) |
+| How the work becomes ordered tickets | [Planning and orchestration](flow-planning.md) |
 | How tickets are executed and verified | [Transformation](flow-transformation.md) |
 | How people and Ariad see and trigger work | [Observable communication](flow-communication.md) |

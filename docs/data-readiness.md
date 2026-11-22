@@ -19,10 +19,10 @@ Each catalog entry has:
 - **scope:** `tla` (one result), `environment` (one result per environment in `target_state.environments`), or `repository` (one result per application repository with `will_migrate` true). Region scope is not supported. A check has the same scope as its task, so each result belongs to exactly one node.
 - **discovery:** How the answer is found: `source` (the source of truth), `lookup` (the query or lookup to perform), and `performer` (`agent` or `human`).
 - **detail:** Optional check-specific fields to record, with allowed values.
-- **applies_when:** Optional condition. The check applies only when at least one item that is not `obsolete` matches `item`, an ID pattern, and any other fields named. For example, `{item: "config.*", destination: app_config}`. Without it, the check always applies.
+- **applies_when:** None. A check applies wherever its task has a node, so its condition is its task's `applies_when` trigger (ADR 0018). The entries in `reference/readiness-checks.yaml` still carry `applies_when` until the first task catalog moves each one to its task.
 - **task:** Required. The id of the task in `reference/tasks.yaml` that does the check's work, such as `entra_onboarding` for `app_registration`. Every task except a decision task is named by at least one check, which is how its completion is known. Several checks may name the same task. A check orders nothing: the tasks that depend on the work `require` its task. See [Relationship to planning](#relationship-to-planning).
 
-The entries in `reference/readiness-checks.yaml` do not have their `task` values yet. See [Deferred](data-deferred.md).
+The entries in `reference/readiness-checks.yaml` do not have their `task` values yet, and still carry the `applies_when` conditions that move to their tasks. See [Deferred](data-deferred.md).
 
 The catalog is not pinned. Adding a check means adding a catalog entry, and existing `readiness.yaml` files then fail the gate on the next run until the new check is investigated. This may reopen the affected parts.
 
@@ -48,7 +48,7 @@ These checks are in `../reference/readiness-checks.yaml`. All are scope `environ
 - `entra_sync_scope`.
 - `identity_egress`.
 
-`workload_identity`, `graph_permission_grant`, and `identity_egress` apply when a `graph_access` item exists. For TLAs with external users, the catalog also has `ping_client_registration`, `oes_onboarding`, and `directory_test_identities`. They apply when the `external_user_identity.{tla}` item exists.
+`workload_identity`, `graph_permission_grant`, and `identity_egress` apply when their tasks are triggered by a `graph_access` item. For TLAs with external users, the catalog also has `ping_client_registration`, `oes_onboarding`, and `directory_test_identities`, whose tasks are triggered by the `external_user_identity.{tla}` item.
 
 ### Connectivity and configuration checks
 
@@ -56,7 +56,7 @@ These checks are in `../reference/readiness-checks.yaml`. All are scope `environ
 
 - `certificates`, for the `target_state.networks` hostnames.
 - `firewall_requests`, for the `target_state.flows`, which cover the target integrations and data stores that cross networks. Its task requires the task of `infrastructure_endpoints`.
-- `app_config`, which applies when a config item has `destination: app_config`.
+- `app_config`, whose task is triggered when a config item has `destination: app_config`.
 
 ## Readiness results
 
@@ -90,15 +90,15 @@ For `environment`-scoped checks, the result is a map keyed by environment name. 
 
 ## Relationship to planning
 
-Planning turns the data into task nodes: decisions, readiness checks, and the transformations that close the gap between `current_state` and `target_state`. A `create` value in `target_state` means the matching repository check is `not_started`.
+Planning turns everything that needs doing into task nodes (ADR 0017). A task's trigger decides whether its node exists. Its checks decide where the node stands, and they order nothing (ADR 0018). A `create` value in `target_state` means the matching repository check is `not_started`.
 
-A check decides whether its task is needed and whether it is finished. It does not order anything (ADR 0017):
+While a task's node exists, its checks set its status:
 
-- `not_started` or `requested`: the task's node is in the plan. With `requested`, the plan copies the result's `ticket` URL into the node and Ariad creates no ticket. For example, `app_registration.UAT: requested` makes that request the `entra_onboarding` ticket for UAT.
-- `done` or `not_needed`: the node is `complete`, even with no ticket, for example an Isolation Zone another team already built.
+- `not_started` or `requested`: the node is `planned`. With `requested`, the plan copies the result's `ticket` URL into the node and Ariad creates no ticket. For example, `app_registration.UAT: requested` makes that request the `entra_onboarding` ticket for UAT.
+- `done` or `not_needed`: the node is `complete`, even with no ticket, for example an Isolation Zone another team already built. The node still exists, so a task that requires it never points at a missing node.
 - `unknown`: the node is `waiting_on_inputs`, and so are the nodes that require it.
 - A node whose ticket is closed but whose check is not `done` stays incomplete, so the tasks that require it keep waiting.
 
-When a task has several checks, its node is in the plan when any of them is `not_started` or `requested`, and complete only when all of them are `done` or `not_needed`. A complete node whose check later regresses gets a follow-up node. See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
+When a task has several checks, its node is complete only when all of them are `done` or `not_needed`. A complete node whose check later regresses gets a follow-up node. See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
 
 Ordering comes only from the `requires` of the tasks in `reference/tasks.yaml`. For example, a repository's deployment verification requires the `certificates` and `firewall_requests` tasks for its environment. See [Readiness and completion](flow-planning.md#readiness-and-completion).

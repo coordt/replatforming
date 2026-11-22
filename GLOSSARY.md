@@ -84,9 +84,21 @@ _Avoid_: Step, job, task instance
 The node with the next ordinal that the planner adds when a `complete` node's frozen fingerprints no longer match, or its readiness check regresses. It requires its predecessor, and dependents wait on the latest follow-up that is not `withdrawn`.
 _Avoid_: Rework, reopen
 
+**Transformation**:
+An agent-run task that makes a change: its executor is a skill whose parent is a transformation skill. An investigation is an agent-run task that only reads; every other task is a human task.
+_Avoid_: Code transformation, change task
+
+**Transformation chain**:
+The total order the planner generates over the triggered transformations that change one repository, application or infrastructure: `reference/tasks.yaml` order, then environment order. Its edges have kind `same_repository`, so one repository's transformations run one at a time.
+_Avoid_: Same-repository chain, transformation DAG
+
 **Requires**:
-A task's declared dependency on another task. It is the only declared source of edges between nodes; the planner also generates `environments_in_order` and `same_repository` edges. A required task with no node is an error unless a named edge condition excludes it.
+A task's declared dependency on another task. It is the only declared source of edges between nodes; the planner also generates `environments_in_order`, `same_repository`, and `follow_up` edges. A required task with no node is an error unless a named edge condition excludes it. A task never requires a decision type; only decision types do.
 _Avoid_: After, blocks, depends on
+
+**Edge**:
+One entry in a node's `requires` in `plan.yaml`: the required node's key, the kind that produced it (`requires`, `environments_in_order`, `same_repository`, or `follow_up`), and the edge condition of a conditional `requires`.
+_Avoid_: Link, dependency
 
 **Edge condition**:
 A named condition on a `requires` edge, such as `consumes_secret`, that lets the required task legitimately have no node, so a repository that consumes nothing does not wait.
