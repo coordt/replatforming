@@ -151,10 +151,20 @@ def test_malformed_when_is_reported(tmp_path, when):
     assert run(tmp_path, bad(when=when))
 
 
-@pytest.mark.parametrize("raw", ["", "[1]", "decisions: x", "decisions: [1, null]", ": : :"])
-def test_malformed_catalog_never_raises(tmp_path, raw):
+@pytest.mark.parametrize(
+    ("raw", "text"),
+    [
+        ("", "decisions.yaml"),
+        ("[1]", "decisions.yaml"),
+        ("decisions: x", "decisions.yaml"),
+        ("decisions: [1, null]", "decisions[0]"),
+        (": : :", "decisions.yaml"),
+    ],
+)
+def test_malformed_catalog_never_raises(tmp_path, raw, text):
     """Malformed catalog documents are returned as problems rather than raised."""
-    assert isinstance(run(tmp_path, raw=raw), list)
+    problems = run(tmp_path, raw=raw)
+    assert problems and text in problems[0], problems
 
 
 def test_missing_catalog_is_reported(tmp_path):

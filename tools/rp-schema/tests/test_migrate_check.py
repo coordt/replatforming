@@ -181,8 +181,9 @@ def test_unreleased_version_is_redefined_in_place(tmp_path, monkeypatch):
     assert check(make_root(tmp_path), base=(base, SCHEMA_VERSION)) == []
 
 
-def test_additive_change_needs_no_bump(tmp_path):
+def test_additive_change_needs_no_bump(tmp_path, monkeypatch):
     """Additive change needs no bump."""
+    monkeypatch.setattr("rp_schema.migrate.check.RELEASED", True)  # unreleased skips the comparison entirely
     base = export_schema()
     del base["$defs"]["TlaInfo"]["properties"]["deployed_networks"]  # models gained an optional property
     assert check(make_root(tmp_path), base=(base, SCHEMA_VERSION)) == []
@@ -280,7 +281,9 @@ def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path):
     git("commit", "-qm", "x")
     result = CliRunner().invoke(cli, ["check", "--root", str(tmp_path), "--base", "HEAD"])
     assert result.exit_code == 1
-    assert "Traceback" not in result.stderr
+    # CliRunner catches a crash too and reports exit 1, so require a clean exit and the reported problem
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert "schemas/data-model.json is not valid JSON" in result.stderr
 
 
 @pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])

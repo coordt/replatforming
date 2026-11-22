@@ -59,8 +59,13 @@ def setup(tmp_path, decisions=None, hop=HOP):
 
 
 def run(tmp_path, *extra):
-    """Run `rp-schema migrate` on `tmp_path` and return the exit code."""
-    return CliRunner().invoke(cli, ["migrate", "--root", str(tmp_path), *extra]).exit_code
+    """Run `rp-schema migrate` on `tmp_path` and return the exit code; an uncaught exception fails the test.
+
+    CliRunner reports a crash as exit 1 too, so a failure must be the command's own clean exit.
+    """
+    result = CliRunner().invoke(cli, ["migrate", "--root", str(tmp_path), *extra])
+    assert result.exception is None or isinstance(result.exception, SystemExit), repr(result.exception)
+    return result.exit_code
 
 
 def snapshot(ds):
