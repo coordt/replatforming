@@ -40,7 +40,7 @@ When two branches each bump to the same version, they conflict on `SCHEMA_VERSIO
 
 ## Sentinels
 
-The sentinels `unknown`, `pending_decision` and `create` are each defined once in the models, as a single-member string `Enum`. Fields compose them through generic aliases: `Maybe[T] = T | Unknown` in `current_state` and `readiness`, and `Pending[T] = T | Unknown | PendingDecision` in `target_state`. The export therefore defines each sentinel once under `$defs`, and fields reference it through `anyOf` and `$ref`, with no custom schema generator. `pending_evidence` is still an inline `Literal` and doesn't follow this rule yet (issue #91).
+The sentinels `unknown`, `pending_decision`, `pending_evidence` and `create` are each defined once in the models, as a single-member string `Enum`. Fields compose them through generic aliases: `Maybe[T] = T | Unknown` in `current_state` and `readiness`, and `Pending[T] = T | Unknown | PendingDecision` in `target_state`. The export therefore defines each sentinel once under `$defs`, and fields reference it through `anyOf` and `$ref`, with no custom schema generator.
 
 - A field accepts `unknown` only where the data docs say it does. Lists and records keep their structural validation.
 - `unknown` is always the shared sentinel and never a member of a field's own enum, including readiness `status`. `none`, `absent`, `not_needed` and `other` are ordinary enum members, because they are findings.

@@ -31,6 +31,12 @@ class PendingDecision(str, Enum):
     pending_decision = "pending_decision"
 
 
+class PendingEvidence(str, Enum):
+    """A task result has not landed yet. Appears only in target_state, on task-sourced fields."""
+
+    pending_evidence = "pending_evidence"
+
+
 class Create(str, Enum):
     """The repository does not exist and must be created. Three repo fields only."""
 

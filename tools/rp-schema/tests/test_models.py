@@ -85,6 +85,7 @@ def test_sentinels_are_single_member_shared_definitions():
     assert defs["Unknown"]["enum"] == ["unknown"]
     assert defs["PendingDecision"]["enum"] == ["pending_decision"]
     assert defs["Create"]["enum"] == ["create"]
+    assert defs["PendingEvidence"]["enum"] == ["pending_evidence"]
 
 
 def test_pending_decision_only_reachable_from_target_state():
@@ -258,8 +259,8 @@ def test_infrastructure_deployed_results_hold_networks_and_store_endpoints_per_e
 def test_audience_is_pending_evidence_until_onboarded_but_tenant_is_not():
     """Only the task-sourced `audience` names the `pending_evidence` sentinel in the export."""
     props = _schema()["$defs"]["EnvironmentToken"]["properties"]
-    assert "pending_evidence" in json.dumps(props["audience"])
-    assert "pending_evidence" not in json.dumps({k: v for k, v in props.items() if k != "audience"})
+    assert {"$ref": "#/$defs/PendingEvidence"} in props["audience"]["anyOf"]
+    assert "PendingEvidence" not in json.dumps({k: v for k, v in props.items() if k != "audience"})
 
 
 def test_current_state_accepts_doc_example_and_sentinels():

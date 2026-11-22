@@ -2473,8 +2473,7 @@
               "type": "string"
             },
             {
-              "const": "pending_evidence",
-              "type": "string"
+              "$ref": "#/$defs/PendingEvidence"
             }
           ],
           "description": "Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. `pending_evidence` until the environment is onboarded to Entra.",
@@ -3770,6 +3769,14 @@
         "pending_decision"
       ],
       "title": "PendingDecision",
+      "type": "string"
+    },
+    "PendingEvidence": {
+      "description": "A task result has not landed yet. Appears only in target_state, on task-sourced fields.",
+      "enum": [
+        "pending_evidence"
+      ],
+      "title": "PendingEvidence",
       "type": "string"
     },
     "Probes": {
@@ -5143,8 +5150,7 @@
               "$ref": "#/$defs/PendingDecision"
             },
             {
-              "const": "pending_evidence",
-              "type": "string"
+              "$ref": "#/$defs/PendingEvidence"
             }
           ],
           "description": "The network flows covering the integrations and data stores that cross networks. `pending_evidence` until `task_results/infrastructure_deployed.yaml` has an entry for the environment.",
@@ -6455,8 +6461,7 @@
               "$ref": "#/$defs/rp_schema__models__target_state__Destination"
             },
             {
-              "const": "pending_evidence",
-              "type": "string"
+              "$ref": "#/$defs/PendingEvidence"
             }
           ],
           "default": null,

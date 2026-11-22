@@ -3,12 +3,11 @@
 import types
 from dataclasses import dataclass
 from enum import Enum
-from typing import Annotated, Any, Literal, Union, get_args, get_origin
+from typing import Annotated, Any, Union, get_args, get_origin
 
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
 
-SENTINEL_LITERALS = {"pending_evidence"}
 EXCLUDED = {("TargetState", "meta")}  # meta is outside lineage (ADR 0021)
 
 
@@ -55,12 +54,7 @@ def strip(tp: Any) -> tuple[Any, str | None]:
             if isinstance(m, FieldInfo) and m.discriminator:
                 disc = m.discriminator
     if get_origin(tp) in (Union, types.UnionType):
-        keep = [
-            a
-            for a in get_args(tp)
-            if not (isinstance(a, type) and issubclass(a, Enum) and len(a) == 1)
-            and not (get_origin(a) is Literal and set(get_args(a)) <= SENTINEL_LITERALS)
-        ]
+        keep = [a for a in get_args(tp) if not (isinstance(a, type) and issubclass(a, Enum) and len(a) == 1)]
         if len(keep) == 1:
             inner, inner_disc = strip(keep[0])
             return inner, inner_disc or disc
