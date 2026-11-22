@@ -1,7 +1,6 @@
 """Seam: the public models package and its JSON Schema export (ADR 0019)."""
 
 import json
-from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -9,7 +8,6 @@ from pydantic import ValidationError
 from rp_schema import models
 from rp_schema.models import SCHEMA_VERSION, export_schema
 
-COMMITTED = Path(__file__).parent.parent / "schemas" / "data-model.json"
 FILES = ["TlaInfo", "CurrentState", "TargetState", "DecisionFile", "Readiness"]
 CREATE_FIELDS = {"mirror_repo_url"}
 
@@ -145,8 +143,8 @@ def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
     assert TlaInfo(**base).target_regions == "unknown"
     with pytest.raises(ValidationError):  # the conventional infrastructure repository is always there
         TlaInfo(**{**base, "infrastructure_repos": []})
-    with pytest.raises(ValidationError):
-        TlaInfo(**{**base, "tla": "unknown"} | {"dr_tier": "unknown"})
+    with pytest.raises(ValidationError):  # `tla` is a plain str, so only dr_tier can refuse the sentinel
+        TlaInfo(**{**base, "dr_tier": "unknown"})
     with pytest.raises(ValidationError):
         TlaInfo(**base, surprise=1)
 
@@ -226,6 +224,7 @@ def test_decision_file_round_trip():
         decisions={"x": {"disposition": "token_claim", "decided_by": "A", "fingerprint": "9f2c41d7"}},
     )
     assert d.decisions["x"].fingerprint == "9f2c41d7"
+    assert DecisionFile.model_validate(d.model_dump(mode="json", exclude_none=True)) == d
 
 
 def test_entra_onboarding_results_are_keyed_by_environment_with_a_ticket():

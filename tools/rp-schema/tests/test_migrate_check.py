@@ -171,6 +171,7 @@ def test_breaking_change_needs_exactly_one_bump(tmp_path, monkeypatch):
     base["$defs"]["TlaInfo"]["properties"]["gone"] = S  # base had a property the models dropped
     assert any("breaking change without a bump" in x for x in check(root, base=(base, SCHEMA_VERSION)))
     assert not any("breaking" in x for x in check(root, base=(base, SCHEMA_VERSION - 1)))
+    assert any("breaking change without a bump" in x for x in check(root, base=(base, SCHEMA_VERSION - 2)))
 
 
 def test_unreleased_version_is_redefined_in_place(tmp_path, monkeypatch):

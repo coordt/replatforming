@@ -68,7 +68,7 @@ def test_cli_writes_default_report_under_build(tmp_path):
     out = tmp_path / "build" / "lineage.html"
     assert r.exit_code == 0, r.output
     text = out.read_text()
-    assert "<html" in text and "capabilities[*]" in text  # real models are unannotated: every row is "no origin"
+    assert "<html" in text and "capabilities[*]" in text  # the real TargetState rows are embedded
 
 
 def sources_fixture(tmp_path):

@@ -221,9 +221,10 @@ def test_rule_address(tmp_path):
         ("missing.yaml#a", "missing"),
         ("notes.md#a", "YAML"),
         ("bad.yaml#a", "parse"),
-        ("nets.yaml#on_prem.PROD", "PROD"),
-        ("nets.yaml#on_prem.DEV[kind=x]", "kind"),
-        ("nets.yaml#on_prem.DEV.x", "x"),
+        # reason text, not just the address the message echoes
+        ("nets.yaml#on_prem.PROD", "PROD does not resolve"),
+        ("nets.yaml#on_prem.DEV[kind=x]", "is not allowed in a Rule path"),
+        ("nets.yaml#on_prem.DEV.x", "x does not resolve"),
         ("nets.yaml#on_prem..x", "malformed"),
         ("../x.yaml#a", "outside"),
     ]:
