@@ -128,6 +128,18 @@ def test_origin_inherited_from_ancestor(tmp_path):
     assert run(tmp_path, a=(Sub, o(direct="current_state.name"))) == []
 
 
+def test_inherited_bad_origin_is_reported_once(tmp_path):
+    """A bad entry inherited by several rows is one problem, at the first row, not one per row."""
+
+    class Sub(BaseModel):
+        """A nested model whose rows share their parent's origin."""
+
+        x: str
+        y: str
+
+    only(run(tmp_path, a=(Sub, o(direct="current_state.nope"))), "a.x: dangling direct")
+
+
 @pytest.mark.parametrize(
     "bad",
     [
@@ -221,9 +233,10 @@ def test_rule_address(tmp_path):
         ("missing.yaml#a", "missing"),
         ("notes.md#a", "YAML"),
         ("bad.yaml#a", "parse"),
-        ("nets.yaml#on_prem.PROD", "PROD"),
-        ("nets.yaml#on_prem.DEV[kind=x]", "kind"),
-        ("nets.yaml#on_prem.DEV.x", "x"),
+        # reason text, not just the address the message echoes
+        ("nets.yaml#on_prem.PROD", "PROD does not resolve"),
+        ("nets.yaml#on_prem.DEV[kind=x]", "is not allowed in a Rule path"),
+        ("nets.yaml#on_prem.DEV.x", "x does not resolve"),
         ("nets.yaml#on_prem..x", "malformed"),
         ("../x.yaml#a", "outside"),
     ]:
@@ -292,7 +305,8 @@ def test_blocked_through_a_chain(tmp_path, capsys):
 def test_load_decisions_never_raises_and_keeps_only_valid_items(tmp_path, text):
     """Decision loading is resilient and retains only entries with string IDs."""
     (tmp_path / "decisions.yaml").write_text(text)
-    load_decisions(tmp_path)
+    _, problem = load_decisions(tmp_path)
+    assert (problem is None) == ("ok" in text), problem
     assert all(isinstance(d["id"], str) for d in decision_items(tmp_path))
     assert [d["id"] for d in decision_items(tmp_path)] == (["ok"] if "ok" in text else [])
 

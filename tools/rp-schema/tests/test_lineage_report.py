@@ -1,11 +1,14 @@
 """Seams: `lineage_report(...)` (explorer data) and `rp-schema lineage` (spec: "The human view")."""
 
+import json
+from pathlib import Path
+
 from click.testing import CliRunner
 from pydantic import Field, create_model
 
 from rp_schema import lineage_report as lineage_report_mod
 from rp_schema.cli import cli
-from rp_schema.lineage_report import lineage_report
+from rp_schema.lineage_report import lineage_report, render_html
 
 EMPTY = create_model("Empty")
 
@@ -18,8 +21,8 @@ def target():
 
     return create_model(
         "T",
+        gap2=f({"gap": "x", "note": "other"}),  # first, so the ranking must reorder the gaps
         gapf=f({"gap": "x", "note": "no input named"}),
-        gap2=f({"gap": "x", "note": "other"}),
         dec=f({"decision": "dec.field"}),
         mid=f({"derived": "gapf"}),
         top=f({"derived": "mid"}),
@@ -68,7 +71,17 @@ def test_cli_writes_default_report_under_build(tmp_path):
     out = tmp_path / "build" / "lineage.html"
     assert r.exit_code == 0, r.output
     text = out.read_text()
-    assert "<html" in text and "capabilities[*]" in text  # real models are unannotated: every row is "no origin"
+    assert "<html" in text and "capabilities[*]" in text  # the real TargetState rows are embedded
+
+
+def test_render_html_keeps_data_from_closing_the_script():
+    """Report text containing `</script>` cannot end the page's script; the data still decodes."""
+    template = (Path(lineage_report_mod.__file__).with_name("lineage_explorer.html")).read_text(encoding="utf-8")
+    report = {"rows": [{"path": "a", "note": "</script><img src=x onerror=alert(1)>"}]}
+    page = render_html(report)
+    assert page.count("</script>") == template.count("</script>")
+    data = page.split("const D=", 1)[1].split(", R=D.rows", 1)[0]
+    assert json.loads(data) == report
 
 
 def sources_fixture(tmp_path):

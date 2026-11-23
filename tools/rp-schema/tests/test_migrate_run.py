@@ -7,7 +7,7 @@ import yaml
 from click.testing import CliRunner
 
 from rp_schema.cli import cli
-from rp_schema.migrate.runner import MigrationError, migrate_dataset
+from rp_schema.migrate.runner import migrate_dataset
 
 TLA = {
     "meta": {"schema_version": 1},
@@ -59,8 +59,13 @@ def setup(tmp_path, decisions=None, hop=HOP):
 
 
 def run(tmp_path, *extra):
-    """Run `rp-schema migrate` on `tmp_path` and return the exit code."""
-    return CliRunner().invoke(cli, ["migrate", "--root", str(tmp_path), *extra]).exit_code
+    """Run `rp-schema migrate` on `tmp_path` and return the exit code; an uncaught exception fails the test.
+
+    CliRunner reports a crash as exit 1 too, so a failure must be the command's own clean exit.
+    """
+    result = CliRunner().invoke(cli, ["migrate", "--root", str(tmp_path), *extra])
+    assert result.exception is None or isinstance(result.exception, SystemExit), repr(result.exception)
+    return result.exit_code
 
 
 def snapshot(ds):
@@ -136,18 +141,35 @@ def test_dataset_flag_limits_scope(tmp_path):
     assert yaml.safe_load((ds / "tla_info.yaml").read_text())["meta"]["schema_version"] == 1
 
 
+def recording_hop(n, log):
+    """A `v{n}_to_v{n+1}` hop that appends `v{n}:<file_type>:<starting version>` to `log`."""
+    rename = HOP.split("\n", 2)[2] if n == 0 else "    return doc\n"  # v0 keeps the bu rename
+    return (
+        f"def migrate(file_type, doc):\n"
+        f"    with open({str(log)!r}, 'a') as f:\n"
+        f'        f.write(f\'v{n}:{{file_type}}:{{doc["meta"]["schema_version"]}}\\n\')\n'
+        f"{rename}"
+    )
+
+
 def test_multi_hop_chain_runs_each_file_from_its_own_version(tmp_path):
     """Multi hop chain runs each file from its own version."""
-    ds = setup(tmp_path)  # tla at v0, decisions at v0
+    ds = setup(tmp_path)  # tla at v0, decisions/config.json at v0
     cur = json.loads((ds / "decisions" / "config.json").read_text()) | {"meta": {"schema_version": 1}}
-    (ds / "decisions" / "later.json").write_text(json.dumps(cur))  # already past v0
-    (tmp_path / "migrations" / "v1_to_v2.py").write_text(
-        "def migrate(t, d):\n    d['meta']['hopped_1_to_2'] = True\n    return d\n"
-    )
-    # Meta forbids extra keys, so assert order via failure: v1_to_v2 ran on both files.
-    with pytest.raises(MigrationError, match="hopped_1_to_2"):
-        migrate_dataset(ds, tmp_path / "migrations", 2)
-    assert "hopped" not in (ds / "tla_info.yaml").read_text()
+    (ds / "decisions" / "later.json").write_text(json.dumps(cur))  # already at v1
+    log = tmp_path / "hops.log"
+    for n in (0, 1):
+        (tmp_path / "migrations" / f"v{n}_to_v{n + 1}.py").write_text(recording_hop(n, log))
+    written = migrate_dataset(ds, tmp_path / "migrations", 2)
+    assert log.read_text().splitlines() == [
+        "v0:tla_info:0",
+        "v1:tla_info:0",
+        "v0:decisions:0",
+        "v1:decisions:0",
+        "v1:decisions:1",  # later.json skips v0_to_v1
+    ]
+    assert len(written) == 3
+    assert yaml.safe_load((ds / "tla_info.yaml").read_text())["meta"]["schema_version"] == 2
 
 
 def test_target_state_and_evidence_are_untouched(tmp_path):

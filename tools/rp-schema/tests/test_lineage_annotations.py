@@ -1,5 +1,6 @@
 """Annotate (#45): the TLA-level fields and the infrastructure part have no Lineage map problems."""
 
+import re
 from pathlib import Path
 
 from rp_schema.lineage_check import check_lineage
@@ -43,7 +44,8 @@ def test_identity_crosswalk_to_is_a_resolving_rule():
 def test_group_has_no_lineage_problems():
     """Gaps are counted, not failed."""
     problems = check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE, TASK_RESULTS)
-    mine = [p for p in problems if p.replace("[", ".").split(".")[0] in GROUP]
+    # a problem is `<row path>: <why>`; the group is the path's first segment
+    mine = [p for p in problems if re.split(r"[.\[]", p.partition(":")[0])[0] in GROUP]
     assert mine == []
 
 

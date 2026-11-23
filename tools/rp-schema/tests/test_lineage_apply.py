@@ -1,12 +1,18 @@
 """Seams: `plan_apply(patch, target)` and `write_and_verify(edits, keep, verify)` (issue #60)."""
 
 import importlib.util
+import json
+import shutil
 import sys
 import textwrap
+from pathlib import Path
 
 import pytest
 
-from rp_schema.lineage_apply import plan_apply, write_and_verify
+from rp_schema.lineage_apply import plan_apply, repo_verify, write_and_verify
+from rp_schema.models import export_schema
+
+REFERENCE = Path(__file__).parents[3] / "reference"
 
 FIXTURE = textwrap.dedent("""
     from typing import Annotated
@@ -146,6 +152,19 @@ def test_a_malformed_patch_is_refused(target, patch, message):
     assert plan.problems[0].startswith(message), plan.problems[0]
 
 
+def test_two_holders_in_one_file_are_both_spliced(target):
+    """Two edits in one file land at their own spans (later spans are replaced first)."""
+    plan = plan_apply(
+        [VALID, entry("child.a", "Target", "child", {"gap": "inherited"}, {"direct": "current_state.name"})],
+        target,
+    )
+    assert plan.problems == []
+    [text] = plan.edits.values()
+    assert text == FIXTURE.replace(
+        '{"x-origin": {"gap": _OLD_GAP}, "x-keys": []}', '{"x-origin": {"gap": "new"}, "x-keys": []}'
+    ).replace('{"x-origin": {"gap": "inherited"}}', '{"x-origin": {"direct": "current_state.name"}}')
+
+
 def test_entries_sharing_a_holder_with_the_same_new_apply_once(target):
     """Entries sharing a holder with the same new apply once."""
     plan = plan_apply([VALID, VALID], target)
@@ -210,3 +229,40 @@ def test_a_passing_verify_keeps_the_edits(files):
     src, schema = files
     assert write_and_verify({src: "new source\n"}, [schema], lambda written: []) == []
     assert src.read_text(encoding="utf-8") == "new source\n"
+
+
+@pytest.fixture
+def verify_root(tmp_path):
+    """A repo root with a copy of the real `reference/` and an empty `schemas/`."""
+    shutil.copytree(REFERENCE, tmp_path / "reference")
+    (tmp_path / "schemas").mkdir()
+    return tmp_path
+
+
+def test_repo_verify_formats_checks_and_generates(verify_root):
+    """All three steps pass: the edited file is formatted and the schema is written."""
+    src = verify_root / "edited.py"
+    src.write_text("x = {'a':1}\n", encoding="utf-8")
+    assert repo_verify(verify_root)([src]) == []
+    assert src.read_text(encoding="utf-8") == 'x = {"a": 1}\n'
+    assert json.loads((verify_root / "schemas" / "data-model.json").read_text()) == export_schema()
+
+
+def test_repo_verify_stops_at_the_first_failing_step(verify_root):
+    """An unformattable file fails `ruff format`; nothing after it runs."""
+    src = verify_root / "edited.py"
+    src.write_text("def (:\n", encoding="utf-8")
+    problems = repo_verify(verify_root)([src])
+    assert problems[0] == "ruff format failed:", problems
+    assert not (verify_root / "schemas" / "data-model.json").exists()
+
+
+def test_repo_verify_reports_a_failing_lineage_check(verify_root):
+    """A reference/ the models do not resolve against fails the lineage check step."""
+    shutil.rmtree(verify_root / "reference")
+    (verify_root / "reference").mkdir()
+    src = verify_root / "edited.py"
+    src.write_text("x = 1\n", encoding="utf-8")
+    problems = repo_verify(verify_root)([src])
+    assert problems[0] == "lineage check failed:", problems
+    assert any("dangling" in p for p in problems[1:]), problems

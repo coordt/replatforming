@@ -9,7 +9,8 @@ import yaml
 from click.testing import CliRunner
 
 from rp_schema.cli import cli
-from rp_schema.migrate.check import breaking_changes, check
+from rp_schema.migrate.check import base_from_git, breaking_changes, check
+from rp_schema.migrate.runner import MigrationError
 from rp_schema.models import SCHEMA_VERSION, export_schema
 
 # ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
@@ -171,6 +172,7 @@ def test_breaking_change_needs_exactly_one_bump(tmp_path, monkeypatch):
     base["$defs"]["TlaInfo"]["properties"]["gone"] = S  # base had a property the models dropped
     assert any("breaking change without a bump" in x for x in check(root, base=(base, SCHEMA_VERSION)))
     assert not any("breaking" in x for x in check(root, base=(base, SCHEMA_VERSION - 1)))
+    assert any("breaking change without a bump" in x for x in check(root, base=(base, SCHEMA_VERSION - 2)))
 
 
 def test_unreleased_version_is_redefined_in_place(tmp_path, monkeypatch):
@@ -181,8 +183,9 @@ def test_unreleased_version_is_redefined_in_place(tmp_path, monkeypatch):
     assert check(make_root(tmp_path), base=(base, SCHEMA_VERSION)) == []
 
 
-def test_additive_change_needs_no_bump(tmp_path):
+def test_additive_change_needs_no_bump(tmp_path, monkeypatch):
     """Additive change needs no bump."""
+    monkeypatch.setattr("rp_schema.migrate.check.RELEASED", True)  # unreleased skips the comparison entirely
     base = export_schema()
     del base["$defs"]["TlaInfo"]["properties"]["deployed_networks"]  # models gained an optional property
     assert check(make_root(tmp_path), base=(base, SCHEMA_VERSION)) == []
@@ -262,25 +265,63 @@ def test_invalid_committed_schema_is_a_problem_not_a_crash(tmp_path):
     assert any("data-model.json" in x for x in check(root))
 
 
-def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path):
-    """Base from git invalid json is clean error."""
+INIT = "tools/rp-schema/rp_schema/models/__init__.py"
+
+
+def git_repo(root: Path, files: dict[str, str]) -> Path:
+    """A git repo at `root` with one commit holding `files` (path -> text)."""
 
     def git(*a):
         subprocess.run(
-            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=root, check=True, capture_output=True
         )
 
     git("init", "-q")
-    (tmp_path / "schemas").mkdir()
-    (tmp_path / "schemas" / "data-model.json").write_text("{broken")
-    init = tmp_path / "tools" / "rp-schema" / "rp_schema" / "models"
-    init.mkdir(parents=True)
-    (init / "__init__.py").write_text("SCHEMA_VERSION = 1\n")
+    for rel, text in files.items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text)
     git("add", ".")
     git("commit", "-qm", "x")
+    return root
+
+
+def test_base_from_git_reads_the_schema_and_version_at_the_ref(tmp_path):
+    """The committed schema and SCHEMA_VERSION at the ref are the baseline."""
+    root = git_repo(tmp_path, {"schemas/data-model.json": '{"a": 1}', INIT: "x = 0\nSCHEMA_VERSION = 7\n"})
+    assert base_from_git(root, "HEAD") == ({"a": 1}, 7)
+
+
+def test_base_from_git_unknown_ref_is_an_error(tmp_path):
+    """A ref git cannot resolve is a MigrationError naming it."""
+    root = git_repo(tmp_path, {"README": "x"})
+    with pytest.raises(MigrationError, match="'nope' not found"):
+        base_from_git(root, "nope")
+
+
+def test_base_from_git_without_the_files_has_no_baseline(tmp_path):
+    """A ref that predates the schema or the models has no baseline: nothing to compare."""
+    root = git_repo(tmp_path, {"schemas/data-model.json": "{}"})
+    assert base_from_git(root, "HEAD") is None
+
+
+@pytest.mark.parametrize(
+    ("schema", "init"), [("[]", "SCHEMA_VERSION = 1\n"), ("{}", "VERSION = 1\n"), ("{}", 'SCHEMA_VERSION = "1"\n')]
+)
+def test_base_from_git_malformed_baseline_is_an_error(tmp_path, schema, init):
+    """A non-object schema or a missing / non-integer SCHEMA_VERSION is a MigrationError."""
+    root = git_repo(tmp_path, {"schemas/data-model.json": schema, INIT: init})
+    with pytest.raises(MigrationError, match="malformed"):
+        base_from_git(root, "HEAD")
+
+
+def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path):
+    """Base from git invalid json is clean error."""
+    git_repo(tmp_path, {"schemas/data-model.json": "{broken", INIT: "SCHEMA_VERSION = 1\n"})
     result = CliRunner().invoke(cli, ["check", "--root", str(tmp_path), "--base", "HEAD"])
     assert result.exit_code == 1
-    assert "Traceback" not in result.stderr
+    # CliRunner catches a crash too and reports exit 1, so require a clean exit and the reported problem
+    assert isinstance(result.exception, SystemExit), result.exception
+    assert "schemas/data-model.json is not valid JSON" in result.stderr
 
 
 @pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
