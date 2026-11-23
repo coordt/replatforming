@@ -18,9 +18,6 @@ These were considered and intentionally left for a later revision:
   readiness checks for transformations and verification, the static `rp-schema check` rules on unconditional `requires`
   (issue #89), the planner, and Ariad's ticket sync.
   See [Planning](flow-planning.md#what-is-not-built-yet).
-- Mapping the checklist's discovery questions
-  (logging, probes, graceful shutdown, Eureka, Kafka, Solace, Hystrix, Ribbon, gateway use, and others)
-  onto capability investigations, so each becomes an investigation task.
 - Database migration tasks.
   They need `data_access` transformations in `reference/capabilities.yaml`, which has none yet.
 - Completing `identity_crosswalk` and `external_user_identity`. [decisions.yaml](../reference/decisions.yaml) defines
