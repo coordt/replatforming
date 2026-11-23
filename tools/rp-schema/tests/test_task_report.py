@@ -1,0 +1,109 @@
+"""Seam: `task_report(reference)` / `to_mermaid` and the `rp-schema tasks` command."""
+
+import pytest
+import yaml
+from click.testing import CliRunner
+
+from rp_schema.cli import cli
+from rp_schema.task_report import task_report, to_mermaid
+
+SKILL = {"skill": "x.md"}
+HUMAN = {"human": {"role": "app_team", "instructions": "docs/how.md"}}
+GRAPH = {"applies_when": {"item": "graph_access.*"}}
+
+TASKS = {
+    "access": {"scope": "tla", "group": "front", "executor": HUMAN, "trigger": "always"},
+    "grant_a": {"scope": "tla", "group": "front", "executor": SKILL, "trigger": GRAPH, "requires": ["access"]},
+    "grant_b": {"scope": "tla", "group": "front", "executor": SKILL, "trigger": GRAPH, "requires": ["ghost"]},
+    "secrets": {"scope": "environment", "group": "back", "executor": SKILL, "trigger": "capability_outcome"},
+    "mirror": {
+        "scope": "repository",
+        "group": "back",
+        "executor": SKILL,
+        "trigger": "always",
+        "changes_repository": "application",
+    },
+    "modernize": {
+        "scope": "repository",
+        "group": "back",
+        "executor": SKILL,
+        "trigger": "always",
+        "requires": [{"task": "secrets", "when": "consumes_secret"}],
+        "changes_repository": "application",
+    },
+}
+
+
+def write(tmp_path, tasks):
+    """A reference dir holding a tasks.yaml with `tasks`."""
+    ref = tmp_path / "reference"
+    ref.mkdir()
+    groups = {"front": "Front door", "back": "Back office"}
+    doc = {"meta": {"version": "1.0"}, "groups": groups, "tasks": tasks}
+    (ref / "tasks.yaml").write_text(yaml.safe_dump(doc, sort_keys=False))
+    return ref
+
+
+def test_graph_has_shared_triggers_missing_ids_conditional_and_chain_edges(tmp_path):
+    """Identical triggers share a node, `always` has none, dangling ids are missing nodes."""
+    report, problems = task_report(write(tmp_path, TASKS))
+    assert problems == []
+    kinds = {k: n["kind"] for k, n in report["nodes"].items()}
+    assert kinds["t_access"] == "human"
+    assert kinds["t_mirror"] == "skill"
+    assert kinds["t_ghost"] == "missing"
+    assert [k for k, v in kinds.items() if v == "trigger"] == ["g_1", "g_cap"]  # graph_access.* shared, no `always`
+    text = to_mermaid(report)
+    assert "g_1 --> t_grant_a" in text
+    assert "g_1 --> t_grant_b" in text
+    assert "g_cap --> t_secrets" in text
+    assert "t_access --> t_grant_a" in text
+    assert "t_ghost --> t_grant_b" in text
+    assert "t_secrets -.->|consumes_secret| t_modernize" in text
+    assert "t_mirror ==> t_modernize" in text
+    assert "==>" not in to_mermaid(report, chain=False)
+
+
+def test_groups_box_their_tasks_and_leave_triggers_and_missing_ids_outside(tmp_path):
+    """Each group is a titled subgraph of its tasks, in `groups` order; `groups=False` draws no boxes."""
+    report, _ = task_report(write(tmp_path, TASKS))
+    lines = to_mermaid(report).splitlines()
+    front = lines.index('  subgraph grp_front["Front door"]')
+    back = lines.index('  subgraph grp_back["Back office"]')
+    assert front < back
+    assert [ln.split("[")[0].strip() for ln in lines[front + 1 : lines.index("  end", front)]] == [
+        "t_access", "t_grant_a", "t_grant_b",
+    ]  # fmt: skip
+    outside = lines[lines.index("  end", back) + 1 :]
+    assert any(ln.startswith("  t_ghost[") for ln in outside)
+    assert any(ln.startswith("  g_1(") for ln in outside)
+    assert "subgraph" not in to_mermaid(report, groups=False)
+
+
+@pytest.mark.parametrize(
+    "tasks",
+    [
+        {"bad": {"scope": "tla", "executor": SKILL, "trigger": 5}},
+        {"bad": {"scope": "tla", "executor": SKILL, "trigger": "always", "requires": None}},
+        {"bad": "not a mapping"},
+        None,
+    ],
+)
+def test_malformed_catalog_is_a_clean_cli_error(tmp_path, tasks):
+    """Malformed entries are listed on stderr, exit 1, nothing written."""
+    write(tmp_path, tasks)
+    result = CliRunner().invoke(cli, ["tasks", "--root", str(tmp_path)])
+    assert result.exit_code == 1
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+    assert "tasks.yaml" in result.stderr
+    assert not (tmp_path / "build").exists()
+
+
+def test_cli_writes_the_page(tmp_path):
+    """The page embeds the data in place of the placeholder."""
+    write(tmp_path, TASKS)
+    result = CliRunner().invoke(cli, ["tasks", "--root", str(tmp_path)])
+    assert result.exit_code == 0, result.stderr
+    page = (tmp_path / "build" / "tasks.html").read_text()
+    assert "t_ghost" in page
+    assert "__DATA__" not in page

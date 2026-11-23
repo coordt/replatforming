@@ -32,6 +32,9 @@ an **investigation** is an agent-run task that only reads; every other task is a
 Each task has:
 
 - **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
+- **group:** its [task group](../GLOSSARY.md), an id from the catalog's `groups` map (id to title, in display order).
+  Groups follow the parents in the [migration checklist](migration-checklist.md).
+  A group is a display label for people and the task explorer; the planner ignores it.
 - **executor:** exactly one of `skill`
   (the subskill; its parent investigation or transformation skill runs it)
   or `human` (an owning `role` and an `instructions` document).
@@ -261,8 +264,8 @@ See [The transformation contract](flow-transformation.md#the-transformation-cont
 
 ## What is not built yet
 
-The task catalog model and its `rp-schema check` rules, the decision catalog's `requires` field,
-and the [`plan.yaml` model](data-plan.md) exist.
-These do not exist yet: the first `reference/tasks.yaml`, the `task` values on readiness checks,
-the static `rp-schema check` rules on unconditional `requires` (issue #89), the planner, and Ariad's ticket sync.
+The task catalog `reference/tasks.yaml`, its `rp-schema check` rules, the `task` of every readiness check,
+the decision catalog's `requires` field, and the [`plan.yaml` model](data-plan.md) exist.
+These do not exist yet: the static `rp-schema check` rules on unconditional `requires`
+(issue #89), the planner, and Ariad's ticket sync.
 See [Deferred items](data-deferred.md).

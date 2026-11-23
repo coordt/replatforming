@@ -1,0 +1,413 @@
+# Task catalog (ADR 0023). Every task id other than decision tasks, which come from decisions.yaml.
+# Drafted from docs/migration-checklist.md. The mechanism is in docs/flow-planning.md#the-task-catalog.
+#
+# Entry fields: scope, group, executor (skill or human {role, instructions}), trigger (always,
+# {applies_when: ...} or capability_outcome), requires (task id or {task, when}),
+# environments_in_order, changes_repository.
+#
+# groups: task group id -> title, in display order. A group is a display label (the checklist's parents),
+# never a phase: it orders and gates nothing. Each group's tasks sit together, in `groups` order.
+#
+# Order matters: each repository's transformation chain follows this file's order,
+# so mirror_repo is the first application-changing task and App Repo modernization keeps the checklist's order.
+meta:
+  version: "1.0"
+
+groups:
+  access: "Get access to the TLA"
+  discovery: "Discovery"
+  governance: "Policy exceptions and Isolation Zone"
+  firewall: "Create firewall requests"
+  certificates: "Create certificates in Venafi"
+  entra: "Create Entra App Registration"
+  infrastructure: "Create infrastructure repository"
+  app_modernization: "App Repo modernization"
+  ckp: "Onboard to CKP"
+  apim: "Onboard to Central APIM"
+  external_users: "External users"
+  deployment: "Deployment and verification"
+
+tasks:
+  tla_access:
+    scope: tla
+    group: access
+    executor: {human: {role: app_team, instructions: docs/tasks/tla_access.md}}
+    trigger: always
+
+  checkmarx_onboarding:
+    scope: tla
+    group: access
+    executor: {human: {role: security_team, instructions: docs/tasks/checkmarx_onboarding.md}}
+    trigger: always
+    requires: [tla_access]
+
+  inventory_description:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/inventory-description.md}
+    trigger: always
+    requires: [tla_access]
+
+  inventory_configuration:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/inventory-configuration.md}
+    trigger: always
+    requires: [tla_access]
+
+  inventory_eol:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/inventory-eol.md}
+    trigger: always
+    requires: [tla_access]
+
+  capability_security:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-security.md}
+    trigger: always
+    requires: [tla_access]
+
+  capability_directory_lookup:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-directory-lookup.md}
+    trigger: always
+    requires: [tla_access]
+
+  capability_data_access:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-data-access.md}
+    trigger: always
+    requires: [tla_access]
+
+  capability_edge_routing:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-edge-routing.md}
+    trigger: always
+    requires: [tla_access, inventory_configuration]
+
+  capability_service_discovery:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-service-discovery.md}
+    trigger: always
+    requires: [tla_access, inventory_configuration]
+
+  capability_configuration_loading:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-configuration-loading.md}
+    trigger: always
+    requires: [tla_access, inventory_configuration]
+
+  capability_resilience:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-resilience.md}
+    trigger: always
+    requires: [tla_access, inventory_configuration]
+
+  policy_exceptions:
+    scope: tla
+    group: governance
+    executor: {human: {role: cloud_team, instructions: docs/tasks/policy_exceptions.md}}
+    trigger: always
+
+  azure_subscription:
+    scope: environment
+    group: governance
+    executor: {human: {role: cloud_team, instructions: docs/tasks/azure_subscription.md}}
+    trigger: always
+
+  isolation_zone:
+    scope: environment
+    group: governance
+    executor: {human: {role: cloud_team, instructions: docs/tasks/isolation_zone.md}}
+    trigger: always
+    requires: [azure_subscription]
+
+  firewall_requests:
+    scope: environment
+    group: firewall
+    executor: {human: {role: network_team, instructions: docs/tasks/firewall_requests.md}}
+    trigger: always
+    requires: [infrastructure_deployed]
+
+  identity_egress:
+    scope: environment
+    group: firewall
+    executor: {human: {role: network_team, instructions: docs/tasks/identity_egress.md}}
+    trigger: {applies_when: {item: "graph_access.*"}}
+    requires: [infrastructure_deployed]
+
+  certificates:
+    scope: environment
+    group: certificates
+    executor: {human: {role: security_team, instructions: docs/tasks/certificates.md}}
+    trigger: always
+    requires: [tla_access]
+
+  entra_onboarding:
+    scope: environment
+    group: entra
+    executor: {human: {role: identity_team, instructions: docs/tasks/entra_onboarding.md}}
+    trigger: always
+    environments_in_order: true
+
+  entra_app_roles:
+    scope: environment
+    group: entra
+    executor: {human: {role: identity_team, instructions: docs/tasks/entra_app_roles.md}}
+    trigger: {applies_when: {item: "app_roles.*"}}
+    requires: [entra_onboarding]
+
+  entra_sync_scope:
+    scope: environment
+    group: entra
+    executor: {human: {role: identity_team, instructions: docs/tasks/entra_sync_scope.md}}
+    trigger: always
+
+  graph_permission_grant:
+    scope: environment
+    group: entra
+    executor: {human: {role: identity_team, instructions: docs/tasks/graph_permission_grant.md}}
+    trigger: {applies_when: {item: "graph_access.*"}}
+    requires: [workload_identity]
+
+  infrastructure_repo:
+    scope: tla
+    group: infrastructure
+    executor: {human: {role: app_team, instructions: docs/tasks/infrastructure_repo.md}}
+    trigger: always
+    requires: [tla_access]
+
+  infrastructure_scaffold:
+    scope: tla
+    group: infrastructure
+    executor: {skill: transformations/infrastructure_scaffold.md}
+    trigger: always
+    requires: [infrastructure_repo]
+    changes_repository: infrastructure
+
+  migrate_secrets:
+    scope: environment
+    group: infrastructure
+    executor: {skill: transformations/migrate_secrets.md}
+    trigger: {applies_when: {item: "config.*", destination: key_vault_secret}}
+    requires: [infrastructure_scaffold]
+    changes_repository: infrastructure
+
+  app_config_migration:
+    scope: environment
+    group: infrastructure
+    executor: {skill: transformations/app_config_migration.md}
+    trigger: {applies_when: {item: "config.*", destination: app_config}}
+    requires: [infrastructure_scaffold]
+    changes_repository: infrastructure
+
+  infrastructure_deployed:
+    scope: environment
+    group: infrastructure
+    executor: {human: {role: app_team, instructions: docs/tasks/infrastructure_deployed.md}}
+    trigger: always
+    requires: [infrastructure_scaffold, isolation_zone, policy_exceptions]
+    environments_in_order: true
+
+  mirror_repo:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/mirror_repo.md}
+    trigger: always
+    requires: [tla_access]
+    changes_repository: application
+
+  java17_upgrade:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/java17_upgrade.md}
+    trigger: always
+    changes_repository: application
+
+  config_management:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/config_management.md}
+    trigger: capability_outcome
+    requires: [{task: app_config_migration, when: consumes_app_config_key}]
+    changes_repository: application
+
+  secret_management:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/secret_management.md}
+    trigger: capability_outcome
+    requires: [{task: migrate_secrets, when: consumes_secret}]
+    changes_repository: application
+
+  authz_replacement:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/authz_replacement.md}
+    trigger: capability_outcome
+    changes_repository: application
+
+  eureka_replacement:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/eureka_replacement.md}
+    trigger: capability_outcome
+    changes_repository: application
+
+  ldap_to_graph:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/ldap_to_graph.md}
+    trigger: capability_outcome
+    changes_repository: application
+
+  logging_update:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/logging_update.md}
+    trigger: capability_outcome
+    changes_repository: application
+
+  probes_update:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/probes_update.md}
+    trigger: capability_outcome
+    changes_repository: application
+
+  java21_upgrade:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/java21_upgrade.md}
+    trigger: always
+    requires: [java17_upgrade]
+    changes_repository: application
+
+  dependency_upgrade:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/dependency_upgrade.md}
+    trigger: always
+    changes_repository: application
+
+  repository_layout:
+    scope: repository
+    group: app_modernization
+    executor: {skill: transformations/repository_layout.md}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    changes_repository: application
+
+  helm_values:
+    scope: environment_repository
+    group: app_modernization
+    executor: {skill: transformations/helm_values.md}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    changes_repository: application
+
+  platform_onboarding:
+    scope: environment
+    group: ckp
+    executor: {human: {role: platform_team, instructions: docs/tasks/platform_onboarding.md}}
+    trigger: always
+
+  workload_identity:
+    scope: environment
+    group: ckp
+    executor: {human: {role: platform_team, instructions: docs/tasks/workload_identity.md}}
+    trigger: {applies_when: {item: "graph_access.*"}}
+    requires: [platform_onboarding, entra_onboarding]
+
+  permit_to_build:
+    scope: tla
+    group: ckp
+    executor: {human: {role: app_team, instructions: docs/tasks/permit_to_build.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+
+  ckp_intake:
+    scope: tla
+    group: ckp
+    executor: {human: {role: app_team, instructions: docs/tasks/ckp_intake.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    requires: [permit_to_build]
+
+  idm_groups:
+    scope: environment
+    group: ckp
+    executor: {human: {role: app_team, instructions: docs/tasks/idm_groups.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    requires: [ckp_intake]
+
+  argocd_onboarding:
+    scope: environment
+    group: ckp
+    executor: {human: {role: app_team, instructions: docs/tasks/argocd_onboarding.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    requires: [platform_onboarding, idm_groups]
+
+  tufin_request:
+    scope: environment
+    group: ckp
+    executor: {human: {role: network_team, instructions: docs/tasks/tufin_request.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    requires: [platform_onboarding]
+
+  dynatrace_onboarding:
+    scope: environment
+    group: ckp
+    executor: {human: {role: platform_team, instructions: docs/tasks/dynatrace_onboarding.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    requires: [platform_onboarding]
+
+  apim_onboarding:
+    scope: environment
+    group: apim
+    executor: {human: {role: api_team, instructions: docs/tasks/apim_onboarding.md}}
+    trigger: always
+    requires: [infrastructure_deployed, certificates]
+
+  ping_client_registration:
+    scope: environment
+    group: external_users
+    executor: {human: {role: identity_team, instructions: docs/tasks/ping_client_registration.md}}
+    trigger: {applies_when: {item: "external_user_identity.*"}}
+
+  oes_onboarding:
+    scope: environment
+    group: external_users
+    executor: {human: {role: security_team, instructions: docs/tasks/oes_onboarding.md}}
+    trigger: {applies_when: {item: "external_user_identity.*"}}
+
+  directory_test_identities:
+    scope: environment
+    group: external_users
+    executor: {human: {role: app_team, instructions: docs/tasks/directory_test_identities.md}}
+    trigger: {applies_when: {item: "external_user_identity.*"}}
+
+  app_deploy:
+    scope: environment_repository
+    group: deployment
+    executor: {human: {role: app_team, instructions: docs/tasks/app_deploy.md}}
+    trigger: always
+    requires:
+      - infrastructure_deployed
+      - platform_onboarding
+      - firewall_requests
+      - {task: migrate_secrets, when: consumes_secret}
+      - {task: app_config_migration, when: consumes_app_config_key}
+    environments_in_order: true
+
+  app_verify:
+    scope: environment_repository
+    group: deployment
+    executor: {human: {role: app_team, instructions: docs/tasks/app_verify.md}}
+    trigger: always
+    requires: [app_deploy]
+    environments_in_order: true

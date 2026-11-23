@@ -15,7 +15,16 @@ HUMAN = {"human": {"role": "platform", "instructions": "docs/how.md"}}
 
 def task(**fields):
     """A valid task with fields overridden."""
-    return {"scope": "tla", "executor": SKILL, "trigger": "always"} | fields
+    return {"scope": "tla", "group": "g", "executor": SKILL, "trigger": "always"} | fields
+
+
+def groups_of(tasks):
+    """A `groups` map holding exactly the string groups that `tasks` use, so none is empty or unknown."""
+    return {
+        t["group"]: t["group"].title()
+        for t in (tasks or {}).values()
+        if isinstance(t, dict) and isinstance(t.get("group"), str) and t["group"]
+    }
 
 
 CHECK = {
@@ -27,8 +36,22 @@ CHECK = {
 DECISION = {"id": "dec", "trigger": {"for_each": "tla", "item_id": "dec.{tla}"}}
 
 
-def run(tmp_path, tasks=None, checks=(), decisions=(), capabilities=None, raw_tasks=None):
-    """Write a reference dir and check it. `tasks=None` and no `raw_tasks` writes no `tasks.yaml`."""
+def covering(tasks):
+    """One check per task given as a mapping with a string scope, so no task is reported as unchecked."""
+    return [
+        CHECK | {"id": f"chk_{tid}", "task": tid, "scope": t["scope"]}
+        for tid, t in (tasks or {}).items()
+        if isinstance(t, dict) and isinstance(t.get("scope"), str)
+    ]
+
+
+def run(tmp_path, tasks=None, checks=None, decisions=(), capabilities=None, raw_tasks=None, groups=None):
+    """Write a reference dir and check it. `tasks=None` and no `raw_tasks` writes no `tasks.yaml`.
+
+    `checks=None` covers every task with one check of its scope; `groups=None` writes `groups_of(tasks)`.
+    """
+    groups = groups_of(tasks) if groups is None else groups
+    checks = covering(tasks) if checks is None else checks
     ref = tmp_path / "reference"
     ref.mkdir(exist_ok=True)
     (ref / "decisions.yaml").write_text(yaml.safe_dump({"decisions": [DECISION, *decisions]}))
@@ -38,7 +61,8 @@ def run(tmp_path, tasks=None, checks=(), decisions=(), capabilities=None, raw_ta
     if raw_tasks is not None:
         (ref / "tasks.yaml").write_text(raw_tasks)
     elif tasks is not None:
-        (ref / "tasks.yaml").write_text(yaml.safe_dump({"meta": {"version": "1.0"}, "tasks": tasks}))
+        doc = {"meta": {"version": "1.0"}, "groups": groups, "tasks": tasks}
+        (ref / "tasks.yaml").write_text(yaml.safe_dump(doc, sort_keys=False))
     return check_tasks(ref)
 
 
@@ -55,11 +79,99 @@ def test_repo_readiness_catalog_validates():
     ReadinessCatalog.model_validate(yaml.safe_load((REFERENCE / "readiness-checks.yaml").read_text()))
 
 
+def repo_catalog():
+    """The real `reference/tasks.yaml`."""
+    return yaml.safe_load((REFERENCE / "tasks.yaml").read_text())
+
+
+def repo_tasks():
+    """The raw `tasks` mapping of the real `reference/tasks.yaml`."""
+    return repo_catalog()["tasks"]
+
+
+def test_repo_task_catalog_validates():
+    """The real `reference/tasks.yaml` loads."""
+    TaskCatalog.model_validate(repo_catalog())
+
+
+def test_repo_groups_are_contiguous_and_in_groups_order():
+    """Reading the file top to bottom meets each group once, in the order `groups` lists them."""
+    runs = [t["group"] for t in repo_tasks().values()]
+    assert [g for i, g in enumerate(runs) if i == 0 or runs[i - 1] != g] == list(repo_catalog()["groups"])
+
+
+CAPABILITIES = ["security", "directory_lookup", "data_access", "edge_routing", "service_discovery"]
+CAPABILITIES += ["configuration_loading", "resilience"]
+INVESTIGATIONS = [f"capability_{c}" for c in CAPABILITIES] + [
+    f"inventory_{i}" for i in ["description", "configuration", "eol"]
+]
+READS_CONFIGURATION_INVENTORY = ["configuration_loading", "edge_routing", "resilience", "service_discovery"]
+
+
+def investigation_tasks():
+    """The real tasks whose skill is an investigation document."""
+    return {k: v for k, v in repo_tasks().items() if v["executor"].get("skill", "").startswith("investigation/")}
+
+
+def test_repo_investigation_tasks_are_exactly_the_ten():
+    """One task per catalog capability and per inventory, and no other investigation task."""
+    assert sorted(investigation_tasks()) == sorted(INVESTIGATIONS)
+
+
+@pytest.mark.parametrize("tid", INVESTIGATIONS)
+def test_repo_investigation_task_shape(tid):
+    """Each investigation task is tla-scoped, always triggered, and run by its existing investigation document."""
+    t = investigation_tasks()[tid]
+    kind, _, name = tid.partition("_")
+    skill = f"investigation/{kind}-{name.replace('_', '-')}.md"
+    assert (t["scope"], t["trigger"], t["executor"]["skill"]) == ("tla", "always", skill)
+    assert (REFERENCE.parent / skill).exists()
+
+
+@pytest.mark.parametrize("tid", INVESTIGATIONS)
+def test_repo_investigation_task_requires(tid):
+    """Every investigation needs TLA access; the four that read the configuration inventory also need it."""
+    reads_inventory = tid.removeprefix("capability_") in READS_CONFIGURATION_INVENTORY
+    expected = ["tla_access", "inventory_configuration"] if reads_inventory else ["tla_access"]
+    assert investigation_tasks()[tid]["requires"] == expected
+
+
+def test_repo_human_task_instructions_exist():
+    """Every human task's instructions stub exists."""
+    humans = [t["executor"]["human"]["instructions"] for t in repo_tasks().values() if "human" in t["executor"]]
+    assert humans and [h for h in humans if not (REFERENCE.parent / h).exists()] == []
+
+
+MODERNIZATION = [
+    "mirror_repo", "java17_upgrade", "config_management", "secret_management", "authz_replacement",
+    "eureka_replacement", "ldap_to_graph", "logging_update", "probes_update", "java21_upgrade",
+    "dependency_upgrade", "repository_layout", "helm_values",
+]  # fmt: skip
+
+
+def test_repo_mirror_repo_heads_the_application_chain():
+    """`mirror_repo` is the first application-changing task in `tasks.yaml`, so it heads every application chain."""
+    app = [k for k, t in repo_tasks().items() if t.get("changes_repository") == "application"]
+    assert app[0] == "mirror_repo"
+
+
+def test_repo_modernization_follows_checklist_order():
+    """The App Repo modernization transformations appear in the checklist's order."""
+    assert [i for i in repo_tasks() if i in MODERNIZATION] == MODERNIZATION
+
+
+@pytest.mark.parametrize("tid", MODERNIZATION)
+def test_repo_modernization_changes_the_application_repository(tid):
+    """Each modernization transformation joins its application repository's chain."""
+    assert repo_tasks()[tid]["changes_repository"] == "application"
+
+
 def test_task_catalog_loads_every_shape():
     """All three trigger kinds, both executors, both requires forms and `changes_repository`."""
     cat = TaskCatalog.model_validate(
         {
             "meta": {"version": "1.0"},
+            "groups": {"g": "G"},
             "tasks": {
                 "a": task(),
                 "b": task(executor=HUMAN, trigger="capability_outcome", changes_repository="application"),
@@ -92,7 +204,7 @@ def test_good_catalog_passes(tmp_path):
     problems = run(
         tmp_path,
         tasks,
-        checks=[CHECK | {"task": "a"}],
+        checks=[CHECK | {"task": "a"}, *covering(tasks)],
         decisions=[{**DECISION, "id": "d2", "requires": ["a"]}],
         capabilities=caps,
     )
@@ -140,7 +252,11 @@ def test_bad_id_in_task_requires(tmp_path, ref, text, conditional):
 @BAD_ID
 def test_bad_id_as_check_task(tmp_path, ref, text):
     """A readiness check's `task` names a catalog task."""
-    only(run(tmp_path, {"a": task()}, checks=[CHECK | {"task": ref}]), "readiness-checks.yaml: chk.task", text)
+    only(
+        run(tmp_path, {"a": task()}, checks=[CHECK | {"task": ref}, *covering({"a": task()})]),
+        "readiness-checks.yaml: chk.task",
+        text,
+    )
 
 
 @BAD_ID
@@ -182,8 +298,45 @@ def test_task_id_that_is_a_decision_type_id(tmp_path):
 
 @pytest.mark.parametrize("scope", ["tla", "environment_repository"])
 def test_check_scope_differs_from_its_task(tmp_path, scope):
-    """A check's scope matches its task's; no check scope matches `environment_repository`."""
+    """A check's scope matches its task's."""
     only(run(tmp_path, {"a": task(scope=scope)}, checks=[CHECK | {"task": "a"}]), "chk", "scope")
+
+
+def test_environment_repository_check_is_accepted(tmp_path):
+    """A check may have `environment_repository` scope, matching its task."""
+    assert run(tmp_path, {"a": task(scope="environment_repository")}) == []
+
+
+def test_task_without_a_naming_check_is_reported(tmp_path):
+    """A task no check names is reported."""
+    only(
+        run(tmp_path, {"a": task(), "b": task()}, checks=covering({"a": task()})),
+        "tasks.yaml: b",
+        "no readiness check",
+    )
+
+
+def test_task_named_only_by_an_invalid_check_is_reported(tmp_path):
+    """A malformed check names nothing, so its task is reported alongside the check."""
+    problems = run(tmp_path, {"a": task()}, checks=[CHECK | {"task": "a", "scope": "region"}])
+    assert len(problems) == 2 and "tasks.yaml: a" in problems[1], problems
+
+
+def test_decision_task_needs_no_check(tmp_path):
+    """Decision tasks come from `decisions.yaml` and are never reported as unchecked."""
+    assert run(tmp_path, {"a": task()}, decisions=[{**DECISION, "id": "d2", "requires": ["a"]}]) == []
+
+
+def test_check_without_task_is_rejected(tmp_path):
+    """A check must name its task."""
+    only(run(tmp_path, checks=[CHECK]), "readiness-checks.yaml: chk", "task")
+
+
+def test_check_with_applies_when_is_rejected(tmp_path):
+    """A check's condition is its task's trigger, so `applies_when` on a check is rejected."""
+    t = {"a": task(scope="environment")}
+    checks = [CHECK | {"task": "a", "applies_when": {"item": "x.*"}}, *covering(t)]
+    only(run(tmp_path, t, checks=checks), "readiness-checks.yaml: chk", "applies_when")
 
 
 @BAD_ID
@@ -261,15 +414,49 @@ def test_malformed_trigger(tmp_path, trigger):
     only(run(tmp_path, {"a": task(trigger=trigger)}), "tasks.yaml: a")
 
 
+def test_unknown_group(tmp_path):
+    """A task's `group` must be a `groups` id."""
+    only(run(tmp_path, {"a": task(), "b": task(group="nope")}, groups={"g": "G"}), "tasks.yaml: b.group", "nope")
+
+
+def test_empty_group(tmp_path):
+    """A group no task is in is reported."""
+    only(run(tmp_path, {"a": task()}, groups={"g": "G", "spare": "Spare"}), "tasks.yaml: groups.spare")
+
+
+@pytest.mark.parametrize("group", [None, 5, "", ["g"]], ids=["null", "int", "empty", "list"])
+def test_malformed_group(tmp_path, group):
+    """A task's `group` is a non-empty string."""
+    only(run(tmp_path, {"a": task(), "b": task(group=group)}), "tasks.yaml: b")
+
+
+@pytest.mark.parametrize(
+    "groups", [5, "g", ["g"], {"g": 5}, {"g": None}], ids=["int", "string", "list", "int-title", "null-title"]
+)
+def test_malformed_groups(tmp_path, groups):
+    """`groups` is a mapping of id to title string; when it isn't, no task is reported as in an unknown group."""
+    only(run(tmp_path, {"a": task()}, groups=groups), "tasks.yaml: groups is absent")
+
+
+def test_absent_groups(tmp_path):
+    """A `tasks.yaml` without `groups` is a problem."""
+    raw = yaml.safe_dump({"meta": {"version": "1.0"}, "tasks": {"a": task()}})
+    only(run(tmp_path, raw_tasks=raw, checks=covering({"a": task()})), "tasks.yaml: groups is absent")
+
+
 def test_malformed_changes_repository(tmp_path):
     """`changes_repository` is `application` or `infrastructure`."""
     only(run(tmp_path, {"a": task(changes_repository="mirror")}), "tasks.yaml: a")
 
 
-@pytest.mark.parametrize("bad", [5, ["a"], {"task": "a"}], ids=["int", "list", "mapping"])
+@pytest.mark.parametrize("bad", [None, 5, ["a"], {"task": "a"}], ids=["null", "int", "list", "mapping"])
 def test_check_with_non_string_task(tmp_path, bad):
     """A check's `task` is a string."""
-    only(run(tmp_path, {"a": task()}, checks=[CHECK | {"task": bad}]), "readiness-checks.yaml", "task")
+    only(
+        run(tmp_path, {"a": task()}, checks=[CHECK | {"task": bad}, *covering({"a": task()})]),
+        "readiness-checks.yaml",
+        "task",
+    )
 
 
 @pytest.mark.parametrize(

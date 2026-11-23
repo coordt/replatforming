@@ -5,6 +5,7 @@ checks:
   - id: subscription
     question: Does the target Azure subscription and resource group exist, with the required tags and quota?
     scope: environment
+    task: azure_subscription
     discovery:
       performer: human
       source: Azure Resource Manager
@@ -17,6 +18,7 @@ checks:
   - id: policy_exceptions
     question: Are there Azure policy exceptions?
     scope: tla
+    task: policy_exceptions
     discovery:
       performer: agent
       source: Solution Design Document
@@ -28,6 +30,7 @@ checks:
   - id: isolation_zone
     question: Is the Isolation Zone created?
     scope: environment
+    task: isolation_zone
     discovery:
       performer: human
       source: GitHub and Azure
@@ -38,6 +41,7 @@ checks:
   - id: infrastructure_repo
     question: Is the infrastructure repository created, and what is the strategy?
     scope: tla
+    task: infrastructure_repo
     discovery:
       performer: agent
       source: GitHub and Azure
@@ -50,6 +54,7 @@ checks:
   - id: mirror_repo
     question: Does the mirror repository exist for this application repository?
     scope: repository
+    task: mirror_repo
     discovery:
       performer: agent
       source: GitHub
@@ -60,6 +65,7 @@ checks:
   - id: platform_onboarding
     question: Has the app been onboarded to the target platform (CKP cluster and namespace, or ACA environment)?
     scope: environment
+    task: platform_onboarding
     discovery:
       performer: agent
       source: Platform team records and cluster/environment
@@ -74,6 +80,7 @@ checks:
   - id: app_registration
     question: Is the app registration created?
     scope: environment
+    task: entra_onboarding
     discovery:
       performer: agent
       source: Entra ID
@@ -85,6 +92,7 @@ checks:
   - id: workload_identity
     question: Does the workload identity that calls the directory exist and is it federated to the workload?
     scope: environment
+    task: workload_identity
     discovery:
       performer: agent
       source: Entra ID and the cluster or ACA environment
@@ -93,11 +101,11 @@ checks:
         (ckp) or the system- or user-assigned managed identity (aca) exists and is bound to the workload.
     detail:
       type: [workload_identity, system_assigned, user_assigned, unknown]
-    applies_when: {item: "graph_access.*"}
 
   - id: graph_permission_grant
     question: Are the Microsoft Graph permissions from the graph_access decision granted to the calling identity?
     scope: environment
+    task: graph_permission_grant
     discovery:
       performer: human
       source: Entra ID
@@ -107,11 +115,11 @@ checks:
     detail:
       permissions: list of [User.ReadBasic.All, User.Read.All]
       admin_consent: [granted, not_granted, unknown]
-    applies_when: {item: "graph_access.*"}
 
   - id: role_assignments
     question: Are the Entra app roles and role assignments required by the app_roles decision in place?
     scope: environment
+    task: entra_app_roles
     discovery:
       performer: agent
       source: Entra ID
@@ -122,6 +130,7 @@ checks:
   - id: entra_sync_scope
     question: Are the users and attributes the application needs synchronized to Entra ID?
     scope: environment
+    task: entra_sync_scope
     discovery:
       performer: human
       source: Entra Connect configuration and Entra ID
@@ -132,18 +141,19 @@ checks:
   - id: identity_egress
     question: Can the workload reach Microsoft Entra ID and Microsoft Graph from the target network?
     scope: environment
+    task: identity_egress
     discovery:
       performer: agent
       source: Network configuration and firewall rules
       lookup: >
         Check the target subnet's routes, firewall rules, and private endpoints for the Graph host and
         login authority in the config items raised by graph_access.
-    applies_when: {item: "graph_access.*"}
 
   # --- Connectivity and configuration ---
   - id: certificates
     question: Are certificates issued for every hostname in the target networks?
     scope: environment
+    task: certificates
     discovery:
       performer: human
       source: Certificate authority or Key Vault certificates
@@ -156,6 +166,7 @@ checks:
   - id: firewall_requests
     question: Are the firewall flows the target state needs requested and in place?
     scope: environment
+    task: firewall_requests
     discovery:
       performer: human
       source: Firewall request records and network configuration
@@ -168,38 +179,333 @@ checks:
   - id: app_config
     question: Does the App Config store exist, and can the workload read it?
     scope: environment
+    task: app_config_migration
     discovery:
       performer: agent
       source: Azure Resource Manager
       lookup: >
         Confirm the App Config store exists in the target subscription and that the workload's identity
         has read access to the keys in target_state.app_config_keys.
-    applies_when: {item: "config.*", destination: app_config}
 
-  # --- External users (needed only when an external_user_identity item exists) ---
+  # --- External users (their tasks trigger only when an external_user_identity item exists) ---
   - id: ping_client_registration
     question: Is the application registered as a client in the external user identity provider?
     scope: environment
+    task: ping_client_registration
     discovery:
       performer: human
       source: Ping
       lookup: Look up the client registration by application name.
-    applies_when: {item: "external_user_identity.*"}
 
   - id: oes_onboarding
     question: Is the application onboarded to OES for external user authorization?
     scope: environment
+    task: oes_onboarding
     discovery:
       performer: human
       source: OES team records
       lookup: Confirm the application and its resources are onboarded.
-    applies_when: {item: "external_user_identity.*"}
 
   - id: directory_test_identities
     question: Do test identities exist in the directory for each caller type and role used in testing?
     scope: environment
+    task: directory_test_identities
     discovery:
       performer: human
       source: Entra ID and the external user identity provider
       lookup: Confirm a test identity exists for each role in target_state.authorization and for each caller_type found.
-    applies_when: {item: "external_user_identity.*"}
+
+  # --- Access and tooling ---
+  - id: tla_access
+    question: Does the team have access to the TLA's GitHub repositories, CyberArk EPV safes and Venafi policies?
+    scope: tla
+    task: tla_access
+    discovery:
+      performer: human
+      source: GitHub, CyberArk and Venafi
+      lookup: Confirm the team can read every repository in tla_info.yaml and has access to the TLA's EPV safes and Venafi policies.
+    detail:
+      missing: list of [github, cyberark_epv, venafi]
+
+  - id: checkmarx_onboarding
+    question: Is the TLA onboarded to Checkmarx, with every migrating repository scanned?
+    scope: tla
+    task: checkmarx_onboarding
+    discovery:
+      performer: human
+      source: Checkmarx
+      lookup: Confirm a Checkmarx project exists for each repository with will_migrate true and has a completed scan.
+
+  # --- Investigations: the investigation's evidence file is written for every in-scope repository ---
+  - id: inventory_description
+    question: Has the description inventory been written for every in-scope repository?
+    scope: tla
+    task: inventory_description
+    discovery: &investigation_discovery
+      performer: agent
+      source: data/<tla>/evidence/
+      lookup: >
+        Confirm the task's evidence file (the executor skill's name under evidence/) exists and has an
+        entry for every repository in tla_info.yaml.
+
+  - id: inventory_configuration
+    question: Has the configuration inventory been written for every in-scope repository?
+    scope: tla
+    task: inventory_configuration
+    discovery: *investigation_discovery
+
+  - id: inventory_eol
+    question: Has the end-of-life inventory been written for every in-scope repository?
+    scope: tla
+    task: inventory_eol
+    discovery: *investigation_discovery
+
+  - id: capability_security
+    question: Has the security capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_security
+    discovery: *investigation_discovery
+
+  - id: capability_directory_lookup
+    question: Has the directory lookup capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_directory_lookup
+    discovery: *investigation_discovery
+
+  - id: capability_data_access
+    question: Has the data access capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_data_access
+    discovery: *investigation_discovery
+
+  - id: capability_edge_routing
+    question: Has the edge routing capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_edge_routing
+    discovery: *investigation_discovery
+
+  - id: capability_service_discovery
+    question: Has the service discovery capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_service_discovery
+    discovery: *investigation_discovery
+
+  - id: capability_configuration_loading
+    question: Has the configuration loading capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_configuration_loading
+    discovery: *investigation_discovery
+
+  - id: capability_resilience
+    question: Has the resilience capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_resilience
+    discovery: *investigation_discovery
+
+  # --- Infrastructure ---
+  - id: infrastructure_scaffolded
+    question: Is the infrastructure repository scaffolded for the target platform?
+    scope: tla
+    task: infrastructure_scaffold
+    discovery:
+      performer: agent
+      source: GitHub
+      lookup: Confirm the target_state.infrastructure_repos default branch has the scaffold and its pipeline builds green.
+
+  - id: key_vault_secrets
+    question: Are the app secrets in Key Vault and kept in sync with their source?
+    scope: environment
+    task: migrate_secrets
+    discovery:
+      performer: agent
+      source: Azure Key Vault and the infrastructure repository
+      lookup: >
+        Confirm every target_state.key_vault_secrets entry for the environment exists in the Key Vault and
+        that the transfer and sync from its source is configured.
+    detail:
+      missing_secrets: list of strings
+
+  - id: infrastructure_deployed
+    question: Is the target infrastructure deployed in the environment?
+    scope: environment
+    task: infrastructure_deployed
+    discovery:
+      performer: agent
+      source: Azure Resource Manager and the infrastructure repository pipeline
+      lookup: Confirm the infrastructure repository's latest deployment to the environment succeeded.
+
+  - id: infrastructure_endpoints
+    question: Are the deployed infrastructure endpoints recorded?
+    scope: environment
+    task: infrastructure_deployed
+    discovery:
+      performer: agent
+      source: task_results/infrastructure_deployed.yaml
+      lookup: The check passes when task_results/infrastructure_deployed.yaml has an entry for the environment.
+
+  # --- CKP onboarding ---
+  - id: permit_to_build
+    question: Has the TLA got Permit-to-build authorization?
+    scope: tla
+    task: permit_to_build
+    discovery:
+      performer: human
+      source: Permit-to-build records
+      lookup: Look up the TLA's Permit-to-build authorization.
+
+  - id: ckp_intake
+    question: Has the CKP intake form been submitted with the Permit-to-build authorization?
+    scope: tla
+    task: ckp_intake
+    discovery:
+      performer: human
+      source: CKP intake records
+      lookup: Look up the TLA's intake request and confirm it was accepted.
+
+  - id: idm_groups
+    question: Do the environment's IDM groups exist, with the team members added?
+    scope: environment
+    task: idm_groups
+    discovery:
+      performer: human
+      source: IDM
+      lookup: Confirm the TLA's IDM group for the environment exists and has the team's members.
+
+  - id: argocd_onboarding
+    question: Is the application onboarded to ArgoCD for the environment?
+    scope: environment
+    task: argocd_onboarding
+    discovery:
+      performer: agent
+      source: ArgoCD
+      lookup: Confirm an ArgoCD application exists for each migrating repository in the environment's namespace.
+
+  - id: tufin_request
+    question: Are the on-prem service flows the application needs requested through Tufin?
+    scope: environment
+    task: tufin_request
+    discovery:
+      performer: human
+      source: Tufin request records
+      lookup: >
+        Compare the on-prem destinations in target_state.integrations and target_state.data_storage with
+        the approved Tufin requests. No on-prem destination means not_needed.
+    detail:
+      missing_flows: list of strings
+
+  - id: dynatrace_onboarding
+    question: Is the application onboarded to Dynatrace in the environment?
+    scope: environment
+    task: dynatrace_onboarding
+    discovery:
+      performer: agent
+      source: Dynatrace
+      lookup: Confirm Dynatrace monitors the application's workloads in the environment's namespace.
+
+  - id: apim_onboarding
+    question: Are the application's APIs onboarded to Central APIM?
+    scope: environment
+    task: apim_onboarding
+    discovery:
+      performer: human
+      source: Central APIM
+      lookup: >
+        Confirm each inbound API in target_state.integrations is published in Central APIM for the environment.
+        No inbound API means not_needed.
+
+  # --- App Repo modernization: the repository's mirror builds green with the change in place ---
+  - id: java17_upgrade
+    question: Does the mirror build green on Java 17 and Spring Boot 2.7?
+    scope: repository
+    task: java17_upgrade
+    discovery: &transformation_discovery
+      performer: agent
+      source: The mirror repository and its CI
+      lookup: >
+        Inspect the mirror's default branch for the change the question names, and confirm its CI build
+        is green. A repository that already has it means not_needed.
+
+  - id: config_management
+    question: Does the mirror load configuration from the target configuration mechanism?
+    scope: repository
+    task: config_management
+    discovery: *transformation_discovery
+
+  - id: secret_management
+    question: Does the mirror read its secrets from Key Vault?
+    scope: repository
+    task: secret_management
+    discovery: *transformation_discovery
+
+  - id: authz_replacement
+    question: Is NTAppSec/OES authorization replaced in the mirror?
+    scope: repository
+    task: authz_replacement
+    discovery: *transformation_discovery
+
+  - id: eureka_replacement
+    question: Is the Eureka client replaced with DNS lookups or config values in the mirror?
+    scope: repository
+    task: eureka_replacement
+    discovery: *transformation_discovery
+
+  - id: ldap_to_graph
+    question: Are LDAP lookups replaced with Microsoft Graph API calls in the mirror?
+    scope: repository
+    task: ldap_to_graph
+    discovery: *transformation_discovery
+
+  - id: logging_update
+    question: Does the mirror follow the target logging practices?
+    scope: repository
+    task: logging_update
+    discovery: *transformation_discovery
+
+  - id: probes_update
+    question: Does the mirror expose the target health, liveness, readiness and startup probes?
+    scope: repository
+    task: probes_update
+    discovery: *transformation_discovery
+
+  - id: java21_upgrade
+    question: Does the mirror build green on Java 21 and Spring Boot 3.5?
+    scope: repository
+    task: java21_upgrade
+    discovery: *transformation_discovery
+
+  - id: dependency_upgrade
+    question: Are the mirror's dependencies upgraded past the end-of-life versions in the EOL inventory?
+    scope: repository
+    task: dependency_upgrade
+    discovery: *transformation_discovery
+
+  - id: repository_layout
+    question: Does the mirror have the CKP repository layout?
+    scope: repository
+    task: repository_layout
+    discovery: *transformation_discovery
+
+  - id: helm_values
+    question: Do the environment's Helm values replace the repository's PCF configuration?
+    scope: environment_repository
+    task: helm_values
+    discovery: *transformation_discovery
+
+  # --- Deployment and verification ---
+  - id: app_deployed
+    question: Is the repository's application deployed to the environment and healthy?
+    scope: environment_repository
+    task: app_deploy
+    discovery:
+      performer: agent
+      source: The cluster or ACA environment
+      lookup: Confirm the workload built from the mirror is deployed to the environment and its probes report healthy.
+
+  - id: app_verified
+    question: Has the repository's application been verified in the environment?
+    scope: environment_repository
+    task: app_verify
+    discovery:
+      performer: human
+      source: The verification ticket
+      lookup: Confirm the environment's verification passed and is recorded on the ticket.

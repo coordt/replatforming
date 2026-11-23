@@ -62,6 +62,7 @@ class Task(Model):
     """One `tasks.yaml` entry."""
 
     scope: TaskScope = Field(description="What one node of the task covers.")
+    group: str = Field(min_length=1, description="Its task group id: a display label, never a phase (ADR 0023).")
     executor: Executor = Field(description="A skill or a human role.")
     trigger: Literal["always", "capability_outcome"] | AppliesWhen = Field(
         description="What decides whether the task has a node."
@@ -77,6 +78,7 @@ class TaskCatalog(Model):
     """reference/tasks.yaml: every task id other than decision tasks."""
 
     meta: CatalogMeta
+    groups: dict[str, str] = Field(description="Map of task group id to title, in display order.")
     tasks: dict[str, Task] = Field(description="Map of task id to task.")
 
 
@@ -93,12 +95,10 @@ class ReadinessCheck(Model):
 
     id: str
     question: str
-    scope: Literal["tla", "environment", "repository"]
+    scope: TaskScope = Field(description="The scope of its task.")
     discovery: Discovery
     detail: Opt[dict[str, Any]] = None
-    # ponytail: optional until #76 moves it to task triggers and rejects it here.
-    applies_when: Opt[dict[str, Any]] = None
-    task: Opt[str] = Field(default=None, description="The task whose node this check completes.")
+    task: str = Field(description="The task whose node this check completes. Its trigger is the check's condition.")
 
 
 class ReadinessCatalog(Model):

@@ -14,16 +14,16 @@ from .lineage_check import decision_items, find_cycles, task_id_problem
 from .models.catalogs import CatalogMeta, ReadinessCheck, Task
 
 
-def _load(path: Path, key: str) -> tuple[Any, list[str]]:
-    """`path`'s `meta` checked and its `key` value. Returns (value, problems)."""
+def _load(path: Path) -> tuple[dict, list[str]]:
+    """`path`'s document with its `meta` checked; `{}` when it is unreadable or not a mapping."""
     try:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
-        return None, [f"{path.name}: cannot read: {type(e).__name__}"]
+        return {}, [f"{path.name}: cannot read: {type(e).__name__}"]
     if not isinstance(doc, dict):
-        return None, [f"{path.name}: not a mapping"]
+        return {}, [f"{path.name}: not a mapping"]
     _, err = _validate(CatalogMeta, doc.get("meta"))
-    return doc.get(key), [f"{path.name}: meta: {err}"] if err else []
+    return doc, [f"{path.name}: meta: {err}"] if err else []
 
 
 def _validate[M: BaseModel](model: type[M], value: Any) -> tuple[M | None, str | None]:
@@ -39,7 +39,8 @@ def _checks(reference: Path) -> tuple[list[ReadinessCheck], list[str]]:
     path = reference / "readiness-checks.yaml"
     if not path.exists():
         return [], []
-    raw, problems = _load(path, "checks")
+    doc, problems = _load(path)
+    raw = doc.get("checks")
     if not isinstance(raw, list):
         return [], [*problems, f"{path.name}: checks is absent or not a list"]
     valid = []
@@ -53,11 +54,16 @@ def _checks(reference: Path) -> tuple[list[ReadinessCheck], list[str]]:
     return valid, problems
 
 
-def _tasks(reference: Path) -> tuple[dict[str, Any], dict[str, Task], list[str]]:
-    """The raw `tasks` mapping, its valid tasks, and the problems of the rest."""
-    raw, problems = _load(reference / "tasks.yaml", "tasks")
+def _tasks(reference: Path) -> tuple[dict[str, Any], dict[str, Task], dict[str, str] | None, list[str]]:
+    """The raw `tasks` mapping, its valid tasks, the `groups` map (None when malformed), and the problems."""
+    doc, problems = _load(reference / "tasks.yaml")
+    groups = doc.get("groups")
+    if not (isinstance(groups, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in groups.items())):
+        groups = None
+        problems.append("tasks.yaml: groups is absent or not a mapping of group id to title")
+    raw = doc.get("tasks")
     if not isinstance(raw, dict):
-        return {}, {}, [*problems, "tasks.yaml: tasks is absent or not a mapping"]
+        return {}, {}, groups, [*problems, "tasks.yaml: tasks is absent or not a mapping"]
     valid = {}
     for tid, t in raw.items():
         model, err = _validate(Task, t)
@@ -65,7 +71,20 @@ def _tasks(reference: Path) -> tuple[dict[str, Any], dict[str, Task], list[str]]
             valid[str(tid)] = model
         else:
             problems.append(f"tasks.yaml: {tid}: {err}")
-    return raw, valid, problems
+    return raw, valid, groups, problems
+
+
+def _group_problems(raw: dict[str, Any], tasks: dict[str, Task], groups: dict[str, str] | None) -> list[str]:
+    """Every task's group is a `groups` id, and every group has a task. Skipped when `groups` is malformed.
+
+    A malformed task still counts as in its group, so one bad entry is reported once.
+    """
+    if groups is None:
+        return []
+    used = {t["group"] for t in raw.values() if isinstance(t, dict) and isinstance(t.get("group"), str)}
+    return [
+        f"tasks.yaml: {tid}.group: unknown group {t.group!r}" for tid, t in tasks.items() if t.group not in groups
+    ] + [f"tasks.yaml: groups.{g}: no task is in this group" for g in groups if g not in used]
 
 
 def _transformations(reference: Path) -> list[tuple[str, Any]]:
@@ -98,8 +117,8 @@ def check_tasks(reference: Path) -> list[str]:
     problems += more
     if not (reference / "tasks.yaml").exists():
         return problems
-    raw, tasks, more = _tasks(reference)
-    problems += more
+    raw, tasks, groups, more = _tasks(reference)
+    problems += more + _group_problems(raw, tasks, groups)
     ids = {k for k in raw if isinstance(k, str)}
     edges: dict[str, list[str]] = {}
 
@@ -109,6 +128,10 @@ def check_tasks(reference: Path) -> list[str]:
         edges[tid] = refs
         problems += [f"tasks.yaml: {tid}.requires: {e}" for r in refs if (e := task_id_problem(r, ids, decisions))]
     problems += _check_task_problems(checks, tasks, ids, decisions)
+    named = {c.task for c in checks}
+    problems += [
+        f"tasks.yaml: {t}: no readiness check names this task" for t in sorted(tasks.keys() - named - decisions.keys())
+    ]
     for where, t in _transformations(reference):
         if err := task_id_problem(t, ids, decisions):
             problems.append(f"capabilities.yaml: {where}.transformations: {err}")
@@ -129,8 +152,6 @@ def _check_task_problems(
     """A check's `task` is a catalog task id with the check's scope."""
     problems = []
     for c in checks:
-        if c.task is None:
-            continue
         if err := task_id_problem(c.task, ids, decisions):
             problems.append(f"readiness-checks.yaml: {c.id}.task: {err}")
         elif c.task in tasks and tasks[c.task].scope != c.scope:
