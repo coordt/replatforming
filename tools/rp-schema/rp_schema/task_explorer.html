@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Task catalog explorer</title>
+<style>
+:root{--fg:#1f2328;--mut:#59636e;--bd:#d1d9e0;--bg:#fff;--alt:#f6f8fa;--acc:#0969da}
+@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--mut:#9198a1;--bd:#3d444d;--bg:#0d1117;--alt:#151b23;--acc:#4493f8}}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+header{padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{font-size:18px;margin:0}
+.key{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mut)}
+.sw{display:inline-block;width:12px;height:12px;border:1px solid;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.chip{border:1px solid var(--bd);background:var(--bg);color:var(--fg);border-radius:14px;padding:2px 10px;cursor:pointer;font:inherit;font-size:12px}
+.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.wrap{display:grid;grid-template-columns:1fr 340px;height:calc(100vh - 58px)}
+@media (max-width:820px){.wrap{grid-template-columns:1fr;height:auto}}
+#graph{overflow:auto;padding:16px}#graph svg{max-width:none!important}
+#panel{border-left:1px solid var(--bd);padding:12px 16px;overflow:auto;background:var(--alt)}
+pre{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.mut{color:var(--mut)}
+#graph .node,#graph .edgePaths path,#graph .edgeLabel{transition:opacity .15s}
+#graph.focus .dim{opacity:.12}
+#graph .node{cursor:pointer}
+</style></head><body>
+<header><h1>Task catalog</h1>
+<div class="key">
+ <span><span class="sw" style="background:#ddf4ff;border-color:#0969da"></span>skill (agent)</span>
+ <span><span class="sw" style="background:#fff1e5;border-color:#bc4c00"></span>human</span>
+ <span><span class="sw" style="background:#f6f8fa;border-color:#8c959f;border-radius:6px"></span>trigger</span>
+ <span><span class="sw" style="background:#ffebe9;border-color:#cf222e"></span>missing id</span>
+ <span>→ requires · ⇢ conditional (when) · <b style="color:#8250df">⇒</b> transformation chain</span>
+ <span>No trigger edge = <code>always</code></span>
+</div>
+<button class="chip" id="chain" aria-pressed="true">Chain edges</button>
+</header>
+<div class="wrap"><div id="graph"></div>
+<aside id="panel"><p class="mut">Click a node to highlight what it needs and what needs it. Click the background to clear.</p></aside></div>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+const D=__DATA__;
+const dark=matchMedia("(prefers-color-scheme:dark)").matches;
+mermaid.initialize({startOnLoad:false,theme:dark?"dark":"default",maxTextSize:200000,flowchart:{htmlLabels:true}});
+const graph=document.getElementById("graph"),panel=document.getElementById("panel"),btn=document.getElementById("chain");
+let chain=true,n=0;
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]);
+
+function reach(start,edges,dir){
+  const [a,b]=dir==="up"?["to","from"]:["from","to"],seen=new Set([start]),todo=[start];
+  while(todo.length){const x=todo.pop();for(const e of edges)if(e[a]===x&&!seen.has(e[b])){seen.add(e[b]);todo.push(e[b]);}}
+  return seen;
+}
+async function draw(){
+  const edges=D.edges.filter(e=>chain||e.kind!=="chain");
+  const {svg}=await mermaid.render("g"+(n++),chain?D.chain:D.plain);
+  graph.innerHTML=svg;graph.classList.remove("focus");
+  const nodes={};  // node id -> element
+  graph.querySelectorAll("g.node").forEach(g=>{const m=g.id.match(/flowchart-(.+)-\d+$/);if(m)nodes[m[1]]=g;});
+  // ponytail: Mermaid draws edge paths and labels in declaration order; index matching relies on that.
+  const paths=[...graph.querySelectorAll(".edgePaths > path")],labels=[...graph.querySelectorAll(".edgeLabels > .edgeLabel")];
+  const clear=()=>{graph.classList.remove("focus");graph.querySelectorAll(".dim").forEach(x=>x.classList.remove("dim"));};
+  graph.querySelector("svg").addEventListener("click",ev=>{
+    const g=ev.target.closest("g.node");
+    if(!g){clear();return;}
+    const id=Object.keys(nodes).find(k=>nodes[k]===g),up=reach(id,edges,"up"),down=reach(id,edges,"down");
+    const on=new Set([...up,...down]);
+    clear();graph.classList.add("focus");
+    for(const [k,el] of Object.entries(nodes))if(!on.has(k))el.classList.add("dim");
+    edges.forEach((e,i)=>{const lit=(up.has(e.from)&&up.has(e.to))||(down.has(e.from)&&down.has(e.to));
+      if(!lit){paths[i]?.classList.add("dim");labels[i]?.classList.add("dim");}});
+    const node=D.nodes[id],name=k=>esc(D.nodes[k]?.label.split("\n")[0]??k);
+    const list=s=>[...s].filter(k=>k!==id).map(name).join(", ")||"none";
+    panel.innerHTML=`<h2 style="font-size:16px">${esc(node.label.split("\n")[0])}</h2>
+      <p class="mut">${esc(node.kind)}</p><pre>${esc(JSON.stringify(node.detail,null,2))}</pre>
+      <p><b>Upstream (${up.size-1})</b><br>${list(up)}</p><p><b>Downstream (${down.size-1})</b><br>${list(down)}</p>`;
+  });
+}
+btn.onclick=()=>{chain=!chain;btn.setAttribute("aria-pressed",chain);draw();};
+draw().catch(e=>{graph.innerHTML=`<pre>${esc(e.message||e)}</pre>`;});
+</script></body></html>
