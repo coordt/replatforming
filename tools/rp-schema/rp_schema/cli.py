@@ -1,4 +1,4 @@
-"""`uv run --project tools/rp-schema rp-schema check|migrate|generate|lineage [apply]` (ADR 0020)."""
+"""`uv run --project tools/rp-schema rp-schema check|migrate|generate|lineage [apply]|tasks` (ADR 0020)."""
 
 import json
 from pathlib import Path
@@ -13,6 +13,8 @@ from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
 from .models import SCHEMA_VERSION, TASK_RESULTS, CurrentState, TargetState, TlaInfo, export_schema
 from .task_check import check_tasks
+from .task_report import render_html as task_render_html
+from .task_report import task_report
 
 ROOT = click.Path(exists=True, file_okay=False, path_type=Path)
 SCHEMA_FILE = Path("schemas") / "data-model.json"  # under the repo root
@@ -89,6 +91,23 @@ def lineage_cmd(ctx: click.Context, root: Path, output: Path | None) -> None:
     output.write_text(
         render_html(lineage_report(TargetState, CurrentState, TlaInfo, root / "reference")), encoding="utf-8"
     )
+    click.echo(f"wrote {output}")
+
+
+@cli.command("tasks")
+@click.option("--root", type=ROOT, default=Path(), help="Repo root.")
+@click.option("--output", type=click.Path(path_type=Path), help="Default: <root>/build/tasks.html.")
+def tasks_cmd(root: Path, output: Path | None) -> None:
+    """Write the task catalog explorer: tasks, triggers and requires as one HTML graph."""
+    report, problems = task_report(root / "reference")
+    for p in problems:
+        click.echo(p, err=True)
+    if problems:
+        click.echo("nothing written", err=True)
+        raise click.exceptions.Exit(1)
+    output = output or root / "build" / "tasks.html"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(task_render_html(report), encoding="utf-8")
     click.echo(f"wrote {output}")
 
 
