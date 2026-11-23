@@ -31,6 +31,7 @@ pre{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;o
  <span>No trigger edge = <code>always</code></span>
 </div>
 <button class="chip" id="chain" aria-pressed="true">Chain edges</button>
+<span><button class="chip" id="zout" aria-label="Zoom out">−</button> <button class="chip" id="zfit">Fit</button> <button class="chip" id="z1">100%</button> <button class="chip" id="zin" aria-label="Zoom in">+</button> <span class="mut" style="font-size:12px">or ⌘/Ctrl + scroll</span></span>
 </header>
 <div class="wrap"><div id="graph"></div>
 <aside id="panel"><p class="mut">Click a node to highlight what it needs and what needs it. Click the background to clear.</p></aside></div>
@@ -51,7 +52,7 @@ function reach(start,edges,dir){
 async function draw(){
   const edges=D.edges.filter(e=>chain||e.kind!=="chain");
   const {svg}=await mermaid.render("g"+(n++),chain?D.chain:D.plain);
-  graph.innerHTML=svg;graph.classList.remove("focus");
+  graph.innerHTML=svg;graph.classList.remove("focus");zoom(z);
   const nodes={};  // node id -> element
   graph.querySelectorAll("g.node").forEach(g=>{const m=g.id.match(/flowchart-(.+)-\d+$/);if(m)nodes[m[1]]=g;});
   // ponytail: Mermaid draws edge paths and labels in declaration order; index matching relies on that.
@@ -74,5 +75,19 @@ async function draw(){
   });
 }
 btn.onclick=()=>{chain=!chain;btn.setAttribute("aria-pressed",chain);draw();};
+// Zoom sets the SVG's pixel size from its viewBox, so the graph pane scrolls instead of shrinking it.
+let z=1;
+function zoom(next){
+  const s=graph.querySelector("svg");if(!s)return;
+  const vb=s.viewBox.baseVal;z=Math.min(4,Math.max(0.1,next));
+  s.style.maxWidth="none";s.style.width=vb.width*z+"px";s.style.height=vb.height*z+"px";
+  document.getElementById("z1").textContent=Math.round(z*100)+"%";
+}
+const fit=()=>{const vb=graph.querySelector("svg")?.viewBox.baseVal;if(vb)zoom(Math.min((graph.clientWidth-32)/vb.width,(graph.clientHeight-32)/vb.height));};
+document.getElementById("zin").onclick=()=>zoom(z*1.25);
+document.getElementById("zout").onclick=()=>zoom(z/1.25);
+document.getElementById("z1").onclick=()=>zoom(1);
+document.getElementById("zfit").onclick=fit;
+graph.addEventListener("wheel",ev=>{if(ev.ctrlKey||ev.metaKey){ev.preventDefault();zoom(z*(ev.deltaY<0?1.1:1/1.1));}},{passive:false});
 draw().catch(e=>{graph.innerHTML=`<pre>${esc(e.message||e)}</pre>`;});
 </script></body></html>
