@@ -154,6 +154,11 @@ _Avoid_: Repository investigation, fact investigation, phase
 **Inventory fact**: A finding about a repository that has no disposition, such as its framework or dependency list.
 _Avoid_: Repository fact, fact
 
+**External evidence source**: Where a discovery answer comes from when it lies outside the repository,
+such as a scan report, the CMDB or a vendor's support dates.
+No investigation produces it, and it has no disposition.
+_Avoid_: External fact, outside evidence
+
 **Task result**: A value that exists only after a ticket is done, such as a generated client ID,
 recorded with the ticket's URL in `task_results/<task_id>.yaml`.
 Only results that are the Origin of a target-state field are recorded.
