@@ -21,3 +21,4 @@ The spec is `docs/specs/lineage-map-spec.md`; the ADRs in `docs/adr/` win on dis
 
 Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root.
 See `docs/agents/domain.md`.
+ADRs 0001–0018 no longer exist; find each one's replacement in the `consolidates:` frontmatter of `docs/adr/`.
