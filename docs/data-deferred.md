@@ -18,7 +18,7 @@ These were considered and intentionally left for a later revision:
 - Database migration tasks.
   They need `data_access` transformations in `reference/capabilities.yaml`, which has none yet.
 - Completing `identity_crosswalk` and `external_user_identity`. [decisions.yaml](../reference/decisions.yaml) defines
-  only minimal fields (`from` and `method` for the crosswalk, `provider` and `subject_claim` for external identity).
+  only minimal fields (`from` and `method` for the crosswalk, `subject_claim` for external identity).
   Whatever else a human decides for external users is still open.
 - Completing `reference/infrastructure-configurations.yaml`.
   It lists only `key_vault` and `service_bus`.

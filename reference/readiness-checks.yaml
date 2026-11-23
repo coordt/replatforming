@@ -188,23 +188,34 @@ checks:
         has read access to the keys in target_state.app_config_keys.
 
   # --- External users (their tasks trigger only when an external_user_identity item exists) ---
-  - id: ping_client_registration
-    question: Is the application registered as a client in the external user identity provider?
+  - id: okta_app_registration
+    question: Is the Okta app registration created?
     scope: environment
-    task: ping_client_registration
+    task: okta_onboarding
     discovery:
       performer: human
-      source: Ping
-      lookup: Look up the client registration by application name.
+      source: Okta
+      lookup: Look up the app registration in Okta by application name.
 
-  - id: oes_onboarding
-    question: Is the application onboarded to OES for external user authorization?
+  - id: okta_certificate
+    question: Is the Okta certificate issued?
     scope: environment
-    task: oes_onboarding
+    task: okta_certificate
     discovery:
       performer: human
-      source: OES team records
-      lookup: Confirm the application and its resources are onboarded.
+      source: Venafi
+      lookup: Confirm the certificate the Okta app registration uses exists and record when it expires.
+
+  - id: okta_role_assignments
+    question: Are the Okta app roles and role assignments that external users need in place?
+    scope: environment
+    task: okta_app_roles
+    discovery:
+      performer: human
+      source: Okta
+      lookup: >
+        Confirm the Okta app registration has the roles reached by current-state authorization rules with
+        caller_type external_user, and that those external users are assigned.
 
   - id: directory_test_identities
     question: Do test identities exist in the directory for each caller type and role used in testing?
@@ -212,7 +223,7 @@ checks:
     task: directory_test_identities
     discovery:
       performer: human
-      source: Entra ID and the external user identity provider
+      source: Entra ID, and Okta when the TLA has external users
       lookup: Confirm a test identity exists for each role in target_state.authorization and for each caller_type found.
 
   # --- Access and tooling ---

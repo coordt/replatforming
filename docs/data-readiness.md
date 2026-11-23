@@ -89,8 +89,9 @@ All are scope `environment`:
 
 `workload_identity`, `graph_permission_grant`,
 and `identity_egress` apply when their tasks are triggered by a `graph_access` item.
-For TLAs with external users, the catalog also has `ping_client_registration`, `oes_onboarding`,
-and `directory_test_identities`, whose tasks are triggered by the `external_user_identity.{tla}` item.
+For TLAs with external users, the catalog also has `okta_app_registration`, `okta_certificate`,
+and `okta_role_assignments`, whose tasks are triggered by the `external_user_identity.{tla}` item.
+`directory_test_identities` applies when its task is triggered by an `app_roles` item.
 
 ### Connectivity and configuration checks
 

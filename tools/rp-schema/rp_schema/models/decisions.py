@@ -158,7 +158,6 @@ class DecisionItem(Model):
         default=None, description="How the crosswalk is performed."
     )
     graph_property: Opt[str] = Field(default=None, description="The Graph property matched against.")
-    provider: Opt[str] = Field(default=None, description="External identity provider.", examples=["ping"])
     subject_claim: Opt[str] = Field(
         default=None, description="Claim that carries the external user's subject.", examples=["sub"]
     )

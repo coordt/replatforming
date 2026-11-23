@@ -686,13 +686,8 @@ class IdentityCrosswalk(Model):
 
 
 class ExternalUserIdentity(Model):
-    """The external user identity. Absent when no action has `caller_type: external_user`."""
+    """The external user identity, always from Okta. Absent when no action has `caller_type: external_user`."""
 
-    provider: str = Field(
-        description="External identity provider.",
-        examples=["ping"],
-        json_schema_extra={"x-origin": {"decision": "external_user_identity.provider"}},
-    )
     subject_claim: str = Field(
         description="Claim that carries the external user's subject.",
         examples=["sub"],

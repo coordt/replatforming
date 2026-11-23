@@ -23,7 +23,7 @@ capabilities:
       service-to-service authentication, principal attributes and emulation, policy caching, browser and
       session protections, and HTTP and JSON/XML validation.
     investigation: investigation/capability-security.md
-    detects: [ntappsec, oes, token_auth, mtls]
+    detects: [ntappsec, oes, ping, token_auth, mtls]
     suggestion: {disposition: replace, mechanism: entra_id}
     retire: {transformations: []}
     mechanisms:

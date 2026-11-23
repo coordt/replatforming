@@ -379,7 +379,7 @@ decisions:
     rules: []
 
   - id: external_user_identity
-    # Incomplete. Kept minimal; see docs/data-deferred.md.
+    # Incomplete. Kept minimal; see docs/data-deferred.md. The provider is always Okta, so it is not a field.
     question: How are external users identified?
     trigger:
       for_each: tla
@@ -389,9 +389,8 @@ decisions:
       description: One item, raised only when some action has caller_type external_user.
     schema:
       type: object
-      required: [provider, subject_claim]
+      required: [subject_claim]
       properties:
-        provider: {type: string, minLength: 1}
         subject_claim: {type: string, minLength: 1}
     suggestion: No suggestion.
     sections: [authorization.external_user_identity]
