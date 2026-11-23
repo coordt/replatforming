@@ -175,6 +175,22 @@ def test_readiness_status_has_unknown_via_sentinel_not_enum():
         Readiness(meta={"schema_version": 1}, checks={"x": {"status": "bogus"}})
 
 
+def test_readiness_environment_repository_result_nests_environment_then_repository():
+    """An `environment_repository` check is a map of environment to repository to result."""
+    from rp_schema.models import Readiness
+
+    r = Readiness(meta={"schema_version": 1}, checks={"app_deployed": {"DEV": {"repo1": {"status": "done"}}}})
+    assert r.checks["app_deployed"]["DEV"]["repo1"].status == "done"
+
+
+def test_readiness_rejects_results_nested_deeper_than_environment_then_repository():
+    """No scope nests a result three maps deep."""
+    from rp_schema.models import Readiness
+
+    with pytest.raises(ValidationError):
+        Readiness(meta={"schema_version": 1}, checks={"x": {"DEV": {"repo1": {"r": {"status": "done"}}}}})
+
+
 def test_target_state_accepts_pending_decision_and_create():
     """Target state accepts pending decision and create."""
     from rp_schema.models import TargetState

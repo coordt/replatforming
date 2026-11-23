@@ -109,6 +109,10 @@ def check_tasks(reference: Path) -> list[str]:
         edges[tid] = refs
         problems += [f"tasks.yaml: {tid}.requires: {e}" for r in refs if (e := task_id_problem(r, ids, decisions))]
     problems += _check_task_problems(checks, tasks, ids, decisions)
+    named = {c.task for c in checks}
+    problems += [
+        f"tasks.yaml: {t}: no readiness check names this task" for t in sorted(tasks.keys() - named - decisions.keys())
+    ]
     for where, t in _transformations(reference):
         if err := task_id_problem(t, ids, decisions):
             problems.append(f"capabilities.yaml: {where}.transformations: {err}")
@@ -129,8 +133,6 @@ def _check_task_problems(
     """A check's `task` is a catalog task id with the check's scope."""
     problems = []
     for c in checks:
-        if c.task is None:
-            continue
         if err := task_id_problem(c.task, ids, decisions):
             problems.append(f"readiness-checks.yaml: {c.id}.task: {err}")
         elif c.task in tasks and tasks[c.task].scope != c.scope:

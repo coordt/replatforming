@@ -25,18 +25,16 @@ Each catalog entry has:
 - **id:** Stable snake_case identifier.
   It is the key used in `readiness.yaml`.
 - **question:** The question the check answers.
-- **scope:** `tla` (one result), `environment`
-  (one result per environment in `target_state.environments`),
-  or `repository` (one result per application repository with `will_migrate` true).
+- **scope:** `tla` (one result), `environment` (one result per environment in `target_state.environments`), `repository`
+  (one result per application repository with `will_migrate` true),
+  or `environment_repository` (a map of environment to a map of repository to result).
   Region scope is not supported.
   A check has the same scope as its task, so each result belongs to exactly one node.
 - **discovery:** How the answer is found: `source` (the source of truth), `lookup`
   (the query or lookup to perform), and `performer` (`agent` or `human`).
 - **detail:** Optional check-specific fields to record, with allowed values.
-- **applies_when:** None.
-  A check applies wherever its task has a node, so its condition is its task's `applies_when` trigger (ADR 0023).
-  The entries in `reference/readiness-checks.yaml` still carry `applies_when`
-  until the first task catalog moves each one to its task.
+- **applies_when:** None, and `rp-schema check` rejects one.
+  A check applies wherever its task has a node, so its condition is its task's trigger (ADR 0023).
 - **task:** Required.
   The id of the task in `reference/tasks.yaml` that does the check's work,
   such as `entra_onboarding` for `app_registration`.
@@ -44,10 +42,6 @@ Each catalog entry has:
   Several checks may name the same task.
   A check orders nothing: the tasks that depend on the work `require` its task.
   See [Relationship to planning](#relationship-to-planning).
-
-The entries in `reference/readiness-checks.yaml` do not have their `task` values yet,
-and still carry the `applies_when` conditions that move to their tasks.
-See [Deferred](data-deferred.md).
 
 The catalog is not pinned.
 Adding a check means adding a catalog entry,

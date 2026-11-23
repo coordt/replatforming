@@ -261,8 +261,8 @@ See [The transformation contract](flow-transformation.md#the-transformation-cont
 
 ## What is not built yet
 
-The task catalog model and its `rp-schema check` rules, the decision catalog's `requires` field,
-and the [`plan.yaml` model](data-plan.md) exist.
-These do not exist yet: the first `reference/tasks.yaml`, the `task` values on readiness checks,
-the static `rp-schema check` rules on unconditional `requires` (issue #89), the planner, and Ariad's ticket sync.
+The task catalog `reference/tasks.yaml`, its `rp-schema check` rules, the `task` of every readiness check,
+the decision catalog's `requires` field, and the [`plan.yaml` model](data-plan.md) exist.
+These do not exist yet: the static `rp-schema check` rules on unconditional `requires`
+(issue #89), the planner, and Ariad's ticket sync.
 See [Deferred items](data-deferred.md).

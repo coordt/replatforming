@@ -27,8 +27,21 @@ CHECK = {
 DECISION = {"id": "dec", "trigger": {"for_each": "tla", "item_id": "dec.{tla}"}}
 
 
-def run(tmp_path, tasks=None, checks=(), decisions=(), capabilities=None, raw_tasks=None):
-    """Write a reference dir and check it. `tasks=None` and no `raw_tasks` writes no `tasks.yaml`."""
+def covering(tasks):
+    """One check per task given as a mapping with a string scope, so no task is reported as unchecked."""
+    return [
+        CHECK | {"id": f"chk_{tid}", "task": tid, "scope": t["scope"]}
+        for tid, t in (tasks or {}).items()
+        if isinstance(t, dict) and isinstance(t.get("scope"), str)
+    ]
+
+
+def run(tmp_path, tasks=None, checks=None, decisions=(), capabilities=None, raw_tasks=None):
+    """Write a reference dir and check it. `tasks=None` and no `raw_tasks` writes no `tasks.yaml`.
+
+    `checks=None` covers every task with one check of its scope.
+    """
+    checks = covering(tasks) if checks is None else checks
     ref = tmp_path / "reference"
     ref.mkdir(exist_ok=True)
     (ref / "decisions.yaml").write_text(yaml.safe_dump({"decisions": [DECISION, *decisions]}))
@@ -53,6 +66,81 @@ def only(problems, *texts):
 def test_repo_readiness_catalog_validates():
     """The current `reference/readiness-checks.yaml` loads unchanged."""
     ReadinessCatalog.model_validate(yaml.safe_load((REFERENCE / "readiness-checks.yaml").read_text()))
+
+
+def repo_tasks():
+    """The raw `tasks` mapping of the real `reference/tasks.yaml`."""
+    return yaml.safe_load((REFERENCE / "tasks.yaml").read_text())["tasks"]
+
+
+def test_repo_task_catalog_validates():
+    """The real `reference/tasks.yaml` loads."""
+    TaskCatalog.model_validate({"meta": {"version": "1.0"}, "tasks": repo_tasks()})
+
+
+CAPABILITIES = ["security", "directory_lookup", "data_access", "edge_routing", "service_discovery"]
+CAPABILITIES += ["configuration_loading", "resilience"]
+INVESTIGATIONS = [f"capability_{c}" for c in CAPABILITIES] + [
+    f"inventory_{i}" for i in ["description", "configuration", "eol"]
+]
+READS_CONFIGURATION_INVENTORY = ["configuration_loading", "edge_routing", "resilience", "service_discovery"]
+
+
+def investigation_tasks():
+    """The real tasks whose skill is an investigation document."""
+    return {k: v for k, v in repo_tasks().items() if v["executor"].get("skill", "").startswith("investigation/")}
+
+
+def test_repo_investigation_tasks_are_exactly_the_ten():
+    """One task per catalog capability and per inventory, and no other investigation task."""
+    assert sorted(investigation_tasks()) == sorted(INVESTIGATIONS)
+
+
+@pytest.mark.parametrize("tid", INVESTIGATIONS)
+def test_repo_investigation_task_shape(tid):
+    """Each investigation task is tla-scoped, always triggered, and run by its existing investigation document."""
+    t = investigation_tasks()[tid]
+    kind, _, name = tid.partition("_")
+    skill = f"investigation/{kind}-{name.replace('_', '-')}.md"
+    assert (t["scope"], t["trigger"], t["executor"]["skill"]) == ("tla", "always", skill)
+    assert (REFERENCE.parent / skill).exists()
+
+
+@pytest.mark.parametrize("tid", INVESTIGATIONS)
+def test_repo_investigation_task_requires(tid):
+    """Every investigation needs TLA access; the four that read the configuration inventory also need it."""
+    reads_inventory = tid.removeprefix("capability_") in READS_CONFIGURATION_INVENTORY
+    expected = ["tla_access", "inventory_configuration"] if reads_inventory else ["tla_access"]
+    assert investigation_tasks()[tid]["requires"] == expected
+
+
+def test_repo_human_task_instructions_exist():
+    """Every human task's instructions stub exists."""
+    humans = [t["executor"]["human"]["instructions"] for t in repo_tasks().values() if "human" in t["executor"]]
+    assert humans and [h for h in humans if not (REFERENCE.parent / h).exists()] == []
+
+
+MODERNIZATION = [
+    "mirror_repo", "java17_upgrade", "config_management", "secret_management", "authz_replacement",
+    "eureka_replacement", "ldap_to_graph", "logging_update", "probes_update", "java21_upgrade",
+    "dependency_upgrade", "repository_layout", "helm_values",
+]  # fmt: skip
+
+
+def test_repo_mirror_repo_heads_the_file():
+    """`mirror_repo` is first in `tasks.yaml`, so it heads every application repository's chain."""
+    assert next(iter(repo_tasks())) == "mirror_repo"
+
+
+def test_repo_modernization_follows_checklist_order():
+    """The App Repo modernization transformations appear in the checklist's order."""
+    assert [i for i in repo_tasks() if i in MODERNIZATION] == MODERNIZATION
+
+
+@pytest.mark.parametrize("tid", MODERNIZATION)
+def test_repo_modernization_changes_the_application_repository(tid):
+    """Each modernization transformation joins its application repository's chain."""
+    assert repo_tasks()[tid]["changes_repository"] == "application"
 
 
 def test_task_catalog_loads_every_shape():
@@ -92,7 +180,7 @@ def test_good_catalog_passes(tmp_path):
     problems = run(
         tmp_path,
         tasks,
-        checks=[CHECK | {"task": "a"}],
+        checks=[CHECK | {"task": "a"}, *covering(tasks)],
         decisions=[{**DECISION, "id": "d2", "requires": ["a"]}],
         capabilities=caps,
     )
@@ -140,7 +228,11 @@ def test_bad_id_in_task_requires(tmp_path, ref, text, conditional):
 @BAD_ID
 def test_bad_id_as_check_task(tmp_path, ref, text):
     """A readiness check's `task` names a catalog task."""
-    only(run(tmp_path, {"a": task()}, checks=[CHECK | {"task": ref}]), "readiness-checks.yaml: chk.task", text)
+    only(
+        run(tmp_path, {"a": task()}, checks=[CHECK | {"task": ref}, *covering({"a": task()})]),
+        "readiness-checks.yaml: chk.task",
+        text,
+    )
 
 
 @BAD_ID
@@ -182,8 +274,45 @@ def test_task_id_that_is_a_decision_type_id(tmp_path):
 
 @pytest.mark.parametrize("scope", ["tla", "environment_repository"])
 def test_check_scope_differs_from_its_task(tmp_path, scope):
-    """A check's scope matches its task's; no check scope matches `environment_repository`."""
+    """A check's scope matches its task's."""
     only(run(tmp_path, {"a": task(scope=scope)}, checks=[CHECK | {"task": "a"}]), "chk", "scope")
+
+
+def test_environment_repository_check_is_accepted(tmp_path):
+    """A check may have `environment_repository` scope, matching its task."""
+    assert run(tmp_path, {"a": task(scope="environment_repository")}) == []
+
+
+def test_task_without_a_naming_check_is_reported(tmp_path):
+    """A task no check names is reported."""
+    only(
+        run(tmp_path, {"a": task(), "b": task()}, checks=covering({"a": task()})),
+        "tasks.yaml: b",
+        "no readiness check",
+    )
+
+
+def test_task_named_only_by_an_invalid_check_is_reported(tmp_path):
+    """A malformed check names nothing, so its task is reported alongside the check."""
+    problems = run(tmp_path, {"a": task()}, checks=[CHECK | {"task": "a", "scope": "region"}])
+    assert len(problems) == 2 and "tasks.yaml: a" in problems[1], problems
+
+
+def test_decision_task_needs_no_check(tmp_path):
+    """Decision tasks come from `decisions.yaml` and are never reported as unchecked."""
+    assert run(tmp_path, {"a": task()}, decisions=[{**DECISION, "id": "d2", "requires": ["a"]}]) == []
+
+
+def test_check_without_task_is_rejected(tmp_path):
+    """A check must name its task."""
+    only(run(tmp_path, checks=[CHECK]), "readiness-checks.yaml: chk", "task")
+
+
+def test_check_with_applies_when_is_rejected(tmp_path):
+    """A check's condition is its task's trigger, so `applies_when` on a check is rejected."""
+    t = {"a": task(scope="environment")}
+    checks = [CHECK | {"task": "a", "applies_when": {"item": "x.*"}}, *covering(t)]
+    only(run(tmp_path, t, checks=checks), "readiness-checks.yaml: chk", "applies_when")
 
 
 @BAD_ID
@@ -266,10 +395,14 @@ def test_malformed_changes_repository(tmp_path):
     only(run(tmp_path, {"a": task(changes_repository="mirror")}), "tasks.yaml: a")
 
 
-@pytest.mark.parametrize("bad", [5, ["a"], {"task": "a"}], ids=["int", "list", "mapping"])
+@pytest.mark.parametrize("bad", [None, 5, ["a"], {"task": "a"}], ids=["null", "int", "list", "mapping"])
 def test_check_with_non_string_task(tmp_path, bad):
     """A check's `task` is a string."""
-    only(run(tmp_path, {"a": task()}, checks=[CHECK | {"task": bad}]), "readiness-checks.yaml", "task")
+    only(
+        run(tmp_path, {"a": task()}, checks=[CHECK | {"task": bad}, *covering({"a": task()})]),
+        "readiness-checks.yaml",
+        "task",
+    )
 
 
 @pytest.mark.parametrize(

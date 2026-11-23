@@ -93,12 +93,10 @@ class ReadinessCheck(Model):
 
     id: str
     question: str
-    scope: Literal["tla", "environment", "repository"]
+    scope: TaskScope = Field(description="The scope of its task.")
     discovery: Discovery
     detail: Opt[dict[str, Any]] = None
-    # ponytail: optional until #76 moves it to task triggers and rejects it here.
-    applies_when: Opt[dict[str, Any]] = None
-    task: Opt[str] = Field(default=None, description="The task whose node this check completes.")
+    task: str = Field(description="The task whose node this check completes. Its trigger is the check's condition.")
 
 
 class ReadinessCatalog(Model):
