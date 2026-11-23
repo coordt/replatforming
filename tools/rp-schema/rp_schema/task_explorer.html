@@ -31,6 +31,7 @@ pre{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;o
  <span>No trigger edge = <code>always</code></span>
 </div>
 <button class="chip" id="chain" aria-pressed="true">Chain edges</button>
+<button class="chip" id="groups" aria-pressed="true">Groups</button>
 <span><button class="chip" id="zout" aria-label="Zoom out">−</button> <button class="chip" id="zfit">Fit</button> <button class="chip" id="z1">100%</button> <button class="chip" id="zin" aria-label="Zoom in">+</button> <span class="mut" style="font-size:12px">or ⌘/Ctrl + scroll</span></span>
 </header>
 <div class="wrap"><div id="graph"></div>
@@ -41,7 +42,8 @@ const D=__DATA__;
 const dark=matchMedia("(prefers-color-scheme:dark)").matches;
 mermaid.initialize({startOnLoad:false,theme:dark?"dark":"default",maxTextSize:200000,flowchart:{htmlLabels:true}});
 const graph=document.getElementById("graph"),panel=document.getElementById("panel"),btn=document.getElementById("chain");
-let chain=true,n=0;
+const gbtn=document.getElementById("groups");
+let chain=true,groups=true,n=0;
 const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]);
 
 function reach(start,edges,dir){
@@ -51,7 +53,7 @@ function reach(start,edges,dir){
 }
 async function draw(){
   const edges=D.edges.filter(e=>chain||e.kind!=="chain");
-  const {svg}=await mermaid.render("g"+(n++),chain?D.chain:D.plain);
+  const {svg}=await mermaid.render("g"+(n++),D.mermaid[`${+chain}${+groups}`]);
   graph.innerHTML=svg;graph.classList.remove("focus");zoom(z);
   const nodes={};  // node id -> element
   graph.querySelectorAll("g.node").forEach(g=>{const m=g.id.match(/flowchart-(.+)-\d+$/);if(m)nodes[m[1]]=g;});
@@ -75,6 +77,7 @@ async function draw(){
   });
 }
 btn.onclick=()=>{chain=!chain;btn.setAttribute("aria-pressed",chain);draw();};
+gbtn.onclick=()=>{groups=!groups;gbtn.setAttribute("aria-pressed",groups);draw();};
 // Zoom sets the SVG's pixel size from its viewBox, so the graph pane scrolls instead of shrinking it.
 let z=1;
 function zoom(next){

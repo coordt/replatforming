@@ -12,13 +12,20 @@ HUMAN = {"human": {"role": "app_team", "instructions": "docs/how.md"}}
 GRAPH = {"applies_when": {"item": "graph_access.*"}}
 
 TASKS = {
-    "access": {"scope": "tla", "executor": HUMAN, "trigger": "always"},
-    "grant_a": {"scope": "tla", "executor": SKILL, "trigger": GRAPH, "requires": ["access"]},
-    "grant_b": {"scope": "tla", "executor": SKILL, "trigger": GRAPH, "requires": ["ghost"]},
-    "secrets": {"scope": "environment", "executor": SKILL, "trigger": "capability_outcome"},
-    "mirror": {"scope": "repository", "executor": SKILL, "trigger": "always", "changes_repository": "application"},
+    "access": {"scope": "tla", "group": "front", "executor": HUMAN, "trigger": "always"},
+    "grant_a": {"scope": "tla", "group": "front", "executor": SKILL, "trigger": GRAPH, "requires": ["access"]},
+    "grant_b": {"scope": "tla", "group": "front", "executor": SKILL, "trigger": GRAPH, "requires": ["ghost"]},
+    "secrets": {"scope": "environment", "group": "back", "executor": SKILL, "trigger": "capability_outcome"},
+    "mirror": {
+        "scope": "repository",
+        "group": "back",
+        "executor": SKILL,
+        "trigger": "always",
+        "changes_repository": "application",
+    },
     "modernize": {
         "scope": "repository",
+        "group": "back",
         "executor": SKILL,
         "trigger": "always",
         "requires": [{"task": "secrets", "when": "consumes_secret"}],
@@ -31,7 +38,9 @@ def write(tmp_path, tasks):
     """A reference dir holding a tasks.yaml with `tasks`."""
     ref = tmp_path / "reference"
     ref.mkdir()
-    (ref / "tasks.yaml").write_text(yaml.safe_dump({"meta": {"version": "1.0"}, "tasks": tasks}))
+    groups = {"front": "Front door", "back": "Back office"}
+    doc = {"meta": {"version": "1.0"}, "groups": groups, "tasks": tasks}
+    (ref / "tasks.yaml").write_text(yaml.safe_dump(doc, sort_keys=False))
     return ref
 
 
@@ -53,6 +62,22 @@ def test_graph_has_shared_triggers_missing_ids_conditional_and_chain_edges(tmp_p
     assert "t_secrets -.->|consumes_secret| t_modernize" in text
     assert "t_mirror ==> t_modernize" in text
     assert "==>" not in to_mermaid(report, chain=False)
+
+
+def test_groups_box_their_tasks_and_leave_triggers_and_missing_ids_outside(tmp_path):
+    """Each group is a titled subgraph of its tasks, in `groups` order; `groups=False` draws no boxes."""
+    report, _ = task_report(write(tmp_path, TASKS))
+    lines = to_mermaid(report).splitlines()
+    front = lines.index('  subgraph grp_front["Front door"]')
+    back = lines.index('  subgraph grp_back["Back office"]')
+    assert front < back
+    assert [ln.split("[")[0].strip() for ln in lines[front + 1 : lines.index("  end", front)]] == [
+        "t_access", "t_grant_a", "t_grant_b",
+    ]  # fmt: skip
+    outside = lines[lines.index("  end", back) + 1 :]
+    assert any(ln.startswith("  t_ghost[") for ln in outside)
+    assert any(ln.startswith("  g_1(") for ln in outside)
+    assert "subgraph" not in to_mermaid(report, groups=False)
 
 
 @pytest.mark.parametrize(

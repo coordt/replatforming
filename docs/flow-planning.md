@@ -32,6 +32,9 @@ an **investigation** is an agent-run task that only reads; every other task is a
 Each task has:
 
 - **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
+- **group:** its [task group](../GLOSSARY.md), an id from the catalog's `groups` map (id to title, in display order).
+  Groups follow the parents in the [migration checklist](migration-checklist.md).
+  A group is a display label for people and the task explorer; the planner ignores it.
 - **executor:** exactly one of `skill`
   (the subskill; its parent investigation or transformation skill runs it)
   or `human` (an owning `role` and an `instructions` document).

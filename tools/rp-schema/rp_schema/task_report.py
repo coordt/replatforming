@@ -23,13 +23,14 @@ def _label(tid: str, t: Task) -> str:
 
 def task_report(reference: Path) -> tuple[dict, list[str]]:
     """(report, problems). Problems are malformed entries; dangling ids become `missing` nodes instead."""
-    _, tasks, problems = _tasks(reference)
+    _, tasks, groups, problems = _tasks(reference)
     nodes: dict[str, dict] = {}
     edges: list[dict] = []
     for tid, t in tasks.items():
         nodes[f"t_{tid}"] = {
             "label": _label(tid, t),
             "kind": "human" if t.executor.human else "skill",
+            "group": t.group,
             "detail": {tid: t.model_dump(mode="json", exclude_none=True, exclude_defaults=True)},
         }
     chain_last: dict[str, str] = {}
@@ -65,20 +66,34 @@ def task_report(reference: Path) -> tuple[dict, list[str]]:
             if prev := chain_last.get(t.changes_repository):
                 edges.append({"from": prev, "to": me, "kind": "chain"})
             chain_last[t.changes_repository] = me
-    return {"nodes": nodes, "edges": edges}, problems
+    return {"groups": groups or {}, "nodes": nodes, "edges": edges}, problems
 
 
 ARROW = {"requires": "-->", "trigger": "-->", "conditional": "-.->", "chain": "==>"}
 EDGE_STYLE = {"trigger": "stroke:#8c959f", "chain": "stroke:#8250df,stroke-width:2.5px"}
 
 
-def to_mermaid(report: dict, *, chain: bool = True) -> str:
-    """A `flowchart LR` of the report; `chain=False` drops the implicit transformation-chain edges."""
+def _text(s: str) -> str:
+    return s.replace('"', "#quot;").replace("\n", "<br/>")
+
+
+def to_mermaid(report: dict, *, chain: bool = True, groups: bool = True) -> str:
+    """A `flowchart LR` of the report.
+
+    `chain=False` drops the implicit transformation-chain edges; `groups=False` drops the task group boxes.
+    """
     lines = ["flowchart LR"]
-    for nid, n in report["nodes"].items():
-        text = n["label"].replace('"', "#quot;").replace("\n", "<br/>")
-        lines.append(f'  {nid}(["{text}"])' if n["kind"] == "trigger" else f'  {nid}["{text}"]')
-        lines.append(f"  class {nid} {n['kind']}")
+    nodes = report["nodes"]
+    shape = {nid: f'{nid}(["{_text(n["label"])}"])' if n["kind"] == "trigger" else f'{nid}["{_text(n["label"])}"]'
+             for nid, n in nodes.items()}  # fmt: skip
+    boxed = set()
+    for gid, title in report.get("groups", {}).items() if groups else ():
+        members = [nid for nid, n in nodes.items() if n.get("group") == gid]
+        if members:
+            lines += [f'  subgraph grp_{gid}["{_text(title)}"]', *(f"    {shape[m]}" for m in members), "  end"]
+            boxed.update(members)
+    lines += [f"  {shape[nid]}" for nid in nodes if nid not in boxed]
+    lines += [f"  class {nid} {n['kind']}" for nid, n in nodes.items()]
     shown = [e for e in report["edges"] if chain or e["kind"] != "chain"]
     for e in shown:
         label = f"|{e['label']}|" if e.get("label") else ""
@@ -100,8 +115,10 @@ def render_html(report: dict) -> str:
     data = {
         "edges": report["edges"],
         "nodes": report["nodes"],
-        "chain": to_mermaid(report),
-        "plain": to_mermaid(report, chain=False),
+        # keyed "<chain><groups>" as 0/1, one Mermaid text per toggle combination
+        "mermaid": {
+            f"{c:d}{g:d}": to_mermaid(report, chain=c, groups=g) for c in (True, False) for g in (True, False)
+        },
     }
     page = Path(__file__).with_name("task_explorer.html").read_text(encoding="utf-8")
     return page.replace("__DATA__", json.dumps(data).replace("<", "\\u003c"))  # keeps "</script>" out

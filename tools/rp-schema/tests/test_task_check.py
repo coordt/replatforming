@@ -15,7 +15,16 @@ HUMAN = {"human": {"role": "platform", "instructions": "docs/how.md"}}
 
 def task(**fields):
     """A valid task with fields overridden."""
-    return {"scope": "tla", "executor": SKILL, "trigger": "always"} | fields
+    return {"scope": "tla", "group": "g", "executor": SKILL, "trigger": "always"} | fields
+
+
+def groups_of(tasks):
+    """A `groups` map holding exactly the string groups that `tasks` use, so none is empty or unknown."""
+    return {
+        t["group"]: t["group"].title()
+        for t in (tasks or {}).values()
+        if isinstance(t, dict) and isinstance(t.get("group"), str) and t["group"]
+    }
 
 
 CHECK = {
@@ -36,11 +45,12 @@ def covering(tasks):
     ]
 
 
-def run(tmp_path, tasks=None, checks=None, decisions=(), capabilities=None, raw_tasks=None):
+def run(tmp_path, tasks=None, checks=None, decisions=(), capabilities=None, raw_tasks=None, groups=None):
     """Write a reference dir and check it. `tasks=None` and no `raw_tasks` writes no `tasks.yaml`.
 
-    `checks=None` covers every task with one check of its scope.
+    `checks=None` covers every task with one check of its scope; `groups=None` writes `groups_of(tasks)`.
     """
+    groups = groups_of(tasks) if groups is None else groups
     checks = covering(tasks) if checks is None else checks
     ref = tmp_path / "reference"
     ref.mkdir(exist_ok=True)
@@ -51,7 +61,8 @@ def run(tmp_path, tasks=None, checks=None, decisions=(), capabilities=None, raw_
     if raw_tasks is not None:
         (ref / "tasks.yaml").write_text(raw_tasks)
     elif tasks is not None:
-        (ref / "tasks.yaml").write_text(yaml.safe_dump({"meta": {"version": "1.0"}, "tasks": tasks}))
+        doc = {"meta": {"version": "1.0"}, "groups": groups, "tasks": tasks}
+        (ref / "tasks.yaml").write_text(yaml.safe_dump(doc, sort_keys=False))
     return check_tasks(ref)
 
 
@@ -68,14 +79,25 @@ def test_repo_readiness_catalog_validates():
     ReadinessCatalog.model_validate(yaml.safe_load((REFERENCE / "readiness-checks.yaml").read_text()))
 
 
+def repo_catalog():
+    """The real `reference/tasks.yaml`."""
+    return yaml.safe_load((REFERENCE / "tasks.yaml").read_text())
+
+
 def repo_tasks():
     """The raw `tasks` mapping of the real `reference/tasks.yaml`."""
-    return yaml.safe_load((REFERENCE / "tasks.yaml").read_text())["tasks"]
+    return repo_catalog()["tasks"]
 
 
 def test_repo_task_catalog_validates():
     """The real `reference/tasks.yaml` loads."""
-    TaskCatalog.model_validate({"meta": {"version": "1.0"}, "tasks": repo_tasks()})
+    TaskCatalog.model_validate(repo_catalog())
+
+
+def test_repo_groups_are_contiguous_and_in_groups_order():
+    """Reading the file top to bottom meets each group once, in the order `groups` lists them."""
+    runs = [t["group"] for t in repo_tasks().values()]
+    assert [g for i, g in enumerate(runs) if i == 0 or runs[i - 1] != g] == list(repo_catalog()["groups"])
 
 
 CAPABILITIES = ["security", "directory_lookup", "data_access", "edge_routing", "service_discovery"]
@@ -127,9 +149,10 @@ MODERNIZATION = [
 ]  # fmt: skip
 
 
-def test_repo_mirror_repo_heads_the_file():
-    """`mirror_repo` is first in `tasks.yaml`, so it heads every application repository's chain."""
-    assert next(iter(repo_tasks())) == "mirror_repo"
+def test_repo_mirror_repo_heads_the_application_chain():
+    """`mirror_repo` is the first application-changing task in `tasks.yaml`, so it heads every application chain."""
+    app = [k for k, t in repo_tasks().items() if t.get("changes_repository") == "application"]
+    assert app[0] == "mirror_repo"
 
 
 def test_repo_modernization_follows_checklist_order():
@@ -148,6 +171,7 @@ def test_task_catalog_loads_every_shape():
     cat = TaskCatalog.model_validate(
         {
             "meta": {"version": "1.0"},
+            "groups": {"g": "G"},
             "tasks": {
                 "a": task(),
                 "b": task(executor=HUMAN, trigger="capability_outcome", changes_repository="application"),
@@ -388,6 +412,36 @@ def test_malformed_executor(tmp_path, executor):
 def test_malformed_trigger(tmp_path, trigger):
     """`always`, `capability_outcome` or an `applies_when` mapping with an item; nothing else."""
     only(run(tmp_path, {"a": task(trigger=trigger)}), "tasks.yaml: a")
+
+
+def test_unknown_group(tmp_path):
+    """A task's `group` must be a `groups` id."""
+    only(run(tmp_path, {"a": task(), "b": task(group="nope")}, groups={"g": "G"}), "tasks.yaml: b.group", "nope")
+
+
+def test_empty_group(tmp_path):
+    """A group no task is in is reported."""
+    only(run(tmp_path, {"a": task()}, groups={"g": "G", "spare": "Spare"}), "tasks.yaml: groups.spare")
+
+
+@pytest.mark.parametrize("group", [None, 5, "", ["g"]], ids=["null", "int", "empty", "list"])
+def test_malformed_group(tmp_path, group):
+    """A task's `group` is a non-empty string."""
+    only(run(tmp_path, {"a": task(), "b": task(group=group)}), "tasks.yaml: b")
+
+
+@pytest.mark.parametrize(
+    "groups", [5, "g", ["g"], {"g": 5}, {"g": None}], ids=["int", "string", "list", "int-title", "null-title"]
+)
+def test_malformed_groups(tmp_path, groups):
+    """`groups` is a mapping of id to title string; when it isn't, no task is reported as in an unknown group."""
+    only(run(tmp_path, {"a": task()}, groups=groups), "tasks.yaml: groups is absent")
+
+
+def test_absent_groups(tmp_path):
+    """A `tasks.yaml` without `groups` is a problem."""
+    raw = yaml.safe_dump({"meta": {"version": "1.0"}, "tasks": {"a": task()}})
+    only(run(tmp_path, raw_tasks=raw, checks=covering({"a": task()})), "tasks.yaml: groups is absent")
 
 
 def test_malformed_changes_repository(tmp_path):

@@ -128,6 +128,12 @@ _Avoid_: Job
 Each task has a scope, an executor (a skill or a human role), a trigger, and the task ids it `requires`.
 _Avoid_: Task list, work breakdown
 
+**Task group**: A display label for related tasks in the task catalog, such as "Onboard to CKP",
+taken from the migration checklist's parents.
+Every task is in exactly one group.
+A group orders and gates nothing; it is not a phase.
+_Avoid_: Phase, stage, section
+
 **Decision task**: The task for one decision type, with the decision type's id,
 implied by `reference/decisions.yaml` rather than listed in the task catalog.
 Its one node is the TLA's Decision, which is complete when the Decision is `made`.

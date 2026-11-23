@@ -14,6 +14,7 @@ Everything that needs doing is a task: access and tooling requests, capability i
 readiness work, transformations and verification.
 A human or an agent does it.
 The plan has no phases.
+A task group in the task catalog is only a display label: it orders and gates nothing and never reaches `plan.yaml`.
 
 A **task id** is a stable name for a unit of work, for example `entra_onboarding`.
 A **ticket** is one instance of it.
