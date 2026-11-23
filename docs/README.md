@@ -23,5 +23,6 @@ The [Data documents](data-overview.md) own the schemas and the rules for data, d
 - [Decisions](data-decisions.md)
 - [Readiness](data-readiness.md)
 - [Task results](data-task-results.md)
+- [Plan](data-plan.md)
 - [Phase gate](data-phase-gate.md)
 - [Deferred](data-deferred.md)

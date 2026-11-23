@@ -196,6 +196,36 @@ def test_task_results_files_are_migrated_and_validated(tmp_path):
     assert run(tmp_path) == 1
 
 
+def plan_at_v0(cyclic=False):
+    """A two-node plan at version 0; `cyclic` adds the edge back from b to a."""
+    b = {"task_id": "b", "status": "complete"}
+    if cyclic:
+        b["requires"] = [{"node": {"task_id": "a"}, "kind": "requires"}]
+    a = {"task_id": "a", "status": "planned", "requires": [{"node": {"task_id": "b"}, "kind": "requires"}]}
+    return {"meta": {"schema_version": 0}, "nodes": [a, b]}
+
+
+def test_plan_file_is_migrated_and_stamped(tmp_path):
+    """plan.yaml is a versioned file: hopped and stamped with the rest."""
+    ds = setup(tmp_path)
+    (ds / "plan.yaml").write_text(yaml.safe_dump(plan_at_v0()))
+
+    assert run(tmp_path) == 0
+
+    assert yaml.safe_load((ds / "plan.yaml").read_text())["meta"]["schema_version"] == 1
+
+
+def test_invalid_plan_file_fails_the_migration_and_writes_nothing(tmp_path):
+    """plan.yaml is validated after hopping: a cyclic plan fails the whole dataset."""
+    ds = setup(tmp_path)
+    (ds / "plan.yaml").write_text(yaml.safe_dump(plan_at_v0(cyclic=True)))
+    before = snapshot(ds)
+
+    assert run(tmp_path) == 1
+
+    assert snapshot(ds) == before
+
+
 @pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
 def test_malformed_file_meta_is_an_error_not_a_crash(tmp_path, meta):
     """Malformed file meta is an error not a crash."""

@@ -2399,6 +2399,43 @@
       "title": "DockerSpec",
       "type": "object"
     },
+    "Edge": {
+      "additionalProperties": false,
+      "description": "One entry in a node's `requires`: the node it waits on, and what produced the edge.",
+      "properties": {
+        "node": {
+          "$ref": "#/$defs/NodeKey",
+          "description": "Key of the required node. It must be a node in the same file."
+        },
+        "kind": {
+          "description": "What produced the edge: `requires` (declared in `tasks.yaml`), `environments_in_order`, `same_repository` (a transformation chain), or `follow_up` (a follow-up waiting on its predecessor).",
+          "enum": [
+            "requires",
+            "environments_in_order",
+            "same_repository",
+            "follow_up"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "when": {
+          "default": null,
+          "description": "Edge condition of a conditional `requires`. Only on `kind: requires`.",
+          "enum": [
+            "consumes_secret",
+            "consumes_app_config_key"
+          ],
+          "title": "When",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node",
+        "kind"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
     "EntraOnboarding": {
       "additionalProperties": false,
       "description": "task_results/entra_onboarding.yaml: the app registration created per environment.",
@@ -3575,6 +3612,136 @@
       "title": "Metadata",
       "type": "object"
     },
+    "Node": {
+      "additionalProperties": false,
+      "description": "One task node: its key, status, ticket, edges and fingerprints.",
+      "properties": {
+        "task_id": {
+          "description": "Task id from `reference/tasks.yaml`, or a decision task.",
+          "examples": [
+            "app_deploy"
+          ],
+          "title": "Task Id",
+          "type": "string"
+        },
+        "environment": {
+          "default": null,
+          "description": "Environment the node covers, for an `environment` or `environment_repository` scoped task.",
+          "examples": [
+            "DEV"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "repository": {
+          "default": null,
+          "description": "Repository the node covers, for a `repository` or `environment_repository` scoped task.",
+          "examples": [
+            "repo1"
+          ],
+          "title": "Repository",
+          "type": "string"
+        },
+        "n": {
+          "default": 0,
+          "description": "Follow-up number: 0 for the first node, then one more for each follow-up.",
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        },
+        "status": {
+          "description": "Where the node stands. Blocked is not stored: it follows from the edges.",
+          "enum": [
+            "waiting_on_inputs",
+            "planned",
+            "complete",
+            "withdrawn"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "ticket": {
+          "default": null,
+          "description": "URL of the node's ticket. Written once by Ariad, or copied from a `requested` check result.",
+          "examples": [
+            "https://github.com/example/replatforming/issues/41"
+          ],
+          "title": "Ticket",
+          "type": "string"
+        },
+        "requires": {
+          "description": "The nodes this node waits on.",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "title": "Requires",
+          "type": "array"
+        },
+        "fingerprints": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Map of section name to hash of the sections the node reads. Tracks the current values until the node is complete, then freezes.",
+          "examples": [
+            {
+              "application.DEV.repo1": "71d4b8fa"
+            }
+          ],
+          "title": "Fingerprints",
+          "type": "object"
+        }
+      },
+      "required": [
+        "task_id",
+        "status"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "NodeKey": {
+      "additionalProperties": false,
+      "description": "What identifies a node: its task, the environment and repository it covers, and its follow-up number.",
+      "properties": {
+        "task_id": {
+          "description": "Task id from `reference/tasks.yaml`, or a decision task.",
+          "examples": [
+            "app_deploy"
+          ],
+          "title": "Task Id",
+          "type": "string"
+        },
+        "environment": {
+          "default": null,
+          "description": "Environment the node covers, for an `environment` or `environment_repository` scoped task.",
+          "examples": [
+            "DEV"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "repository": {
+          "default": null,
+          "description": "Repository the node covers, for a `repository` or `environment_repository` scoped task.",
+          "examples": [
+            "repo1"
+          ],
+          "title": "Repository",
+          "type": "string"
+        },
+        "n": {
+          "default": 0,
+          "description": "Follow-up number: 0 for the first node, then one more for each follow-up.",
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "title": "NodeKey",
+      "type": "object"
+    },
     "OnPremNetwork": {
       "additionalProperties": false,
       "description": "An `on_prem` network record, present only when `on_prem_access_required` is true.",
@@ -3778,6 +3945,30 @@
       ],
       "title": "PendingEvidence",
       "type": "string"
+    },
+    "PlanFile": {
+      "additionalProperties": false,
+      "description": "The plan: every node the planner has generated, with its edges.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/Meta",
+          "description": "Standard metadata section carrying the schema version."
+        },
+        "nodes": {
+          "description": "Every node, including `withdrawn` ones: the plan never deletes a node.",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "title": "Nodes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "meta",
+        "nodes"
+      ],
+      "title": "PlanFile",
+      "type": "object"
     },
     "Probes": {
       "additionalProperties": false,

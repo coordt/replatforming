@@ -20,6 +20,7 @@ SINGLES = {
     "tla_info.yaml": ("tla_info", models.TlaInfo),
     "current_state.yaml": ("current_state", models.CurrentState),
     "readiness.yaml": ("readiness", models.Readiness),
+    "plan.yaml": ("plan", models.PlanFile),
 }
 DECISIONS = ("decisions", models.DecisionFile)
 
