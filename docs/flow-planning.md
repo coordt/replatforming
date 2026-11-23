@@ -95,6 +95,7 @@ So a task's ticket has no relationship to the decision ticket.
 A node is one unit of planned work and has at most one ticket.
 Its key is `(task_id, environment?, repository?, n)`, with only the dimensions the task's scope has.
 `n` is 0 for the original and counts [follow-ups](#the-plan-never-forgets).
+See [Nodes](data-plan.md#nodes) for the fields a node has in `plan.yaml`.
 
 ## Ordering the work
 
@@ -127,7 +128,7 @@ What used to be implicit is written out in the catalog:
   that transformations change.
 
 Every edge is in `plan.yaml`, and each one records the kind that produced it.
-See [The plan file](#the-plan-file).
+See [Edges](data-plan.md#edges).
 
 ### Transformation chains
 
@@ -167,7 +168,8 @@ For an edge A → B, the planner evaluates B's trigger:
   The catalog is wrong, and the error names the edge.
   A dependency that may legitimately be absent needs a named edge condition, such as `consumes_secret`.
 
-`rp-schema check` catches the static cases:
+`rp-schema check` is to catch the static cases
+(not built yet, issue #89):
 an unconditional `requires` needs B's trigger to be `always` or the same as A's, and the two scopes must be compatible.
 Anything else must carry an edge condition.
 Plan time is the complete check, because whether one `applies_when` implies another cannot be decided in general.
@@ -190,16 +192,18 @@ Plan time is the complete check, because whether one `applies_when` implies anot
 Each readiness check names the task that does its work and has the same scope as that task.
 Every task except a decision task is named by at least one check, because the check is how its completion is known.
 A task may have several checks.
-The task's trigger decides whether its node exists; while it does, the check results decide its status (ADR 0023):
+The task's trigger decides whether its node exists; while it does, the check results decide its status.
+The full order of the status rules is in [Status](data-plan.md#status).
+What it means for readiness:
 
-- Any check `not_started` or `requested`: the node is `planned`.
-  With `requested`, the plan copies the result's `ticket` URL into the node,
-  and Ariad uses that request instead of creating a ticket.
-- Every check `done` or `not_needed`: the node is `complete`, even with no ticket,
+- Every check `done` or `not_needed` makes the node `complete`, even with no ticket,
   such as an Isolation Zone another team built.
   The node exists, so a task that requires it does not fail the plan.
-- A check `unknown`: the node is `waiting_on_inputs`.
-- A node whose ticket is closed but whose check is not `done` stays incomplete,
+- A check `requested` means the work was already asked for: the plan copies the result's `ticket` URL into the node,
+  and Ariad uses that request instead of creating a ticket.
+- A check `unknown` keeps the node `waiting_on_inputs` until it is investigated.
+- A closed ticket completes nothing.
+  A node whose ticket is closed but whose check is not `done` stays incomplete,
   such as a certificate issued for the wrong hostname,
   or `java17_upgrade(repo1)` while the repo1 mirror does not build green on Java 17.
 
@@ -209,32 +213,9 @@ See [Relationship to planning](data-readiness.md#relationship-to-planning).
 
 `data/<tla>/plan.yaml` holds the nodes, their edges, each node's status and `ticket`,
 and the fingerprints of the sections each node reads.
-
-An edge is one entry in a node's `requires`: `{node, kind, when?}`.
-`node` is the required node's key.
-`kind` says what produced the edge: `requires` (declared in `tasks.yaml`), `environments_in_order`, `same_repository`
-(a transformation chain), or `follow_up` (a follow-up waiting on its predecessor).
-`when` is the edge condition of a conditional `requires`, such as `consumes_secret`.
-It has the standard meta section and a model in `rp-schema`, and it is migrated like the other versioned files.
-Nobody edits it by hand.
-
-The planner owns every field except `ticket`.
-Ariad writes a node's `ticket` once, when it creates the ticket,
-and the planner carries the value through every regeneration.
-For an adopted node, the planner copies `ticket` from the `requested` check result.
-Once set, a node's `ticket` never changes; a follow-up is a new node and gets its own ticket.
-
-A node's status is one of:
-
-- `waiting_on_inputs`: a section it reads is not settled, or its trigger or a check cannot be evaluated yet,
-  so it has no ticket yet.
-- `planned`: it is in the plan and its inputs are settled.
-- `complete`: its checks are `done` or `not_needed`, or, for a decision task, its Decision is `made`.
-- `withdrawn`: its trigger no longer holds.
-
-Whether a planned node is blocked follows from its edges and the status of the nodes it requires, so it is not stored.
-The planner never reads ticket state and never queries the ticketing system,
-so the plan is a function of the repository's data.
+Nobody edits it by hand: the planner owns every field except `ticket`, which Ariad writes once.
+[Plan](data-plan.md) describes the file: its fields, the order of the status rules, and who writes `ticket`.
+The planner never reads ticket state, so the plan is a function of the repository's data.
 
 ### The plan never forgets
 
@@ -258,7 +239,8 @@ CI runs it too, and fails when the committed `plan.yaml` is out of date.
 ## Creating tickets
 
 Ariad creates a node's ticket when the node becomes `planned`, unless the node already has a `ticket`.
-Until then the node is `waiting_on_inputs`.
+A node that is `waiting_on_inputs` and has no ticket gets none until it is `planned`.
+A node that falls back to `waiting_on_inputs` keeps the ticket it has (see [Tickets](data-plan.md#tickets)).
 Ariad adds a ticket relationship for each edge once both of its nodes have tickets,
 so the ticket relationships are a projection of `plan.yaml`.
 
@@ -279,6 +261,8 @@ See [The transformation contract](flow-transformation.md#the-transformation-cont
 
 ## What is not built yet
 
-`reference/tasks.yaml`, the `task` values on readiness checks, the decision catalog's `requires` field,
-the `plan.yaml` model, the planner, and Ariad's ticket sync do not exist yet.
+The task catalog model and its `rp-schema check` rules, the decision catalog's `requires` field,
+and the [`plan.yaml` model](data-plan.md) exist.
+These do not exist yet: the first `reference/tasks.yaml`, the `task` values on readiness checks,
+the static `rp-schema check` rules on unconditional `requires` (issue #89), the planner, and Ariad's ticket sync.
 See [Deferred items](data-deferred.md).

@@ -1,0 +1,115 @@
+# Plan
+
+`data/<tla>/plan.yaml` is the DAG of task nodes, their edges and their statuses.
+The planner generates it and nobody edits it by hand.
+This page owns the file: its shape, what each status means, and who writes which field.
+How the planner decides which nodes and edges exist, and when it runs,
+is in [Planning and orchestration](flow-planning.md) and ADR 0023.
+
+## File
+
+`plan.yaml` has the standard meta section and `nodes`, a list of nodes.
+Its model is `PlanFile` in `rp-schema` (`rp_schema/models/plan.py`),
+and the file is migrated like the other versioned files.
+The plan is generated, so no field takes the `unknown` or `pending_*` sentinels.
+
+```yaml
+meta:
+  schema_version: 1
+nodes:
+  - task_id: migrate_secrets
+    environment: DEV
+    status: complete
+    ticket: https://github.com/example/replatforming/issues/41
+  - task_id: app_deploy
+    environment: DEV
+    repository: repo1
+    status: planned
+    requires:
+      - node: {task_id: migrate_secrets, environment: DEV}
+        kind: requires
+        when: consumes_secret
+    fingerprints:
+      application.DEV.repo1: 71d4b8fa
+```
+
+## Nodes
+
+A node is one unit of planned work and has at most one ticket.
+Its **key** is its `task_id`, its `environment` and `repository` where its task's scope has them, and `n`,
+the follow-up number.
+`n` is an integer, 0 or more, and defaults to 0 for the original node.
+A [follow-up](flow-planning.md#the-plan-never-forgets) has the next `n` of the same task, environment and repository.
+No two nodes have the same key.
+
+Each node also has:
+
+- **status:** `waiting_on_inputs`, `planned`, `complete`, or `withdrawn`.
+  See [Status](#status).
+- **ticket:** Optional URL of the node's ticket.
+  See [Tickets](#tickets).
+- **requires:** A list of [edges](#edges), empty by default.
+- **fingerprints:** A map of section name to hash for the sections of `target_state.yaml` the node reads,
+  empty by default.
+  Section names follow [Sections and fingerprints](data-target-state.md#sections-and-fingerprints).
+  They track the current values until the node is `complete`, then freeze,
+  and they exclude the fields sourced from the node's own task id.
+  See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
+
+## Edges
+
+An edge is one entry in a node's `requires`: `{node, kind, when?}`.
+
+- **node:** The required node's key, in the same shape as a node's key.
+  It must be a node in the same file, and not the node itself.
+- **kind:** What produced the edge:
+    - `requires`: a `requires` declared in `reference/tasks.yaml`.
+      See [Ordering the work](flow-planning.md#ordering-the-work).
+    - `environments_in_order`: the task's node for the previous environment.
+    - `same_repository`: the previous transformation in a
+      [transformation chain](flow-planning.md#transformation-chains).
+    - `follow_up`: a follow-up waiting on its predecessor.
+- **when:** Optional edge condition, `consumes_secret` or `consumes_app_config_key`.
+  Only a `requires` edge may have one.
+  The set is the same one the task catalog's `requires` uses.
+
+The edges form a DAG: a cycle is an error, and the error names every node in it.
+
+## Status
+
+The planner decides a node's status from data alone, taking the first rule that matches (ADR 0023):
+
+1. The trigger is false: `withdrawn`.
+2. The trigger can't be evaluated yet because it reads a `pending_decision` or `unknown` input: `waiting_on_inputs`.
+3. Every readiness check is `done` or `not_needed`, or, for a decision task, the Decision is `made`: `complete`.
+   A node can be `complete` with no ticket, such as an Isolation Zone another team built.
+4. Some check is `unknown`, or a section the node reads isn't settled: `waiting_on_inputs`.
+5. Otherwise, where some check is `not_started` or `requested`: `planned`.
+
+How triggers and checks are evaluated is in [The task catalog](flow-planning.md#the-task-catalog)
+and [Readiness and completion](flow-planning.md#readiness-and-completion).
+
+Whether a `planned` node is blocked follows from its edges and the status of the nodes it requires, so it is not stored.
+The planner never reads ticket state and never queries the ticketing system,
+so the plan is a function of the repository's data.
+
+## Tickets
+
+The planner owns every field except `ticket`.
+
+- Ariad writes a node's `ticket` once, when it creates the ticket for a `planned` node that has none.
+- For an adopted node, whose check is `requested`, the planner copies `ticket` from the check result,
+  and Ariad creates no ticket.
+- The planner carries `ticket` through every regeneration.
+  Once set it never changes, whatever the node's status becomes.
+  A node that goes back to `waiting_on_inputs` keeps its ticket.
+- A follow-up is a new node and gets its own ticket.
+
+See [Creating tickets](flow-planning.md#creating-tickets).
+
+## What the model checks
+
+The model checks only what one file can show: the shapes above, unique keys,
+edges to known nodes other than the node itself, no cycles, and `when` only on `requires`.
+It checks nothing against `status`, `reference/tasks.yaml`, the decisions or readiness.
+Those rules belong to the planner.

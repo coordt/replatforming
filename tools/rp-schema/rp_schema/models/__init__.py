@@ -5,6 +5,7 @@ from pydantic.json_schema import models_json_schema
 from .base import Create, Maybe, Meta, Opt, Pending, PendingDecision, PendingEvidence, TargetMeta, Unknown
 from .current_state import CurrentState
 from .decisions import DecisionFile
+from .plan import PlanFile
 from .readiness import Readiness
 from .target_state import TargetState
 from .task_results import TASK_RESULTS
@@ -14,7 +15,7 @@ from .tla_info import TlaInfo
 
 SCHEMA_VERSION = 1
 
-FILE_MODELS = [TlaInfo, CurrentState, TargetState, DecisionFile, Readiness, *TASK_RESULTS.values()]
+FILE_MODELS = [TlaInfo, CurrentState, TargetState, DecisionFile, Readiness, PlanFile, *TASK_RESULTS.values()]
 
 __all__ = [
     "FILE_MODELS",
@@ -29,6 +30,7 @@ __all__ = [
     "Pending",
     "PendingDecision",
     "PendingEvidence",
+    "PlanFile",
     "Readiness",
     "TargetMeta",
     "TargetState",

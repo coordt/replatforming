@@ -12,12 +12,12 @@ These were considered and intentionally left for a later revision:
     - `runtime_behavior`
     - `data_coupling`
     - `vulnerability_scan`
-- Building planning (ADR 0023): the `reference/tasks.yaml` model and its `rp-schema check` rules,
-  a first task catalog drafted from the migration checklist, the `task` value of each readiness check
+- Building planning (ADR 0023): a first task catalog drafted from the migration checklist,
+  the `task` value of each readiness check
   (required on every check),
-  readiness checks for transformations and verification, the decision catalog's `requires` field and its checks,
-  the `plan.yaml` model, the planner, and Ariad's ticket sync.
-  See [Planning](flow-planning.md).
+  readiness checks for transformations and verification, the static `rp-schema check` rules on unconditional `requires`
+  (issue #89), the planner, and Ariad's ticket sync.
+  See [Planning](flow-planning.md#what-is-not-built-yet).
 - Mapping the checklist's discovery questions
   (logging, probes, graceful shutdown, Eureka, Kafka, Solace, Hystrix, Ribbon, gateway use, and others)
   onto capability investigations, so each becomes an investigation task.
