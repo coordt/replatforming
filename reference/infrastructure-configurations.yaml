@@ -1,11 +1,11 @@
-# Infrastructure configurations. One infrastructure_configurations.{configuration} item is raised per entry.
+# Infrastructure configurations. One infrastructure_configurations.{configuration} item is raised per key of `configurations`.
 # Source: the Opinionated Core Infra repository
 # (https://github.com/northerntrust-internal/apm0003302-azr-opinionated-core-infra).
 # INCOMPLETE: only the configurations the docs already name are listed. Add the rest from that repository.
 meta:
-  version: "1.0"
+  version: "1.1"
 configurations:
-  - name: key_vault
+  key_vault:
     suggested_needed_when: any config item is decided key_vault_secret
-  - name: service_bus
+  service_bus:
     suggested_needed_when: an integration or the evidence indicates messaging

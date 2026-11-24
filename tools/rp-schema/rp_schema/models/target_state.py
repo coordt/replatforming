@@ -948,14 +948,7 @@ class Infrastructure(Model):
             "needed. Based on the Opinionated Core Infra repository."
         ),
         examples=[{"key_vault": {"needed": True}, "service_bus": {"needed": False}}],
-        json_schema_extra={
-            "x-keys": [
-                {
-                    "gap": "The keys are the `name` of each entry in `infrastructure-configurations.yaml#"
-                    "configurations`, but that is a list, not a mapping, so an `x-keys` Rule cannot point at it."
-                }
-            ]
-        },
+        json_schema_extra={"x-keys": [{"rule": "infrastructure-configurations.yaml#configurations"}]},
     )
 
 
