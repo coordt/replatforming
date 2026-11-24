@@ -77,7 +77,9 @@ class Node(NodeKey):
     )
     ticket: Opt[str] = Field(
         default=None,
-        description="URL of the node's ticket. Written once by Ariad, or copied from a `requested` check result.",
+        description=(
+            "URL of the node's ticket. Written once by the orchestrator, or copied from a `requested` check result."
+        ),
         examples=["https://github.com/example/replatforming/issues/41"],
     )
     requires: list[Edge] = Field(default_factory=list, description="The nodes this node waits on.")
