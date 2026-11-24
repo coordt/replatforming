@@ -22,11 +22,11 @@ def _load(path: Path) -> tuple[dict, list[str]]:
         return {}, [f"{path.name}: cannot read: {type(e).__name__}"]
     if not isinstance(doc, dict):
         return {}, [f"{path.name}: not a mapping"]
-    _, err = _validate(CatalogMeta, doc.get("meta"))
+    _, err = validate(CatalogMeta, doc.get("meta"))
     return doc, [f"{path.name}: meta: {err}"] if err else []
 
 
-def _validate[M: BaseModel](model: type[M], value: Any) -> tuple[M | None, str | None]:
+def validate[M: BaseModel](model: type[M], value: Any) -> tuple[M | None, str | None]:
     """The validated model, or one problem string joining every validation error."""
     try:
         return model.model_validate(value), None
@@ -45,7 +45,7 @@ def _checks(reference: Path) -> tuple[list[ReadinessCheck], list[str]]:
         return [], [*problems, f"{path.name}: checks is absent or not a list"]
     valid = []
     for i, c in enumerate(raw):
-        check, err = _validate(ReadinessCheck, c)
+        check, err = validate(ReadinessCheck, c)
         if check:
             valid.append(check)
         else:
@@ -66,7 +66,7 @@ def _tasks(reference: Path) -> tuple[dict[str, Any], dict[str, Task], dict[str, 
         return {}, {}, groups, [*problems, "tasks.yaml: tasks is absent or not a mapping"]
     valid = {}
     for tid, t in raw.items():
-        model, err = _validate(Task, t)
+        model, err = validate(Task, t)
         if model:
             valid[str(tid)] = model
         else:

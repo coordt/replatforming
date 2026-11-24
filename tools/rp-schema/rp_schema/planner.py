@@ -19,7 +19,7 @@ from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetSta
 from .models.catalogs import ReadinessCatalog, ReadinessCheck, TaskCatalog
 from .models.plan import NodeKey
 from .models.readiness import CheckResult
-from .task_check import _validate
+from .task_check import validate
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -253,7 +253,10 @@ class _Planner:
 
     def _condition(self, when: str, repo: str | None, env: str | None) -> bool | None:
         """Does `repo` consume a secret (or App Config key) delivered in `env`? None while undecided."""
-        records = self.target.key_vault_secrets if when == "consumes_secret" else self.target.app_config_keys
+        records = {
+            "consumes_secret": self.target.key_vault_secrets,
+            "consumes_app_config_key": self.target.app_config_keys,
+        }[when]
         if not isinstance(records, list):
             return None
         return any(
@@ -446,7 +449,7 @@ def _read(path: Path, name: str) -> dict:
 
 
 def _load[M: BaseModel](model: type[M], path: Path, name: str) -> M:
-    value, err = _validate(model, _read(path, name))
+    value, err = validate(model, _read(path, name))
     if value is None:
         raise PlanError(f"{name}: {err}")
     return value

@@ -1,6 +1,7 @@
 """Seams: `plan(TlaData, Catalogs)`, `load_tla`, and `rp-schema plan [--check]` (ADR 0023, issue #77)."""
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from click.testing import CliRunner
 from rp_schema.cli import cli
 from rp_schema.models import DecisionFile, Readiness, TargetState
 from rp_schema.models.catalogs import ReadinessCheck, TaskCatalog
-from rp_schema.planner import Catalogs, PlanError, TlaData, dump, load_tla, plan
+from rp_schema.planner import FIELDS, Catalogs, PlanError, TlaData, dump, load_catalogs, load_tla, plan
 
 REFERENCE = Path(__file__).parents[3] / "reference"
 META = {"schema_version": 1}
@@ -464,14 +465,58 @@ def test_invalid_file_names_the_field(tmp_path):
         load_tla(tla, CATS)
 
 
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("tasks.yaml", None),
+        ("tasks.yaml", "5"),
+        ("readiness-checks.yaml", "null"),
+        ("decisions.yaml", "[1]"),
+        ("decisions.yaml", "decisions: 5"),
+        ("decisions.yaml", "decisions: [{question: no id}]"),
+        ("capabilities.yaml", "[1]"),
+    ],
+)
+def test_malformed_catalog_is_a_clear_error(tmp_path, name, text):
+    """A missing, scalar, null or non-mapping catalog, or decisions without string ids, names the file."""
+    ref = shutil.copytree(REFERENCE, tmp_path / "reference")
+    (ref / name).unlink() if text is None else (ref / name).write_text(text)
+    with pytest.raises(PlanError, match=re.escape(name)):
+        load_catalogs(ref)
+
+
+@pytest.mark.parametrize(
+    "dtype",
+    [
+        {"id": "d", "trigger": 5, "requires": "t", "sections": None},
+        {"id": "d", "trigger": {"when": {"decided": 1}}, "requires": [1, None], "sections": "authorization"},
+        {"id": "d", "trigger": {"when": [5, {"decided": "x"}, {"decided": {"item": 3}}]}},
+    ],
+)
+def test_odd_decision_type_keys_are_ignored(dtype):
+    """Absent, null, scalar or non-mapping `trigger.when`, `requires` and `sections` derive nothing."""
+    p = run({"t": task()}, dtypes=[dtype], decisions={"d": proposed("d.tla")})
+    assert edges(p, "d") == set()
+
+
+def test_layers_cover_every_target_state_field():
+    """A new TargetState field must be placed in a layer (or COMMON), or settledness would miss it."""
+    assert set(TargetState.model_fields) - {"meta"} == FIELDS
+
+
+def test_every_real_decision_type_feeds_a_known_field():
+    """Each `sections` entry in decisions.yaml resolves to a field, so no feeding Decision is missed."""
+    for d in load_catalogs(REFERENCE).decision_types:
+        for s in d.get("sections", []):
+            assert any(w in FIELDS for w in re.findall(r"[a-z_]+", s)), (d["id"], s)
+
+
 # --- CLI ---
 
 
 def repo(tmp_path):
     """A repo root with the real reference/ and one TLA whose Decisions are all made and empty."""
     shutil.copytree(REFERENCE, tmp_path / "reference")
-    from rp_schema.planner import load_catalogs
-
     write_tla(tmp_path, load_catalogs(tmp_path / "reference"))
     return tmp_path
 
