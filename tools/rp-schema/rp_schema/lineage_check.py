@@ -132,21 +132,21 @@ def rule_problem(reference: Path, address: Any, *, mapping: bool = False) -> str
     return None
 
 
-def load_decisions(reference: Path) -> tuple[list[Any], str | None]:
-    """The raw `decisions` list of `decisions.yaml`. Returns (entries, problem); never raises."""
+def load_decisions(reference: Path) -> tuple[dict[Any, Any], str | None]:
+    """Raw `decisions` mapping (type id -> record) of `decisions.yaml`. Returns (entries, problem); never raises."""
     try:
         doc = yaml.safe_load((Path(reference) / "decisions.yaml").read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
-        return [], f"decisions.yaml: cannot read: {type(e).__name__}"
+        return {}, f"decisions.yaml: cannot read: {type(e).__name__}"
     entries = doc.get("decisions") if isinstance(doc, dict) else None
-    if not isinstance(entries, list):
-        return [], "decisions.yaml: decisions is absent or not a list"
+    if not isinstance(entries, dict):
+        return {}, "decisions.yaml: decisions is absent or not a mapping"
     return entries, None
 
 
-def decision_items(reference: Path) -> list[dict]:
-    """The `decisions.yaml` entries that are mappings with a string id; anything malformed is skipped."""
-    return [d for d in load_decisions(reference)[0] if isinstance(d, dict) and isinstance(d.get("id"), str)]
+def decision_items(reference: Path) -> dict[str, dict]:
+    """Decision type id -> record, for the `decisions.yaml` entries with a string key and a mapping value."""
+    return {k: v for k, v in load_decisions(reference)[0].items() if isinstance(k, str) and isinstance(v, dict)}
 
 
 def catalog_task_ids(reference: Path) -> set[str] | None:
@@ -176,10 +176,10 @@ def task_id_problem(tid: Any, task_ids: set[str], decision_ids: Mapping[str, Any
 def _decision_fields(reference: Path) -> dict[str, set[str]]:
     """Decision id -> its item fields, from `decisions.yaml`."""
     out: dict[str, set[str]] = {}
-    for d in decision_items(reference):
+    for did, d in decision_items(reference).items():
         schema = d.get("schema")
         props = schema.get("properties") if isinstance(schema, dict) else None
-        out[d["id"]] = {k for k in props if isinstance(k, str)} if isinstance(props, dict) else set()
+        out[did] = {k for k in props if isinstance(k, str)} if isinstance(props, dict) else set()
     return out
 
 
@@ -459,13 +459,13 @@ def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Pat
         return [problem]
     ctx = {"current": current, "tla": tla, "reference": reference, "decisions": _decision_fields(reference)}
     problems = []
-    for i, d in enumerate(entries):
-        if not isinstance(d, dict) or not isinstance(d.get("id"), str):
-            problems.append(f"decisions[{i}]: not a mapping with a string id")
+    for did, d in entries.items():
+        if not isinstance(did, str) or not isinstance(d, dict):
+            problems.append(f"decisions.{did}: not a mapping under a string decision type id")
             continue
         if "sections" in d:
-            problems.append(f"{d['id']}: sections: renamed to feeds")
-        problems += [f"{d['id']}: {p}" for p in _trigger_problems(d.get("trigger"), ctx)]
+            problems.append(f"{did}: sections: renamed to feeds")
+        problems += [f"{did}: {p}" for p in _trigger_problems(d.get("trigger"), ctx)]
         if "resolves_in" in d and (err := rule_problem(reference, d["resolves_in"])):
-            problems.append(f"{d['id']}: resolves_in: {err}")
+            problems.append(f"{did}: resolves_in: {err}")
     return problems

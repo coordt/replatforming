@@ -46,7 +46,7 @@ def write_reference(root, tasks):
         for tid, t in tasks.items()
     ]
     (ref / "readiness-checks.yaml").write_text(yaml.safe_dump({"meta": {"version": "1"}, "checks": checks}))
-    (ref / "decisions.yaml").write_text(yaml.safe_dump({"decisions": []}))
+    (ref / "decisions.yaml").write_text(yaml.safe_dump({"decisions": {}}))
 
 
 def invoke(*args):

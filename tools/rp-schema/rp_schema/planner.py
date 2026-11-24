@@ -65,7 +65,7 @@ class Catalogs(NamedTuple):
 
     tasks: TaskCatalog
     checks: list[ReadinessCheck]
-    decision_types: list[dict]  # raw decisions.yaml entries, each a mapping with a string id
+    decision_types: dict[str, dict]  # raw decisions.yaml entries by decision type id
     capabilities: dict  # raw capabilities.yaml `capabilities`
 
 
@@ -207,7 +207,7 @@ def _name(key: tuple) -> str:
 class _Planner:
     def __init__(self, data: TlaData, catalogs: Catalogs) -> None:
         self.tasks = catalogs.tasks.tasks
-        self.dtypes = {d["id"]: d for d in catalogs.decision_types}
+        self.dtypes = catalogs.decision_types
         self.capabilities = catalogs.capabilities
         self.target = data.target
         self.dump = data.target.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -633,8 +633,10 @@ def load_catalogs(reference: Path) -> Catalogs:
     tasks = _load(TaskCatalog, reference / "tasks.yaml", "tasks.yaml")
     checks = _load(ReadinessCatalog, reference / "readiness-checks.yaml", "readiness-checks.yaml").checks
     entries = _read(reference / "decisions.yaml", "decisions.yaml").get("decisions")
-    if not isinstance(entries, list) or not all(isinstance(d, dict) and isinstance(d.get("id"), str) for d in entries):
-        raise PlanError("decisions.yaml: decisions is not a list of mappings with a string id")
+    if not isinstance(entries, dict) or not all(
+        isinstance(k, str) and isinstance(d, dict) for k, d in entries.items()
+    ):
+        raise PlanError("decisions.yaml: decisions is not a mapping from decision type id to a mapping")
     caps_path = reference / "capabilities.yaml"
     caps = _read(caps_path, "capabilities.yaml").get("capabilities") if caps_path.exists() else {}
     return Catalogs(tasks, checks, entries, caps if isinstance(caps, dict) else {})
@@ -646,7 +648,7 @@ def load_tla(tla: Path, catalogs: Catalogs) -> TlaData:
         _load(TargetState, tla / "target_state.yaml", "target_state.yaml"),
         _load(Readiness, tla / "readiness.yaml", "readiness.yaml"),
         {
-            d["id"]: _load(DecisionFile, tla / "decisions" / f"{d['id']}.json", f"decisions/{d['id']}.json")
-            for d in catalogs.decision_types
+            did: _load(DecisionFile, tla / "decisions" / f"{did}.json", f"decisions/{did}.json")
+            for did in catalogs.decision_types
         },
     )

@@ -121,9 +121,7 @@ Network = Annotated[AzureNetwork | OnPremNetwork | CkpClusterNetwork, Field(disc
 # ---- configuration ----
 
 
-_ITEM_ID_GAP = (
-    "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
-)
+_CONFIG_ITEM_ID: dict[str, JsonValue] = {"rule": "decisions.yaml#decisions.config.trigger.item_id"}
 
 
 class HelmValue(Model):
@@ -137,7 +135,7 @@ class HelmValue(Model):
     item: str = Field(
         description="The decision item ID.",
         examples=["config.reponame1.log-level"],
-        json_schema_extra={"x-origin": {"gap": _ITEM_ID_GAP}},
+        json_schema_extra={"x-origin": _CONFIG_ITEM_ID},
     )
     environments: list[str] = Field(
         description="Target environments the value applies to.",
@@ -175,10 +173,7 @@ class KeyVaultSecret(Model):
         description="Decision item IDs. More than one when repositories share a secret.",
         examples=[["config.reponame1.db-password"]],
         json_schema_extra={
-            "x-origin": {
-                "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID "
-                "is not an item field, so no Origin can point at it."
-            }
+            "x-origin": _CONFIG_ITEM_ID | {"note": "The IDs of the config items that share the `target_name`."}
         },
     )
     environments: list[str] = Field(
@@ -215,10 +210,7 @@ class AppConfigKey(Model):
         description="Decision item IDs. More than one when repositories share a key.",
         examples=[["config.reponame1.new-checkout"]],
         json_schema_extra={
-            "x-origin": {
-                "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID "
-                "is not an item field, so no Origin can point at it."
-            }
+            "x-origin": _CONFIG_ITEM_ID | {"note": "The IDs of the config items that share the `target_name`."}
         },
     )
     environments: list[str] = Field(
@@ -263,7 +255,7 @@ class RetiredConfig(Model):
     item: str = Field(
         description="The config decision item ID.",
         examples=["config.reponame1.ldap-url"],
-        json_schema_extra={"x-origin": {"gap": _ITEM_ID_GAP}},
+        json_schema_extra={"x-origin": _CONFIG_ITEM_ID},
     )
     retired_capabilities: list[str] = Field(
         description="The capabilities that justify the removal.",
@@ -311,7 +303,7 @@ class ContractSetting(Model):
         default=None,
         description="The ID of the `new` config item that binds the setting to a concrete name and store.",
         examples=["config.reponame1.graph-host"],
-        json_schema_extra={"x-origin": {"gap": _ITEM_ID_GAP}},
+        json_schema_extra={"x-origin": _CONFIG_ITEM_ID},
     )
 
 
@@ -460,12 +452,7 @@ class DataStore(Model):
     item: str = Field(
         description="The decision item ID.",
         examples=["data_storage.tst-orders.PROD"],
-        json_schema_extra={
-            "x-origin": {
-                "gap": "The item ID is `data_storage.{name}.{environment}`. A decision item ID is not an item "
-                "field, so no Origin can point at it."
-            }
-        },
+        json_schema_extra={"x-origin": {"rule": "decisions.yaml#decisions.data_storage.trigger.item_id"}},
     )
 
 
@@ -492,12 +479,7 @@ class Integration(Model):
     item: str = Field(
         description="The decision item ID.",
         examples=["integrations.nightly-settlement-file"],
-        json_schema_extra={
-            "x-origin": {
-                "gap": "The item ID is `integrations.` plus the name. A decision item ID is not an item field, so no "
-                "Origin can point at it."
-            }
-        },
+        json_schema_extra={"x-origin": {"rule": "decisions.yaml#decisions.integrations.trigger.item_id"}},
     )
 
 

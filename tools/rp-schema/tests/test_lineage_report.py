@@ -35,7 +35,7 @@ def target():
 def reference(tmp_path):
     """Fixture."""
     (tmp_path / "decisions.yaml").write_text(
-        "decisions:\n  - id: dec\n    trigger: {description: Once per TLA}\n    schema: {properties: {field: {}}}\n"
+        "decisions:\n  dec:\n    trigger: {description: Once per TLA}\n    schema: {properties: {field: {}}}\n"
     )
     return tmp_path
 
@@ -103,7 +103,7 @@ def sources_fixture(tmp_path):
     current = create_model("C", host=(str, Field(description="Host name.")))
     tla = create_model("L", owner=(str, Field()))
     (tmp_path / "decisions.yaml").write_text(
-        "meta: {version: '1'}\ndecisions:\n  - id: dec\n    schema: {properties: {field: {description: Picked.}}}\n"
+        "meta: {version: '1'}\ndecisions:\n  dec:\n    schema: {properties: {field: {description: Picked.}}}\n"
     )
     (tmp_path / "nets.yaml").write_text(
         "meta: {version: '1'}\nzone:\n  DEV:\n    - {name: n1}\n    - {name: n2, only: here}\n"
@@ -124,12 +124,11 @@ def test_report_embeds_candidate_sources(tmp_path):
     assert src["decision"] == {"dec.field": "Picked."}
     assert set(src["rule"]) == {
         "decisions.yaml#decisions",
-        "decisions.yaml#decisions[*]",
-        "decisions.yaml#decisions[*].id",
-        "decisions.yaml#decisions[*].schema",
-        "decisions.yaml#decisions[*].schema.properties",
-        "decisions.yaml#decisions[*].schema.properties.field",
-        "decisions.yaml#decisions[*].schema.properties.field.description",
+        "decisions.yaml#decisions.dec",
+        "decisions.yaml#decisions.dec.schema",
+        "decisions.yaml#decisions.dec.schema.properties",
+        "decisions.yaml#decisions.dec.schema.properties.field",
+        "decisions.yaml#decisions.dec.schema.properties.field.description",
         "nets.yaml#zone",
         "nets.yaml#zone.DEV",
         "nets.yaml#zone.DEV[*]",
@@ -173,8 +172,8 @@ def test_model_finding_holders_are_flagged(tmp_path, monkeypatch):
 def test_malformed_decision_schemas_yield_fewer_candidates(tmp_path):
     """Non-mapping schema/properties/property values and non-string descriptions never crash."""
     (tmp_path / "decisions.yaml").write_text(
-        "decisions:\n  - {id: a, schema: [1]}\n  - {id: b, schema: {properties: [1]}}\n"
-        "  - {id: c, schema: {properties: {f: 3, g: {description: [x]}, 7: {}}}}\n  - {id: 5}\n  - just text\n"
+        "decisions:\n  a: {schema: [1]}\n  b: {schema: {properties: [1]}}\n"
+        "  c: {schema: {properties: {f: 3, g: {description: [x]}, 7: {}}}}\n  5: {}\n  d: just text\n"
     )
     rep = lineage_report(EMPTY, EMPTY, EMPTY, tmp_path)
     assert rep["sources"]["decision"] == [{"value": "c.f", "description": ""}, {"value": "c.g", "description": ""}]

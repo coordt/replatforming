@@ -55,6 +55,9 @@ The entry is a single-key mapping whose key is the Origin kind, with an optional
   `<path>` points at the value the field takes, using `.` for keys,
   `[*]` for list items and `{name}` for a key that the field's row supplies.
   `{name}` is a wildcard, and its name is documentation only.
+  A Rule may cite a template that the row's own fields fill in, such
+  as a decision type's `item_id` (`decisions.yaml#decisions.config.trigger.item_id`), as well as a literal value.
+  Nobody chooses an item ID: the template generates it, so it is a Rule, not a Decision.
   A bare file with no `#path` is malformed.
   A Rule is nameable exactly when a path resolves to it,
   and the only structure a Rule file must have is a top-level `meta.version`.

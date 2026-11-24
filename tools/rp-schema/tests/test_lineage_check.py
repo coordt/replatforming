@@ -87,7 +87,7 @@ def run(tmp_path, **fields):
     ref = tmp_path / "reference"
     ref.mkdir(exist_ok=True)
     (ref / "decisions.yaml").write_text(
-        "meta: {version: '1.0'}\ndecisions:\n  - id: dec\n    schema: {properties: {field: {type: string}}}\n"
+        "meta: {version: '1.0'}\ndecisions:\n  dec:\n    schema: {properties: {field: {type: string}}}\n"
     )
     (ref / "nets.yaml").write_text(
         "meta: {version: '1.0'}\non_prem:\n  DEV: [{ranges: [a]}]\n  UAT: [{name: x}]\nempty: {}\nflat: {k: 1}\n"
@@ -301,20 +301,29 @@ def test_blocked_through_a_chain(tmp_path, capsys):
     assert "3 fields, 1 gaps, 2 blocked by gap" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("text", ["- 1\n- 2\n", "decisions: 3\n", "decisions: [1, {id: 2}, {id: ok}]\n", "{: bad", ""])
-def test_load_decisions_never_raises_and_keeps_only_valid_items(tmp_path, text):
-    """Decision loading is resilient and retains only entries with string IDs."""
+@pytest.mark.parametrize(
+    ("text", "loads", "kept"),
+    [
+        ("- 1\n- 2\n", False, []),
+        ("decisions: 3\n", False, []),
+        ("decisions:\n", False, []),
+        ("decisions: [{id: ok}]\n", False, []),
+        ("decisions: {1: {}, b: 2, ok: {}}\n", True, ["ok"]),
+        ("{: bad", False, []),
+        ("", False, []),
+    ],
+)
+def test_load_decisions_never_raises_and_keeps_only_valid_items(tmp_path, text, loads, kept):
+    """Decision loading is resilient and retains only mapping entries under string keys."""
     (tmp_path / "decisions.yaml").write_text(text)
-    _, problem = load_decisions(tmp_path)
-    assert (problem is None) == ("ok" in text), problem
-    assert all(isinstance(d["id"], str) for d in decision_items(tmp_path))
-    assert [d["id"] for d in decision_items(tmp_path)] == (["ok"] if "ok" in text else [])
+    assert (load_decisions(tmp_path)[1] is None) == loads
+    assert list(decision_items(tmp_path)) == kept
 
 
 def test_load_decisions_missing_file(tmp_path):
     """A missing decisions file returns a read problem and no decision items."""
     assert load_decisions(tmp_path)[1] == "decisions.yaml: cannot read: FileNotFoundError"
-    assert decision_items(tmp_path) == []
+    assert decision_items(tmp_path) == {}
 
 
 @pytest.mark.parametrize("path", ["", "a..b", ".a", "a.", "a[", "a]b", "a{b", "a[*]b"])

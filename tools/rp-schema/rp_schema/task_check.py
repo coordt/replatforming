@@ -139,7 +139,7 @@ def check_tasks(reference: Path) -> list[str]:
     """Check the task and readiness catalogs, and every task id that `reference/` names."""
     reference = Path(reference)
     checks, problems = _checks(reference)
-    decisions = {d["id"]: d for d in decision_items(reference)}
+    decisions = decision_items(reference)
     decision_requires, more = _decision_requires(decisions)
     problems += more
     templates, more = _item_templates(decisions)

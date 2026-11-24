@@ -58,7 +58,8 @@ def run(tmp_path, *decisions, raw=None):
     ref = tmp_path / "reference"
     ref.mkdir(exist_ok=True)
     (ref / "nets.yaml").write_text("nets: {a: {b: 1}}\n")
-    text = raw if raw is not None else yaml.safe_dump({"decisions": [TARGET, *decisions]})
+    keyed = {d["id"]: {k: v for k, v in d.items() if k != "id"} for d in (TARGET, *decisions)}
+    text = raw if raw is not None else yaml.safe_dump({"decisions": keyed})
     (ref / "decisions.yaml").write_text(text)
     return check_catalog(Cur, Tla, ref)
 
@@ -168,7 +169,9 @@ def test_feeds_key_passes(tmp_path):
         ("", "decisions.yaml"),
         ("[1]", "decisions.yaml"),
         ("decisions: x", "decisions.yaml"),
-        ("decisions: [1, null]", "decisions[0]"),
+        ("decisions:", "decisions.yaml"),
+        ("decisions: [{id: a}]", "decisions.yaml"),
+        ("decisions: {a: 1, b: null, c: [x]}", "decisions.a"),
         (": : :", "decisions.yaml"),
     ],
 )

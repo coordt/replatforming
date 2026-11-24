@@ -86,10 +86,11 @@ def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, previous=N
         )
         for tid, t in tasks.items()
     ]
-    dtypes = [d if isinstance(d, dict) else {"id": d} for d in dtypes]
+    dicts = [d if isinstance(d, dict) else {"id": d} for d in dtypes]
+    dtypes = {d["id"]: {k: v for k, v in d.items() if k != "id"} for d in dicts}
     catalog = TaskCatalog.model_validate({"meta": {"version": "1"}, "groups": {"g": "G"}, "tasks": tasks})
     cats = Catalogs(catalog, checks, dtypes, caps or {})
-    decs = {d["id"]: EMPTY for d in dtypes} | (decisions or {})
+    decs = dict.fromkeys(dtypes, EMPTY) | (decisions or {})
     data = TlaData(
         TargetState.model_validate(TARGET | target),
         Readiness.model_validate({"meta": META, "checks": results or {}}),
@@ -450,17 +451,15 @@ def write_tla(root, cats, **files):
     (tla / "decisions").mkdir(parents=True)
     (tla / "target_state.yaml").write_text(yaml.safe_dump(TARGET))
     (tla / "readiness.yaml").write_text(yaml.safe_dump({"meta": META, "checks": {}}))
-    for d in cats.decision_types:
-        (tla / "decisions" / f"{d['id']}.json").write_text(json.dumps(EMPTY))
+    for did in cats.decision_types:
+        (tla / "decisions" / f"{did}.json").write_text(json.dumps(EMPTY))
     for name, text in files.items():
         path = tla / name.replace(":", "/")
         path.unlink() if text is None else path.write_text(text)
     return tla
 
 
-CATS = Catalogs(
-    TaskCatalog.model_validate({"meta": {"version": "1"}, "groups": {}, "tasks": {}}), [], [{"id": "d"}], {}
-)
+CATS = Catalogs(TaskCatalog.model_validate({"meta": {"version": "1"}, "groups": {}, "tasks": {}}), [], {"d": {}}, {})
 
 
 @pytest.mark.parametrize("name", ["target_state.yaml", "readiness.yaml", "decisions:d.json"])
@@ -487,12 +486,13 @@ def test_invalid_file_names_the_field(tmp_path):
         ("readiness-checks.yaml", "null"),
         ("decisions.yaml", "[1]"),
         ("decisions.yaml", "decisions: 5"),
-        ("decisions.yaml", "decisions: [{question: no id}]"),
+        ("decisions.yaml", "decisions: [{id: d}]"),
+        ("decisions.yaml", "decisions: {d: 5}"),
         ("capabilities.yaml", "[1]"),
     ],
 )
 def test_malformed_catalog_is_a_clear_error(tmp_path, name, text):
-    """A missing, scalar, null or non-mapping catalog, or decisions without string ids, names the file."""
+    """A missing, scalar, null or non-mapping catalog, or decisions not a mapping of mappings, names it."""
     ref = shutil.copytree(REFERENCE, tmp_path / "reference")
     (ref / name).unlink() if text is None else (ref / name).write_text(text)
     with pytest.raises(PlanError, match=re.escape(name)):
@@ -520,9 +520,9 @@ def test_layers_cover_every_target_state_field():
 
 def test_every_real_decision_type_feeds_a_known_field():
     """Each `feeds` entry in decisions.yaml resolves to a field, so no feeding Decision is missed."""
-    for d in load_catalogs(REFERENCE).decision_types:
+    for did, d in load_catalogs(REFERENCE).decision_types.items():
         for s in d.get("feeds", []):
-            assert any(w in FIELDS for w in re.findall(r"[a-z_]+", s)), (d["id"], s)
+            assert any(w in FIELDS for w in re.findall(r"[a-z_]+", s)), (did, s)
 
 
 # --- CLI ---

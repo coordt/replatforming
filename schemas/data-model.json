@@ -28,7 +28,8 @@
           "title": "Items",
           "type": "array",
           "x-origin": {
-            "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID is not an item field, so no Origin can point at it."
+            "note": "The IDs of the config items that share the `target_name`.",
+            "rule": "decisions.yaml#decisions.config.trigger.item_id"
           }
         },
         "environments": {
@@ -1230,7 +1231,7 @@
           "title": "Item",
           "type": "string",
           "x-origin": {
-            "gap": "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+            "rule": "decisions.yaml#decisions.config.trigger.item_id"
           }
         }
       },
@@ -2782,7 +2783,7 @@
           "title": "Item",
           "type": "string",
           "x-origin": {
-            "gap": "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+            "rule": "decisions.yaml#decisions.config.trigger.item_id"
           }
         },
         "environments": {
@@ -3143,7 +3144,8 @@
           "title": "Items",
           "type": "array",
           "x-origin": {
-            "gap": "The item IDs of the config decisions that share the `target_name`. A decision item ID is not an item field, so no Origin can point at it."
+            "note": "The IDs of the config items that share the `target_name`.",
+            "rule": "decisions.yaml#decisions.config.trigger.item_id"
           }
         },
         "environments": {
@@ -4301,7 +4303,7 @@
           "title": "Item",
           "type": "string",
           "x-origin": {
-            "gap": "The ID of the config decision item. A decision item ID is not an item field, so no Origin can point at it."
+            "rule": "decisions.yaml#decisions.config.trigger.item_id"
           }
         },
         "retired_capabilities": {
@@ -6647,7 +6649,7 @@
           "title": "Item",
           "type": "string",
           "x-origin": {
-            "gap": "The item ID is `data_storage.{name}.{environment}`. A decision item ID is not an item field, so no Origin can point at it."
+            "rule": "decisions.yaml#decisions.data_storage.trigger.item_id"
           }
         }
       },
@@ -6745,7 +6747,7 @@
           "title": "Item",
           "type": "string",
           "x-origin": {
-            "gap": "The item ID is `integrations.` plus the name. A decision item ID is not an item field, so no Origin can point at it."
+            "rule": "decisions.yaml#decisions.integrations.trigger.item_id"
           }
         }
       },

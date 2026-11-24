@@ -1,8 +1,8 @@
-# Decision catalog. One entry per decision type. The mechanism (files, suggestions vs decisions,
+# Decision catalog. One entry per decision type, keyed by the decision type id. The mechanism (files, suggestions vs decisions,
 # status, fingerprints) is in docs/data-decisions.md. This file owns what each decision type asks.
 #
 # Entry fields (the `trigger:` key is the decision trigger):
-#   id, question
+#   question
 #   trigger:
 #     for_each:    data path whose members each get an item, or `tla` for one item per TLA.
 #     when:        list of conditions, all must hold. `decided: <item id>` with `field` and `equals`
@@ -35,7 +35,7 @@ meta:
   version: "1.0"
 
 decisions:
-  - id: will_migrate
+  will_migrate:
     question: Which existing app repos are we migrating?
     trigger:
       for_each: tla_info.application_repos as repository
@@ -63,7 +63,7 @@ decisions:
     checks:
       - check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
 
-  - id: target_platform
+  target_platform:
     question: To which Azure platform are we migrating, and with which environments?
     trigger:
       for_each: tla
@@ -94,7 +94,7 @@ decisions:
       - check: Each environment_mapping value is `new` or a name in current_state.environments.
       - check: aca deploys into the Azure subnets in tla_info.deployed_networks, so no further decision is needed.
 
-  - id: business_unit
+  business_unit:
     question: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
     trigger:
       for_each: tla
@@ -113,7 +113,7 @@ decisions:
       - applies_when: {target_platform: ckp}
         check: business_unit_abbr is a key under ckp_cluster in reference/networks.yaml.
 
-  - id: ckp_cluster
+  ckp_cluster:
     question: Which cluster, hostnames, and namespace does the application use in each environment?
     trigger:
       for_each: target_platform.environments as environment
@@ -145,7 +145,7 @@ decisions:
       - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
       - check: Regions are checked by the platform_onboarding readiness check, not here.
 
-  - id: config
+  config:
     question: What is this config key, and where does it go on the target platform?
     trigger:
       for_each: current_state.repositories.{repository}.config_items as name
@@ -203,7 +203,7 @@ decisions:
       - check: Every required setting in the capabilities.yaml#contracts entry of a decided capability mechanism has a config item.
       - check: Every current_state config record of a migrating repository has an item.
 
-  - id: capability_disposition
+  capability_disposition:
     question: What happens to each capability the TLA's code has?
     trigger:
       for_each: current_state.repositories.{repository}.capabilities.capability as capability
@@ -229,7 +229,7 @@ decisions:
     feeds: [capabilities, retired_config]
     checks: []
 
-  - id: ldap_attributes
+  ldap_attributes:
     question: How does each consumed LDAP attribute reach the target application?
     trigger:
       for_each: current_state.repositories.{repository}.ldap_lookups.*.attributes_consumed as attribute
@@ -258,7 +258,7 @@ decisions:
     checks:
       - check: Every attribute in a lookup's attributes_consumed has an item.
 
-  - id: graph_access
+  graph_access:
     question: How do we call Microsoft Graph, and with which permissions?
     trigger:
       for_each: tla
@@ -290,7 +290,7 @@ decisions:
       - check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
       - check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
 
-  - id: app_roles
+  app_roles:
     question: Which App Role replaces each OES authorization path?
     trigger:
       for_each: current_state.repositories.{repository}.authorization.oes_resource_url_map as oes_path
@@ -322,7 +322,7 @@ decisions:
       - check: Two items with different oes_path values do not end with the same app_role.
       - check: The same oes_path in two repositories has the same app_role.
 
-  - id: token_contract
+  token_contract:
     question: What token does this application's API accept?
     trigger:
       for_each: tla
@@ -356,7 +356,7 @@ decisions:
       - check: Every required_roles value is an app_role of an app_roles item.
     notes: APIM enforces only this contract. authorization.apim_policies is computed from it and needs no decision.
 
-  - id: identity_crosswalk
+  identity_crosswalk:
     # Incomplete. Kept minimal; see docs/data-deferred.md.
     question: How does the old directory key map to oid plus tid?
     trigger:
@@ -379,7 +379,7 @@ decisions:
     feeds: [authorization.identity_crosswalk]
     checks: []
 
-  - id: external_user_identity
+  external_user_identity:
     # Incomplete. Kept minimal; see docs/data-deferred.md. The provider is always Okta, so it is not a field.
     question: How are external users identified?
     trigger:
@@ -397,7 +397,7 @@ decisions:
     feeds: [authorization.external_user_identity]
     checks: []
 
-  - id: infrastructure_configurations
+  infrastructure_configurations:
     question: Which infrastructure configurations do we need?
     trigger:
       for_each: tla x infrastructure-configurations.yaml#configurations as configuration
@@ -420,7 +420,7 @@ decisions:
     checks:
       - check: Every configuration in reference/infrastructure-configurations.yaml has an item.
 
-  - id: runtime_profile
+  runtime_profile:
     question: How do we size each repository in each environment?
     trigger:
       for_each: target_platform.environments as environment x current_state.repositories as repository
@@ -458,7 +458,7 @@ decisions:
       - check: autoscaling.min is not greater than autoscaling.max.
       - check: Every by_region key is in target_state.regions.
 
-  - id: deployment
+  deployment:
     question: How is each repository's PCF deployment configuration expressed as Kubernetes workloads?
     trigger:
       for_each: target_platform.environments as environment x current_state.repositories as repository
@@ -546,7 +546,7 @@ decisions:
       - check: Every sidecar process_types entry in current_state.deployment names a workload in the item.
       - check: No two workloads in one repository (across the item) share a name.
 
-  - id: data_storage
+  data_storage:
     question: Where does each data store go, and how does its data move?
     trigger:
       for_each: current_state.data_storage as name x target_platform.environments as environment
@@ -580,7 +580,7 @@ decisions:
     feeds: [data_storage, flows]
     checks: []
 
-  - id: integrations
+  integrations:
     question: Which integrations do we keep, reroute, or retire?
     trigger:
       for_each: current_state.integrations as name
