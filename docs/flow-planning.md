@@ -51,8 +51,7 @@ Each task has:
   It decides where an existing node stands.
   See [Readiness and completion](#readiness-and-completion).
 - **requires:** the task ids it depends on, each optionally limited by a named condition.
-  A decision type id is not allowed here:
-  a task depends on a Decision only through its trigger or the sections it reads.
+  A decision type id is not allowed here: a task depends on a Decision only through its trigger or the slices it reads.
 - **changes_repository:** for a transformation that changes a repository, `application`
   (the repository of its node) or `infrastructure` (the TLA's infrastructure repository).
   It places the task in a [transformation chain](#transformation-chains).
@@ -60,6 +59,16 @@ Each task has:
   the task's node for an environment requires its node for the previous environment in `target_state.environments`.
   Deployment, verification, and `entra_onboarding` set it.
   Tasks without it run across environments in parallel.
+- **reads:** the [layers](data-target-state.md#layers) its nodes depend on for their content, `infrastructure`,
+  `application`, or both.
+  A node reads the [slices](data-target-state.md#slices-and-fingerprints) of those layers for its own environment
+  and repository, and for every environment or repository its scope doesn't have:
+  `entra_onboarding(DEV)` reading `application` reads `application.DEV.<repository>` for every repository,
+  and `java17_upgrade(repo1)` reads `application.<environment>.repo1` for every environment.
+  Those slices' fingerprints are the node's fingerprints,
+  and the node is `waiting_on_inputs` while any of them is not [settled](data-target-state.md#slices-and-fingerprints)
+  for it.
+  A task without `reads` reads no slices.
 
 `rp-schema check` rejects an unknown task id anywhere one is referenced, a decision type id in a task's `requires`,
 and a cycle in the `requires` graph.
@@ -89,7 +98,7 @@ They depend on a Decision in two ways:
 - A task whose trigger reads an item has no node until the Decision is `made`,
   because `replace` and `retire` plan different work.
   The nodes that require it are `waiting_on_inputs` until then.
-- A node that reads a section the Decision feeds is `waiting_on_inputs` until the section is settled.
+- A node that reads a slice the Decision feeds is `waiting_on_inputs` until the slice is settled for it.
 
 So a task's ticket has no relationship to the decision ticket.
 
@@ -116,7 +125,7 @@ What used to be implicit is written out in the catalog:
 
 - **Infrastructure before application.**
   The application tasks of an environment `require` its infrastructure deployment.
-  See [Parts](data-target-state.md#parts).
+  See [Layers](data-target-state.md#layers).
 - **Environment order.**
   `environments_in_order` chains a task's nodes environment by environment.
 - **Producer-consumer links.**
@@ -142,6 +151,8 @@ It is a total order, not a DAG: two transformations on one repository at once wo
 - A transformation with `changes_repository: application` joins the chain of its node's repository.
   One with `changes_repository: infrastructure` joins the chain of the TLA's infrastructure repository,
   whatever its scope.
+  That chain is keyed on the fixed name `infrastructure`, not on a URL in `infrastructure_repos`,
+  so it exists before the repository does.
   A transformation without `changes_repository` is not chained.
 - The chain orders the triggered transformations by their `reference/tasks.yaml` order,
   then by `target_state.environments` order for the nodes of one task,
@@ -215,7 +226,7 @@ See [Relationship to planning](data-readiness.md#relationship-to-planning).
 ## The plan file
 
 `data/<tla>/plan.yaml` holds the nodes, their edges, each node's status and `ticket`,
-and the fingerprints of the sections each node reads.
+and the fingerprints of the slices each node reads.
 Nobody edits it by hand: the planner owns every field except `ticket`, which Ariad writes once.
 [Plan](data-plan.md) describes the file: its fields, the order of the status rules, and who writes `ticket`.
 The planner never reads ticket state, so the plan is a function of the repository's data.
@@ -247,17 +258,17 @@ A node that falls back to `waiting_on_inputs` keeps the ticket it has (see [Tick
 Ariad adds a ticket relationship for each edge once both of its nodes have tickets,
 so the ticket relationships are a projection of `plan.yaml`.
 
-Each ticket records the sections of `target_state.yaml` that it reads, which are per part and environment,
+Each ticket records the slices of `target_state.yaml` that it reads,
 together with the fingerprints it was written against.
 They differ from the node's fingerprints in `plan.yaml`, which track the current ones until the node is complete.
 When a planned node's fingerprints change, Ariad rewrites its ticket,
 and a run that finds the ticket's fingerprints out of date stops.
 A ticket's fingerprints, like its node's, exclude the fields sourced from its own task id,
 so completing the task does not move them (see [Task Results](data-task-results.md)).
-See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints)
+See [Slices and fingerprints](data-target-state.md#slices-and-fingerprints)
 and [When the target state changes](flow-transformation.md#when-the-target-state-changes).
 
-A ticket's scope is its target repository and the sections it reads.
+A ticket's scope is its target repository and the slices it reads.
 It does not list files or exclusions, because the transformation skill defines what it changes.
 Validation criteria also live in the skill.
 See [The transformation contract](flow-transformation.md#the-transformation-contract).
@@ -267,5 +278,5 @@ See [The transformation contract](flow-transformation.md#the-transformation-cont
 The task catalog `reference/tasks.yaml`, its `rp-schema check` rules, the `task` of every readiness check,
 the decision catalog's `requires` field, and the [`plan.yaml` model](data-plan.md) exist.
 These do not exist yet: the static `rp-schema check` rules on unconditional `requires`
-(issue #89), the planner, and Ariad's ticket sync.
+(issue #89), the task catalog's `reads` field and the planner (issue #77), and Ariad's ticket sync.
 See [Deferred items](data-deferred.md).

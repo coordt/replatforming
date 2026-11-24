@@ -53,7 +53,7 @@ when the task's result exists for the environment.
 
 A ticket's own results never make it stale:
 the fingerprints a ticket records exclude the fields sourced from its own task id.
-See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints).
+See [Slices and fingerprints](data-target-state.md#slices-and-fingerprints).
 
 ## Task ids
 

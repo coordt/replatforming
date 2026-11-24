@@ -6,11 +6,11 @@ which `uv run --project tools/rp-schema rp-schema lineage` renders.
 Fields come from [decisions](data-decisions.md#decisions), `tla_info.yaml`, rules and catalogs in `reference/`,
 and evidence, and some have no defined source yet.
 The file is rewritten on every run from the current `reference/`,
-so a rule change applies on the next run and may reopen the parts it affects.
-Completion is tracked per [part](#parts) and environment by the [phase gate](data-phase-gate.md#gate-scope).
+so a rule change applies on the next run and may reopen the layers it affects.
+Completion is tracked per [layer](#layers) and environment by the [phase gate](data-phase-gate.md#gate-scope).
 A field that depends on an `open` or `stale` item is `pending_decision`.
 
-The target state is rolled out in [parts](#parts), per environment, so its fields are not all available at once.
+The target state is rolled out in [layers](#layers), per environment, so its fields are not all available at once.
 
 Example:
 ```yaml
@@ -21,7 +21,7 @@ meta:
     infrastructure.PROD: 5d2e7f10
     application.DEV.reponame1: 71d4b8fa
     application.DEV.reponame2: c05e19b3
-    # ...one entry per part and environment, and per repository for the application part
+    # ...one entry per layer and environment, and per repository for the application layer
 infrastructure_repos:
   - https://github.com/example/apm0000001-tst-infrastructure
 isolation_zone_repo: https://github.com/example/apm0000001-tst-isolation-zone
@@ -107,8 +107,8 @@ deployment:
 ## Fields
 
 - **meta.schema_version:** The schema version of the file.
-- **meta.fingerprints:** A map of section name to fingerprint, written by the target-state agent.
-  See [Sections and fingerprints](#sections-and-fingerprints).
+- **meta.fingerprints:** A map of slice name to fingerprint, written by the target-state agent.
+  See [Slices and fingerprints](#slices-and-fingerprints).
 - **infrastructure_repos:** A list of infrastructure repository URLs, copied from `tla_info.infrastructure_repos`.
   Whether each exists is the `infrastructure_repo` [readiness check](data-readiness.md).
 - **isolation_zone_repo:** The isolation zone repository URL, copied from `tla_info.isolation_zone_repo`.
@@ -136,7 +136,7 @@ deployment:
 - **data_storage:** A list of [target data store](#target-data-stores) records.
 - **integrations:** A list of [target integration](#target-integrations) records.
 - **flows:** A list of [network flows](#network-flows) covering the integrations and data stores that cross networks,
-  in the [application part](#parts).
+  in the [application layer](#layers).
 - **workload_identity:** A map of environment name to the identity that calls the directory and other Azure services.
   Always present, with no entries when no attribute is an `approved_directory_lookup`.
   See [Target identity and authorization](#target-identity-and-authorization).
@@ -159,46 +159,52 @@ deployment:
   Present only when `target_platform` is `ckp`.
   Sizing stays in `runtime_profile`.
 
-## Sections and fingerprints
+## Slices and fingerprints
 
-A **section** follows the [parts](#parts).
-Each environment has one infrastructure section, named `infrastructure.<environment>`,
-and one application section per repository, named `application.<environment>.<repository>`.
-A section covers the fields of its part, limited to that environment and repository,
+A **slice** is one [layer](#layers) cut by environment and, in the application layer, by repository.
+Each environment has one infrastructure slice, named `infrastructure.<environment>`,
+and one application slice per repository, named `application.<environment>.<repository>`.
+A slice covers the fields of its layer, limited to that environment and repository,
 so a change in one environment's infrastructure does not change another environment's fingerprints.
-The TLA-level fields `target_platform`, `environments`, `environment_mapping`, and `regions` are in no part.
-They belong to every section, infrastructure or application, that reads them.
-`meta` is in no part either: it holds the fingerprints of the sections.
-The target-state agent writes each section's fingerprint to `meta.fingerprints` on every run.
-Tickets copy the fingerprints of the sections they read,
+The TLA-level fields `target_platform`, `environments`, `environment_mapping`, and `regions` are in no layer.
+They belong to every slice, infrastructure or application.
+`meta` is in no layer either: it holds the fingerprints of the slices.
+The target-state agent writes each slice's fingerprint to `meta.fingerprints` on every run.
+Tickets copy the fingerprints of the slices they read,
 which is how the [Transformation phase](flow-transformation.md#transformation-phase) tells a stale ticket from a current
 one.
+A node reads the slices its task's `reads` names (see [The task catalog](flow-planning.md#the-task-catalog)).
 
-A section fingerprint is the hash of the section's canonical YAML.
-It includes `pending_decision` values, so a section that settles gets a new fingerprint.
+A slice fingerprint is the hash of the slice's canonical YAML.
+It includes `pending_decision` values, so a slice that settles gets a new fingerprint.
 
-The fingerprints a ticket records exclude the fields sourced from its own task id
+The fingerprints a ticket or a plan node records exclude the fields sourced from its own task id
 (`{task: <task_id>...}`, see [Task Results](data-task-results.md)).
-Otherwise completing the task would change a section the ticket read,
+Otherwise completing the task would change a slice the ticket read,
 and the done ticket would get a follow-up ticket each time.
+The planner computes these fingerprints itself with the same hash; it does not read `meta.fingerprints`.
+
+A slice is **settled** when the [phase gate](data-phase-gate.md#decisions-stage) reports it settled.
+A slice is settled for a node when it is settled once the fields sourced from the node's own task are ignored,
+so `entra_onboarding(DEV)` does not wait for its own `client_id`.
 
 There is no version pin on `reference/`.
 Every run uses the current `reference/`, so a rule or catalog change applies on the next run.
 
-## Parts
+## Layers
 
-The target state has two parts per environment.
-Each part is tracked and gated separately, see the [phase gate](data-phase-gate.md#gate-scope).
+The target state has two layers per environment.
+Each layer is tracked and gated separately, see the [phase gate](data-phase-gate.md#gate-scope).
 
-- **Infrastructure part:** `infrastructure_repos`, `isolation_zone_repo`, `on_prem_access_required`, `infrastructure`,
+- **Infrastructure layer:** `infrastructure_repos`, `isolation_zone_repo`, `on_prem_access_required`, `infrastructure`,
   `data_storage`, `networks`, `workload_identity`, and `key_vault_secrets`.
-- **Application part:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`,
+- **Application layer:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`,
   `flows`, `authorization`, `runtime_profile`, and `deployment`.
 
 Environments are ordered by `target_state.environments`.
 The application tasks for an environment `require` that environment's infrastructure deployment,
 and a task marked `environments_in_order` waits for its node in the previous environment.
-Both are declared in the task catalog, not implied by the parts.
+Both are declared in the task catalog, not implied by the layers.
 See [Ordering the work](flow-planning.md#ordering-the-work).
 
 ### Deployed evidence
@@ -211,7 +217,7 @@ and extraction writes the [`infrastructure_deployed` task result](data-task-resu
 That result is the only source of the migrated data store endpoints that `flows` needs,
 and it confirms the `tla_info.deployed_networks` entries for `networks`.
 Until it has an entry for the environment, `flows` for that environment is `pending_evidence`,
-and the rest of the application part is computed as usual.
+and the rest of the application layer is computed as usual.
 
 ## Network and Naming
 
@@ -438,7 +444,7 @@ authorization:
 
 Both are computed and are not edited by hand.
 While any item they depend on is `open` or `stale`, they are `pending_decision`.
-Each `authorization` part comes from its own decision type, not from a single authorization file.
+Each field of `authorization` comes from its own decision type, not from a single authorization file.
 
 - **workload_identity:** A map of environment name to a record with `type` and `permissions`.
   Keys match `target_state.environments`.

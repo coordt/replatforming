@@ -114,7 +114,7 @@ A sentinel is a state of the field, not a path, so it never makes a row.
   that each `[kind=…]` value is one of the union's discriminator values.
   Rule paths keep their own syntax and never use `[kind=…]`.
 - **`meta` is outside lineage.**
-  The tooling sets `meta.schema_version`, and `meta.fingerprints` hashes whole sections,
+  The tooling sets `meta.schema_version`, and `meta.fingerprints` hashes whole slices,
   so `meta` makes no rows and carries no `x-origin`.
 - **The walker defines the count.**
   The check and the explorer both walk the models with the same path walker,

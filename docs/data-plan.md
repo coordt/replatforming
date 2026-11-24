@@ -49,9 +49,9 @@ Each node also has:
 - **ticket:** Optional URL of the node's ticket.
   See [Tickets](#tickets).
 - **requires:** A list of [edges](#edges), empty by default.
-- **fingerprints:** A map of section name to hash for the sections of `target_state.yaml` the node reads,
-  empty by default.
-  Section names follow [Sections and fingerprints](data-target-state.md#sections-and-fingerprints).
+- **fingerprints:** A map of slice name to hash for the slices of `target_state.yaml` the node reads, empty by default.
+  Slice names follow [Slices and fingerprints](data-target-state.md#slices-and-fingerprints);
+  the slices come from the task's `reads`.
   They track the current values until the node is `complete`, then freeze,
   and they exclude the fields sourced from the node's own task id.
   See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
@@ -83,7 +83,8 @@ The planner decides a node's status from data alone, taking the first rule that 
 2. The trigger can't be evaluated yet because it reads a `pending_decision` or `unknown` input: `waiting_on_inputs`.
 3. Every readiness check is `done` or `not_needed`, or, for a decision task, the Decision is `made`: `complete`.
    A node can be `complete` with no ticket, such as an Isolation Zone another team built.
-4. Some check is `unknown`, or a section the node reads isn't settled: `waiting_on_inputs`.
+4. Some check is `unknown`, or a slice the node reads isn't [settled](data-target-state.md#slices-and-fingerprints)
+   for it: `waiting_on_inputs`.
 5. Otherwise, where some check is `not_started` or `requested`: `planned`.
 
 How triggers and checks are evaluated is in [The task catalog](flow-planning.md#the-task-catalog)

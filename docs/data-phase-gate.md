@@ -1,6 +1,6 @@
 # Phase gate
 
-One tool in `tools/` runs locally and in CI, and reports each stage below per `target_state` section.
+One tool in `tools/` runs locally and in CI, and reports each stage below per layer and environment.
 It reads the data files, `decisions/`, and the catalogs.
 It does not hold back `target_state.yaml`: the target-state agent writes that file on every run,
 with `pending_decision` for whatever is outstanding, so a target field can never block the decision it depends on.
@@ -11,11 +11,11 @@ and `target_state` shows `pending_decision` for its `will_migrate`.
 
 ## Gate scope
 
-The gate is evaluated per [part](data-target-state.md#parts) and environment.
-For example, the infrastructure part of DEV can pass while its application part
+The gate is evaluated per [layer](data-target-state.md#layers) and environment.
+For example, the infrastructure layer of DEV can pass while its application layer
 and every later environment stay blocked.
-The TLA-level gate passes only when every part has passed in every environment.
-A part's result is its completion record: when `reference/` changes, only the parts whose result changes reopen.
+The TLA-level gate passes only when every layer has passed in every environment.
+A layer's result is its completion record: when `reference/` changes, only the layers whose result changes reopen.
 
 ## Decisions stage
 
@@ -28,12 +28,14 @@ See [Decision status](data-decisions.md#decision-status).
 While any of its items is not `decided`, the gate reports it as `proposed` for the whole TLA,
 and no later stage can finish.
 
-A `target_state` section is settled when every Decision that feeds it is `made`, it has no empty, `unknown`,
-`pending_decision`, or `pending_evidence` values, and rerunning the target-state agent changes nothing.
+A [slice](data-target-state.md#slices-and-fingerprints) is settled when every Decision that feeds it is `made`,
+it has no empty, `unknown`, `pending_decision`, or `pending_evidence` values,
+and rerunning the target-state agent changes nothing.
+A slice is settled for a node when it is settled once the fields sourced from the node's own task are ignored.
 A run applies cascades for at most 3 rounds.
 If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates.
 `create` passes.
-Parts of a TLA can move ahead while other Decisions are `proposed`.
+Layers of a TLA can move ahead while other Decisions are `proposed`.
 
 ## Readiness stage
 
@@ -58,7 +60,7 @@ Discovery is complete for the TLA when:
 
 1. Every Decision that is not `obsolete` is `made`, including `will_migrate` for every repository.
 2. `target_state.yaml` has no empty, `unknown`, `pending_decision`, or `pending_evidence` values,
-   and every part has passed in every environment.
+   and every layer has passed in every environment.
 3. Every open question linked from `open_questions_url` is closed.
 4. Every capability evidence file `evidence/capability-<id>.md` has an evidence block with no `unknown` `applicability`
    or `activation` (ADR 0022, [Capability evidence](flow-discovery.md#capability-evidence)).

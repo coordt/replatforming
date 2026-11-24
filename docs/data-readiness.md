@@ -46,7 +46,7 @@ Each catalog entry has:
 The catalog is not pinned.
 Adding a check means adding a catalog entry,
 and existing `readiness.yaml` files then fail the gate on the next run until the new check is investigated.
-This may reopen the affected parts.
+This may reopen the affected layers.
 
 ### Infrastructure and registration checks
 

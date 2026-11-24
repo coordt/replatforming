@@ -18,7 +18,7 @@ and every ticket for the effort is closed with its results recorded.
 The flow has three phases, and each one produces the input for the next.
 
 1. **Discovery** gathers evidence of the application's current state, then evolves the target state through decisions,
-   section by section, until it settles.
+   slice by slice, until it settles.
    Its output is a set of structured data files for the application.
    See [Discovery](flow-discovery.md).
 2. **Planning and orchestration** turns everything that needs doing
@@ -29,14 +29,14 @@ The flow has three phases, and each one produces the input for the next.
    See [Transformation](flow-transformation.md).
 
 The phases are not strictly sequential.
-A section of the target state can settle while other decisions are still open,
-and planning can create a ticket as soon as every section it reads is settled.
+A slice of the target state can settle while other decisions are still open,
+and planning can create a ticket as soon as every slice it reads is settled.
 Decisions can also arise during planning and transformation,
-in which case they send the affected part back to discovery.
+in which case they send the affected layer back to discovery.
 
 ```mermaid
 flowchart LR
-    D["Discovery"] -->|"each section, once settled"| P["Planning and orchestration"]
+    D["Discovery"] -->|"each slice, once settled"| P["Planning and orchestration"]
     P -->|"tickets"| T["Transformation"]
     P -.->|"new decision"| D
     T -.->|"new evidence or decision"| D

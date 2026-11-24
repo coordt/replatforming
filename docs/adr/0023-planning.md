@@ -32,6 +32,10 @@ Each task has:
   the task's node for an environment requires its node for the previous environment.
 - **changes_repository:** for a transformation, either `application` (the repository of its node) or `infrastructure`
   (the TLA's infrastructure repository).
+- **reads:** the layers (`infrastructure`, `application`) its nodes depend on for their content.
+  A node reads the slices of those layers for its own environment and repository,
+  and for every environment or repository its scope doesn't have.
+  A task without `reads` reads no slices.
 
 A **transformation** is an agent-run task that makes a change:
 its executor is a `skill` whose parent is a transformation skill.
@@ -60,10 +64,10 @@ While a task's trigger holds, its node exists.
 A task whose work was done elsewhere is a `complete` node with no ticket,
 so a task that requires it never points at a missing node.
 
-**A Decision gates work through triggers and sections, never through `requires`.**
+**A Decision gates work through triggers and slices, never through `requires`.**
 A node whose trigger reads an item of a Decision that isn't `made` doesn't exist yet,
 and nodes that require it are `waiting_on_inputs`.
-A node that reads a section a Decision feeds is `waiting_on_inputs` until that section is settled.
+A node that reads a slice a Decision feeds is `waiting_on_inputs` until that slice is settled for it.
 Decision type ids are valid in `requires` only on decision types, where they are derived from `when`.
 A decision task's node is in the plan while its Decision is `proposed`, is `complete` once it is `made`,
 and is `withdrawn` when it is `obsolete`.
@@ -90,7 +94,7 @@ The planner decides a node's status from data alone, taking the first rule that 
 1. The trigger is false: `withdrawn`.
 2. The trigger can't be evaluated yet because it reads a `pending_decision` or `unknown` input: `waiting_on_inputs`.
 3. Every check is `done` or `not_needed`, or, for a decision task, the Decision is `made`: `complete`.
-4. Some check is `unknown`, or a section the node reads isn't settled: `waiting_on_inputs`.
+4. Some check is `unknown`, or a slice the node reads isn't settled for it: `waiting_on_inputs`.
 5. Otherwise, where some check is `not_started` or `requested`: `planned`.
 
 Whether a planned node is blocked follows from its edges and isn't stored.
@@ -142,7 +146,7 @@ Plan time is the complete check, because whether one `applies_when` implies anot
 
 ## The plan file
 
-`plan.yaml` holds the nodes, their edges, and each node's status, ticket and the fingerprints of the sections it reads.
+`plan.yaml` holds the nodes, their edges, and each node's status, ticket and the fingerprints of the slices it reads.
 It has a Pydantic model and a schema version, and it is migrated like other versioned files (ADR 0020).
 Nobody edits it by hand.
 The planner owns every field except `ticket`, which Ariad writes once when it creates the node's ticket,
@@ -180,7 +184,7 @@ CI runs the planner and fails when the committed `plan.yaml` is out of date.
   A check observes the world, and a task does work.
 - **A readiness status as a trigger:** rejected because existence would then come from two sources,
   and the same condition would be stated on both the task and the check.
-- **Any task may `require` a decision type:** rejected because triggers and section settledness already order work
+- **Any task may `require` a decision type:** rejected because triggers and slice settledness already order work
   after a Decision, and at a finer grain.
   The cost is that a task's ticket shows no relationship to the decision ticket.
 - **Decision task `requires` declared as well as derived from `when`:** rejected

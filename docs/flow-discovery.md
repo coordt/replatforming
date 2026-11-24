@@ -16,7 +16,7 @@ Discovery is a loop with four stages:
    The target-state agent applies the capability catalog, the other Rules and the human decisions to the current state,
    and produces the target state and the decisions that remain open.
 4. **Assess readiness.**
-   As target-state sections settle, readiness evidence is compared against them.
+   As target-state slices settle, readiness evidence is compared against them.
    A finding that changes a suggestion makes the affected decisions stale and returns discovery to stage 3.
 
 Discovery is done when all decisions are made, the target state has no unknowns, and every open question is closed.
@@ -31,9 +31,9 @@ flowchart TD
     DA --> TS["target_state.yaml"]
     DA --> DEC["decisions/ with suggestions"]
     DEC -->|"human decides, Git commit"| DA
-    TS --> GATE{"Phase gate: section settled?"}
+    TS --> GATE{"Phase gate: slice settled?"}
     GATE -->|"no"| DA
-    GATE -->|"yes"| NEXT["Section available to planning"]
+    GATE -->|"yes"| NEXT["Slice available to planning"]
     NEXT --> RA["Readiness assessment"]
     EV -->|"extraction agent"| RD["readiness.yaml"]
     RD --> RA
@@ -152,7 +152,7 @@ Each run of the target-state agent:
 4. Rewrites the suggestions in each Decision, using the triggers and suggestion definitions in the decision catalog.
 5. Writes `data/<tla>/target_state.yaml`.
    A value derived from a decision cites that decision's item ID,
-   and the fingerprint of each part and environment section goes in `meta.fingerprints`.
+   and the fingerprint of each slice goes in `meta.fingerprints`.
 6. Opens and closes decision tickets.
 
 ### Configuration
@@ -162,14 +162,14 @@ It also confirms removals.
 Contract settings join it as new items.
 `target_state.yaml` is the single source of these names for every transformation.
 
-### When a section is settled
+### When a slice is settled
 
-A section of the target state is settled when the [phase gate](data-phase-gate.md#phase-gate) reports it settled.
-Parts of a TLA can move ahead while other decisions remain open.
+A slice of the target state is settled when the [phase gate](data-phase-gate.md#phase-gate) reports it settled.
+Layers of a TLA can move ahead while other decisions remain open.
 
 ## Readiness assessment
 
-As sections settle, the readiness evidence is compared against them.
+As slices settle, the readiness evidence is compared against them.
 The result is extracted into `data/<tla>/readiness.yaml`.
 A finding that changes a suggestion makes the affected decisions stale and returns discovery to the target-state loop.
 Planning later uses `readiness.yaml` to decide what each prerequisite needs.
@@ -185,8 +185,8 @@ Open questions (`open_questions_url`) are different: they are gaps in discovery,
 - One decision has one file and one ticket.
   The Git commit, not the ticket, is the decision.
 - `target_state.yaml` is recomputed from the current `../reference` on every run.
-  A rule change therefore applies on the next run and may reopen the parts it affects.
-  The [phase gate](../data-phase-gate.md#gate-scope) tracks completion per part and environment.
+  A rule change therefore applies on the next run and may reopen the layers it affects.
+  The [phase gate](../data-phase-gate.md#gate-scope) tracks completion per layer and environment.
 - Decisions can also arise in planning and transformation, including from readiness results.
   They use the same files and mechanism and return discovery to the loop.
   Affected tickets are handled as described in the
