@@ -21,7 +21,7 @@ Terms (Lineage map, Origin, Rule, Gap, Blocked field) are defined in `../../GLOS
   Current-state data and decisions that feed no target field are out of scope.
 - **Not a Gap:** a field that is `pending_decision`, or a field that is absent because its condition isn't met.
   A Gap is only a field with no defined path.
-- **Groups:** the target-state sections are for readability only.
+- **Groups:** grouping the target-state fields is for readability only.
   They are not rules.
 - **Out of this effort:** turning Gaps and model findings into work (see Follow-up work).
 

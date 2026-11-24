@@ -31,7 +31,7 @@ The ticket names the inputs and may add checks specific to its scope.
 
 1. **Check the inputs.**
    Read the ticket and `target_state.yaml`.
-   If the fingerprints recorded on the ticket no longer match the current sections,
+   If the fingerprints recorded on the ticket no longer match the current slices,
    stop and note on the ticket that its inputs changed; Ariad rewrites the ticket from the plan.
    This also covers a transformation that a person started directly.
 2. **Check the baseline.**
@@ -65,9 +65,8 @@ The shared context agents then handle it through decisions, as described in [Dis
 ## When the target state changes
 
 Each node in `plan.yaml`, and its ticket,
-records the per part and environment [sections](data-target-state.md#sections-and-fingerprints) of the target state
-that it reads.
-When those sections change, the planner handles the node by its status
+records the [slices](data-target-state.md#slices-and-fingerprints) of the target state that it reads.
+When those slices change, the planner handles the node by its status
 (see [The plan never forgets](flow-planning.md#the-plan-never-forgets)):
 
 - A node that is not complete takes the new fingerprints, and Ariad rewrites its ticket.

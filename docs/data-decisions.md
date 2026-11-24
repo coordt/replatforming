@@ -102,8 +102,8 @@ It still follows its catalog entry's `rules`.
 A **fingerprint** is a hash of a record's canonical JSON.
 A suggestion's fingerprint covers every field except `raised_by`,
 so only a change in what is suggested can make an item stale.
-The same mechanism fingerprints `target_state` sections for tickets.
-See [Sections and fingerprints](data-target-state.md#sections-and-fingerprints).
+The same mechanism fingerprints `target_state` slices for tickets.
+See [Slices and fingerprints](data-target-state.md#slices-and-fingerprints).
 
 ## Decision status
 
@@ -121,7 +121,7 @@ The Git commit, not the ticket, records the answers.
 
 Decisions may also be raised during planning and transformation, for example from readiness results.
 They use the same files, hold back the nodes that require them until `made`,
-and re-open the gate only for the dependent sections.
+and re-open the gate only for the dependent slices.
 
 ## Decision catalog
 
@@ -136,7 +136,7 @@ Each entry has:
   as a `when` condition, so its items are raised when the data changes.
   When `when` stops holding, its items become `obsolete`.
   Repository-scoped decision types require `will_migrate.<repository>` to be decided `true`,
-  so items for a repository that is not migrating are never raised and nothing from it reaches the target sections.
+  so items for a repository that is not migrating are never raised and nothing from it reaches the target state.
 - **requires:** Optional.
   Task ids the [decision task](flow-planning.md#decision-tasks) needs complete first,
   for prerequisites `when` cannot express.
@@ -144,7 +144,7 @@ Each entry has:
 - **schema:** The item fields of each item, as JSON Schema (2020-12) written in YAML,
   with `if`/`then` for conditional requirements.
 - **suggestion:** How the target-state agent computes the suggestion.
-- **sections:** The `target_state` sections the decision type feeds.
+- **sections:** The `target_state` field paths the decision type feeds.
 - **rules:** Cross-item and cross-file checks the [phase gate](data-phase-gate.md#phase-gate) runs
   for each Decision of this type, as prose `check:` lines.
 

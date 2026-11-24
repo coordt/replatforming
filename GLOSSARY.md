@@ -58,10 +58,25 @@ _Avoid_: Missing mapping, orphan field
 It has an Origin, so it is not itself a Gap, but it can't be filled until the Gap is closed.
 _Avoid_: Transitive Gap, derived Gap
 
+**Layer**: One of the two halves of the target state for one environment, `infrastructure` or `application`.
+Each layer is gated separately.
+_Avoid_: Part, tier, half
+
+**Slice**: The fields of one layer for one environment and, in the application layer, one repository,
+named `infrastructure.<environment>` or `application.<environment>.<repository>`.
+TLA-level fields such as `environments` belong to every slice.
+A slice is the unit a fingerprint covers.
+_Avoid_: Section, part, cell
+
+**Settled**: A slice is settled when every Decision that feeds it is `made`, it has no empty, `unknown`,
+`pending_decision`, or `pending_evidence` value, and rerunning the target-state agent changes nothing.
+A slice is settled for a node when it is settled once the fields sourced from the node's own task are ignored.
+_Avoid_: Ready, resolved, final
+
 ### Decisions
 
 **Decision type**: An entry in the decision catalog `reference/decisions.yaml`: its question, trigger, item schema,
-suggestion method, sections, and rules.
+suggestion method, the target-state fields it feeds, and rules.
 It is the same for every TLA.
 _Avoid_: Catalog entry, potential decision, decision point, decision definition, decision model
 
@@ -95,7 +110,7 @@ _Avoid_: Decision, choice, response
 It never answers an item.
 _Avoid_: Decision agent
 
-**Phase gate**: The read-only check that reports, per part and environment, which Decisions are `made`,
+**Phase gate**: The read-only check that reports, per layer and environment, which Decisions are `made`,
 which readiness checks pass, and whether the Discovery phase is complete.
 "Phase" means a phase of the flow, not of the plan, which has none.
 _Avoid_: Gate, readiness gate, validation
@@ -188,6 +203,7 @@ _Avoid_: Schedule, roadmap
 and a follow-up ordinal.
 Its status is `waiting_on_inputs`, `planned`, `complete`, or `withdrawn`.
 It has at most one ticket.
+A node reads the slices its task's `reads` names; their fingerprints are the node's fingerprints.
 _Avoid_: Step, job, task instance
 
 **Requires**: A task's declared dependency on another task.
@@ -196,6 +212,11 @@ It is the only declared source of edges between nodes; the planner also generate
 A required task with no node is an error unless a named edge condition excludes it.
 A task never requires a decision type; only decision types do.
 _Avoid_: After, blocks, depends on
+
+**Reads**: The layers a task's nodes depend on for their content, declared in the task catalog.
+A node reads the slices of those layers for its own environment and repository,
+and for every environment or repository its scope doesn't have.
+_Avoid_: Inputs, consumes, uses
 
 **Edge**: One entry in a node's `requires` in `plan.yaml`: the required node's key, the kind that produced it
 (`requires`, `environments_in_order`, `same_repository`, or `follow_up`),

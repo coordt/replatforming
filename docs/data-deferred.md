@@ -4,7 +4,7 @@ These were considered and intentionally left for a later revision:
 
 - `current_state` coverage for batch or scheduled jobs, observability, and CI/CD pipelines.
 - Target-state sources for these `current_state` fields.
-  They are evidence-only until a decision and a `target_state` section are defined for them,
+  They are evidence-only until a decision and the `target_state` fields it feeds are defined for them,
   so nothing derives dependency upgrades or containerization from them yet.
   `runtime_behavior` is not an Origin of any target-state field,
   but its probe settings may inform the `deployment` decision's suggestion for probes:
