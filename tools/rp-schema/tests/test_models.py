@@ -16,6 +16,24 @@ def _schema():
     return export_schema()
 
 
+def test_catalog_uses_checks_and_config_is_new():
+    """Every decision type has `checks:`, not `rules:`; config requires boolean `is_new` (`true` needs `reason`)."""
+    from pathlib import Path
+
+    import yaml
+
+    decisions = yaml.safe_load((Path(__file__).parents[3] / "reference" / "decisions.yaml").read_text())["decisions"]
+    assert all("checks" in d and "rules" not in d for d in decisions)
+    schema = next(d for d in decisions if d["id"] == "config")["schema"]
+    assert "origin" not in schema["properties"] and "is_new" in schema["required"]
+    assert schema["properties"]["is_new"] == {"type": "boolean"}
+    rule = {
+        "if": {"properties": {"is_new": {"const": True}}, "required": ["is_new"]},
+        "then": {"required": ["reason"]},
+    }
+    assert rule in schema["allOf"]
+
+
 def _refs(node):
     """Yield every $ref target name under node."""
     if isinstance(node, dict):
@@ -83,7 +101,7 @@ def test_sentinels_are_single_member_shared_definitions():
     assert defs["Unknown"]["enum"] == ["unknown"]
     assert defs["PendingDecision"]["enum"] == ["pending_decision"]
     assert defs["Create"]["enum"] == ["create"]
-    assert defs["PendingEvidence"]["enum"] == ["pending_evidence"]
+    assert defs["PendingTaskResult"]["enum"] == ["pending_task_result"]
 
 
 def test_pending_decision_only_reachable_from_target_state():
@@ -234,7 +252,7 @@ def test_decision_file_round_trip():
             "x": {
                 "disposition": "token_claim",
                 "target": "department",
-                "raised_by": {"trigger": "attribute_consumed", "inputs": ["a"]},
+                "raised_by": {"inputs": ["a"]},
             }
         },
         decisions={"x": {"disposition": "token_claim", "decided_by": "A", "fingerprint": "9f2c41d7"}},
@@ -271,11 +289,11 @@ def test_infrastructure_deployed_results_hold_networks_and_store_endpoints_per_e
     assert m.__name__ in _schema()["$defs"]
 
 
-def test_audience_is_pending_evidence_until_onboarded_but_tenant_is_not():
-    """Only the task-sourced `audience` names the `pending_evidence` sentinel in the export."""
+def test_audience_is_pending_task_result_until_onboarded_but_tenant_is_not():
+    """Only the task-sourced `audience` names the `pending_task_result` sentinel in the export."""
     props = _schema()["$defs"]["EnvironmentToken"]["properties"]
-    assert {"$ref": "#/$defs/PendingEvidence"} in props["audience"]["anyOf"]
-    assert "PendingEvidence" not in json.dumps({k: v for k, v in props.items() if k != "audience"})
+    assert {"$ref": "#/$defs/PendingTaskResult"} in props["audience"]["anyOf"]
+    assert "PendingTaskResult" not in json.dumps({k: v for k, v in props.items() if k != "audience"})
 
 
 def test_current_state_accepts_doc_example_and_sentinels():

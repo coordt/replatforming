@@ -79,7 +79,7 @@ When those slices change, the planner handles the node by its status
 > A small state diagram of node statuses.
 > Normal path: `waiting_on_inputs` → `planned` (inputs settled; Ariad creates the ticket) → `complete`
 > (every check `done` or `not_needed`).
-> Any status → `withdrawn` when the trigger goes away.
+> Any status → `withdrawn` when the task trigger goes away.
 > `complete` → a follow-up node with the next `n` when its frozen fingerprints no longer match or its check regresses.
 > A `planned` node whose fingerprints change stays `planned`, and its ticket is rewritten.
 

@@ -217,7 +217,7 @@ It writes `evidence/tasks/infrastructure_deployed/<environment>.yaml` and nothin
 and extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) from it.
 That result is the only source of the migrated data store endpoints that `flows` needs,
 and it confirms the `tla_info.deployed_networks` entries for `networks`.
-Until it has an entry for the environment, `flows` for that environment is `pending_evidence`,
+Until it has an entry for the target environment, `flows` for that environment is `pending_task_result`,
 and the rest of the application layer is computed as usual.
 
 ## Network and Naming
@@ -345,7 +345,7 @@ One record per `remove` config decision.
 
 - **item:** The config decision item ID.
 - **retired_capabilities:** The capabilities that justify the removal.
-- **consumers:** The `file` and `capability` records copied from the config item,
+- **consumers:** The `file` and `capability` records copied from the config record,
   so a removal transformation knows which code to change.
 
 The target-state agent suggests `remove` only when the item has at least one consumer with a `capability`
@@ -427,11 +427,11 @@ authorization:
         tenant: <tenant-id>
       UAT:
         issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
-        audience: pending_evidence
+        audience: pending_task_result
         tenant: <tenant-id>
       PROD:
         issuer: https://login.microsoftonline.com/<tenant-id>/v2.0
-        audience: pending_evidence
+        audience: pending_task_result
         tenant: <tenant-id>
   roles: [MMD.Admin]
   claims: [oid, tid]
@@ -457,7 +457,7 @@ Each field of `authorization` comes from its own decision type, not from a singl
   `tenant` comes from `reference/entra-tenants.yaml`.
   `audience` is the client ID of the API's app registration, the `aud` of a v2.0 access token,
   from the [`entra_onboarding` task result](data-task-results.md#entra_onboarding).
-  It is `pending_evidence` until the environment is onboarded.
+  It is `pending_task_result` until the target environment is onboarded.
   `issuer` is `https://login.microsoftonline.com/{tenant}/v2.0`.
 - **authorization.roles:** The `app_role` of every `app_roles` item decided `app_role`.
   Role definitions only.
@@ -570,7 +570,7 @@ One record per [data store](data-current-state.md#data-stores) record that is no
 A kept store (`disposition: keep`) has a `destination` (`ip` and `ports`), its endpoint where it stays.
 A migrated store (`disposition: migrate`) has a `deployed_endpoint` instead,
 from the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed),
-and it is `pending_evidence` until the environment is deployed.
+and it is `pending_task_result` until the target environment is deployed.
 
 ## Target Integrations
 
@@ -617,5 +617,5 @@ and only where the source and destination networks differ.
 - **destination:** The endpoint and ports of the flow: a migrated store's `deployed_endpoint`,
   a kept store's `destination`, or the integration's `destinations` entry.
 
-Until `task_results/infrastructure_deployed.yaml` has an entry for the environment,
-the environment's flows are `pending_evidence`.
+Until `task_results/infrastructure_deployed.yaml` has an entry for the target environment,
+the target environment's flows are `pending_task_result`.

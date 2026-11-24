@@ -1589,15 +1589,11 @@
           "title": "Namespace",
           "type": "string"
         },
-        "origin": {
+        "is_new": {
           "default": null,
-          "description": "Whether the config item was found in the current state or is new.",
-          "enum": [
-            "discovered",
-            "new"
-          ],
-          "title": "Origin",
-          "type": "string"
+          "description": "True when the config item is new, false when it was discovered in the current state.",
+          "title": "Is New",
+          "type": "boolean"
         },
         "repository": {
           "default": null,
@@ -2501,10 +2497,10 @@
               "type": "string"
             },
             {
-              "$ref": "#/$defs/PendingEvidence"
+              "$ref": "#/$defs/PendingTaskResult"
             }
           ],
-          "description": "Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. `pending_evidence` until the environment is onboarded to Entra.",
+          "description": "Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. `pending_task_result` until the target environment is onboarded to Entra.",
           "examples": [
             "11111111-2222-3333-4444-555555555555"
           ],
@@ -3917,12 +3913,12 @@
       "title": "PendingDecision",
       "type": "string"
     },
-    "PendingEvidence": {
+    "PendingTaskResult": {
       "description": "A task result has not landed yet. Appears only in target_state, on task-sourced fields.",
       "enum": [
-        "pending_evidence"
+        "pending_task_result"
       ],
-      "title": "PendingEvidence",
+      "title": "PendingTaskResult",
       "type": "string"
     },
     "PlanFile": {
@@ -4067,16 +4063,8 @@
     },
     "RaisedBy": {
       "additionalProperties": false,
-      "description": "The catalog trigger that fired a suggestion and the inputs behind it.",
+      "description": "The inputs behind a suggestion. The decision trigger that fired is implied by the item's decision type.",
       "properties": {
-        "trigger": {
-          "description": "The catalog trigger that fired.",
-          "examples": [
-            "attribute_consumed"
-          ],
-          "title": "Trigger",
-          "type": "string"
-        },
         "inputs": {
           "description": "Inputs behind the suggestion: other item IDs, current-state fields, or evidence files.",
           "examples": [
@@ -4092,7 +4080,6 @@
         }
       },
       "required": [
-        "trigger",
         "inputs"
       ],
       "title": "RaisedBy",
@@ -5330,10 +5317,10 @@
               "$ref": "#/$defs/PendingDecision"
             },
             {
-              "$ref": "#/$defs/PendingEvidence"
+              "$ref": "#/$defs/PendingTaskResult"
             }
           ],
-          "description": "The network flows covering the integrations and data stores that cross networks. `pending_evidence` until `task_results/infrastructure_deployed.yaml` has an entry for the environment.",
+          "description": "The network flows covering the integrations and data stores that cross networks. `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for the target environment.",
           "title": "Flows"
         },
         "workload_identity": {
@@ -6641,11 +6628,11 @@
               "$ref": "#/$defs/rp_schema__models__target_state__Destination"
             },
             {
-              "$ref": "#/$defs/PendingEvidence"
+              "$ref": "#/$defs/PendingTaskResult"
             }
           ],
           "default": null,
-          "description": "The deployed endpoint of a migrated store. `pending_evidence` until the infrastructure is deployed in the target environment that `source_environment` maps to. Absent for a kept store.",
+          "description": "The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed in the target environment that `source_environment` maps to. Absent for a kept store.",
           "title": "Deployed Endpoint",
           "x-origin": {
             "note": "The entry keyed by the store's `name`.",

@@ -40,7 +40,7 @@ The Helm values files, App Config stores, and Key Vaults are the source of truth
 A **current environment** is a deployed place named in `current_state.environments`, such as `DEV`, `UAT`, or `PROD`.
 A **profile** is an application-level selector the code uses to choose a set of configuration, such as a Spring profile.
 A profile may be used in several environments, and an environment may use several profiles.
-Config items record both as lists: the environment says where the item is used,
+Config records hold both as lists: the environment says where the config record is used,
 and the profile says which configuration set the application loads it from.
 
 ## Evidence

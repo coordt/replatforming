@@ -13,9 +13,8 @@ from .base import Meta, Model, Opt
 
 
 class RaisedBy(Model):
-    """The catalog trigger that fired a suggestion and the inputs behind it."""
+    """The inputs behind a suggestion. The decision trigger that fired is implied by the item's decision type."""
 
-    trigger: str = Field(description="The catalog trigger that fired.", examples=["attribute_consumed"])
     inputs: list[str] = Field(
         description="Inputs behind the suggestion: other item IDs, current-state fields, or evidence files.",
         examples=[["current_state.repositories.reponame1.ldap_lookups.find-user-by-sam"]],
@@ -100,8 +99,9 @@ class DecisionItem(Model):
     )
     namespace: Opt[str] = Field(default=None, description="The cluster namespace.", examples=["orders"])
     # config
-    origin: Opt[Literal["discovered", "new"]] = Field(
-        default=None, description="Whether the config item was found in the current state or is new."
+    is_new: Opt[bool] = Field(
+        default=None,
+        description="True when the config item is new, false when it was discovered in the current state.",
     )
     repository: Opt[str] = Field(default=None, description="Repository name the item belongs to.")
     name: Opt[str] = Field(default=None, description="Name of the item.")

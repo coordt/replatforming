@@ -34,7 +34,7 @@ Each catalog entry has:
   (the query or lookup to perform), and `performer` (`agent` or `human`).
 - **detail:** Optional check-specific fields to record, with allowed values.
 - **applies_when:** None, and `rp-schema check` rejects one.
-  A check applies wherever its task has a node, so its condition is its task's trigger (ADR 0023).
+  A check applies wherever its task has a node, so its condition is its task's task trigger (ADR 0023).
 - **task:** Required.
   The id of the task in `reference/tasks.yaml` that does the check's work,
   such as `entra_onboarding` for `app_registration`.
@@ -141,7 +141,7 @@ one per application repository with `will_migrate` true.
 ## Relationship to planning
 
 Planning turns everything that needs doing into task nodes (ADR 0023).
-A task's trigger decides whether its node exists.
+A task's task trigger decides whether its node exists.
 Its checks decide where the node stands, and they order nothing (ADR 0023).
 A `create` value in `target_state` means the matching repository check is `not_started`.
 
