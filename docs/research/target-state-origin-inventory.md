@@ -107,8 +107,8 @@ Conditions: `on_prem` only when `on_prem_access_required` is true; `ckp_cluster`
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
-| `networks.*[*].name` | azure: Direct `ti.deployed_networks.*.*.name`; on_prem: Rule `networks.yaml`; ckp_cluster: Rule `networks.yaml`, chosen by Decision `ckp_cluster.ckp_cluster` | per kind | | TS L181 |
-| `networks.*[*].kind` | Direct `ti.deployed_networks.*.*.kind` (azure); Rule `networks.yaml` (on_prem, ckp_cluster) | | | TS L182 |
+| `networks.*[*].name` | azure: Direct `ti.deployed_networks.*` (the VNet name, the map key); on_prem: Rule `networks.yaml`; ckp_cluster: Rule `networks.yaml`, chosen by Decision `ckp_cluster.ckp_cluster` | per kind | | TS L181 |
+| `networks.*[*].kind` | Direct `ti.deployed_networks.*` (azure, always `azure`); Rule `networks.yaml` (on_prem, ckp_cluster) | | | TS L182 |
 | `networks.*[*].subscription` | azure: Direct `ti.deployed_networks.*.*.subscription`; ckp_cluster: Rule `networks.yaml` | kind azure or ckp_cluster | | TS L183 |
 | `networks.*[*].subnets` | Direct `ti.deployed_networks.*.*.subnets` | kind azure | | TS L187 |
 | `networks.*[*].cidr` | Direct `ti.deployed_networks.*.*.cidr` | kind azure | | |

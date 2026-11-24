@@ -1084,12 +1084,12 @@ class TargetState(Model):
         if self.target_platform != "aca" or not isinstance(self.networks, dict):
             return self
         for env, records in self.networks.items():
-            n = sum(
+            aca_subnets = sum(
                 s.delegation == ACA_DELEGATION
                 for r in records
                 if isinstance(r, AzureNetwork) and isinstance(r.subnets, dict)
                 for s in r.subnets.values()
             )
-            if n > 1:
-                raise ValueError(f"{env}: aca needs one {ACA_DELEGATION} subnet, found {n}")
+            if aca_subnets > 1:
+                raise ValueError(f"{env}: aca allows at most one {ACA_DELEGATION} subnet, found {aca_subnets}")
         return self
