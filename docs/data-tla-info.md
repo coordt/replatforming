@@ -25,6 +25,7 @@ isolation_zone_repo: https://github.com/example/apm0000001-tst-isolation-zone
 target_regions:
   - centralus
   - eastus2
+on_prem_access_required: true
 deployed_networks: ...
 ```
 
@@ -63,13 +64,16 @@ This data comes from static documents and describes the TLA and the work scope.
 - **target_regions:** A list of target regions, or `unknown`.
   For example, `centralus`, `eastus2`.
   Copied to `target_state.regions`.
+- **on_prem_access_required:** `true`, `false` or `unknown`.
+  It is `true` when the solution design document shows the application needs access to the on-prem network.
+  Copied to `target_state.on_prem_access_required`.
 - **deployed_networks:** A map of environment name to the `azure`
   [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents.
   It seeds the `azure` records of `target_state.networks`,
   and the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) confirms it.
   It holds no `on_prem` or `ckp_cluster` records.
   Those come from `reference/networks.yaml`,
-  see `target_state.on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
+  see `on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
 
 Typical sources of evidence for this section are:
 

@@ -29,7 +29,6 @@ MODEL_FINDINGS = {
     "DataStore.item",
     "Integration.item",
     "ContractSetting.item",
-    "TargetState.on_prem_access_required",
     "EnvironmentToken.issuer",  # no input is named
     "EnvironmentToken.audience",
     "EnvironmentToken.tenant",

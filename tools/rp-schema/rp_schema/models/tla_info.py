@@ -87,6 +87,13 @@ class TlaInfo(Model):
         description="List of target regions. Copied to `target_state.regions`.",
         examples=[["centralus", "eastus2"]],
     )
+    on_prem_access_required: Maybe[bool] = Field(
+        description=(
+            "`true` when the solution design document (SDD) shows the application needs access to the on-prem "
+            "network. Copied to `target_state.on_prem_access_required`."
+        ),
+        examples=[True],
+    )
     deployed_networks: Opt[dict[str, list[DeployedNetwork]]] = Field(
         default=None,
         description=(

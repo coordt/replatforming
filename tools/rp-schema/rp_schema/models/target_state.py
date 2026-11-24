@@ -957,8 +957,8 @@ class TargetState(Model):
         ),
         json_schema_extra={
             "x-origin": {
-                "gap": "It is derived from the solution design document (SDD) evidence, but no decision, "
-                "`tla_info` field or `current_state` field records that evidence."
+                "direct": "tla_info.on_prem_access_required",
+                "note": "`tla_info.on_prem_access_required` may be `unknown`, and no decision resolves it.",
             }
         },
     )

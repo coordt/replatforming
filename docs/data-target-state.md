@@ -113,7 +113,7 @@ deployment:
   Whether each exists is the `infrastructure_repo` [readiness check](data-readiness.md).
 - **isolation_zone_repo:** The isolation zone repository URL, copied from `tla_info.isolation_zone_repo`.
   Whether it exists is the `isolation_zone` [readiness check](data-readiness.md).
-- **on_prem_access_required:** `true` or `false`.
+- **on_prem_access_required:** `true` or `false`, copied from `tla_info.on_prem_access_required`.
   It is `true` when the target state needs access to the on-prem network.
   When `true`, `networks` includes the `on_prem` record from `reference/networks.yaml`.
 - **networks:** A map of environment name to a list of [network records](#network-and-naming).

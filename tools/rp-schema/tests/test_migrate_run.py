@@ -25,6 +25,7 @@ TLA = {
     "infrastructure_repos": ["https://x/apm1-abc-infrastructure"],
     "isolation_zone_repo": "https://x/apm1-abc-isolation-zone",
     "target_regions": "unknown",
+    "on_prem_access_required": "unknown",
 }
 DECISIONS = {"meta": {"schema_version": 1}, "suggestions": {}, "answers": {}}
 
