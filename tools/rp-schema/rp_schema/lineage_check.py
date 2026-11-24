@@ -453,7 +453,7 @@ def check_capabilities(reference: Path) -> list[str]:
 
 
 def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Path) -> list[str]:
-    """Check the internal references of every `decisions.yaml` entry: `trigger` and `resolves_in`."""
+    """Check every `decisions.yaml` entry: `trigger`, `resolves_in`, and no retired `sections` key."""
     entries, problem = load_decisions(reference)
     if problem:
         return [problem]
@@ -463,6 +463,8 @@ def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Pat
         if not isinstance(d, dict) or not isinstance(d.get("id"), str):
             problems.append(f"decisions[{i}]: not a mapping with a string id")
             continue
+        if "sections" in d:
+            problems.append(f"{d['id']}: sections: renamed to feeds")
         problems += [f"{d['id']}: {p}" for p in _trigger_problems(d.get("trigger"), ctx)]
         if "resolves_in" in d and (err := rule_problem(reference, d["resolves_in"])):
             problems.append(f"{d['id']}: resolves_in: {err}")

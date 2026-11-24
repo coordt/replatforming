@@ -151,6 +151,17 @@ def test_malformed_when_is_reported(tmp_path, when):
     assert run(tmp_path, bad(when=when))
 
 
+@pytest.mark.parametrize("sections", [["authorization.roles"], None, "authorization", {"a": 1}])
+def test_retired_sections_key_is_reported(tmp_path, sections):
+    """A decision type still using `sections`, whatever its value, is told to use `feeds`."""
+    only(run(tmp_path, bad({"sections": sections})), "sections", "feeds")
+
+
+def test_feeds_key_passes(tmp_path):
+    """The `feeds` key raises no problem."""
+    assert run(tmp_path, bad({"feeds": ["authorization.roles"]})) == []
+
+
 @pytest.mark.parametrize(
     ("raw", "text"),
     [

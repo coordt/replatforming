@@ -442,11 +442,11 @@ class _Planner:
         return True
 
     def _feeding(self, fields: set[str]) -> list[str]:
-        """The decision types whose `sections` name one of `fields`."""
+        """The decision types whose `feeds` name one of `fields`."""
         out = []
         for did, d in self.dtypes.items():
-            sections = s if isinstance(s := d.get("sections"), list) else []
-            named = {next((w for w in re.findall(r"[a-z_]+", str(s)) if w in FIELDS), None) for s in sections}
+            feeds = f if isinstance(f := d.get("feeds"), list) else []
+            named = {next((w for w in re.findall(r"[a-z_]+", str(s)) if w in FIELDS), None) for s in feeds}
             if fields & named:
                 out.append(did)
         return out
