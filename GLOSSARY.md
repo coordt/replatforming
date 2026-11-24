@@ -22,8 +22,8 @@ _Avoid_: Major version, breaking release
 **Migration**: A forward-only step that rewrites a data file from one schema version to the next.
 _Avoid_: Upgrade, conversion
 
-**Sentinel**: A reserved value (`unknown`, `pending_decision`, `create`) that stands in for a value a tool needs
-but the data does not yet hold.
+**Sentinel**: A reserved value (`unknown`, `pending_decision`, `pending_task_result`, `create`) that stands in
+for a value a tool needs but the data does not yet hold.
 It is never a finding such as `none` or `absent`.
 _Avoid_: Placeholder, null, default
 
@@ -35,6 +35,19 @@ _Avoid_: Catalog file, config file
 
 **Current state**: What discovery finds as it is now, including infrastructure already deployed for the move.
 _Avoid_: Before state, source state
+
+**Current environment**: A deployed place named in `current_state.environments`, such as `DEV`, `UAT`, or `PROD`.
+_Avoid_: Environment (alone, where a target environment could be meant), source environment
+
+**Target environment**: An environment named in `target_platform.environments`,
+mapped from current environments by `environment_mapping`.
+Every environment name in a decision item is a target environment.
+_Avoid_: Environment (alone, where a current environment could be meant), new environment
+
+**Config record**: One entry in a repository's `current_state` `config_items`: a config key the code reads,
+as discovery found it.
+A `config` decision item is a config item, never a config record.
+_Avoid_: Config item
 
 **Lineage map**: The record of how every target-state field gets its value, one row per field,
 grouped for human reading.
@@ -69,16 +82,21 @@ A slice is the unit a fingerprint covers.
 _Avoid_: Section, part, cell
 
 **Settled**: A slice is settled when every Decision that feeds it is `made`, it has no empty, `unknown`,
-`pending_decision`, or `pending_evidence` value, and rerunning the target-state agent changes nothing.
+`pending_decision`, or `pending_task_result` value, and rerunning the target-state agent changes nothing.
 A slice is settled for a node when it is settled once the fields sourced from the node's own task are ignored.
 _Avoid_: Ready, resolved, final
 
 ### Decisions
 
-**Decision type**: An entry in the decision catalog `reference/decisions.yaml`: its question, trigger, item schema,
-suggestion method, the target-state fields it feeds, and rules.
+**Decision type**: An entry in the decision catalog `reference/decisions.yaml`: its question, decision trigger,
+item schema, suggestion method, the target-state fields it feeds, and its gate checks.
 It is the same for every TLA.
 _Avoid_: Catalog entry, potential decision, decision point, decision definition, decision model
+
+**Decision trigger**: A decision type's rule for which items exist:
+one item per member of its `for_each` while every `when` condition holds.
+Each decision type has exactly one, so it has no name of its own.
+_Avoid_: Trigger (alone)
 
 **Decision**: One decision type applied to one TLA: the file `data/<tla>/decisions/<decision type id>.json`,
 the one node of its decision task, and at most one ticket.
@@ -115,6 +133,17 @@ which readiness checks pass, and whether the Discovery phase is complete.
 "Phase" means a phase of the flow, not of the plan, which has none.
 _Avoid_: Gate, readiness gate, validation
 
+**Gate check**: A prose check in a decision type's `checks:` that the phase gate runs across items and files.
+_Avoid_: Rule, check (alone)
+
+**Readiness check**: An entry in `reference/readiness-checks.yaml`
+that asks about one external prerequisite of the target state, such as the Isolation Zone or a subscription, at a scope,
+and names the task that satisfies it.
+_Avoid_: Check (alone), readiness gate
+
+**Check result**: A readiness check's investigated status for one scope, recorded in `readiness.yaml`.
+_Avoid_: Readiness, check (alone)
+
 ### Capabilities
 
 **Capability**: What a repository's code does, never the mechanism that does it,
@@ -147,8 +176,12 @@ Tasks and decisions both use "type" for the kind and "id" for its name.
 _Avoid_: Job
 
 **Task catalog**: `reference/tasks.yaml`, the only list of task ids other than decision tasks.
-Each task has a scope, an executor (a skill or a human role), a trigger, and the task ids it `requires`.
+Each task has a scope, an executor (a skill or a human role), a task trigger, and the task ids it `requires`.
 _Avoid_: Task list, work breakdown
+
+**Task trigger**: A task's rule for whether it gets nodes: always, when a matching decision item is decided,
+or when a decided capability outcome lists it among its transformations.
+_Avoid_: Trigger (alone)
 
 **Task group**: A display label for related tasks in the task catalog, such as "Onboard to CKP",
 taken from the migration checklist's parents.
