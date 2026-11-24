@@ -171,8 +171,8 @@ checks:
       performer: human
       source: Firewall request records and network configuration
       lookup: >
-        From target_state.networks subnets, compare the flows needed by target_state.integrations and
-        target_state.data_storage with the approved firewall requests.
+        From target_state.flows, compare each flow (source_network, destination_network, destination) with the
+        approved firewall requests.
     detail:
       missing_flows: list of strings
 

@@ -188,8 +188,9 @@ The first-pass inventory (`../research/target-state-origin-inventory.md`) found:
 
 At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist.
 ADR 0022 closed it with the catalog `reference/capabilities.yaml`.
-Another Gap is `flows[*].source_network` for `aca`.
 `tla_info.on_prem_access_required` closed the `on_prem_access_required` Gap.
+Reshaping the `azure` network records closed `flows[*].source_network` for `aca`:
+its source is the VNet containing the subnet delegated to `Microsoft.App/environments`.
 ADR 0021 closed `authorization.token_contract.by_environment.*` with the `task` Origin kind,
 and the migrated data store endpoint with the `infrastructure_deployed` task result.
 

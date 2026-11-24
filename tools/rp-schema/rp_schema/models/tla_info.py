@@ -18,24 +18,31 @@ class HealthNotification(Model):
     email: str = Field(description="Recipient email address.", examples=["alicesmith@example.com"])
 
 
+class DeployedSubnet(Model):
+    """A subnet of a deployed virtual network, keyed by its name."""
+
+    cidr: Opt[Maybe[str]] = Field(default=None, description="Address range of the subnet.", examples=["10.1.1.0/27"])
+    delegation: Opt[str] = Field(
+        default=None,
+        description="The Azure service the subnet is delegated to. A free string; the subnet delegated to "
+        "`Microsoft.App/environments` is where `aca` runs.",
+        examples=["Microsoft.App/environments"],
+    )
+    description: Opt[str] = Field(default=None, description="What the subnet is for.", examples=["ACA environment"])
+
+
 class DeployedNetwork(Model):
-    """An `azure` network record known from the documents.
+    """An `azure` virtual network known from the documents, keyed by its name.
 
     Seeds the `azure` records of `target_state.networks`; the `infrastructure_deployed` task result confirms it.
     """
 
-    name: str = Field(description="The name flows use to refer to the network.", examples=["tst-dev-vnet"])
-    kind: Literal["azure"] = Field(description="Network kind. Only `azure` records are known from the documents.")
     subscription: Opt[Maybe[str]] = Field(
         default=None, description="The Azure subscription.", examples=["tst-dev-sub"]
     )
-    vnet: Opt[Maybe[str]] = Field(default=None, description="The virtual network.", examples=["tst-dev-vnet"])
-    subnets: Opt[Maybe[list[str]]] = Field(
-        default=None, description="Subnets of the virtual network.", examples=[["tst-dev-data-subnet"]]
-    )
-    ranges: Opt[Maybe[list[str]]] = Field(
-        default=None, description="Address ranges of the network.", examples=[["10.20.2.0/24"]]
-    )
+    # ponytail: `cidr` is one string; it becomes a list if a multi-prefix VNet appears.
+    cidr: Opt[Maybe[str]] = Field(default=None, description="Address range of the VNet.", examples=["10.1.1.0/25"])
+    subnets: Opt[dict[str, DeployedSubnet]] = Field(default=None, description="Map of subnet name to subnet.")
 
 
 class TlaInfo(Model):
@@ -94,10 +101,10 @@ class TlaInfo(Model):
         ),
         examples=[True],
     )
-    deployed_networks: Opt[dict[str, list[DeployedNetwork]]] = Field(
+    deployed_networks: Opt[dict[str, dict[str, DeployedNetwork]]] = Field(
         default=None,
         description=(
-            "Map of environment name to the `azure` network records the application is deployed into, "
-            "known from the documents. Holds no `on_prem` or `ckp_cluster` records."
+            "Map of environment name to a map of VNet name to the `azure` virtual network the application is "
+            "deployed into, known from the documents. Holds no `on_prem` or `ckp_cluster` records."
         ),
     )

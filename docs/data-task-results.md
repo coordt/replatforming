@@ -84,11 +84,14 @@ and its evidence is `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
 environments:
   DEV:
     networks:
-      - name: tst-dev-vnet
+      tst-dev-vnet:
         subscription: tst-dev-sub
-        vnet: tst-dev-vnet
-        subnets: [tst-dev-data-subnet]
-        ranges: [10.20.2.0/24]
+        cidr: 10.1.1.0/25
+        subnets:
+          aca-subnet:
+            cidr: 10.1.1.0/27
+            delegation: Microsoft.App/environments
+            description: ACA environment
     data_stores:
       tst-orders:
         ip: 10.20.2.10
@@ -96,7 +99,8 @@ environments:
     ticket: https://github.com/example/replatforming/issues/91
 ```
 
-- **networks:** The deployed `azure` network records.
+- **networks:** Map of VNet name to the deployed `azure` VNet: its `subscription`, `cidr` and `subnets`,
+  a map of subnet name to `cidr`, optional `delegation` and optional `description`.
   They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`,
   which is known before deployment.
   The target-state agent compares the two and confirms the seed.

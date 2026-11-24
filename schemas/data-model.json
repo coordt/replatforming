@@ -401,14 +401,15 @@
       "description": "An `azure` network record, confirmed by the `infrastructure_deployed` task result.",
       "properties": {
         "name": {
-          "description": "The name flows use to refer to the network.",
+          "description": "The name flows use to refer to the network. The VNet name.",
           "examples": [
             "tst-dev-vnet"
           ],
           "title": "Name",
           "type": "string",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*[*].name"
+            "direct": "tla_info.deployed_networks.*",
+            "note": "The map key."
           }
         },
         "kind": {
@@ -417,7 +418,8 @@
           "title": "Kind",
           "type": "string",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*[*].kind"
+            "direct": "tla_info.deployed_networks.*",
+            "note": "Always `azure`."
           }
         },
         "subscription": {
@@ -439,10 +441,10 @@
           ],
           "title": "Subscription",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*[*].subscription"
+            "direct": "tla_info.deployed_networks.*.*.subscription"
           }
         },
-        "vnet": {
+        "cidr": {
           "anyOf": [
             {
               "type": "string"
@@ -455,22 +457,22 @@
             }
           ],
           "default": null,
-          "description": "The virtual network.",
+          "description": "The address range of the VNet.",
           "examples": [
-            "tst-dev-vnet"
+            "10.1.1.0/25"
           ],
-          "title": "Vnet",
+          "title": "Cidr",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*[*].vnet"
+            "direct": "tla_info.deployed_networks.*.*.cidr"
           }
         },
         "subnets": {
           "anyOf": [
             {
-              "items": {
-                "type": "string"
+              "additionalProperties": {
+                "$ref": "#/$defs/AzureSubnet"
               },
-              "type": "array"
+              "type": "object"
             },
             {
               "$ref": "#/$defs/Unknown"
@@ -480,42 +482,15 @@
             }
           ],
           "default": null,
-          "description": "Subnets of the virtual network.",
-          "examples": [
-            [
-              "tst-dev-data-subnet"
-            ]
-          ],
+          "description": "Map of subnet name to subnet.",
           "title": "Subnets",
-          "x-origin": {
-            "direct": "tla_info.deployed_networks.*[*].subnets"
-          }
-        },
-        "ranges": {
-          "anyOf": [
+          "x-keys": [
             {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "$ref": "#/$defs/Unknown"
-            },
-            {
-              "$ref": "#/$defs/PendingDecision"
+              "direct": "tla_info.deployed_networks.*.*.subnets"
             }
           ],
-          "default": null,
-          "description": "The address ranges of the network.",
-          "examples": [
-            [
-              "10.20.2.0/24"
-            ]
-          ],
-          "title": "Ranges",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*[*].ranges"
+            "direct": "tla_info.deployed_networks.*.*.subnets"
           }
         }
       },
@@ -524,6 +499,60 @@
         "kind"
       ],
       "title": "AzureNetwork",
+      "type": "object"
+    },
+    "AzureSubnet": {
+      "additionalProperties": false,
+      "description": "A subnet of an `azure` network record, keyed by its name.",
+      "properties": {
+        "cidr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "The address range of the subnet.",
+          "examples": [
+            "10.1.1.0/27"
+          ],
+          "title": "Cidr",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*.*.subnets.*.cidr"
+          }
+        },
+        "delegation": {
+          "default": null,
+          "description": "The Azure service the subnet is delegated to. `aca` runs in the subnet delegated to `Microsoft.App/environments`.",
+          "examples": [
+            "Microsoft.App/environments"
+          ],
+          "title": "Delegation",
+          "type": "string",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*.*.subnets.*.delegation"
+          }
+        },
+        "description": {
+          "default": null,
+          "description": "What the subnet is for.",
+          "examples": [
+            "ACA environment"
+          ],
+          "title": "Description",
+          "type": "string",
+          "x-origin": {
+            "direct": "tla_info.deployed_networks.*.*.subnets.*.description"
+          }
+        }
+      },
+      "title": "AzureSubnet",
       "type": "object"
     },
     "Binding": {
@@ -1953,16 +1982,8 @@
     },
     "DeployedAzureNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` network record as deployed. It confirms the matching `tla_info.deployed_networks` record.",
+      "description": "An `azure` VNet as deployed, keyed by its name. It confirms the matching `tla_info.deployed_networks` VNet.",
       "properties": {
-        "name": {
-          "description": "The name flows use to refer to the network.",
-          "examples": [
-            "tst-dev-vnet"
-          ],
-          "title": "Name",
-          "type": "string"
-        },
         "subscription": {
           "description": "The Azure subscription.",
           "examples": [
@@ -1971,69 +1992,72 @@
           "title": "Subscription",
           "type": "string"
         },
-        "vnet": {
-          "description": "The virtual network.",
+        "cidr": {
+          "description": "Address range of the VNet.",
           "examples": [
-            "tst-dev-vnet"
+            "10.1.1.0/25"
           ],
-          "title": "Vnet",
+          "title": "Cidr",
           "type": "string"
         },
         "subnets": {
-          "description": "Subnets of the virtual network.",
-          "examples": [
-            [
-              "tst-dev-data-subnet"
-            ]
-          ],
-          "items": {
-            "type": "string"
+          "additionalProperties": {
+            "$ref": "#/$defs/DeployedAzureSubnet"
           },
+          "description": "Map of subnet name to subnet.",
           "title": "Subnets",
-          "type": "array"
-        },
-        "ranges": {
-          "description": "Address ranges of the network.",
-          "examples": [
-            [
-              "10.20.2.0/24"
-            ]
-          ],
-          "items": {
-            "type": "string"
-          },
-          "title": "Ranges",
-          "type": "array"
+          "type": "object"
         }
       },
       "required": [
-        "name",
         "subscription",
-        "vnet",
-        "subnets",
-        "ranges"
+        "cidr",
+        "subnets"
       ],
       "title": "DeployedAzureNetwork",
       "type": "object"
     },
+    "DeployedAzureSubnet": {
+      "additionalProperties": false,
+      "description": "A deployed subnet, keyed by its name.",
+      "properties": {
+        "cidr": {
+          "description": "Address range of the subnet.",
+          "examples": [
+            "10.1.1.0/27"
+          ],
+          "title": "Cidr",
+          "type": "string"
+        },
+        "delegation": {
+          "default": null,
+          "description": "The Azure service the subnet is delegated to.",
+          "examples": [
+            "Microsoft.App/environments"
+          ],
+          "title": "Delegation",
+          "type": "string"
+        },
+        "description": {
+          "default": null,
+          "description": "What the subnet is for.",
+          "examples": [
+            "ACA environment"
+          ],
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cidr"
+      ],
+      "title": "DeployedAzureSubnet",
+      "type": "object"
+    },
     "DeployedNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` network record known from the documents.\n\nSeeds the `azure` records of `target_state.networks`; the `infrastructure_deployed` task result confirms it.",
+      "description": "An `azure` virtual network known from the documents, keyed by its name.\n\nSeeds the `azure` records of `target_state.networks`; the `infrastructure_deployed` task result confirms it.",
       "properties": {
-        "name": {
-          "description": "The name flows use to refer to the network.",
-          "examples": [
-            "tst-dev-vnet"
-          ],
-          "title": "Name",
-          "type": "string"
-        },
-        "kind": {
-          "const": "azure",
-          "description": "Network kind. Only `azure` records are known from the documents.",
-          "title": "Kind",
-          "type": "string"
-        },
         "subscription": {
           "anyOf": [
             {
@@ -2050,7 +2074,7 @@
           ],
           "title": "Subscription"
         },
-        "vnet": {
+        "cidr": {
           "anyOf": [
             {
               "type": "string"
@@ -2060,60 +2084,65 @@
             }
           ],
           "default": null,
-          "description": "The virtual network.",
+          "description": "Address range of the VNet.",
           "examples": [
-            "tst-dev-vnet"
+            "10.1.1.0/25"
           ],
-          "title": "Vnet"
+          "title": "Cidr"
         },
         "subnets": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "$ref": "#/$defs/Unknown"
-            }
-          ],
+          "additionalProperties": {
+            "$ref": "#/$defs/DeployedSubnet"
+          },
           "default": null,
-          "description": "Subnets of the virtual network.",
-          "examples": [
-            [
-              "tst-dev-data-subnet"
-            ]
-          ],
-          "title": "Subnets"
-        },
-        "ranges": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "$ref": "#/$defs/Unknown"
-            }
-          ],
-          "default": null,
-          "description": "Address ranges of the network.",
-          "examples": [
-            [
-              "10.20.2.0/24"
-            ]
-          ],
-          "title": "Ranges"
+          "description": "Map of subnet name to subnet.",
+          "title": "Subnets",
+          "type": "object"
         }
       },
-      "required": [
-        "name",
-        "kind"
-      ],
       "title": "DeployedNetwork",
+      "type": "object"
+    },
+    "DeployedSubnet": {
+      "additionalProperties": false,
+      "description": "A subnet of a deployed virtual network, keyed by its name.",
+      "properties": {
+        "cidr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Address range of the subnet.",
+          "examples": [
+            "10.1.1.0/27"
+          ],
+          "title": "Cidr"
+        },
+        "delegation": {
+          "default": null,
+          "description": "The Azure service the subnet is delegated to. A free string; the subnet delegated to `Microsoft.App/environments` is where `aca` runs.",
+          "examples": [
+            "Microsoft.App/environments"
+          ],
+          "title": "Delegation",
+          "type": "string"
+        },
+        "description": {
+          "default": null,
+          "description": "What the subnet is for.",
+          "examples": [
+            "ACA environment"
+          ],
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "title": "DeployedSubnet",
       "type": "object"
     },
     "DeploymentApp": {
@@ -2627,18 +2656,19 @@
           }
         },
         "source_network": {
-          "description": "The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.",
+          "description": "The name of the network record the flow comes from. On `ckp` it is the `ckp_cluster` record, whose `egress_ranges` are the source. On `aca` it is the `azure` record containing the subnet delegated to `Microsoft.App/environments`, whose `cidr` is the source.",
           "examples": [
             "tst-dev-cluster"
           ],
           "title": "Source Network",
           "type": "string",
           "x-origin": {
-            "gap": "The `ckp_cluster` network record names the source. For `aca` there is no `ckp_cluster` record, so the source is undefined."
+            "derived": "networks",
+            "note": "`ckp`: the `ckp_cluster` record. `aca`: the `azure` record containing the subnet whose `delegation` is `Microsoft.App/environments`. `unknown` when there is no such subnet."
           }
         },
         "destination_network": {
-          "description": "The name of the network record containing the destination. For an on-prem destination, the record whose `ranges` contain the endpoint address.",
+          "description": "The name of the network record containing the destination. For an on-prem destination, the record whose `ranges` contain the endpoint address. For an `azure` destination, the VNet whose `cidr` contains it.",
           "examples": [
             "corp-datacenter"
           ],
@@ -2646,7 +2676,7 @@
           "type": "string",
           "x-origin": {
             "derived": "networks",
-            "note": "The network whose `ranges` contain `destination.ip`."
+            "note": "The network whose `ranges` (`on_prem`) or `cidr` (`azure`) contain `destination.ip`."
           }
         },
         "destination": {
@@ -3013,12 +3043,12 @@
       "description": "The post-deployment result for one environment.",
       "properties": {
         "networks": {
-          "description": "The deployed `azure` network records. They confirm `tla_info.deployed_networks` and are not an Origin.",
-          "items": {
+          "additionalProperties": {
             "$ref": "#/$defs/DeployedAzureNetwork"
           },
+          "description": "Map of VNet name to the deployed `azure` VNet. They confirm `tla_info.deployed_networks` and are not an Origin.",
           "title": "Networks",
-          "type": "array"
+          "type": "object"
         },
         "data_stores": {
           "additionalProperties": {
@@ -5624,13 +5654,13 @@
         },
         "deployed_networks": {
           "additionalProperties": {
-            "items": {
+            "additionalProperties": {
               "$ref": "#/$defs/DeployedNetwork"
             },
-            "type": "array"
+            "type": "object"
           },
           "default": null,
-          "description": "Map of environment name to the `azure` network records the application is deployed into, known from the documents. Holds no `on_prem` or `ckp_cluster` records.",
+          "description": "Map of environment name to a map of VNet name to the `azure` virtual network the application is deployed into, known from the documents. Holds no `on_prem` or `ckp_cluster` records.",
           "title": "Deployed Networks",
           "type": "object"
         }

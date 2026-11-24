@@ -34,7 +34,8 @@ Headline findings:
   No input is named.
 - **`flows`** has two holes.
   The destination of a kept (on-prem) data store comes "from a human decision", but no decision has an endpoint field.
-  `source_network` is defined as the `ckp_cluster` record, which does not exist for `aca`.
+  `source_network` was defined as the `ckp_cluster` record, which does not exist for `aca`;
+  it is now Derived from the ACA-delegated subnet's VNet.
 - **`application_repos`** contradicts itself.
   A decisions.yaml rule says a repository decided `will_migrate: false` does not appear in
   `target_state.application_repos`.
@@ -94,7 +95,7 @@ but the Parts list (L139-140) does not place them (D8).
 ### Infrastructure part: `networks`
 
 Keys come from Derived `environments`.
-The record kind sets the source: `azure` from Direct `ti.deployed_networks.<env>[*]`,
+The record kind sets the source: `azure` from Direct `ti.deployed_networks.<env>.<vnet>`,
 confirmed by `evidence/deployed/<env>.yaml`
 (an unmodeled evidence file);
 `on_prem` from Rule `reference/networks.yaml` `on_prem.<env>`;
@@ -106,12 +107,12 @@ Conditions: `on_prem` only when `on_prem_access_required` is true; `ckp_cluster`
 
 | Path | Origin(s) | Cond. | Flag | Source |
 | --- | --- | --- | --- | --- |
-| `networks.*[*].name` | azure: Direct `ti.deployed_networks.*[*].name`; on_prem: Rule `networks.yaml`; ckp_cluster: Rule `networks.yaml`, chosen by Decision `ckp_cluster.ckp_cluster` | per kind | | TS L181 |
-| `networks.*[*].kind` | Direct `ti.deployed_networks.*[*].kind` (azure); Rule `networks.yaml` (on_prem, ckp_cluster) | | | TS L182 |
-| `networks.*[*].subscription` | azure: Direct `ti.deployed_networks.*[*].subscription`; ckp_cluster: Rule `networks.yaml` | kind azure or ckp_cluster | | TS L183 |
-| `networks.*[*].vnet` | Direct `ti.deployed_networks.*[*].vnet` | kind azure | | TS L187 |
-| `networks.*[*].subnets` | Direct `ti.deployed_networks.*[*].subnets` | kind azure | | TS L187 |
-| `networks.*[*].ranges` | azure: Direct `ti.deployed_networks.*[*].ranges`; on_prem: Rule `networks.yaml` | kind azure or on_prem | | TS L188 |
+| `networks.*[*].name` | azure: Direct `ti.deployed_networks.*` (the VNet name, the map key); on_prem: Rule `networks.yaml`; ckp_cluster: Rule `networks.yaml`, chosen by Decision `ckp_cluster.ckp_cluster` | per kind | | TS L181 |
+| `networks.*[*].kind` | Direct `ti.deployed_networks.*` (azure, always `azure`); Rule `networks.yaml` (on_prem, ckp_cluster) | | | TS L182 |
+| `networks.*[*].subscription` | azure: Direct `ti.deployed_networks.*.*.subscription`; ckp_cluster: Rule `networks.yaml` | kind azure or ckp_cluster | | TS L183 |
+| `networks.*[*].subnets` | Direct `ti.deployed_networks.*.*.subnets` | kind azure | | TS L187 |
+| `networks.*[*].cidr` | Direct `ti.deployed_networks.*.*.cidr` | kind azure | | |
+| `networks.*[*].ranges` | Rule `networks.yaml` | kind on_prem | | TS L188 |
 | `networks.*[*].namespace` | Decision `ckp_cluster.namespace` | kind ckp_cluster | | TS L185; DY L130 |
 | `networks.*[*].hostnames` | Decision `ckp_cluster.hostnames` | kind ckp_cluster | | TS L184; DY L125-129 |
 | `networks.*[*].egress_ranges` | Rule `networks.yaml` | kind ckp_cluster | | TS L186 |
@@ -228,8 +229,8 @@ and it has records only where the source and destination networks differ (TS L11
 | `flows[*].environment` | Derived `environments` | | | TS L439 |
 | `flows[*].kind` | Derived: `integration` or `data_store` by the source record | | | M L302 |
 | `flows[*].item` | Derived `integrations[*].item` / `data_storage[*].item` | | | TS L431 |
-| `flows[*].source_network` | Derived `networks.<env>[kind=ckp_cluster].name`. For `aca` there is no `ckp_cluster` record, so it is undefined. | | **PARTIAL** | TS L441, L177 |
-| `flows[*].destination_network` | Derived: the `networks.<env>[*].name` whose `ranges` contain `destination.ip` | | | TS L442 |
+| `flows[*].source_network` | Derived `networks`: `ckp` the `ckp_cluster` record; `aca` the `azure` record containing the subnet delegated to `Microsoft.App/environments`. | | | TS L441, L177 |
+| `flows[*].destination_network` | Derived: the `networks.<env>[*].name` whose `ranges` (`on_prem`) or `cidr` (`azure`) contain `destination.ip` | | | TS L442 |
 | `flows[*].destination.ip` | integration: Derived `integrations[*].destinations.<env>.ip`; migrated data store: `evidence/deployed/<env>.yaml` (unmodeled evidence); kept data store: "a human decision" (none exists) | | **PARTIAL**, R1 | TS L443 |
 | `flows[*].destination.ports` | Same as `destination.ip` | | **PARTIAL**, R1 | TS L443 |
 

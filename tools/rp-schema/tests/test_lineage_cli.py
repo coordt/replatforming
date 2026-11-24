@@ -63,7 +63,7 @@ def test_lineage_apply_writes_against_the_root_and_reports_orphans(tmp_path, mon
 
 
 # ponytail: every-row coverage of the rule is `test_missing_x_origin` in test_lineage_check; here only the CLI wiring.
-EXIT_ROWS = ["target_platform", "application_repos.*.mirror_repo_url", "networks.*[kind=azure].subnets[*]"]
+EXIT_ROWS = ["target_platform", "application_repos.*.mirror_repo_url", "networks.*[kind=azure].subnets.*"]
 
 
 @pytest.mark.parametrize("row", [r for r in ROWS if r.path in EXIT_ROWS], ids=lambda r: r.path)
