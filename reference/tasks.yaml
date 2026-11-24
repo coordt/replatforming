@@ -3,7 +3,8 @@
 #
 # Entry fields: scope, group, executor (skill or human {role, instructions}), trigger (always,
 # {applies_when: ...} or capability_outcome), requires (task id or {task, when}),
-# environments_in_order, changes_repository.
+# environments_in_order, changes_repository, reads (the layers, infrastructure and application, whose
+# slices its nodes read; [] reads none).
 #
 # groups: task group id -> title, in display order. A group is a display label (the checklist's parents),
 # never a phase: it orders and gates nothing. Each group's tasks sit together, in `groups` order.
@@ -33,12 +34,14 @@ tasks:
     group: access
     executor: {human: {role: app_team, instructions: docs/tasks/tla_access.md}}
     trigger: always
+    reads: []
 
   checkmarx_onboarding:
     scope: tla
     group: access
     executor: {human: {role: security_team, instructions: docs/tasks/checkmarx_onboarding.md}}
     trigger: always
+    reads: []
     requires: [tla_access]
 
   inventory_description:
@@ -46,6 +49,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/inventory-description.md}
     trigger: always
+    reads: []
     requires: [tla_access]
 
   inventory_configuration:
@@ -53,6 +57,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/inventory-configuration.md}
     trigger: always
+    reads: []
     requires: [tla_access]
 
   inventory_eol:
@@ -60,6 +65,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/inventory-eol.md}
     trigger: always
+    reads: []
     requires: [tla_access]
 
   capability_security:
@@ -67,6 +73,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/capability-security.md}
     trigger: always
+    reads: []
     requires: [tla_access]
 
   capability_directory_lookup:
@@ -74,6 +81,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/capability-directory-lookup.md}
     trigger: always
+    reads: []
     requires: [tla_access]
 
   capability_data_access:
@@ -81,6 +89,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/capability-data-access.md}
     trigger: always
+    reads: []
     requires: [tla_access]
 
   capability_edge_routing:
@@ -88,6 +97,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/capability-edge-routing.md}
     trigger: always
+    reads: []
     requires: [tla_access, inventory_configuration]
 
   capability_service_discovery:
@@ -95,6 +105,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/capability-service-discovery.md}
     trigger: always
+    reads: []
     requires: [tla_access, inventory_configuration]
 
   capability_configuration_loading:
@@ -102,6 +113,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/capability-configuration-loading.md}
     trigger: always
+    reads: []
     requires: [tla_access, inventory_configuration]
 
   capability_resilience:
@@ -109,6 +121,7 @@ tasks:
     group: discovery
     executor: {skill: investigation/capability-resilience.md}
     trigger: always
+    reads: []
     requires: [tla_access, inventory_configuration]
 
   policy_exceptions:
@@ -116,18 +129,21 @@ tasks:
     group: governance
     executor: {human: {role: cloud_team, instructions: docs/tasks/policy_exceptions.md}}
     trigger: always
+    reads: [infrastructure]
 
   azure_subscription:
     scope: environment
     group: governance
     executor: {human: {role: cloud_team, instructions: docs/tasks/azure_subscription.md}}
     trigger: always
+    reads: [infrastructure]
 
   isolation_zone:
     scope: environment
     group: governance
     executor: {human: {role: cloud_team, instructions: docs/tasks/isolation_zone.md}}
     trigger: always
+    reads: [infrastructure]
     requires: [azure_subscription]
 
   firewall_requests:
@@ -135,6 +151,7 @@ tasks:
     group: firewall
     executor: {human: {role: network_team, instructions: docs/tasks/firewall_requests.md}}
     trigger: always
+    reads: [infrastructure, application]
     requires: [infrastructure_deployed]
 
   identity_egress:
@@ -142,6 +159,7 @@ tasks:
     group: firewall
     executor: {human: {role: network_team, instructions: docs/tasks/identity_egress.md}}
     trigger: {applies_when: {item: "graph_access.*"}}
+    reads: [infrastructure]
     requires: [infrastructure_deployed]
 
   certificates:
@@ -149,6 +167,7 @@ tasks:
     group: certificates
     executor: {human: {role: security_team, instructions: docs/tasks/certificates.md}}
     trigger: always
+    reads: [infrastructure]
     requires: [tla_access]
 
   entra_onboarding:
@@ -156,6 +175,7 @@ tasks:
     group: entra
     executor: {human: {role: identity_team, instructions: docs/tasks/entra_onboarding.md}}
     trigger: always
+    reads: [application]
     environments_in_order: true
 
   entra_app_roles:
@@ -163,6 +183,7 @@ tasks:
     group: entra
     executor: {human: {role: identity_team, instructions: docs/tasks/entra_app_roles.md}}
     trigger: {applies_when: {item: "app_roles.*"}}
+    reads: [application]
     requires: [entra_onboarding]
 
   entra_sync_scope:
@@ -170,12 +191,14 @@ tasks:
     group: entra
     executor: {human: {role: identity_team, instructions: docs/tasks/entra_sync_scope.md}}
     trigger: always
+    reads: [application]
 
   graph_permission_grant:
     scope: environment
     group: entra
     executor: {human: {role: identity_team, instructions: docs/tasks/graph_permission_grant.md}}
     trigger: {applies_when: {item: "graph_access.*"}}
+    reads: [infrastructure]
     requires: [workload_identity]
 
   # Okta mirrors the Entra steps for TLAs with external users.
@@ -184,6 +207,7 @@ tasks:
     group: okta
     executor: {human: {role: identity_team, instructions: docs/tasks/okta_onboarding.md}}
     trigger: {applies_when: {item: "external_user_identity.*"}}
+    reads: [application]
     environments_in_order: true
 
   okta_certificate:
@@ -191,6 +215,7 @@ tasks:
     group: okta
     executor: {human: {role: security_team, instructions: docs/tasks/okta_certificate.md}}
     trigger: {applies_when: {item: "external_user_identity.*"}}
+    reads: [application]
     requires: [tla_access]
 
   okta_app_roles:
@@ -198,6 +223,7 @@ tasks:
     group: okta
     executor: {human: {role: identity_team, instructions: docs/tasks/okta_app_roles.md}}
     trigger: {applies_when: {item: "external_user_identity.*"}}
+    reads: [application]
     requires: [okta_onboarding]
 
   infrastructure_repo:
@@ -205,6 +231,7 @@ tasks:
     group: infrastructure
     executor: {human: {role: app_team, instructions: docs/tasks/infrastructure_repo.md}}
     trigger: always
+    reads: [infrastructure]
     requires: [tla_access]
 
   infrastructure_scaffold:
@@ -212,6 +239,7 @@ tasks:
     group: infrastructure
     executor: {skill: transformations/infrastructure_scaffold.md}
     trigger: always
+    reads: [infrastructure]
     requires: [infrastructure_repo]
     changes_repository: infrastructure
 
@@ -220,6 +248,7 @@ tasks:
     group: infrastructure
     executor: {skill: transformations/migrate_secrets.md}
     trigger: {applies_when: {item: "config.*", destination: key_vault_secret}}
+    reads: [infrastructure]
     requires: [infrastructure_scaffold]
     changes_repository: infrastructure
 
@@ -228,6 +257,7 @@ tasks:
     group: infrastructure
     executor: {skill: transformations/app_config_migration.md}
     trigger: {applies_when: {item: "config.*", destination: app_config}}
+    reads: [application]
     requires: [infrastructure_scaffold]
     changes_repository: infrastructure
 
@@ -236,6 +266,7 @@ tasks:
     group: infrastructure
     executor: {human: {role: app_team, instructions: docs/tasks/infrastructure_deployed.md}}
     trigger: always
+    reads: [infrastructure]
     requires: [infrastructure_scaffold, isolation_zone, policy_exceptions]
     environments_in_order: true
 
@@ -244,6 +275,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/mirror_repo.md}
     trigger: always
+    reads: [application]
     requires: [tla_access]
     changes_repository: application
 
@@ -252,6 +284,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/java17_upgrade.md}
     trigger: always
+    reads: []
     changes_repository: application
 
   config_management:
@@ -259,6 +292,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/config_management.md}
     trigger: capability_outcome
+    reads: [application]
     requires: [{task: app_config_migration, when: consumes_app_config_key}]
     changes_repository: application
 
@@ -267,6 +301,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/secret_management.md}
     trigger: capability_outcome
+    reads: [infrastructure, application]
     requires: [{task: migrate_secrets, when: consumes_secret}]
     changes_repository: application
 
@@ -275,6 +310,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/authz_replacement.md}
     trigger: capability_outcome
+    reads: [application]
     changes_repository: application
 
   eureka_replacement:
@@ -282,6 +318,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/eureka_replacement.md}
     trigger: capability_outcome
+    reads: [application]
     changes_repository: application
 
   ldap_to_graph:
@@ -289,6 +326,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/ldap_to_graph.md}
     trigger: capability_outcome
+    reads: [infrastructure, application]
     changes_repository: application
 
   logging_update:
@@ -296,6 +334,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/logging_update.md}
     trigger: capability_outcome
+    reads: [application]
     changes_repository: application
 
   probes_update:
@@ -303,6 +342,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/probes_update.md}
     trigger: capability_outcome
+    reads: [application]
     changes_repository: application
 
   java21_upgrade:
@@ -310,6 +350,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/java21_upgrade.md}
     trigger: always
+    reads: []
     requires: [java17_upgrade]
     changes_repository: application
 
@@ -318,6 +359,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/dependency_upgrade.md}
     trigger: always
+    reads: []
     changes_repository: application
 
   repository_layout:
@@ -325,6 +367,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/repository_layout.md}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: [application]
     changes_repository: application
 
   helm_values:
@@ -332,6 +375,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/helm_values.md}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: [application]
     changes_repository: application
 
   platform_onboarding:
@@ -339,12 +383,14 @@ tasks:
     group: ckp
     executor: {human: {role: platform_team, instructions: docs/tasks/platform_onboarding.md}}
     trigger: always
+    reads: [infrastructure]
 
   workload_identity:
     scope: environment
     group: ckp
     executor: {human: {role: platform_team, instructions: docs/tasks/workload_identity.md}}
     trigger: {applies_when: {item: "graph_access.*"}}
+    reads: [infrastructure]
     requires: [platform_onboarding, entra_onboarding]
 
   permit_to_build:
@@ -352,12 +398,14 @@ tasks:
     group: ckp
     executor: {human: {role: app_team, instructions: docs/tasks/permit_to_build.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: []
 
   ckp_intake:
     scope: tla
     group: ckp
     executor: {human: {role: app_team, instructions: docs/tasks/ckp_intake.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: [infrastructure]
     requires: [permit_to_build]
 
   idm_groups:
@@ -365,6 +413,7 @@ tasks:
     group: ckp
     executor: {human: {role: app_team, instructions: docs/tasks/idm_groups.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: []
     requires: [ckp_intake]
 
   argocd_onboarding:
@@ -372,6 +421,7 @@ tasks:
     group: ckp
     executor: {human: {role: app_team, instructions: docs/tasks/argocd_onboarding.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: [application]
     requires: [platform_onboarding, idm_groups]
 
   tufin_request:
@@ -379,6 +429,7 @@ tasks:
     group: ckp
     executor: {human: {role: network_team, instructions: docs/tasks/tufin_request.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: [infrastructure, application]
     requires: [platform_onboarding]
 
   dynatrace_onboarding:
@@ -386,6 +437,7 @@ tasks:
     group: ckp
     executor: {human: {role: platform_team, instructions: docs/tasks/dynatrace_onboarding.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: []
     requires: [platform_onboarding]
 
   apim_onboarding:
@@ -393,6 +445,7 @@ tasks:
     group: apim
     executor: {human: {role: api_team, instructions: docs/tasks/apim_onboarding.md}}
     trigger: always
+    reads: [infrastructure, application]
     requires: [infrastructure_deployed, certificates]
 
   directory_test_identities:
@@ -400,12 +453,14 @@ tasks:
     group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/directory_test_identities.md}}
     trigger: {applies_when: {item: "app_roles.*"}}
+    reads: [application]
 
   app_deploy:
     scope: environment_repository
     group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/app_deploy.md}}
     trigger: always
+    reads: [infrastructure, application]
     requires:
       - infrastructure_deployed
       - platform_onboarding
@@ -419,5 +474,6 @@ tasks:
     group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/app_verify.md}}
     trigger: always
+    reads: [application]
     requires: [app_deploy]
     environments_in_order: true

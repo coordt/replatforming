@@ -1,0 +1,542 @@
+"""Seams: `plan(TlaData, Catalogs)`, `load_tla`, and `rp-schema plan [--check]` (ADR 0023, issue #77)."""
+
+import json
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+import yaml
+from click.testing import CliRunner
+
+from rp_schema.cli import cli
+from rp_schema.models import DecisionFile, Readiness, TargetState
+from rp_schema.models.catalogs import ReadinessCheck, TaskCatalog
+from rp_schema.planner import FIELDS, Catalogs, PlanError, TlaData, dump, load_catalogs, load_tla, plan
+
+REFERENCE = Path(__file__).parents[3] / "reference"
+META = {"schema_version": 1}
+TARGET = {
+    "meta": META,
+    "infrastructure_repos": [],
+    "isolation_zone_repo": "https://example.com/iz",
+    "on_prem_access_required": False,
+    "networks": {},
+    "application_repos": {
+        "repo1": {"will_migrate": True, "mirror_repo_url": "create"},
+        "repo2": {"will_migrate": False},
+    },
+    "target_platform": "ckp",
+    "environments": ["DEV", "UAT"],
+    "environment_mapping": {"DEV": "DEV", "UAT": "UAT"},
+    "regions": [],
+    "infrastructure": {"configurations": {}},
+    "key_vault_secrets": [],
+    "app_config_keys": [],
+    "retired_config": [],
+    "capabilities": [],
+    "data_storage": [],
+    "integrations": [],
+    "flows": [],
+    "workload_identity": {},
+    "authorization": {},
+    "runtime_profile": {},
+}
+EMPTY = {"meta": META, "suggestions": {}, "decisions": {}}
+
+
+def task(**fields):
+    """A valid task with fields overridden."""
+    return {"scope": "tla", "group": "g", "executor": {"skill": "x.md"}, "trigger": "always"} | fields
+
+
+def decided(**items):
+    """A made Decision whose items were added by hand with these fields."""
+    return {"meta": META, "suggestions": {}, "decisions": {i: f | {"added_by_hand": True} for i, f in items.items()}}
+
+
+def proposed(item):
+    """A Decision with one open item."""
+    return {"meta": META, "suggestions": {item: {}}, "decisions": {}}
+
+
+def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, **target):
+    """Plan `tasks` (one check each, `chk_<task>`) over TARGET with `target` fields overridden."""
+    checks = [
+        ReadinessCheck(
+            id=f"chk_{tid}",
+            question="?",
+            scope=t["scope"],
+            discovery={"performer": "agent", "source": "s", "lookup": "l"},
+            task=tid,
+        )
+        for tid, t in tasks.items()
+    ]
+    dtypes = [d if isinstance(d, dict) else {"id": d} for d in dtypes]
+    catalog = TaskCatalog.model_validate({"meta": {"version": "1"}, "groups": {"g": "G"}, "tasks": tasks})
+    cats = Catalogs(catalog, checks, dtypes, caps or {})
+    decs = {d["id"]: EMPTY for d in dtypes} | (decisions or {})
+    data = TlaData(
+        TargetState.model_validate(TARGET | target),
+        Readiness.model_validate({"meta": META, "checks": results or {}}),
+        {k: DecisionFile.model_validate(v) for k, v in decs.items()},
+    )
+    return plan(data, cats)
+
+
+def names(p):
+    """Every node as `task(env, repo)`."""
+    return {str(n) for n in p.nodes}
+
+
+def node(p, name):
+    """The node printed as `name`."""
+    return next(n for n in p.nodes if str(n) == name)
+
+
+def edges(p, name):
+    """The node's edges as (required node, kind, when)."""
+    return {(str(e.node), e.kind, e.when) for e in node(p, name).requires}
+
+
+# --- existence and expansion ---
+
+
+def test_always_expands_by_scope_over_environments_and_migrating_repositories():
+    """repo2 isn't migrating, so it gets no repository-scoped node."""
+    p = run(
+        {
+            "t": task(),
+            "e": task(scope="environment"),
+            "r": task(scope="repository"),
+            "er": task(scope="environment_repository"),
+        }
+    )
+    assert names(p) == {"t", "e(DEV)", "e(UAT)", "r(repo1)", "er(DEV, repo1)", "er(UAT, repo1)"}
+
+
+def test_pending_will_migrate_gets_no_repository_node():
+    """A repository whose will_migrate isn't decided gets no repository-scoped node."""
+    repos = TARGET["application_repos"] | {"repo3": {"will_migrate": "pending_decision"}}
+    assert names(run({"r": task(scope="repository")}, application_repos=repos)) == {"r(repo1)"}
+
+
+@pytest.mark.parametrize(
+    ("decision", "exists"),
+    [
+        (decided(**{"graph_access.tla": {}}), True),
+        (decided(), False),  # made, no matching item
+        (proposed("graph_access.tla"), False),  # can't be evaluated yet
+    ],
+)
+def test_applies_when_on_an_item(decision, exists):
+    """An item matching the pattern makes the node; a Decision that isn't made makes none yet."""
+    p = run(
+        {"t": task(trigger={"applies_when": {"item": "graph_access.*"}})},
+        dtypes=["graph_access"],
+        decisions={"graph_access": decision},
+    )
+    assert ("t" in names(p)) is exists
+
+
+@pytest.mark.parametrize(("platform", "exists"), [("ckp", True), ("aca", False)])
+def test_applies_when_matches_other_fields(platform, exists):
+    """Fields other than `item` must equal the decided item's."""
+    p = run(
+        {"t": task(trigger={"applies_when": {"item": "target_platform.*", "target_platform": "ckp"}})},
+        dtypes=["target_platform"],
+        decisions={"target_platform": decided(**{"target_platform.tla": {"target_platform": platform}})},
+    )
+    assert ("t" in names(p)) is exists
+
+
+def test_stale_item_leaves_the_decision_proposed():
+    """An answer whose fingerprint doesn't match its suggestion is stale; a matching one is decided."""
+    trig = {"applies_when": {"item": "target_platform.*"}}
+    answer = {"target_platform": "ckp"}
+    match = {"suggestions": {"target_platform.tla": answer}, "meta": META}
+    good = match | {"decisions": {"target_platform.tla": answer | {"fingerprint": "a926400a"}}}
+    stale = match | {"decisions": {"target_platform.tla": answer | {"fingerprint": "00000000"}}}
+    for decision, exists in [(good, True), (stale, False)]:
+        p = run({"t": task(trigger=trig)}, dtypes=["target_platform"], decisions={"target_platform": decision})
+        assert ("t" in names(p)) is exists
+
+
+CAPS = {"directory_lookup": {"retire": {"transformations": ["ldap_to_graph"]}, "mechanisms": {}}}
+
+
+def capability(status, repos):
+    """A target_state capabilities record."""
+    return {"capability": "directory_lookup", "status": status, "from_mechanisms": ["ldap"], "repositories": repos}
+
+
+@pytest.mark.parametrize(
+    ("record", "disposition", "nodes"),
+    [
+        (capability("retire", ["repo1"]), decided(), {"ldap_to_graph(repo1)"}),
+        (capability("retain", ["repo1"]), decided(), set()),
+        (capability("retire", ["repo2"]), decided(), set()),
+        (capability("retire", ["repo1"]), proposed("capability_disposition.directory_lookup"), set()),
+    ],
+)
+def test_capability_outcome(record, disposition, nodes):
+    """The outcome of the repository's capability names the task, once capability_disposition is made."""
+    p = run(
+        {"ldap_to_graph": task(scope="repository", trigger="capability_outcome")},
+        dtypes=["capability_disposition"],
+        decisions={"capability_disposition": disposition},
+        caps=CAPS,
+        capabilities=[record],
+    )
+    assert names(p) - {"capability_disposition"} == nodes
+
+
+# --- decision tasks ---
+
+
+@pytest.mark.parametrize(
+    ("decision", "status"), [(proposed("d.tla"), "planned"), (decided(**{"d.tla": {}}), "complete")]
+)
+def test_decision_task_node(decision, status):
+    """A decision task has one TLA-scoped node: planned while proposed, complete once made."""
+    assert node(run({}, dtypes=["d"], decisions={"d": decision}), "d").status == status
+
+
+def test_obsolete_decision_has_no_node():
+    """Every item obsolete: no node (#117 makes it withdrawn)."""
+    obsolete = {"meta": META, "suggestions": {}, "decisions": {"d.tla": {}}}
+    assert names(run({}, dtypes=["d"], decisions={"d": obsolete})) == set()
+
+
+def test_decision_task_requires_are_derived_from_when_and_declared():
+    """`when` names will_migrate; `requires` names a task."""
+    d = {"id": "d", "requires": ["t"], "trigger": {"when": [{"decided": {"item": "will_migrate.{r}", "field": "x"}}]}}
+    p = run({"t": task()}, dtypes=["will_migrate", d])
+    assert edges(p, "d") == {("will_migrate", "requires", None), ("t", "requires", None)}
+
+
+# --- requires edges ---
+
+
+@pytest.mark.parametrize(
+    ("a_scope", "b_scope", "a", "expected"),
+    [
+        ("environment", "environment", "a(UAT)", {"b(UAT)"}),  # shared dimension matches
+        ("environment_repository", "environment", "a(DEV, repo1)", {"b(DEV)"}),  # only A has repository
+        ("tla", "environment_repository", "a", {"b(DEV, repo1)", "b(UAT, repo1)"}),  # only B's expand
+        ("repository", "tla", "a(repo1)", {"b"}),
+    ],
+)
+def test_requires_across_scopes(a_scope, b_scope, a, expected):
+    """Shared dimensions match, B-only dimensions expand, A-only dimensions add no constraint."""
+    p = run({"b": task(scope=b_scope), "a": task(scope=a_scope, requires=["b"])})
+    assert edges(p, a) == {(e, "requires", None) for e in expected}
+
+
+def secret(environments, repos):
+    """A key_vault_secrets record consumed by `repos`."""
+    return {
+        "name": "s",
+        "delivery": "env_var",
+        "items": ["config.repo1.s"],
+        "environments": environments,
+        "consumers": [{"repository": r} for r in repos],
+    }
+
+
+def test_conditional_requires_is_dropped_where_false():
+    """repo1 consumes a secret delivered in DEV only, so only its DEV deployment waits for migration."""
+    p = run(
+        {
+            "migrate_secrets": task(scope="environment"),
+            "app_deploy": task(
+                scope="environment_repository", requires=[{"task": "migrate_secrets", "when": "consumes_secret"}]
+            ),
+        },
+        key_vault_secrets=[secret(["DEV"], ["repo1"])],
+    )
+    assert edges(p, "app_deploy(DEV, repo1)") == {("migrate_secrets(DEV)", "requires", "consumes_secret")}
+    assert edges(p, "app_deploy(UAT, repo1)") == set()
+
+
+def test_conditional_requires_waits_while_the_links_are_pending():
+    """Producer-consumer links that are pending_decision can't decide the condition yet."""
+    p = run(
+        {
+            "b": task(scope="environment"),
+            "a": task(scope="repository", requires=[{"task": "b", "when": "consumes_app_config_key"}]),
+        },
+        results={"chk_a": {"repo1": {"status": "not_started"}}},
+        app_config_keys="pending_decision",
+    )
+    assert node(p, "a(repo1)").status == "waiting_on_inputs"
+
+
+# --- generated edges ---
+
+
+def test_environments_in_order():
+    """Each environment's node requires the previous environment's."""
+    p = run({"t": task(scope="environment_repository", environments_in_order=True)})
+    assert edges(p, "t(UAT, repo1)") == {("t(DEV, repo1)", "environments_in_order", None)}
+    assert edges(p, "t(DEV, repo1)") == set()
+
+
+def test_application_transformation_chain():
+    """One chain per repository, in catalog order then environment order; untriggered tasks are skipped."""
+    app = {"changes_repository": "application"}
+    p = run(
+        {
+            "mirror": task(scope="repository", **app),
+            "skipped": task(scope="repository", trigger="capability_outcome", **app),
+            "helm": task(scope="environment_repository", **app),
+            "upgrade": task(scope="repository", **app),
+        }
+    )
+    assert edges(p, "helm(DEV, repo1)") == {("mirror(repo1)", "same_repository", None)}
+    assert edges(p, "helm(UAT, repo1)") == {("helm(DEV, repo1)", "same_repository", None)}
+    assert edges(p, "upgrade(repo1)") == {("helm(UAT, repo1)", "same_repository", None)}
+
+
+def test_infrastructure_transformation_chain():
+    """Transformations of any scope that change the infrastructure repository share one chain."""
+    infra = {"changes_repository": "infrastructure"}
+    p = run({"scaffold": task(**infra), "secrets": task(scope="environment", **infra)})
+    assert edges(p, "secrets(DEV)") == {("scaffold", "same_repository", None)}
+    assert edges(p, "secrets(UAT)") == {("secrets(DEV)", "same_repository", None)}
+
+
+def test_chain_against_requires_is_a_cycle():
+    """A transformation that requires a later one on the same repository is a catalog cycle."""
+    app = {"scope": "repository", "changes_repository": "application"}
+    with pytest.raises(PlanError, match=r"cycle: .*first\(repo1\).*later\(repo1\)"):
+        run({"first": task(requires=["later"], **app), "later": task(**app)})
+
+
+# --- readiness and status ---
+
+
+def test_done_check_is_complete_without_a_ticket_and_still_required():
+    """Work done elsewhere is a complete node with no ticket, and its requirer points at it."""
+    p = run(
+        {"b": task(), "a": task(requires=["b"])},
+        results={"chk_b": {"status": "done"}, "chk_a": {"status": "not_started"}},
+    )
+    assert node(p, "b").status == "complete" and node(p, "b").ticket is None
+    assert edges(p, "a") == {("b", "requires", None)}
+    assert node(p, "a").status == "planned"
+
+
+def test_requested_check_copies_its_ticket():
+    """A requested check makes the node planned and adopts the request as its ticket."""
+    url = "https://example.com/issues/41"
+    p = run({"t": task(scope="environment")}, results={"chk_t": {"DEV": {"status": "requested", "ticket": url}}})
+    assert (node(p, "t(DEV)").status, node(p, "t(DEV)").ticket) == ("planned", url)
+    assert node(p, "t(UAT)").status == "waiting_on_inputs"  # no result is unknown
+
+
+def test_missing_required_node_fails_naming_the_edge():
+    """A requires a task whose trigger is false: the catalog is wrong."""
+    tasks = {"b": task(trigger={"applies_when": {"item": "graph_access.*"}}), "a": task(requires=["b"])}
+    with pytest.raises(PlanError, match=r"^a requires b, whose trigger is false$"):
+        run(tasks, dtypes=["graph_access"])
+
+
+def test_required_node_not_yet_evaluable_makes_the_requirer_wait():
+    """B's trigger reads a proposed Decision: A waits, and nothing fails."""
+    tasks = {"b": task(trigger={"applies_when": {"item": "graph_access.*"}}), "a": task(requires=["b"])}
+    p = run(
+        tasks,
+        dtypes=["graph_access"],
+        decisions={"graph_access": proposed("graph_access.tla")},
+        results={"chk_a": {"status": "not_started"}},
+    )
+    assert names(p) == {"a", "graph_access"} and node(p, "a").status == "waiting_on_inputs"
+
+
+def test_pending_will_migrate_makes_a_requirer_over_repositories_wait():
+    """B expands over repositories and repo3's will_migrate is pending: A waits without failing."""
+    repos = TARGET["application_repos"] | {"repo3": {"will_migrate": "pending_decision"}}
+    p = run(
+        {"b": task(scope="repository"), "a": task(requires=["b"])},
+        results={"chk_a": {"status": "not_started"}},
+        application_repos=repos,
+    )
+    assert node(p, "a").status == "waiting_on_inputs"
+
+
+def test_unsettled_slice_holds_back_a_node_that_reads_it():
+    """With capabilities pending_decision, a node reading the application layer waits; one reading none doesn't."""
+    p = run(
+        {"reader": task(reads=["application"]), "other": task(reads=["infrastructure"])},
+        results={"chk_reader": {"status": "not_started"}, "chk_other": {"status": "not_started"}},
+        capabilities="pending_decision",
+    )
+    assert node(p, "reader").status == "waiting_on_inputs"
+    assert node(p, "other").status == "planned"
+
+
+def test_proposed_feeding_decision_holds_back_a_reader():
+    """A Decision whose sections feed the layer and isn't made leaves its slices unsettled."""
+    d = {"id": "app_roles", "sections": ["authorization.roles"]}
+    p = run(
+        {"t": task(reads=["application"])},
+        dtypes=[d],
+        decisions={"app_roles": proposed("app_roles.repo1.x")},
+        results={"chk_t": {"status": "not_started"}},
+    )
+    assert node(p, "t").status == "waiting_on_inputs"
+
+
+AUTH = {
+    "token_contract": {
+        "token_type": "access_token",
+        "allowed_callers": [],
+        "by_environment": {
+            "DEV": {"issuer": "i", "audience": "pending_evidence", "tenant": "t"},
+            "UAT": {"issuer": "i", "audience": "aud", "tenant": "t"},
+        },
+    }
+}
+
+
+def test_own_task_field_doesnt_hold_back_its_node():
+    """entra_onboarding(DEV) sources the DEV audience, so it ignores it; other readers of DEV wait."""
+    tasks = {
+        "entra_onboarding": task(scope="environment", reads=["application"]),
+        "other": task(scope="environment", reads=["application"]),
+    }
+    results = {
+        c: {"DEV": {"status": "not_started"}, "UAT": {"status": "not_started"}}
+        for c in ("chk_entra_onboarding", "chk_other")
+    }
+    p = run(tasks, results=results, authorization=AUTH)
+    assert node(p, "entra_onboarding(DEV)").status == "planned"
+    assert node(p, "other(DEV)").status == "waiting_on_inputs"
+    assert node(p, "other(UAT)").status == "planned"  # the slice is cut by environment
+
+
+# --- output ---
+
+
+def test_same_inputs_give_identical_bytes():
+    """Two runs dump to the same text, with nodes sorted."""
+    tasks = {"z": task(scope="environment"), "a": task(requires=["z"], scope="environment_repository")}
+    first, second = dump(run(tasks)), dump(run(tasks))
+    assert first == second
+    assert [n["task_id"] for n in yaml.safe_load(first)["nodes"]] == ["a", "a", "z", "z"]
+
+
+# --- loading ---
+
+
+def write_tla(root, cats, **files):
+    """A TLA dir with valid files, then `files` (name -> text, or None to delete) applied."""
+    tla = root / "data" / "tst"
+    (tla / "decisions").mkdir(parents=True)
+    (tla / "target_state.yaml").write_text(yaml.safe_dump(TARGET))
+    (tla / "readiness.yaml").write_text(yaml.safe_dump({"meta": META, "checks": {}}))
+    for d in cats.decision_types:
+        (tla / "decisions" / f"{d['id']}.json").write_text(json.dumps(EMPTY))
+    for name, text in files.items():
+        path = tla / name.replace(":", "/")
+        path.unlink() if text is None else path.write_text(text)
+    return tla
+
+
+CATS = Catalogs(
+    TaskCatalog.model_validate({"meta": {"version": "1"}, "groups": {}, "tasks": {}}), [], [{"id": "d"}], {}
+)
+
+
+@pytest.mark.parametrize("name", ["target_state.yaml", "readiness.yaml", "decisions:d.json"])
+@pytest.mark.parametrize("text", [None, "null", "5", "[1, 2]", "{"])
+def test_malformed_input_is_a_clear_error(tmp_path, name, text):
+    """A missing, null, scalar, non-mapping or unparsable file names itself in a PlanError."""
+    tla = write_tla(tmp_path, CATS, **{name: text})
+    with pytest.raises(PlanError, match=name.replace(":", "/")):
+        load_tla(tla, CATS)
+
+
+def test_invalid_file_names_the_field(tmp_path):
+    """A mapping that fails its model reports the file and field."""
+    tla = write_tla(tmp_path, CATS, **{"readiness.yaml": yaml.safe_dump({"meta": META})})
+    with pytest.raises(PlanError, match=r"readiness\.yaml: checks"):
+        load_tla(tla, CATS)
+
+
+@pytest.mark.parametrize(
+    ("name", "text"),
+    [
+        ("tasks.yaml", None),
+        ("tasks.yaml", "5"),
+        ("readiness-checks.yaml", "null"),
+        ("decisions.yaml", "[1]"),
+        ("decisions.yaml", "decisions: 5"),
+        ("decisions.yaml", "decisions: [{question: no id}]"),
+        ("capabilities.yaml", "[1]"),
+    ],
+)
+def test_malformed_catalog_is_a_clear_error(tmp_path, name, text):
+    """A missing, scalar, null or non-mapping catalog, or decisions without string ids, names the file."""
+    ref = shutil.copytree(REFERENCE, tmp_path / "reference")
+    (ref / name).unlink() if text is None else (ref / name).write_text(text)
+    with pytest.raises(PlanError, match=re.escape(name)):
+        load_catalogs(ref)
+
+
+@pytest.mark.parametrize(
+    "dtype",
+    [
+        {"id": "d", "trigger": 5, "requires": "t", "sections": None},
+        {"id": "d", "trigger": {"when": {"decided": 1}}, "requires": [1, None], "sections": "authorization"},
+        {"id": "d", "trigger": {"when": [5, {"decided": "x"}, {"decided": {"item": 3}}]}},
+    ],
+)
+def test_odd_decision_type_keys_are_ignored(dtype):
+    """Absent, null, scalar or non-mapping `trigger.when`, `requires` and `sections` derive nothing."""
+    p = run({"t": task()}, dtypes=[dtype], decisions={"d": proposed("d.tla")})
+    assert edges(p, "d") == set()
+
+
+def test_layers_cover_every_target_state_field():
+    """A new TargetState field must be placed in a layer (or COMMON), or settledness would miss it."""
+    assert set(TargetState.model_fields) - {"meta"} == FIELDS
+
+
+def test_every_real_decision_type_feeds_a_known_field():
+    """Each `sections` entry in decisions.yaml resolves to a field, so no feeding Decision is missed."""
+    for d in load_catalogs(REFERENCE).decision_types:
+        for s in d.get("sections", []):
+            assert any(w in FIELDS for w in re.findall(r"[a-z_]+", s)), (d["id"], s)
+
+
+# --- CLI ---
+
+
+def repo(tmp_path):
+    """A repo root with the real reference/ and one TLA whose Decisions are all made and empty."""
+    shutil.copytree(REFERENCE, tmp_path / "reference")
+    write_tla(tmp_path, load_catalogs(tmp_path / "reference"))
+    return tmp_path
+
+
+def test_cli_writes_then_check_passes_and_catches_a_stale_plan(tmp_path):
+    """`plan` writes plan.yaml for the real catalog; `--check` passes until the file changes."""
+    root = repo(tmp_path)
+    runner = CliRunner()
+    assert runner.invoke(cli, ["plan", "--root", str(root)]).exit_code == 0
+    out = root / "data" / "tst" / "plan.yaml"
+    assert "tla_access" in out.read_text()
+    assert runner.invoke(cli, ["plan", "tst", "--check", "--root", str(root)]).exit_code == 0
+    out.write_text(out.read_text() + "# edited\n")
+    result = runner.invoke(cli, ["plan", "--check", "--root", str(root)])
+    assert result.exit_code == 1 and "tst: plan.yaml is stale" in result.output
+
+
+def test_cli_reports_a_planner_error(tmp_path):
+    """A malformed input fails the TLA with its message and exit 1."""
+    root = repo(tmp_path)
+    (root / "data" / "tst" / "readiness.yaml").write_text("5")
+    result = CliRunner().invoke(cli, ["plan", "--root", str(root)])
+    assert result.exit_code == 1 and "tst: readiness.yaml: not a mapping" in result.output

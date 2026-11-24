@@ -481,3 +481,22 @@ def test_malformed_readiness_file_is_a_problem(tmp_path):
     (ref / "readiness-checks.yaml").write_text("checks: 5\n")
     problems = check_tasks(ref)
     assert problems and all(p.startswith("readiness-checks.yaml") for p in problems)
+
+
+# --- reads ---
+
+
+def test_reads_accepts_both_layers(tmp_path):
+    """A task may read both layers."""
+    assert run(tmp_path, {"t": task(reads=["infrastructure", "application"])}) == []
+
+
+@pytest.mark.parametrize("reads", [["infrastructure", "infrastructure"], ["platform"], "application", None, {}])
+def test_malformed_reads(tmp_path, reads):
+    """Duplicates, an unknown layer, a scalar, null or a mapping are each one problem naming `reads`."""
+    only(run(tmp_path, {"t": task(reads=reads)}), "tasks.yaml: t:", "reads")
+
+
+def test_repo_every_task_states_reads():
+    """Every real task states `reads`, so none reads no slices by omission."""
+    assert [tid for tid, t in repo_tasks().items() if "reads" not in t] == []
