@@ -82,7 +82,7 @@ A check applies wherever its task has a node.
 Transformations and verification have checks too, because a check is how anyone knows a task is complete.
 
 When a check's status is `requested`, the plan copies the result's `ticket` URL into the node,
-and Ariad creates no ticket.
+and the orchestrator creates no ticket.
 A closed ticket whose check isn't `done` leaves the node incomplete.
 For example, `java17_upgrade(repo1)` is complete when its check, the repo1 mirror building green on Java 17, is `done`,
 not when its ticket closes.
@@ -149,8 +149,10 @@ Plan time is the complete check, because whether one `applies_when` implies anot
 `plan.yaml` holds the nodes, their edges, and each node's status, ticket and the fingerprints of the slices it reads.
 It has a Pydantic model and a schema version, and it is migrated like other versioned files (ADR 0020).
 Nobody edits it by hand.
-The planner owns every field except `ticket`, which Ariad writes once when it creates the node's ticket,
+The planner owns every field except `ticket`,
+which the orchestrator (Ariad) sets once with `rp-schema ticket set` when it creates the node's ticket,
 and which the planner carries through every regeneration.
+`ticket set` refuses to overwrite a node's existing `ticket`.
 
 **The plan never forgets.**
 Regenerating it merges by node key and never deletes a node.
@@ -162,10 +164,18 @@ Node and ticket fingerprints both exclude the fields sourced from the node's own
 so completing `entra_onboarding(UAT)` doesn't create a follow-up of its own.
 
 **Tickets follow settled inputs.**
-Ariad creates a node's ticket when the node becomes `planned`, unless the plan already has a `ticket`.
+The orchestrator creates a node's ticket when the node becomes `planned`, unless the plan already has a `ticket`.
 It adds a ticket relationship for each edge once both ends have tickets.
 A ticket also records the fingerprints it was written against.
-Ticket relationships are a projection of the plan, so Ariad syncs tickets but doesn't decide order.
+Ticket relationships are a projection of the plan, so the orchestrator syncs tickets but doesn't decide order.
+
+**The orchestrator reads ticket specs, not the data.**
+`rp-schema tickets <tla>` prints a ticket spec for each node: its key, status, `ticket`,
+edges with the other node's `ticket`, the slices it reads with their contents and fingerprints
+(without its own task's fields), and its executor.
+By default it prints only `planned` nodes with no `ticket`; `--all` prints every node.
+It describes what each ticket should hold, and the orchestrator compares that with its tickets by node key.
+It refuses to print anything while `plan.yaml` is out of date.
 
 **When the planner runs.**
 It runs last in the shared-context pass, after extraction and the target-state agent.
@@ -174,8 +184,11 @@ CI runs the planner and fails when the committed `plan.yaml` is out of date.
 
 ## Considered Options
 
-- **Ariad reasons out the order on each run:** rejected because the order wouldn't be reproducible,
+- **The orchestrator reasons out the order on each run:** rejected because the order wouldn't be reproducible,
   testable or diffable.
+- **The orchestrator reads `plan.yaml` and the target state itself:** rejected
+  because every orchestrator would reimplement slicing and the exclusion of a node's own task fields.
+- **A committed tickets file:** rejected because it would be a second derived copy of the plan that goes stale.
 - **The order lives only as ticket relationships:** rejected.
   The plan would sit in a system that varies by customer, and CI couldn't check it.
 - **Rebuilding the plan from scratch on each run:** rejected because it forgets done and externally satisfied work
@@ -200,4 +213,4 @@ CI runs the planner and fails when the committed `plan.yaml` is out of date.
 - **Ordering transformations only by `requires` between them:** rejected because
   which transformations apply differs by repository, so the edges would point at missing nodes.
 - **Edges as bare node keys:** rejected because a reader,
-  Ariad and a plan diff couldn't tell a declared `requires` from a generated edge.
+  the orchestrator and a plan diff couldn't tell a declared `requires` from a generated edge.
