@@ -37,7 +37,7 @@ pre{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;o
 <div class="wrap"><div id="graph"></div>
 <aside id="panel"><p class="mut">Click a node to highlight what it needs and what needs it. Click the background to clear.</p></aside></div>
 <script type="module">
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs";
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs";
 const D=__DATA__;
 const dark=matchMedia("(prefers-color-scheme:dark)").matches;
 mermaid.initialize({startOnLoad:false,theme:dark?"dark":"default",maxTextSize:200000,flowchart:{htmlLabels:true}});
