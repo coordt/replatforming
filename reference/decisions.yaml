@@ -405,7 +405,7 @@ decisions:
         - decided: {item: "target_platform.{tla}", field: target_platform}
       item_id: infrastructure_configurations.{configuration}
       description: >
-        One item per configuration listed in reference/infrastructure-configurations.yaml. The infrastructure
+        One item per configuration keyed in reference/infrastructure-configurations.yaml. The infrastructure
         and isolation zone repositories are not decided: they come from tla_info (reference/repository-naming.yaml).
     schema:
       type: object
