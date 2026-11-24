@@ -56,7 +56,7 @@ TARGET = {
     "authorization": {},
     "runtime_profile": {},
 }
-EMPTY = {"meta": META, "suggestions": {}, "decisions": {}}
+EMPTY = {"meta": META, "suggestions": {}, "answers": {}}
 
 
 def task(**fields):
@@ -66,12 +66,12 @@ def task(**fields):
 
 def decided(**items):
     """A made Decision whose items were added by hand with these fields."""
-    return {"meta": META, "suggestions": {}, "decisions": {i: f | {"added_by_hand": True} for i, f in items.items()}}
+    return {"meta": META, "suggestions": {}, "answers": {i: f | {"added_by_hand": True} for i, f in items.items()}}
 
 
 def proposed(item):
     """A Decision with one open item."""
-    return {"meta": META, "suggestions": {item: {}}, "decisions": {}}
+    return {"meta": META, "suggestions": {item: {}}, "answers": {}}
 
 
 def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, previous=None, **target):
@@ -169,8 +169,8 @@ def test_stale_item_leaves_the_decision_proposed():
     trig = {"applies_when": {"item": "target_platform.*"}}
     answer = {"target_platform": "ckp"}
     match = {"suggestions": {"target_platform.tla": answer}, "meta": META}
-    good = match | {"decisions": {"target_platform.tla": answer | {"fingerprint": "a926400a"}}}
-    stale = match | {"decisions": {"target_platform.tla": answer | {"fingerprint": "00000000"}}}
+    good = match | {"answers": {"target_platform.tla": answer | {"fingerprint": "a926400a"}}}
+    stale = match | {"answers": {"target_platform.tla": answer | {"fingerprint": "00000000"}}}
     for decision, exists in [(good, True), (stale, False)]:
         p = run({"t": task(trigger=trig)}, dtypes=["target_platform"], decisions={"target_platform": decision})
         assert ("t" in names(p)) is exists
@@ -218,7 +218,7 @@ def test_decision_task_node(decision, status):
 
 def test_obsolete_decision_has_no_node():
     """Every item obsolete: no node in a fresh plan (a previous plan's node is withdrawn)."""
-    obsolete = {"meta": META, "suggestions": {}, "decisions": {"d.tla": {}}}
+    obsolete = {"meta": META, "suggestions": {}, "answers": {"d.tla": {}}}
     assert names(run({}, dtypes=["d"], decisions={"d": obsolete})) == set()
 
 
@@ -631,7 +631,7 @@ def test_trigger_going_false_withdraws_the_node():
 def test_obsolete_decision_withdraws_its_node():
     """A decision task whose Decision becomes obsolete is kept as withdrawn."""
     before = run({}, dtypes=["d"], decisions={"d": proposed("d.tla")})
-    obsolete = {"meta": META, "suggestions": {}, "decisions": {"d.tla": {}}}
+    obsolete = {"meta": META, "suggestions": {}, "answers": {"d.tla": {}}}
     assert node(run({}, dtypes=["d"], decisions={"d": obsolete}, previous=before), "d").status == "withdrawn"
 
 

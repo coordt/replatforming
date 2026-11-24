@@ -255,9 +255,9 @@ def test_decision_file_round_trip():
                 "raised_by": {"inputs": ["a"]},
             }
         },
-        decisions={"x": {"disposition": "token_claim", "decided_by": "A", "fingerprint": "9f2c41d7"}},
+        answers={"x": {"disposition": "token_claim", "decided_by": "A", "fingerprint": "9f2c41d7"}},
     )
-    assert d.decisions["x"].fingerprint == "9f2c41d7"
+    assert d.answers["x"].fingerprint == "9f2c41d7"
     assert DecisionFile.model_validate(d.model_dump(mode="json", exclude_none=True)) == d
 
 

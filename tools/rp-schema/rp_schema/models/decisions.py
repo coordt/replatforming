@@ -195,12 +195,12 @@ class DecisionFile(Model):
     meta: Meta = Field(description="Standard metadata section carrying the schema version.")
     suggestions: dict[str, DecisionItem] = Field(
         description=(
-            "Owned by the target-state agent, which rewrites this map on every run and never writes to `decisions`. "
+            "Owned by the target-state agent, which rewrites this map on every run and never writes to `answers`. "
             "Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation."
         ),
         examples=[{"ldap_attributes.reponame1.department": {"disposition": "token_claim", "target": "department"}}],
     )
-    decisions: dict[str, DecisionItem] = Field(
+    answers: dict[str, DecisionItem] = Field(
         description=(
             "Owned by humans and the decision tool. Keyed by the same item ID as `suggestions`. "
             "Accepting a suggestion means copying its fields here. Consumers read only this map."

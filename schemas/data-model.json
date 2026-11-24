@@ -1432,7 +1432,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/DecisionItem"
           },
-          "description": "Owned by the target-state agent, which rewrites this map on every run and never writes to `decisions`. Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation.",
+          "description": "Owned by the target-state agent, which rewrites this map on every run and never writes to `answers`. Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation.",
           "examples": [
             {
               "ldap_attributes.reponame1.department": {
@@ -1444,19 +1444,19 @@
           "title": "Suggestions",
           "type": "object"
         },
-        "decisions": {
+        "answers": {
           "additionalProperties": {
             "$ref": "#/$defs/DecisionItem"
           },
           "description": "Owned by humans and the decision tool. Keyed by the same item ID as `suggestions`. Accepting a suggestion means copying its fields here. Consumers read only this map.",
-          "title": "Decisions",
+          "title": "Answers",
           "type": "object"
         }
       },
       "required": [
         "meta",
         "suggestions",
-        "decisions"
+        "answers"
       ],
       "title": "DecisionFile",
       "type": "object"

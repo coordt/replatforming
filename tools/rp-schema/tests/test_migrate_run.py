@@ -26,7 +26,7 @@ TLA = {
     "isolation_zone_repo": "https://x/apm1-abc-isolation-zone",
     "target_regions": "unknown",
 }
-DECISIONS = {"meta": {"schema_version": 1}, "suggestions": {}, "decisions": {}}
+DECISIONS = {"meta": {"schema_version": 1}, "suggestions": {}, "answers": {}}
 
 # Fixture hop: renames business_unit -> bu in the "old" layout.
 HOP = """
@@ -102,7 +102,7 @@ def test_dataset_untouched_when_any_file_fails_validation(tmp_path):
 
 def test_newer_version_is_an_error(tmp_path):
     """Newer version is an error."""
-    ds = setup(tmp_path, decisions={"meta": {"schema_version": 2}, "suggestions": {}, "decisions": {}})
+    ds = setup(tmp_path, decisions={"meta": {"schema_version": 2}, "suggestions": {}, "answers": {}})
     before = snapshot(ds)
     assert run(tmp_path) == 1
     assert snapshot(ds) == before
@@ -125,7 +125,7 @@ def test_unloadable_hop_is_a_migration_error(tmp_path, monkeypatch):
 
 def test_non_integer_version_is_an_error(tmp_path):
     """Non integer version is an error."""
-    setup(tmp_path, decisions={"meta": {"schema_version": "1.0"}, "suggestions": {}, "decisions": {}})
+    setup(tmp_path, decisions={"meta": {"schema_version": "1.0"}, "suggestions": {}, "answers": {}})
     assert run(tmp_path) == 1
 
 
@@ -236,7 +236,7 @@ def test_file_version_rejects_malformed_meta(meta):
 def test_malformed_file_meta_is_an_error_not_a_crash(tmp_path):
     """`migrate` turns a malformed meta into a clean exit and writes nothing."""
     ds = setup(tmp_path)
-    (ds / "decisions" / "config.json").write_text(json.dumps({"meta": None, "suggestions": {}, "decisions": {}}))
+    (ds / "decisions" / "config.json").write_text(json.dumps({"meta": None, "suggestions": {}, "answers": {}}))
     before = snapshot(ds)
     assert run(tmp_path) == 1
     assert snapshot(ds) == before
