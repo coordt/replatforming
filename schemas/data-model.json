@@ -3641,7 +3641,7 @@
         },
         "ticket": {
           "default": null,
-          "description": "URL of the node's ticket. Written once by Ariad, or copied from a `requested` check result.",
+          "description": "URL of the node's ticket. Written once by the orchestrator, or copied from a `requested` check result.",
           "examples": [
             "https://github.com/example/replatforming/issues/41"
           ],
