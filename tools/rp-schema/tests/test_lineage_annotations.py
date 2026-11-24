@@ -3,8 +3,17 @@
 import re
 from pathlib import Path
 
-from rp_schema.lineage_check import check_lineage
+from rp_schema.lineage_check import check_lineage, rule_problem
 from rp_schema.models import TASK_RESULTS, CurrentState, TargetState, TlaInfo
+from rp_schema.models.target_state import (
+    AppConfigKey,
+    ContractSetting,
+    DataStore,
+    HelmValue,
+    Integration,
+    KeyVaultSecret,
+    RetiredConfig,
+)
 
 REFERENCE = Path(__file__).parents[3] / "reference"
 GROUP = {
@@ -75,7 +84,7 @@ def test_ckp_cluster_decision_resolves_in_the_networks_catalog():
     from rp_schema.lineage_check import rule_problem
 
     decisions = yaml.safe_load((REFERENCE / "decisions.yaml").read_text())["decisions"]
-    entry = next(d for d in decisions if d["id"] == "ckp_cluster")
+    entry = decisions["ckp_cluster"]
     assert rule_problem(REFERENCE, entry["resolves_in"]) is None
 
 
@@ -84,7 +93,7 @@ def test_data_storage_catalog_requires_destination_only_for_keep():
     import yaml
 
     decisions = yaml.safe_load((REFERENCE / "decisions.yaml").read_text())["decisions"]
-    schema = next(d for d in decisions if d["id"] == "data_storage")["schema"]
+    schema = decisions["data_storage"]["schema"]
     # No JSON Schema validator is installed, so read the conditional rules directly.
     requires = {
         frozenset(
@@ -141,3 +150,26 @@ def test_by_environment_is_environment_keyed_environment_token_model():
     assert not [
         p for p in check_lineage(TargetState, CurrentState, TlaInfo, REFERENCE, TASK_RESULTS) if "by_environment" in p
     ]
+
+
+def test_a_rule_can_cite_a_decision_types_item_id_template():
+    """#84: `decisions.<type>.trigger.item_id` resolves."""
+    assert rule_problem(REFERENCE, "decisions.yaml#decisions.config.trigger.item_id") is None
+
+
+def test_a_rule_citing_an_unknown_decision_type_is_reported():
+    """#84: an unknown decision type in a Rule address does not resolve."""
+    assert "nope" in rule_problem(REFERENCE, "decisions.yaml#decisions.nope.trigger.item_id")
+
+
+def test_item_id_fields_cite_their_types_template_not_a_gap():
+    """#84: every item ID field is a Rule Origin on its decision type item_id, never a Gap."""
+    classes = (HelmValue, KeyVaultSecret, AppConfigKey, RetiredConfig, ContractSetting, DataStore, Integration)
+    origins = [
+        c.model_fields[n].json_schema_extra["x-origin"]
+        for c in classes
+        for n in ("item", "items")
+        if n in c.model_fields
+    ]
+    assert len(origins) == 7
+    assert all("gap" not in o and o["rule"].endswith(".trigger.item_id") for o in origins)

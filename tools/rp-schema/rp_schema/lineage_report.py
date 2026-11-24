@@ -59,13 +59,13 @@ def _model_paths(model: type[BaseModel], prefix: str = "", *, ancestors: bool = 
 def _decision_sources(reference: Path) -> dict[str, str]:
     """`<decision>.<item field>` -> the field's schema description."""
     out = {}
-    for d in decision_items(reference):
+    for did, d in decision_items(reference).items():
         schema = d.get("schema")
         props = schema.get("properties") if isinstance(schema, dict) else None
         for k, v in props.items() if isinstance(props, dict) else ():
             desc = v.get("description") if isinstance(v, dict) else None
             if isinstance(k, str):
-                out[f"{d['id']}.{k}"] = desc if isinstance(desc, str) else ""
+                out[f"{did}.{k}"] = desc if isinstance(desc, str) else ""
     return out
 
 
@@ -115,10 +115,10 @@ def _sources(target: type[BaseModel], current: type[BaseModel], tla: type[BaseMo
 def _triggers(reference: Path) -> dict[str, str]:
     """Decision id -> its trigger description. Anything malformed yields fewer entries."""
     out = {}
-    for d in decision_items(reference):
+    for did, d in decision_items(reference).items():
         t = d.get("trigger")
         desc = t.get("description") if isinstance(t, dict) else None
-        out[d["id"]] = desc if isinstance(desc, str) else ""
+        out[did] = desc if isinstance(desc, str) else ""
     return out
 
 

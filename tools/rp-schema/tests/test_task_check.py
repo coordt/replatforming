@@ -54,7 +54,11 @@ def run(tmp_path, tasks=None, checks=None, decisions=(), capabilities=None, raw_
     checks = covering(tasks) if checks is None else checks
     ref = tmp_path / "reference"
     ref.mkdir(exist_ok=True)
-    (ref / "decisions.yaml").write_text(yaml.safe_dump({"decisions": [DECISION, *decisions]}))
+    keyed = {}  # a malformed entry goes under a made-up key
+    for i, d in enumerate([DECISION, *decisions]):
+        ok = isinstance(d, dict) and isinstance(d.get("id"), str)
+        keyed[d["id"] if ok else f"bad{i}"] = {k: v for k, v in d.items() if k != "id"} if ok else d
+    (ref / "decisions.yaml").write_text(yaml.safe_dump({"decisions": keyed}))
     (ref / "readiness-checks.yaml").write_text(yaml.safe_dump({"meta": {"version": "1.0"}, "checks": list(checks)}))
     if capabilities is not None:
         (ref / "capabilities.yaml").write_text(yaml.safe_dump({"capabilities": capabilities}))

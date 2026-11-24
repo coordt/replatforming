@@ -23,8 +23,8 @@ def test_catalog_uses_checks_and_config_is_new():
     import yaml
 
     decisions = yaml.safe_load((Path(__file__).parents[3] / "reference" / "decisions.yaml").read_text())["decisions"]
-    assert all("checks" in d and "rules" not in d for d in decisions)
-    schema = next(d for d in decisions if d["id"] == "config")["schema"]
+    assert all("checks" in d and "rules" not in d and "id" not in d for d in decisions.values())
+    schema = decisions["config"]["schema"]
     assert "origin" not in schema["properties"] and "is_new" in schema["required"]
     assert schema["properties"]["is_new"] == {"type": "boolean"}
     rule = {
