@@ -92,7 +92,7 @@ decisions:
     checks:
       - check: The keys of environment_mapping are exactly the values of environments.
       - check: Each environment_mapping value is `new` or a name in current_state.environments.
-      - check: aca deploys into the Azure subnets in tla_info.deployed_networks, so no further decision is needed.
+      - check: aca deploys into the subnet delegated to Microsoft.App/environments in tla_info.deployed_networks, so no further decision is needed.
 
   business_unit:
     question: Which business unit abbreviation do we use for tagging and CKP cluster assignment?

@@ -236,9 +236,12 @@ networks:
     - name: tst-dev-vnet
       kind: azure
       subscription: tst-dev-sub
-      vnet: tst-dev-vnet
-      subnets: [tst-dev-data-subnet]
-      ranges: [10.20.2.0/24]
+      cidr: 10.1.1.0/25
+      subnets:
+        aca-subnet:
+          cidr: 10.1.1.0/27
+          delegation: Microsoft.App/environments
+          description: ACA environment
     - name: corp-datacenter
       kind: on_prem
       ranges: [10.20.1.0/24]
@@ -254,6 +257,9 @@ The kinds:
 - `on_prem`: present only when `on_prem_access_required` is `true`.
 - `ckp_cluster`: present only when `target_platform` is `ckp`.
   There is no `ckp_cluster` record for `aca`, which deploys into the `azure` networks.
+  The subnet delegated to `Microsoft.App/environments` is where `aca` runs, so its VNet is the `aca` flow source.
+  On `aca` an environment has at most one such subnet, across all its `azure` records, and validation rejects more.
+  On `ckp` delegations are ignored.
 
 `reference/networks.yaml` is a shared catalog, not stored per TLA.
 `on_prem` records are keyed by target environment.
@@ -269,8 +275,10 @@ The file currently holds placeholder values only.
 - **namespace:** On the `ckp_cluster` record, the cluster namespace.
 - **egress_ranges:** On the `ckp_cluster` record, the addresses the application's traffic comes from.
   They are the source of firewall flows.
-- **vnet, subnets:** For `azure`, the virtual network and its subnets.
-- **ranges:** The address ranges of the network.
+- **cidr:** For `azure`, the address range of the VNet.
+- **subnets:** For `azure`, a map of subnet name to `cidr`, optional `delegation`
+  (the Azure service the subnet is delegated to, a free string) and optional `description`.
+- **ranges:** For `on_prem`, the address ranges of the network.
 
 ## Target Configuration
 
@@ -611,9 +619,15 @@ It is computed, never edited by hand,
 with one record per environment for each target integration and each target data store that is not retired,
 and only where the source and destination networks differ.
 
-- **source_network:** The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.
+- **source_network:** The name of the network record the flow comes from, Derived from `networks`.
+  On `ckp` it is the `ckp_cluster` record, and the source addresses are its `egress_ranges`.
+  On `aca` it is the `azure` record containing the subnet delegated to `Microsoft.App/environments`,
+  and the source address is that subnet's `cidr`.
+  It is `unknown` when there is no such subnet.
 - **destination_network:** The name of the network record containing the destination.
   For an on-prem destination, it is the record whose `ranges` contain the endpoint address.
+  For an `azure` destination, it is the VNet whose `cidr` contains it.
+  A destination inside the application's own VNet yields no flow.
 - **destination:** The endpoint and ports of the flow: a migrated store's `deployed_endpoint`,
   a kept store's `destination`, or the integration's `destinations` entry.
 

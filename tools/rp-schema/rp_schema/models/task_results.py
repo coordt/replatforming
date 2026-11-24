@@ -7,7 +7,7 @@ entries by target environment under `environments`.
 
 from pydantic import Field
 
-from .base import Meta, Model
+from .base import Meta, Model, Opt
 from .target_state import Destination  # ruff: ignore[typing-only-first-party-import] - pydantic resolves field types at runtime
 
 
@@ -35,22 +35,33 @@ class EntraOnboarding(Model):
     )
 
 
-class DeployedAzureNetwork(Model):
-    """An `azure` network record as deployed. It confirms the matching `tla_info.deployed_networks` record."""
+class DeployedAzureSubnet(Model):
+    """A deployed subnet, keyed by its name."""
 
-    name: str = Field(description="The name flows use to refer to the network.", examples=["tst-dev-vnet"])
+    cidr: str = Field(description="Address range of the subnet.", examples=["10.1.1.0/27"])
+    delegation: Opt[str] = Field(
+        default=None,
+        description="The Azure service the subnet is delegated to.",
+        examples=["Microsoft.App/environments"],
+    )
+    description: Opt[str] = Field(default=None, description="What the subnet is for.", examples=["ACA environment"])
+
+
+class DeployedAzureNetwork(Model):
+    """An `azure` VNet as deployed, keyed by its name. It confirms the matching `tla_info.deployed_networks` VNet."""
+
     subscription: str = Field(description="The Azure subscription.", examples=["tst-dev-sub"])
-    vnet: str = Field(description="The virtual network.", examples=["tst-dev-vnet"])
-    subnets: list[str] = Field(description="Subnets of the virtual network.", examples=[["tst-dev-data-subnet"]])
-    ranges: list[str] = Field(description="Address ranges of the network.", examples=[["10.20.2.0/24"]])
+    # ponytail: `cidr` is one string; it becomes a list if a multi-prefix VNet appears.
+    cidr: str = Field(description="Address range of the VNet.", examples=["10.1.1.0/25"])
+    subnets: dict[str, DeployedAzureSubnet] = Field(description="Map of subnet name to subnet.")
 
 
 class InfrastructureDeployedEnvironment(Model):
     """The post-deployment result for one environment."""
 
-    networks: list[DeployedAzureNetwork] = Field(
-        description="The deployed `azure` network records. They confirm `tla_info.deployed_networks` and are not "
-        "an Origin."
+    networks: dict[str, DeployedAzureNetwork] = Field(
+        description="Map of VNet name to the deployed `azure` VNet. They confirm `tla_info.deployed_networks` "
+        "and are not an Origin."
     )
     data_stores: dict[str, Destination] = Field(
         default_factory=dict,

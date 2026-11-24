@@ -5,9 +5,9 @@ decision accept `Pending` (unknown or pending_decision). `create` appears only o
 mirror_repo_url.
 """
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import Field, JsonValue
+from pydantic import Field, JsonValue, model_validator
 
 from .base import Create, Maybe, Model, Opt, Pending, PendingTaskResult, TargetMeta
 
@@ -17,7 +17,8 @@ _MIGRATING_REPOS: dict[str, JsonValue] = {
     "derived": "application_repos",
     "note": "Only the repositories decided `will_migrate` true.",
 }
-_DEPLOYED = "tla_info.deployed_networks.*[*]"
+ACA_DELEGATION = "Microsoft.App/environments"
+_DEPLOYED = "tla_info.deployed_networks.*.*"
 _ON_PREM = "networks.yaml#on_prem.{environment}[*]"
 _CKP_RECORD: dict[str, JsonValue] = {
     "decision": "ckp_cluster.ckp_cluster",
@@ -25,16 +26,41 @@ _CKP_RECORD: dict[str, JsonValue] = {
 }
 
 
+class AzureSubnet(Model):
+    """A subnet of an `azure` network record, keyed by its name."""
+
+    cidr: Opt[Pending[str]] = Field(
+        default=None,
+        description="The address range of the subnet.",
+        examples=["10.1.1.0/27"],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.cidr"}},
+    )
+    delegation: Opt[str] = Field(
+        default=None,
+        description="The Azure service the subnet is delegated to. `aca` runs in the subnet delegated to "
+        "`Microsoft.App/environments`.",
+        examples=["Microsoft.App/environments"],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.delegation"}},
+    )
+    description: Opt[str] = Field(
+        default=None,
+        description="What the subnet is for.",
+        examples=["ACA environment"],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.description"}},
+    )
+
+
 class AzureNetwork(Model):
     """An `azure` network record, confirmed by the `infrastructure_deployed` task result."""
 
     name: str = Field(
-        description="The name flows use to refer to the network.",
+        description="The name flows use to refer to the network. The VNet name.",
         examples=["tst-dev-vnet"],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.name"}},
+        json_schema_extra={"x-origin": {"direct": "tla_info.deployed_networks.*", "note": "The map key."}},
     )
     kind: Literal["azure"] = Field(
-        description="Network kind.", json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.kind"}}
+        description="Network kind.",
+        json_schema_extra={"x-origin": {"direct": "tla_info.deployed_networks.*", "note": "Always `azure`."}},
     )
     subscription: Opt[Pending[str]] = Field(
         default=None,
@@ -42,23 +68,19 @@ class AzureNetwork(Model):
         examples=["tst-dev-sub"],
         json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subscription"}},
     )
-    vnet: Opt[Pending[str]] = Field(
+    cidr: Opt[Pending[str]] = Field(
         default=None,
-        description="The virtual network.",
-        examples=["tst-dev-vnet"],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.vnet"}},
+        description="The address range of the VNet.",
+        examples=["10.1.1.0/25"],
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.cidr"}},
     )
-    subnets: Opt[Pending[list[str]]] = Field(
+    subnets: Opt[Pending[dict[str, AzureSubnet]]] = Field(
         default=None,
-        description="Subnets of the virtual network.",
-        examples=[["tst-dev-data-subnet"]],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets"}},
-    )
-    ranges: Opt[Pending[list[str]]] = Field(
-        default=None,
-        description="The address ranges of the network.",
-        examples=[["10.20.2.0/24"]],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.ranges"}},
+        description="Map of subnet name to subnet.",
+        json_schema_extra={
+            "x-origin": {"direct": f"{_DEPLOYED}.subnets"},
+            "x-keys": [{"direct": f"{_DEPLOYED}.subnets"}],
+        },
     )
 
 
@@ -516,23 +538,32 @@ class Flow(Model):
         },
     )
     source_network: str = Field(
-        description="The name of the `ckp_cluster` network record, whose `egress_ranges` are the source.",
+        description=(
+            "The name of the network record the flow comes from. On `ckp` it is the `ckp_cluster` record, whose "
+            "`egress_ranges` are the source. On `aca` it is the `azure` record containing the subnet delegated to "
+            "`Microsoft.App/environments`, whose `cidr` is the source."
+        ),
         examples=["tst-dev-cluster"],
         json_schema_extra={
             "x-origin": {
-                "gap": "The `ckp_cluster` network record names the source. For `aca` there is no `ckp_cluster` "
-                "record, so the source is undefined."
+                "derived": "networks",
+                "note": "`ckp`: the `ckp_cluster` record. `aca`: the `azure` record containing the subnet whose "
+                "`delegation` is `Microsoft.App/environments`. `unknown` when there is no such subnet.",
             }
         },
     )
     destination_network: str = Field(
         description=(
             "The name of the network record containing the destination. For an on-prem destination, the record "
-            "whose `ranges` contain the endpoint address."
+            "whose `ranges` contain the endpoint address. For an `azure` destination, the VNet whose `cidr` "
+            "contains it."
         ),
         examples=["corp-datacenter"],
         json_schema_extra={
-            "x-origin": {"derived": "networks", "note": "The network whose `ranges` contain `destination.ip`."}
+            "x-origin": {
+                "derived": "networks",
+                "note": "The network whose `ranges` (`on_prem`) or `cidr` (`azure`) contain `destination.ip`.",
+            }
         },
     )
     destination: Destination = Field(
@@ -1046,3 +1077,19 @@ class TargetState(Model):
         ),
         json_schema_extra={"x-keys": [{"derived": "environments"}, _MIGRATING_REPOS]},
     )
+
+    @model_validator(mode="after")
+    def _one_aca_subnet(self) -> Self:
+        """On `aca`, an environment has at most one `Microsoft.App/environments` subnet: it is the flow source."""
+        if self.target_platform != "aca" or not isinstance(self.networks, dict):
+            return self
+        for env, records in self.networks.items():
+            n = sum(
+                s.delegation == ACA_DELEGATION
+                for r in records
+                if isinstance(r, AzureNetwork) and isinstance(r.subnets, dict)
+                for s in r.subnets.values()
+            )
+            if n > 1:
+                raise ValueError(f"{env}: aca needs one {ACA_DELEGATION} subnet, found {n}")
+        return self

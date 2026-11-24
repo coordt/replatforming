@@ -246,6 +246,55 @@ def test_target_state_accepts_pending_decision_and_create():
         TargetState.model_validate({k: v for k, v in data.items() if k != "regions"})
 
 
+def _ts_data(platform, subnets):
+    required = [
+        "environments", "environment_mapping", "regions", "infrastructure",
+        "key_vault_secrets", "app_config_keys", "retired_config", "capabilities",
+        "data_storage", "integrations", "flows", "workload_identity", "authorization",
+        "runtime_profile",
+    ]  # fmt: skip
+    vnet = {"name": "v", "kind": "azure", "cidr": "10.1.1.0/25", "subnets": subnets}
+    return {
+        "meta": {"schema_version": 1},
+        "infrastructure_repos": ["https://x/a-tst-infrastructure"],
+        "isolation_zone_repo": "https://x/a-tst-isolation-zone",
+        "on_prem_access_required": True,
+        "application_repos": {},
+        "target_platform": platform,
+        **dict.fromkeys(required, "pending_decision"),
+        "networks": {"DEV": [vnet]},
+    }
+
+
+def test_aca_allows_only_one_aca_delegated_subnet_per_environment():
+    """#86: two `Microsoft.App/environments` subnets fail on `aca`, and are ignored on `ckp`."""
+    from rp_schema.models import TargetState
+
+    d = {"cidr": "10.1.1.0/27", "delegation": "Microsoft.App/environments"}
+    two = {"a": d, "b": {**d, "cidr": "10.1.1.32/27"}}
+    TargetState.model_validate(_ts_data("aca", {"a": d, "b": {"cidr": "10.1.1.32/27"}}))
+    TargetState.model_validate(_ts_data("ckp", two))
+    with pytest.raises(ValidationError, match="DEV"):
+        TargetState.model_validate(_ts_data("aca", two))
+
+
+def test_deployed_networks_reject_malformed_input():
+    """#86: the old list form and a subnet that is not a mapping fail cleanly."""
+    from pydantic import TypeAdapter
+
+    from rp_schema.models import TlaInfo
+
+    ta = TypeAdapter(TlaInfo.model_fields["deployed_networks"].annotation)
+    ta.validate_python({"DEV": {"v": {"cidr": "10.1.1.0/25", "subnets": {"a": {"cidr": "10.1.1.0/27"}}}}})
+    for bad in (
+        {"DEV": [{"name": "v", "kind": "azure"}]},  # the old list form
+        {"DEV": {"v": {"subnets": {"a": "10.1.1.0/27"}}}},  # subnet not a mapping
+        {"DEV": {"v": {"subnets": ["a"]}}},  # subnets not keyed
+    ):
+        with pytest.raises(ValidationError):
+            ta.validate_python(bad)
+
+
 def test_decision_file_round_trip():
     """Decision file round trip."""
     from rp_schema.models import DecisionFile
@@ -284,8 +333,8 @@ def test_infrastructure_deployed_results_hold_networks_and_store_endpoints_per_e
     from rp_schema.models import TASK_RESULTS
 
     m = TASK_RESULTS["infrastructure_deployed"]
-    net = {"name": "v", "subscription": "s", "vnet": "v", "subnets": ["a"], "ranges": ["10.0.0.0/24"]}
-    env = {"networks": [net], "data_stores": {"tst-orders": {"ip": "10.0.0.5", "ports": [5432]}}, "ticket": "u"}
+    net = {"v": {"subscription": "s", "cidr": "10.0.0.0/24", "subnets": {"a": {"cidr": "10.0.0.0/27"}}}}
+    env = {"networks": net, "data_stores": {"tst-orders": {"ip": "10.0.0.5", "ports": [5432]}}, "ticket": "u"}
     r = m.model_validate({"meta": {"schema_version": 1}, "environments": {"DEV": env}})
     assert r.environments["DEV"].data_stores["tst-orders"].ports == [5432]
     with pytest.raises(ValidationError):  # the ticket URL is required

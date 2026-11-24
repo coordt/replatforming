@@ -67,8 +67,11 @@ This data comes from static documents and describes the TLA and the work scope.
 - **on_prem_access_required:** `true`, `false` or `unknown`.
   It is `true` when the solution design document shows the application needs access to the on-prem network.
   Copied to `target_state.on_prem_access_required`.
-- **deployed_networks:** A map of environment name to the `azure`
-  [network records](data-target-state.md#network-and-naming) the application is deployed into, known from the documents.
+- **deployed_networks:** A map of environment name to a map of VNet name to the `azure`
+  [VNet](data-target-state.md#network-and-naming) the application is deployed into, known from the documents.
+  A VNet has `subscription`, `cidr` and `subnets`, a map of subnet name to `cidr`,
+  optional `delegation` and optional `description`.
+  The subnet delegated to `Microsoft.App/environments` is where `aca` runs.
   It seeds the `azure` records of `target_state.networks`,
   and the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) confirms it.
   It holds no `on_prem` or `ckp_cluster` records.
