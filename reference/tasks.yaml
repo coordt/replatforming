@@ -124,6 +124,38 @@ tasks:
     reads: []
     requires: [tla_access, inventory_configuration]
 
+  capability_application_logging:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-application-logging.md}
+    trigger: always
+    reads: []
+    requires: [tla_access, inventory_configuration]
+
+  capability_health_reporting:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-health-reporting.md}
+    trigger: always
+    reads: []
+    requires: [tla_access, inventory_configuration]
+
+  capability_messaging:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-messaging.md}
+    trigger: always
+    reads: []
+    requires: [tla_access, inventory_configuration]
+
+  capability_schema_migration:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/capability-schema-migration.md}
+    trigger: always
+    reads: []
+    requires: [tla_access, inventory_configuration]
+
   policy_exceptions:
     scope: tla
     group: governance

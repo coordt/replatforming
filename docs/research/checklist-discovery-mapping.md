@@ -15,7 +15,7 @@ A question that splits across targets has one row per part.
 The `current_state` column names the fields extraction fills
 (see [Current State](../data-current-state.md)), or "none yet".
 `repositories.*.capabilities` is written as `capabilities`.
-A missing capability's row also fills `capabilities` once the capability is in the catalog.
+A capability row also fills `capabilities`.
 
 ## Mapping
 

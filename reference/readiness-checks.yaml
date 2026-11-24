@@ -313,6 +313,30 @@ checks:
     task: capability_resilience
     discovery: *investigation_discovery
 
+  - id: capability_application_logging
+    question: Has the application logging capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_application_logging
+    discovery: *investigation_discovery
+
+  - id: capability_health_reporting
+    question: Has the health reporting capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_health_reporting
+    discovery: *investigation_discovery
+
+  - id: capability_messaging
+    question: Has the messaging capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_messaging
+    discovery: *investigation_discovery
+
+  - id: capability_schema_migration
+    question: Has the schema migration capability investigation been written for every in-scope repository?
+    scope: tla
+    task: capability_schema_migration
+    discovery: *investigation_discovery
+
   # --- Infrastructure ---
   - id: infrastructure_scaffolded
     question: Is the infrastructure repository scaffolded for the target platform?
