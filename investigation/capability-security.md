@@ -78,15 +78,25 @@ Keep authentication and identity propagation distinct from authorization policy 
 or application-data controls.
 Preserve OES transformation ownership;
 record dependencies and prerequisites across transformations instead of merging ownership.
-Track Ping client registration, certificate issuance, OES/NES onboarding or policies, directory setup,
-Redis/service provisioning, and test identities as external prerequisites where relevant.
+Ping and OES are legacy mechanisms to detect, never targets:
+the migration replaces Ping with Entra ID and OES with App Roles.
+Record each rule's `caller_type` (`internal_user`, `service`, or `external_user`); it says who calls,
+not how they will authenticate.
+Ping usage shows up as:
+
+- PingFederate or PingAccess libraries and their configuration.
+- Issuer, token, or introspection URLs on Ping hosts.
+- Ping client IDs or client secrets in application properties or environment configuration.
+
+Record any other suspected Ping usage as `unknown` and name the missing artifact.
+Track certificate issuance, directory setup, Redis/service provisioning,
+and test identities as external prerequisites where relevant.
 Evidence of a prerequisite is not evidence that this application repository provisions it.
 
 Group endpoints only if they share the same evidenced rule.
 Keep source, configuration, and live behavior separate.
 For every unknown or conflict, name the specific missing artifact or owner;
 conflicting evidence remains visible on rerun.
-Treat external-user identity as a separate approval path, not an assumed Entra conversion.
 
 ## Write the report
 

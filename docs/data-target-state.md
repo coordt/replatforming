@@ -433,7 +433,6 @@ authorization:
     from: employee_id
     to: [oid, tid]
   external_user_identity:
-    provider: ping
     subject_claim: sub
 ```
 
@@ -463,7 +462,8 @@ Each `authorization` part comes from its own decision type, not from a single au
 - **authorization.identity_crosswalk:** `from` and `to`, plus the optional `method`
   (`graph_attribute_match` or `mapping_table`) and, for `graph_attribute_match`, `graph_property`.
   Absent when no lookup consumes the old directory key.
-- **authorization.external_user_identity:** `provider` and `subject_claim`, which are minimal and incomplete.
+- **authorization.external_user_identity:** `subject_claim`, which is minimal and incomplete.
+  The provider is always Okta.
   Absent when no action has `caller_type: external_user`.
 
 ## Application Repo Records

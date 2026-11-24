@@ -20,11 +20,11 @@ groups:
   firewall: "Create firewall requests"
   certificates: "Create certificates in Venafi"
   entra: "Create Entra App Registration"
+  okta: "Create Okta App Registration"
   infrastructure: "Create infrastructure repository"
   app_modernization: "App Repo modernization"
   ckp: "Onboard to CKP"
   apim: "Onboard to Central APIM"
-  external_users: "External users"
   deployment: "Deployment and verification"
 
 tasks:
@@ -177,6 +177,28 @@ tasks:
     executor: {human: {role: identity_team, instructions: docs/tasks/graph_permission_grant.md}}
     trigger: {applies_when: {item: "graph_access.*"}}
     requires: [workload_identity]
+
+  # Okta mirrors the Entra steps for TLAs with external users.
+  okta_onboarding:
+    scope: environment
+    group: okta
+    executor: {human: {role: identity_team, instructions: docs/tasks/okta_onboarding.md}}
+    trigger: {applies_when: {item: "external_user_identity.*"}}
+    environments_in_order: true
+
+  okta_certificate:
+    scope: environment
+    group: okta
+    executor: {human: {role: security_team, instructions: docs/tasks/okta_certificate.md}}
+    trigger: {applies_when: {item: "external_user_identity.*"}}
+    requires: [tla_access]
+
+  okta_app_roles:
+    scope: environment
+    group: okta
+    executor: {human: {role: identity_team, instructions: docs/tasks/okta_app_roles.md}}
+    trigger: {applies_when: {item: "external_user_identity.*"}}
+    requires: [okta_onboarding]
 
   infrastructure_repo:
     scope: tla
@@ -373,23 +395,11 @@ tasks:
     trigger: always
     requires: [infrastructure_deployed, certificates]
 
-  ping_client_registration:
-    scope: environment
-    group: external_users
-    executor: {human: {role: identity_team, instructions: docs/tasks/ping_client_registration.md}}
-    trigger: {applies_when: {item: "external_user_identity.*"}}
-
-  oes_onboarding:
-    scope: environment
-    group: external_users
-    executor: {human: {role: security_team, instructions: docs/tasks/oes_onboarding.md}}
-    trigger: {applies_when: {item: "external_user_identity.*"}}
-
   directory_test_identities:
     scope: environment
-    group: external_users
+    group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/directory_test_identities.md}}
-    trigger: {applies_when: {item: "external_user_identity.*"}}
+    trigger: {applies_when: {item: "app_roles.*"}}
 
   app_deploy:
     scope: environment_repository

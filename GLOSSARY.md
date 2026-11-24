@@ -117,6 +117,13 @@ _Avoid_: Implementation, technology
 described by what the code does, never by mechanism.
 _Avoid_: Capability gap, Gap
 
+### Identity
+
+**External user**: A caller from outside the organization,
+recorded as `caller_type: external_user` on a current-state authorization rule.
+It describes who calls, not how they authenticate.
+_Avoid_: External identity, external identity provider
+
 ### Tasks and investigations
 
 **Task id**: A stable name for a unit of migration work, such as `entra_onboarding`.
