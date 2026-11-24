@@ -195,8 +195,8 @@ _Avoid_: Task output, evidence
 ### Planning
 
 **Plan**: `data/<tla>/plan.yaml`, the DAG of nodes and edges that a deterministic planner generates
-and Ariad syncs tickets to.
-Nobody edits it by hand; Ariad writes only each node's `ticket`.
+and the orchestrator syncs tickets to.
+Nobody edits it by hand; the orchestrator sets only each node's `ticket`.
 _Avoid_: Schedule, roadmap
 
 **Node**: One unit of planned work: a task id together with the environment and repository its scope has,
@@ -237,5 +237,13 @@ that change one repository, application or infrastructure: `reference/tasks.yaml
 Its edges have kind `same_repository`, so one repository's transformations run one at a time.
 _Avoid_: Same-repository chain, transformation DAG
 
+**Orchestrator**: The system that runs the plan's work and keeps its tickets, such as Ariad.
+It reads the plan and decides no order.
+_Avoid_: Executor (a task's skill or human)
+
 **Ticket**: The ticketing-system record of one node.
 _Avoid_: Issue, request
+
+**Ticket spec**: What one node's ticket should hold: its key, status, edges,
+the slices it reads with their fingerprints, and its executor.
+_Avoid_: Ticket payload, projection
