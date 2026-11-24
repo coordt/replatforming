@@ -7,7 +7,7 @@ import yaml
 from click.testing import CliRunner
 
 from rp_schema.cli import cli
-from rp_schema.migrate.runner import migrate_dataset
+from rp_schema.migrate.runner import MigrationError, file_version, migrate_dataset
 
 TLA = {
     "meta": {"schema_version": 1},
@@ -227,10 +227,16 @@ def test_invalid_plan_file_fails_the_migration_and_writes_nothing(tmp_path):
 
 
 @pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
-def test_malformed_file_meta_is_an_error_not_a_crash(tmp_path, meta):
-    """Malformed file meta is an error not a crash."""
+def test_file_version_rejects_malformed_meta(meta):
+    """`file_version`, shared by `migrate` and `check`, rejects any meta without an unquoted integer version."""
+    with pytest.raises(MigrationError, match="not an integer"):
+        file_version({"meta": meta})
+
+
+def test_malformed_file_meta_is_an_error_not_a_crash(tmp_path):
+    """`migrate` turns a malformed meta into a clean exit and writes nothing."""
     ds = setup(tmp_path)
-    (ds / "decisions" / "config.json").write_text(json.dumps({"meta": meta, "suggestions": {}, "decisions": {}}))
+    (ds / "decisions" / "config.json").write_text(json.dumps({"meta": None, "suggestions": {}, "decisions": {}}))
     before = snapshot(ds)
     assert run(tmp_path) == 1
     assert snapshot(ds) == before

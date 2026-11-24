@@ -228,10 +228,9 @@ def test_data_must_be_current_and_valid(tmp_path: Path):
 # --- malformed input -------------------------------------------------------
 
 
-def test_breaking_changes_tolerates_malformed_nodes():
-    """Breaking changes tolerates malformed nodes."""
-    good = obj({"x": S}, ["x"])
-    for bad in (
+@pytest.mark.parametrize(
+    "bad",
+    [
         {"properties": None},
         {"properties": [1]},
         {"properties": {"x": "str"}},
@@ -243,26 +242,32 @@ def test_breaking_changes_tolerates_malformed_nodes():
         {"enum": 5},
         {"anyOf": 5},
         {"anyOf": [1, None]},
-    ):
-        for old, new in ((good, bad), (bad, good), (bad, bad)):
-            breaking_changes(old, new)  # must not raise
-        assert breaking_changes(good, bad), bad
+    ],
+    ids=str,
+)
+def test_breaking_changes_tolerates_malformed_nodes(bad):
+    """A malformed node on either side never raises; replacing a good node with it is breaking."""
+    good = obj({"x": S}, ["x"])
+    for old, new in ((good, bad), (bad, good), (bad, bad)):
+        breaking_changes(old, new)  # must not raise
+    assert breaking_changes(good, bad)
 
 
-def test_non_dict_schema_nodes_are_breaking():
-    """Non dict schema nodes are breaking."""
-    assert breaking_changes(None, {}) and breaking_changes([], {}) and breaking_changes({}, "x")
+@pytest.mark.parametrize(("old", "new"), [(None, {}), ([], {}), ({}, "x")], ids=["null-old", "list-old", "string-new"])
+def test_non_dict_schema_nodes_are_breaking(old, new):
+    """A non-dict schema node on either side is breaking."""
+    assert breaking_changes(old, new)
 
 
-def test_invalid_committed_schema_is_a_problem_not_a_crash(tmp_path):
-    """Invalid committed schema is a problem not a crash."""
-    root = make_root(tmp_path)
-    p = root / "schemas" / "data-model.json"
-    for text in ("{not json", "[]", "null"):
+@pytest.mark.parametrize("text", ["{not json", "[]", "null", None], ids=["not-json", "list", "null", "missing"])
+def test_invalid_committed_schema_is_a_problem_not_a_crash(tmp_path, text):
+    """An unparseable, non-object or missing committed schema is a problem, not a crash."""
+    p = make_root(tmp_path) / "schemas" / "data-model.json"
+    if text is None:
+        p.unlink()
+    else:
         p.write_text(text)
-        assert any("data-model.json" in x for x in check(root))
-    p.unlink()
-    assert any("data-model.json" in x for x in check(root))
+    assert any("data-model.json" in x for x in check(tmp_path))
 
 
 INIT = "tools/rp-schema/rp_schema/models/__init__.py"
@@ -324,13 +329,12 @@ def test_base_from_git_invalid_json_is_clean_error(tmp_path: Path):
     assert "schemas/data-model.json is not valid JSON" in result.stderr
 
 
-@pytest.mark.parametrize("meta", [None, "1", [1], True, 1.0, {}, {"schema_version": True}, {"schema_version": None}])
-def test_malformed_file_meta_is_reported_by_check(tmp_path, meta):
-    """Malformed file meta is reported by check."""
+def test_malformed_file_meta_is_reported_by_check(tmp_path):
+    """`check` reports a malformed meta as a problem (the cases are `test_file_version_rejects_malformed_meta`)."""
     root = make_root(tmp_path)
     ds = root / "data" / "abc"
     ds.mkdir(parents=True)
-    (ds / "readiness.yaml").write_text(yaml.safe_dump({"meta": meta}))
+    (ds / "readiness.yaml").write_text(yaml.safe_dump({"meta": None}))
     assert any("readiness.yaml" in x for x in check(root))
 
 

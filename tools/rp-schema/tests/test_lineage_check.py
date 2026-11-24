@@ -116,16 +116,21 @@ def test_missing_x_origin(tmp_path):
     only(run(tmp_path, a=(str, None)), "a: no x-origin")
 
 
-def test_origin_inherited_from_ancestor(tmp_path):
-    """A model's origin applies to its nested fields."""
+class Sub(BaseModel):
+    """A nested model used to check inherited origin metadata."""
 
-    class Sub(BaseModel):
-        """A nested model used to check inherited origin metadata."""
+    x: str
+    y: str
 
-        x: str
-        y: str
 
-    assert run(tmp_path, a=(Sub, o(direct="current_state.name"))) == []
+@pytest.mark.parametrize(
+    "field",
+    [(Sub, o(direct="current_state.name")), (str, o(direct="current_state.name", note="hi"))],
+    ids=["inherited-from-ancestor", "with-note"],
+)
+def test_valid_origin_variant_passes(tmp_path, field):
+    """A model's origin applies to its nested fields, and an optional note may accompany an origin."""
+    assert run(tmp_path, a=field) == []
 
 
 def test_inherited_bad_origin_is_reported_once(tmp_path):
@@ -172,11 +177,6 @@ def test_inherited_bad_origin_is_reported_once(tmp_path):
 def test_malformed_x_origin_is_reported_not_raised(tmp_path, bad):
     """Malformed origin values are reported rather than raising exceptions."""
     only(run(tmp_path, a=(str, {"x-origin": bad})), "a: malformed x-origin")
-
-
-def test_note_is_allowed(tmp_path):
-    """An optional note can accompany a valid origin."""
-    assert run(tmp_path, a=(str, o(direct="current_state.name", note="hi"))) == []
 
 
 def test_non_dict_json_schema_extra_is_treated_as_missing(tmp_path):

@@ -62,9 +62,13 @@ def test_lineage_apply_writes_against_the_root_and_reports_orphans(tmp_path, mon
     assert result.output.splitlines() == ["o1", "applied patch.json to 1 file(s)"]
 
 
-@pytest.mark.parametrize("row", ROWS, ids=lambda r: r.path)
+# ponytail: every-row coverage of the rule is `test_missing_x_origin` in test_lineage_check; here only the CLI wiring.
+EXIT_ROWS = ["target_platform", "application_repos.*.mirror_repo_url", "networks.*[kind=azure].subnets[*]"]
+
+
+@pytest.mark.parametrize("row", [r for r in ROWS if r.path in EXIT_ROWS], ids=lambda r: r.path)
 def test_removing_an_x_origin_fails_check(row, monkeypatch):
-    """Removing an x-origin fails the check."""
+    """Removing an x-origin fails `rp-schema check`, for a top-level, a dict-nested and a discriminated field."""
     cls, name = next(
         (c, n) for c, n in reversed(row.fields) if "x-origin" in (c.model_fields[n].json_schema_extra or {})
     )

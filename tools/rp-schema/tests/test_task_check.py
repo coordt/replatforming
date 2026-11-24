@@ -118,22 +118,27 @@ def test_repo_investigation_tasks_are_exactly_the_ten():
     assert sorted(investigation_tasks()) == sorted(INVESTIGATIONS)
 
 
-@pytest.mark.parametrize("tid", INVESTIGATIONS)
-def test_repo_investigation_task_shape(tid):
+def test_repo_investigation_task_shape():
     """Each investigation task is tla-scoped, always triggered, and run by its existing investigation document."""
-    t = investigation_tasks()[tid]
-    kind, _, name = tid.partition("_")
-    skill = f"investigation/{kind}-{name.replace('_', '-')}.md"
-    assert (t["scope"], t["trigger"], t["executor"]["skill"]) == ("tla", "always", skill)
-    assert (REFERENCE.parent / skill).exists()
+    wrong = {}
+    for tid, t in investigation_tasks().items():
+        kind, _, name = tid.partition("_")
+        skill = f"investigation/{kind}-{name.replace('_', '-')}.md"
+        got = (t["scope"], t["trigger"], t["executor"]["skill"], (REFERENCE.parent / skill).exists())
+        if got != ("tla", "always", skill, True):
+            wrong[tid] = got
+    assert wrong == {}
 
 
-@pytest.mark.parametrize("tid", INVESTIGATIONS)
-def test_repo_investigation_task_requires(tid):
+def test_repo_investigation_task_requires():
     """Every investigation needs TLA access; the four that read the configuration inventory also need it."""
-    reads_inventory = tid.removeprefix("capability_") in READS_CONFIGURATION_INVENTORY
-    expected = ["tla_access", "inventory_configuration"] if reads_inventory else ["tla_access"]
-    assert investigation_tasks()[tid]["requires"] == expected
+    wrong = {}
+    for tid, t in investigation_tasks().items():
+        reads_inventory = tid.removeprefix("capability_") in READS_CONFIGURATION_INVENTORY
+        expected = ["tla_access", "inventory_configuration"] if reads_inventory else ["tla_access"]
+        if t["requires"] != expected:
+            wrong[tid] = t["requires"]
+    assert wrong == {}
 
 
 def test_repo_human_task_instructions_exist():
@@ -160,10 +165,10 @@ def test_repo_modernization_follows_checklist_order():
     assert [i for i in repo_tasks() if i in MODERNIZATION] == MODERNIZATION
 
 
-@pytest.mark.parametrize("tid", MODERNIZATION)
-def test_repo_modernization_changes_the_application_repository(tid):
+def test_repo_modernization_changes_the_application_repository():
     """Each modernization transformation joins its application repository's chain."""
-    assert repo_tasks()[tid]["changes_repository"] == "application"
+    tasks = repo_tasks()
+    assert [tid for tid in MODERNIZATION if tasks[tid].get("changes_repository") != "application"] == []
 
 
 def test_task_catalog_loads_every_shape():
@@ -209,6 +214,20 @@ def test_good_catalog_passes(tmp_path):
         capabilities=caps,
     )
     assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("tasks", "decisions"),
+    [
+        ({"a": task(scope="environment_repository")}, ()),
+        ({"a": task()}, [{**DECISION, "id": "d2", "requires": ["a"]}]),
+        ({"a": task(reads=["infrastructure", "application"])}, ()),
+    ],
+    ids=["environment-repository-check-scope", "decision-requires-a-task", "reads-both-layers"],
+)
+def test_valid_variant_passes(tmp_path, tasks, decisions):
+    """Each accepted shape, checked on its own, gives no problems."""
+    assert run(tmp_path, tasks, decisions=decisions) == []
 
 
 # --- no tasks.yaml ---
@@ -302,11 +321,6 @@ def test_check_scope_differs_from_its_task(tmp_path, scope):
     only(run(tmp_path, {"a": task(scope=scope)}, checks=[CHECK | {"task": "a"}]), "chk", "scope")
 
 
-def test_environment_repository_check_is_accepted(tmp_path):
-    """A check may have `environment_repository` scope, matching its task."""
-    assert run(tmp_path, {"a": task(scope="environment_repository")}) == []
-
-
 def test_task_without_a_naming_check_is_reported(tmp_path):
     """A task no check names is reported."""
     only(
@@ -320,11 +334,6 @@ def test_task_named_only_by_an_invalid_check_is_reported(tmp_path):
     """A malformed check names nothing, so its task is reported alongside the check."""
     problems = run(tmp_path, {"a": task()}, checks=[CHECK | {"task": "a", "scope": "region"}])
     assert len(problems) == 2 and "tasks.yaml: a" in problems[1], problems
-
-
-def test_decision_task_needs_no_check(tmp_path):
-    """Decision tasks come from `decisions.yaml` and are never reported as unchecked."""
-    assert run(tmp_path, {"a": task()}, decisions=[{**DECISION, "id": "d2", "requires": ["a"]}]) == []
 
 
 def test_check_without_task_is_rejected(tmp_path):
@@ -469,11 +478,6 @@ def test_malformed_decision_requires(tmp_path, bad, tasks):
     only(run(tmp_path, tasks, decisions=[d]), "decisions.yaml: d2.requires")
 
 
-def test_known_task_id_in_decision_requires_is_accepted(tmp_path):
-    """A decision type may require a catalog task."""
-    assert run(tmp_path, {"a": task()}, decisions=[{**DECISION, "id": "d2", "requires": ["a"]}]) == []
-
-
 def test_malformed_readiness_file_is_a_problem(tmp_path):
     """A `checks` that isn't a list is reported, never raised."""
     ref = tmp_path / "reference"
@@ -484,11 +488,6 @@ def test_malformed_readiness_file_is_a_problem(tmp_path):
 
 
 # --- reads ---
-
-
-def test_reads_accepts_both_layers(tmp_path):
-    """A task may read both layers."""
-    assert run(tmp_path, {"t": task(reads=["infrastructure", "application"])}) == []
 
 
 @pytest.mark.parametrize("reads", [["infrastructure", "infrastructure"], ["platform"], "application", None, {}])
