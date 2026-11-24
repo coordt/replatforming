@@ -184,10 +184,11 @@ For an edge A → B, the planner evaluates B's trigger:
   The catalog is wrong, and the error names the edge.
   A dependency that may legitimately be absent needs a named edge condition, such as `consumes_secret`.
 
-`rp-schema check` is to catch the static cases
-(not built yet, issue #89):
-an unconditional `requires` needs B's task trigger to be `always` or the same as A's,
-and the two scopes must be compatible.
+`rp-schema check` catches the static cases:
+an unconditional `requires` needs B's task trigger to be `always` or the same as A's.
+`applies_when` triggers are the same when the mappings are equal.
+`capability_outcome` triggers are the same when the same capability outcomes name both tasks.
+There is no scope check, because under the expansion rule above no two scopes are incompatible.
 Anything else must carry an edge condition.
 Plan time is the complete check, because whether one `applies_when` implies another cannot be decided in general.
 
@@ -299,8 +300,6 @@ and the planner exist.
 `rp-schema plan [<tla>...]` merges into `data/<tla>/plan.yaml`, with `withdrawn` nodes, fingerprints and follow-ups,
 and CI runs `rp-schema plan --check`.
 `rp-schema tickets <tla> [--all]` prints ticket specs, and `rp-schema ticket set <tla> <node> <url>` records a ticket.
-These do not exist yet: the static `rp-schema check` rules on unconditional `requires`
-(issue #89),
-the target-state agent writing `meta.fingerprints` with the planner's `fingerprint`,
+These do not exist yet: the target-state agent writing `meta.fingerprints` with the planner's `fingerprint`,
 and the orchestrator's ticket sync in Ariad (issue #123).
 See [Deferred items](data-deferred.md).
