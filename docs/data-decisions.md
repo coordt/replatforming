@@ -144,7 +144,7 @@ Each entry has:
 - **schema:** The item fields of each item, as JSON Schema (2020-12) written in YAML,
   with `if`/`then` for conditional requirements.
 - **suggestion:** How the target-state agent computes the suggestion.
-- **sections:** The `target_state` field paths the decision type feeds.
+- **feeds:** The `target_state` field paths the decision type feeds.
 - **rules:** Cross-item and cross-file checks the [phase gate](data-phase-gate.md#phase-gate) runs
   for each Decision of this type, as prose `check:` lines.
 

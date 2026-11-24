@@ -391,8 +391,8 @@ def test_unsettled_slice_holds_back_a_node_that_reads_it():
 
 
 def test_proposed_feeding_decision_holds_back_a_reader():
-    """A Decision whose sections feed the layer and isn't made leaves its slices unsettled."""
-    d = {"id": "app_roles", "sections": ["authorization.roles"]}
+    """A Decision that feeds the layer and isn't made leaves its slices unsettled."""
+    d = {"id": "app_roles", "feeds": ["authorization.roles"]}
     p = run(
         {"t": task(reads=["application"])},
         dtypes=[d],
@@ -502,13 +502,13 @@ def test_malformed_catalog_is_a_clear_error(tmp_path, name, text):
 @pytest.mark.parametrize(
     "dtype",
     [
-        {"id": "d", "trigger": 5, "requires": "t", "sections": None},
-        {"id": "d", "trigger": {"when": {"decided": 1}}, "requires": [1, None], "sections": "authorization"},
+        {"id": "d", "trigger": 5, "requires": "t", "feeds": None},
+        {"id": "d", "trigger": {"when": {"decided": 1}}, "requires": [1, None], "feeds": "authorization"},
         {"id": "d", "trigger": {"when": [5, {"decided": "x"}, {"decided": {"item": 3}}]}},
     ],
 )
 def test_odd_decision_type_keys_are_ignored(dtype):
-    """Absent, null, scalar or non-mapping `trigger.when`, `requires` and `sections` derive nothing."""
+    """Absent, null, scalar or non-mapping `trigger.when`, `requires` and `feeds` derive nothing."""
     p = run({"t": task()}, dtypes=[dtype], decisions={"d": proposed("d.tla")})
     assert edges(p, "d") == set()
 
@@ -519,9 +519,9 @@ def test_layers_cover_every_target_state_field():
 
 
 def test_every_real_decision_type_feeds_a_known_field():
-    """Each `sections` entry in decisions.yaml resolves to a field, so no feeding Decision is missed."""
+    """Each `feeds` entry in decisions.yaml resolves to a field, so no feeding Decision is missed."""
     for d in load_catalogs(REFERENCE).decision_types:
-        for s in d.get("sections", []):
+        for s in d.get("feeds", []):
             assert any(w in FIELDS for w in re.findall(r"[a-z_]+", s)), (d["id"], s)
 
 

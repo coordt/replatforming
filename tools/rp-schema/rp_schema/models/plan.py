@@ -84,7 +84,7 @@ class Node(NodeKey):
     fingerprints: dict[str, str] = Field(
         default_factory=dict,
         description=(
-            "Map of section name to hash of the sections the node reads. Tracks the current values until the "
+            "Map of slice name to hash of the slices the node reads. Tracks the current values until the "
             "node is complete, then freezes."
         ),
         examples=[{"application.DEV.repo1": "71d4b8fa"}],

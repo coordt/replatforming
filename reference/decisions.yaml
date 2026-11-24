@@ -16,7 +16,7 @@
 #               derived as requires and are not repeated here (ADR 0023).
 #   schema:     JSON Schema (2020-12) for one item's fields. Conditional requirements use if/then.
 #   suggestion: how the target-state agent computes the suggestion. A suggestion may leave fields absent.
-#   sections:   the target_state sections the decision type feeds.
+#   feeds:      the target_state field paths the decision type feeds.
 #   resolves_in: optional. A Rule address (<file>#<path>, as in docs/specs/lineage-map-spec.md) for a
 #               mapping whose keys the decided value must be, for example
 #               networks.yaml#ckp_cluster.{business_unit}.{environment}.
@@ -59,7 +59,7 @@ decisions:
         - if: {properties: {will_migrate: {const: false}}, required: [will_migrate]}
           then: {required: [reason]}
     suggestion: mirror_repo_url is `create`. will_migrate is left absent.
-    sections: [application_repos.<repository>.will_migrate, application_repos.<repository>.mirror_repo_url]
+    feeds: [application_repos.<repository>.will_migrate, application_repos.<repository>.mirror_repo_url]
     rules:
       - check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
 
@@ -88,7 +88,7 @@ decisions:
     suggestion: >
       ckp unless the evidence rules it out. environments is current_state.environments.
       environment_mapping maps each current environment to itself.
-    sections: [target_platform, environments, environment_mapping, networks]
+    feeds: [target_platform, environments, environment_mapping, networks]
     rules:
       - check: The keys of environment_mapping are exactly the values of environments.
       - check: Each environment_mapping value is `new` or a name in current_state.environments.
@@ -108,7 +108,7 @@ decisions:
         business_unit_abbr: {type: string, minLength: 1}
     suggestion: >
       tla_info.business_unit_abbr. The other values found in the evidence are listed in raised_by.
-    sections: [infrastructure.<environment> for every environment]
+    feeds: [infrastructure.<environment> for every environment]
     rules:
       - applies_when: {target_platform: ckp}
         check: business_unit_abbr is a key under ckp_cluster in reference/networks.yaml.
@@ -139,7 +139,7 @@ decisions:
     suggestion: >
       ckp_cluster is the candidate when there is exactly one, and absent when there are several.
       hostnames and namespace have no suggestion.
-    sections: [infrastructure.<environment>, field networks]
+    feeds: [infrastructure.<environment>, field networks]
     resolves_in: networks.yaml#ckp_cluster.{business_unit}.{environment}
     rules:
       - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
@@ -196,7 +196,7 @@ decisions:
       entry of a decided capability mechanism, with a reason naming the capability. Once directory_lookup is
       decided, its microsoft_graph contract (graph_host, authority, scope, and client_id for user_assigned
       only) is suggested as new items per repository with an approved lookup.
-    sections: [key_vault_secrets, app_config_keys, retired_config, application_repos.<repository>.helm_values]
+    feeds: [key_vault_secrets, app_config_keys, retired_config, application_repos.<repository>.helm_values]
     rules:
       - check: A target_name does not appear under both key_vault_secret and app_config. delivery may differ per repository.
       - check: A discovered item decided remove, with no consumer that has a capability, has a reason.
@@ -226,7 +226,7 @@ decisions:
           then: {required: [reason]}
     resolves_in: capabilities.yaml#capabilities.{capability}.mechanisms
     suggestion: capabilities.yaml#capabilities.{capability}.suggestion
-    sections: [capabilities, retired_config]
+    feeds: [capabilities, retired_config]
 
   - id: ldap_attributes
     question: How does each consumed LDAP attribute reach the target application?
@@ -253,7 +253,7 @@ decisions:
       Uses reference/ldap-attribute-map.yaml. A token claim exists: token_claim with that claim as target.
       Only a Graph property exists: approved_directory_lookup with that property. Unmapped: no suggestion.
       not_needed is never suggested.
-    sections: [authorization.claims, workload_identity, key_vault_secrets via new config items]
+    feeds: [authorization.claims, workload_identity, key_vault_secrets via new config items]
     rules:
       - check: Every attribute in a lookup's attributes_consumed has an item.
 
@@ -284,7 +284,7 @@ decisions:
     suggestion: >
       calling_identity.type is workload_identity for ckp and system_assigned for aca.
       permissions is computed from the consumed properties using reference/ldap-graph.md.
-    sections: [workload_identity]
+    feeds: [workload_identity]
     rules:
       - check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
       - check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
@@ -316,7 +316,7 @@ decisions:
     suggestion: >
       disposition app_role, with app_role from the naming function in reference/app-role-naming.md.
       The human may override app_role.
-    sections: [authorization.roles]
+    feeds: [authorization.roles]
     rules:
       - check: Two items with different oes_path values do not end with the same app_role.
       - check: The same oes_path in two repositories has the same app_role.
@@ -350,7 +350,7 @@ decisions:
         - required: [required_roles]
         - required: [required_scopes]
     suggestion: access_token, required_roles as the union of the app_role values. allowed_callers has no suggestion.
-    sections: [authorization.token_contract, authorization.apim_policies]
+    feeds: [authorization.token_contract, authorization.apim_policies]
     rules:
       - check: Every required_roles value is an app_role of an app_roles item.
     notes: APIM enforces only this contract. authorization.apim_policies is computed from it and needs no decision.
@@ -375,7 +375,7 @@ decisions:
         - if: {properties: {method: {const: graph_attribute_match}}, required: [method]}
           then: {required: [graph_property]}
     suggestion: No suggestion. to is fixed at oid plus tid and is not an item field.
-    sections: [authorization.identity_crosswalk]
+    feeds: [authorization.identity_crosswalk]
     rules: []
 
   - id: external_user_identity
@@ -393,7 +393,7 @@ decisions:
       properties:
         subject_claim: {type: string, minLength: 1}
     suggestion: No suggestion.
-    sections: [authorization.external_user_identity]
+    feeds: [authorization.external_user_identity]
     rules: []
 
   - id: infrastructure_configurations
@@ -415,7 +415,7 @@ decisions:
     suggestion: >
       key_vault needed when any config item is decided key_vault_secret. service_bus needed when an
       integration or the evidence indicates messaging. Other configurations have no suggestion.
-    sections: [infrastructure.configurations]
+    feeds: [infrastructure.configurations]
     rules:
       - check: Every configuration in reference/infrastructure-configurations.yaml has an item.
 
@@ -452,7 +452,7 @@ decisions:
     suggestion: >
       Sized from current_state.runtime_profile for the current environment that environment_mapping names.
       An environment mapped to new gets no suggestion. assumptions explains how the sizing was derived.
-    sections: [runtime_profile]
+    feeds: [runtime_profile]
     rules:
       - check: autoscaling.min is not greater than autoscaling.max.
       - check: Every by_region key is in target_state.regions.
@@ -538,7 +538,7 @@ decisions:
       needs_decision leave their field absent (sidecars give no containers, a process health check gives no probe,
       a tcp route gives no ingress). Attributes with disposition unsupported are ignored. An environment mapped
       to new gets no suggestion. Sizing is not part of this item; it comes from the runtime_profile decision.
-    sections: [deployment]
+    feeds: [deployment]
     rules:
       - check: Every port used by a probe or ingress is in the workload's ports; an ingress service_port is also in ports.
       - check: A workload with ingress has a service_port.
@@ -576,7 +576,7 @@ decisions:
         - if: {properties: {disposition: {enum: [keep, retire]}}, required: [disposition]}
           then: {required: [reason]}
     suggestion: migrate for every store. keep means the store stays where it is and is reached from the target platform.
-    sections: [data_storage, flows]
+    feeds: [data_storage, flows]
     rules: []
 
   - id: integrations
@@ -609,6 +609,6 @@ decisions:
     suggestion: >
       keep, with the current destinations copied across environment_mapping. Environments mapped to new
       are left blank.
-    sections: [integrations, flows]
+    feeds: [integrations, flows]
     rules:
       - check: Every key of destinations is a target environment.
