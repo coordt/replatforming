@@ -342,6 +342,34 @@ def test_infrastructure_deployed_results_hold_networks_and_store_endpoints_per_e
     assert m.__name__ in _schema()["$defs"]
 
 
+@pytest.mark.parametrize(
+    "networks",
+    [
+        [{"name": "v", "subscription": "s", "cidr": "c", "subnets": {}}],  # the old list form
+        {"v": {"subscription": "s", "cidr": "c", "subnets": {"a": "10.0.0.0/27"}}},  # subnet not a mapping
+        {"v": {"subscription": "s", "cidr": "c", "subnets": {"a": {}}}},  # subnet cidr is required
+    ],
+)
+def test_infrastructure_deployed_rejects_malformed_networks(networks):
+    """#86: the task result's networks must be VNet name -> VNet with keyed subnets that carry a cidr."""
+    from rp_schema.models import TASK_RESULTS
+
+    env = {"networks": networks, "ticket": "u"}
+    with pytest.raises(ValidationError):
+        TASK_RESULTS["infrastructure_deployed"].model_validate(
+            {"meta": {"schema_version": 1}, "environments": {"DEV": env}}
+        )
+
+
+def test_flow_source_network_is_derived_from_networks_not_a_gap():
+    """#86: `source_network` is a Derived Origin, so aca no longer leaves it undefined."""
+    from rp_schema.models import TargetState  # ruff: ignore[unused-import] - ensures models are built
+
+    origin = _schema()["$defs"]["Flow"]["properties"]["source_network"]["x-origin"]
+    assert origin["derived"] == "networks"
+    assert "gap" not in origin
+
+
 def test_audience_is_pending_task_result_until_onboarded_but_tenant_is_not():
     """Only the task-sourced `audience` names the `pending_task_result` sentinel in the export."""
     props = _schema()["$defs"]["EnvironmentToken"]["properties"]
