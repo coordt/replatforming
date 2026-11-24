@@ -135,6 +135,27 @@ def _trigger_problems(tasks: dict[str, Task], templates: list[str]) -> list[str]
     return problems
 
 
+def _requires_trigger_problems(tasks: dict[str, Task], transformations: list[tuple[str, Any]]) -> list[str]:
+    """An unconditional `requires` needs the target's trigger to be `always` or the same as the requiring task's.
+
+    Two `capability_outcome` triggers are the same when the same capability outcomes name both tasks;
+    without any capability transformations to compare, that edge is skipped. Plan time is the complete check.
+    """
+    named: dict[str, set[str]] = {}
+    for where, t in transformations:
+        if isinstance(t, str):
+            named.setdefault(t, set()).add(where)
+    problems = []
+    for tid, t in tasks.items():
+        for r in t.requires:
+            if not isinstance(r, str) or r not in tasks or (b := tasks[r].trigger) == "always":
+                continue
+            if t.trigger == b and (b != "capability_outcome" or not named or named.get(tid) == named.get(r)):
+                continue
+            problems.append(f"tasks.yaml: {tid}.requires: {r}: trigger differs from {tid}'s; add a `when` condition")
+    return problems
+
+
 def check_tasks(reference: Path) -> list[str]:
     """Check the task and readiness catalogs, and every task id that `reference/` names."""
     reference = Path(reference)
@@ -156,12 +177,14 @@ def check_tasks(reference: Path) -> list[str]:
         refs = [r if isinstance(r, str) else r.task for r in t.requires]
         edges[tid] = refs
         problems += [f"tasks.yaml: {tid}.requires: {e}" for r in refs if (e := task_id_problem(r, ids, decisions))]
+    transformations = _transformations(reference)
+    problems += _requires_trigger_problems(tasks, transformations)
     problems += _check_task_problems(checks, tasks, ids, decisions)
     named = {c.task for c in checks}
     problems += [
         f"tasks.yaml: {t}: no readiness check names this task" for t in sorted(tasks.keys() - named - decisions.keys())
     ]
-    for where, t in _transformations(reference):
+    for where, t in transformations:
         if err := task_id_problem(t, ids, decisions):
             problems.append(f"capabilities.yaml: {where}.transformations: {err}")
     problems += [

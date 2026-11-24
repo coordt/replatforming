@@ -557,3 +557,96 @@ def test_malformed_trigger_does_not_crash(tmp_path, trigger):
 def test_malformed_decision_entries_do_not_crash(tmp_path, bad):
     """See the name."""
     assert isinstance(run(tmp_path, {"a": trig("dec.*")}, decisions=[bad]), list)
+
+
+# --- unconditional requires: trigger rule ---
+
+
+def when(**fields):
+    """A task with an `applies_when` trigger on the default decision's items."""
+    return task(trigger={"applies_when": {"item": "dec.*"}}, **fields)
+
+
+def test_unconditional_requires_of_a_conditional_target_is_rejected(tmp_path):
+    """A (always) requires B (applies_when) with no edge condition: B may have no node."""
+    only(run(tmp_path, {"a": task(requires=["b"]), "b": when()}), "tasks.yaml: a.requires: b", "trigger")
+
+
+def test_equal_applies_when_triggers_pass_and_unequal_ones_are_rejected(tmp_path):
+    """Structural equality: key order is irrelevant, any other difference needs a `when`."""
+    a = task(trigger={"applies_when": {"item": "dec.*", "x": 1, "y": 2}}, requires=["b"])
+    same = task(trigger={"applies_when": {"y": 2, "x": 1, "item": "dec.*"}})
+    assert run(tmp_path, {"a": a, "b": same}) == []
+    other = task(trigger={"applies_when": {"item": "dec.*", "x": 1}})
+    only(run(tmp_path, {"a": a, "b": other}), "a.requires: b")
+
+
+def test_always_requiring_nothing_conditional_and_conditional_requiring_always_pass(tmp_path):
+    """B `always` has a node whenever A does."""
+    assert run(tmp_path, {"a": when(requires=["b"]), "b": task()}) == []
+
+
+def test_different_trigger_kinds_are_rejected(tmp_path):
+    """A `capability_outcome` target is not an `applies_when` one."""
+    caps = {"cap": {"retire": {"transformations": ["a", "b"]}}}
+    only(
+        run(tmp_path, {"a": when(requires=["b"]), "b": task(trigger="capability_outcome")}, capabilities=caps),
+        "a.requires: b",
+    )
+
+
+def test_capability_outcome_triggers_are_the_same_only_when_named_by_the_same_outcomes(tmp_path):
+    """Both tasks listed by exactly the same capability outcomes."""
+    tasks = {"a": task(trigger="capability_outcome", requires=["b"]), "b": task(trigger="capability_outcome")}
+    both = {"cap": {"retire": {"transformations": ["a", "b"]}, "mechanisms": {"m": {"transformations": ["a", "b"]}}}}
+    assert run(tmp_path, tasks, capabilities=both) == []
+    split = {"cap": {"retire": {"transformations": ["a", "b"]}, "mechanisms": {"m": {"transformations": ["b"]}}}}
+    only(run(tmp_path, tasks, capabilities=split), "a.requires: b")
+
+
+def test_capability_outcome_edge_is_skipped_without_capability_transformations(tmp_path):
+    """Nothing to compare, so no claim; the missing file is another rule's concern."""
+    tasks = {"a": task(trigger="capability_outcome", requires=["b"]), "b": task(trigger="capability_outcome")}
+    assert run(tmp_path, tasks) == []
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        None,
+        "x",
+        3,
+        [],
+        {"a": 1},
+        {"cap": None},
+        {"cap": {"retire": "x"}},
+        {"cap": {"retire": {}}},
+        {"cap": {"retire": {"transformations": None}}},
+        {"cap": {"retire": {"transformations": "a"}}},
+        {"cap": {"retire": {"transformations": 3}}},
+        {"cap": {"retire": {"transformations": [None, 3, ["a"]]}}},
+    ],
+)
+def test_malformed_capabilities_do_not_crash_or_misreport_the_trigger_rule(tmp_path, bad):
+    """Nothing comparable is left, so the edge is skipped and no trigger problem appears."""
+    tasks = {"a": task(trigger="capability_outcome", requires=["b"]), "b": task(trigger="capability_outcome")}
+    assert all("trigger differs" not in p for p in run(tmp_path, tasks, capabilities=bad))
+
+
+@pytest.mark.parametrize("requires", [None, "b", 3, {"task": "b"}, [None], [3], [{"task": 3}], [{}], ["nope"]])
+def test_malformed_requires_does_not_crash_the_trigger_rule(tmp_path, requires):
+    """See the name."""
+    assert isinstance(run(tmp_path, {"a": task(requires=requires), "b": when()}), list)
+
+
+@pytest.mark.parametrize("trigger", [None, "x", 3, [], {}, {"applies_when": None}, {"applies_when": {"item": 3}}])
+def test_malformed_trigger_does_not_crash_the_trigger_rule(tmp_path, trigger):
+    """A malformed task is skipped here; its own rule reports it."""
+    problems = run(tmp_path, {"a": task(requires=["b"]), "b": task(trigger=trigger)})
+    assert all("requires: b: trigger differs" not in p for p in problems)
+
+
+def test_the_same_edge_with_a_when_condition_passes(tmp_path):
+    """See the name."""
+    tasks = {"a": task(requires=[{"task": "b", "when": "consumes_secret"}]), "b": when()}
+    assert run(tmp_path, tasks) == []

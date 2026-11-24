@@ -12,8 +12,7 @@ These were considered and intentionally left for a later revision:
     - `runtime_behavior`
     - `data_coupling`
     - `vulnerability_scan`
-- Building planning (ADR 0023): the static `rp-schema check` rules on unconditional `requires`
-  (issue #89), the planner, and Ariad's ticket sync.
+- Building planning (ADR 0023): Ariad's ticket sync.
   See [Planning](flow-planning.md#what-is-not-built-yet).
 - Database migration tasks.
   They need `data_access` transformations in `reference/capabilities.yaml`, which has none yet.

@@ -139,8 +139,8 @@ For an edge A → B, the planner evaluates B's trigger:
   A dependency that may legitimately be absent needs a named edge condition.
 
 `rp-schema check` catches the static cases.
-An unconditional `requires` needs B's trigger to be either `always` or the same as A's,
-and the two scopes must be compatible.
+An unconditional `requires` needs B's trigger to be either `always` or the same as A's.
+There is no scope check: under the expansion rule no two scopes are incompatible.
 Anything else must carry an edge condition.
 Plan time is the complete check, because whether one `applies_when` implies another can't be decided in general.
 
