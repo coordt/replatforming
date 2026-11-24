@@ -49,7 +49,7 @@ The ID is stable, and `target_state` records cite it.
       }
     }
   },
-  "decisions": {
+  "answers": {
     "ldap_attributes.reponame1.department": {
       "disposition": "approved_directory_lookup",
       "target": "department",
@@ -60,8 +60,7 @@ The ID is stable, and `target_state` records cite it.
 }
 ```
 
-- **suggestions:** Owned by the target-state agent,
-  which rewrites this map on every run and never writes to `decisions`.
+- **suggestions:** Owned by the target-state agent, which rewrites this map on every run and never writes to `answers`.
   A suggestion has the item's fields plus `raised_by`: the inputs behind it
   (other item IDs, current-state fields, evidence files).
   A suggestion may leave the item's fields absent when there is no recommendation.
@@ -74,7 +73,7 @@ The ID is stable, and `target_state` records cite it.
   - **fingerprint:** The fingerprint of the suggestion it answers.
   - **added_by_hand:** `true` for an item a human added, which has no suggestion and no `fingerprint`.
 
-Accepting a suggestion means copying its fields into `decisions` as the answer.
+Accepting a suggestion means copying its fields into `answers` as the answer.
 Consumers read only the answers.
 
 ## Item status
@@ -159,7 +158,7 @@ See [Target identity and authorization](data-target-state.md#target-identity-and
 
 The decision tool is a basic HTML page.
 The user opens a decision file, reviews the items, and downloads an updated file to replace it.
-The page needs no server and changes only `decisions`.
+The page needs no server and changes only `answers`.
 If the target-state agent ran in the meantime, its next run rewrites `suggestions` and status is derived again,
 so nothing is lost.
 An answer counts only once the file is committed,

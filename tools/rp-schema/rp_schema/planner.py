@@ -170,8 +170,8 @@ def decision_status(d: DecisionFile) -> tuple[str, dict[str, dict]]:
     ponytail: `made` here skips the catalog schema and prose `rules` the phase gate also runs.
     """
     statuses, decided = [], {}
-    for iid in d.suggestions.keys() | d.decisions.keys():
-        sugg, ans = d.suggestions.get(iid), d.decisions.get(iid)
+    for iid in d.suggestions.keys() | d.answers.keys():
+        sugg, ans = d.suggestions.get(iid), d.answers.get(iid)
         if ans is None:
             statuses.append("open")
             continue

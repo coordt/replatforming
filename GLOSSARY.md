@@ -120,7 +120,7 @@ It is never an Origin.
 _Avoid_: Recommendation, default
 
 **Answer**: A human's recorded entry for one item, with `decided_by` and `fingerprint`,
-stored in the file's `decisions` map.
+stored in the file's `answers` map.
 Only humans answer.
 _Avoid_: Decision, choice, response
 

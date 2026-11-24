@@ -212,7 +212,7 @@ def test_data_must_be_current_and_valid(tmp_path: Path):
     root = make_root(tmp_path)
     ds = root / "data" / "abc"
     (ds / "decisions").mkdir(parents=True)
-    ok = {"meta": {"schema_version": SCHEMA_VERSION}, "suggestions": {}, "decisions": {}}
+    ok = {"meta": {"schema_version": SCHEMA_VERSION}, "suggestions": {}, "answers": {}}
     (ds / "decisions" / "ok.json").write_text(json.dumps(ok))
     assert check(root) == []
     (ds / "decisions" / "old.json").write_text(json.dumps(ok | {"meta": {"schema_version": 0}}))
