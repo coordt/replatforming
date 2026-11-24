@@ -94,6 +94,47 @@ capabilities:
         description: Resilience4j circuit breakers, time limiters and retries.
         transformations: []
 
+  application_logging:
+    description: Records what the application does and the errors it meets, for operators to read.
+    investigation: investigation/capability-application-logging.md
+    detects: [file_appender, syslog_drain, console]
+    suggestion: {disposition: replace, mechanism: console}
+    retire: {transformations: []}
+    mechanisms:
+      console:
+        description: Logging to stdout or stderr, collected by the target platform.
+        transformations: []
+
+  health_reporting:
+    description: Reports whether the application is alive, ready for traffic, and finished starting.
+    investigation: investigation/capability-health-reporting.md
+    detects: [actuator_health, custom_health_endpoint, pcf_port_check]
+    suggestion: {disposition: replace, mechanism: probe_endpoints}
+    retire: {transformations: []}
+    mechanisms:
+      probe_endpoints:
+        description: Separate liveness, readiness and startup endpoints the target platform's probes call.
+        transformations: []
+
+  messaging:
+    description: Publishes and consumes messages through a message broker.
+    investigation: investigation/capability-messaging.md
+    detects: [kafka, solace]
+    suggestion: {disposition: retain}
+    retire: {transformations: []}
+    mechanisms:
+      service_bus:
+        description: Azure Service Bus as the managed-broker target.
+        transformations: []
+
+  schema_migration:
+    description: Brings a database schema to the version the code expects.
+    investigation: investigation/capability-schema-migration.md
+    detects: [liquibase, flyway]
+    suggestion: {disposition: retain}
+    retire: {transformations: []}
+    mechanisms: {}
+
 contracts:
   directory_lookup:
     microsoft_graph:
