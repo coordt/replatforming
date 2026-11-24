@@ -175,7 +175,8 @@ which is how the [Transformation phase](flow-transformation.md#transformation-ph
 one.
 A node reads the slices its task's `reads` names (see [The task catalog](flow-planning.md#the-task-catalog)).
 
-A slice fingerprint is the hash of the slice's canonical YAML.
+A slice fingerprint is the first 8 hex digits of the SHA-256 of the slice's canonical JSON,
+the same hash as a Decision's.
 It includes `pending_decision` values, so a slice that settles gets a new fingerprint.
 
 The fingerprints a ticket or a plan node records exclude the fields sourced from its own task id

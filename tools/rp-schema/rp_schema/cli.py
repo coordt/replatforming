@@ -12,7 +12,7 @@ from .migrate.check import base_from_git
 from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
 from .models import SCHEMA_VERSION, TASK_RESULTS, CurrentState, TargetState, TlaInfo, export_schema
-from .planner import PlanError, dump, load_catalogs, load_tla, plan
+from .planner import PlanError, dump, load_catalogs, load_plan, load_tla, plan
 from .task_check import check_tasks
 from .task_report import render_html as task_render_html
 from .task_report import task_report
@@ -111,7 +111,7 @@ def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
     for name in names:
         out = data / name / "plan.yaml"
         try:
-            text = dump(plan(load_tla(data / name, catalogs), catalogs))
+            text = dump(plan(load_tla(data / name, catalogs), catalogs, load_plan(out)))
         except PlanError as e:
             click.echo(f"{name}: {e}", err=True)
             failed = True
