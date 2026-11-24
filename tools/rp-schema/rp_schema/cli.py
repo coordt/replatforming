@@ -12,6 +12,7 @@ from .migrate.check import base_from_git
 from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
 from .models import SCHEMA_VERSION, TASK_RESULTS, CurrentState, TargetState, TlaInfo, export_schema
+from .planner import PlanError, dump, load_catalogs, load_tla, plan
 from .task_check import check_tasks
 from .task_report import render_html as task_render_html
 from .task_report import task_report
@@ -92,6 +93,37 @@ def lineage_cmd(ctx: click.Context, root: Path, output: Path | None) -> None:
         render_html(lineage_report(TargetState, CurrentState, TlaInfo, root / "reference")), encoding="utf-8"
     )
     click.echo(f"wrote {output}")
+
+
+@cli.command("plan")
+@click.argument("tla", nargs=-1)
+@click.option("--check", is_flag=True, help="Write nothing; fail when a committed plan.yaml is out of date.")
+@click.option("--root", type=ROOT, default=Path(), help="Repo root holding data/ and reference/.")
+def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
+    """Generate data/<tla>/plan.yaml for each TLA named, default all (ADR 0023)."""
+    data = root / "data"
+    names = list(tla) or (sorted(p.name for p in data.iterdir() if p.is_dir()) if data.is_dir() else [])
+    failed = False
+    try:
+        catalogs = load_catalogs(root / "reference")
+    except PlanError as e:
+        raise click.ClickException(str(e)) from None
+    for name in names:
+        out = data / name / "plan.yaml"
+        try:
+            text = dump(plan(load_tla(data / name, catalogs), catalogs))
+        except PlanError as e:
+            click.echo(f"{name}: {e}", err=True)
+            failed = True
+            continue
+        if not check:
+            out.write_text(text, encoding="utf-8")
+            click.echo(f"wrote {out}")
+        elif not out.is_file() or out.read_text(encoding="utf-8") != text:
+            click.echo(f"{name}: plan.yaml is stale; run `rp-schema plan {name}`", err=True)
+            failed = True
+    if failed:
+        raise click.exceptions.Exit(1)
 
 
 @cli.command("tasks")

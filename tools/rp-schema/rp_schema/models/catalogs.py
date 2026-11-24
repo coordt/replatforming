@@ -72,6 +72,15 @@ class Task(Model):
     changes_repository: Opt[Literal["application", "infrastructure"]] = Field(
         default=None, description="The repository a transformation changes; places it in a transformation chain."
     )
+    reads: list[Literal["infrastructure", "application"]] = Field(
+        default_factory=list, description="The layers whose slices its nodes read. None by default."
+    )
+
+    @model_validator(mode="after")
+    def _unique_reads(self) -> Self:
+        if len(set(self.reads)) != len(self.reads):
+            raise ValueError("reads has a duplicate layer")
+        return self
 
 
 class TaskCatalog(Model):

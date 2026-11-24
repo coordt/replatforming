@@ -14,3 +14,4 @@ jobs:
       - run: uv sync --locked --project tools/rp-schema
       - run: uv run --project tools/rp-schema pytest
       - run: uv run --project tools/rp-schema rp-schema check --base origin/main
+      - run: uv run --project tools/rp-schema rp-schema plan --check # every TLA under data/
