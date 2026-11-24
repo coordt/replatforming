@@ -4,6 +4,8 @@
 readiness catalog model is checked.
 """
 
+import re
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -11,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from .lineage_check import decision_items, find_cycles, task_id_problem
-from .models.catalogs import CatalogMeta, ReadinessCheck, Task
+from .models.catalogs import AppliesWhen, CatalogMeta, ReadinessCheck, Task
 
 
 def _load(path: Path) -> tuple[dict, list[str]]:
@@ -108,6 +110,31 @@ def _transformations(reference: Path) -> list[tuple[str, Any]]:
     return out
 
 
+def _item_templates(decisions: dict[str, dict]) -> tuple[list[str], list[str]]:
+    """Each `item_id` template with `{name}` as `*`, and wrong-prefix problems; malformed entries are skipped."""
+    templates, problems = [], []
+    for did, d in decisions.items():
+        trigger = d.get("trigger")
+        item_id = trigger.get("item_id") if isinstance(trigger, dict) else None
+        if not isinstance(item_id, str):
+            continue  # reported by the lineage check
+        if not item_id.startswith(f"{did}."):
+            problems.append(f"decisions.yaml: {did}.item_id: {item_id!r} must start with {did + '.'!r}")
+        templates.append(re.sub(r"\{[^}]*\}", "*", item_id))
+    return templates, problems
+
+
+def _trigger_problems(tasks: dict[str, Task], templates: list[str]) -> list[str]:
+    """A trigger's `applies_when.item` pattern matches some `item_id` template (a `*` on either side is a wildcard)."""
+    problems = []
+    for tid, t in tasks.items():
+        if isinstance(t.trigger, AppliesWhen):
+            pat = t.trigger.applies_when["item"]
+            if not any(fnmatchcase(tpl, pat) or fnmatchcase(pat, tpl) for tpl in templates):
+                problems.append(f"tasks.yaml: {tid}.trigger: item pattern {pat!r} matches no decision item_id")
+    return problems
+
+
 def check_tasks(reference: Path) -> list[str]:
     """Check the task and readiness catalogs, and every task id that `reference/` names."""
     reference = Path(reference)
@@ -115,10 +142,12 @@ def check_tasks(reference: Path) -> list[str]:
     decisions = {d["id"]: d for d in decision_items(reference)}
     decision_requires, more = _decision_requires(decisions)
     problems += more
+    templates, more = _item_templates(decisions)
+    problems += more
     if not (reference / "tasks.yaml").exists():
         return problems
     raw, tasks, groups, more = _tasks(reference)
-    problems += more + _group_problems(raw, tasks, groups)
+    problems += more + _group_problems(raw, tasks, groups) + _trigger_problems(tasks, templates)
     ids = {k for k in raw if isinstance(k, str)}
     edges: dict[str, list[str]] = {}
 

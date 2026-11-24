@@ -210,7 +210,9 @@ def test_good_catalog_passes(tmp_path):
         tmp_path,
         tasks,
         checks=[CHECK | {"task": "a"}, *covering(tasks)],
-        decisions=[{**DECISION, "id": "d2", "requires": ["a"]}],
+        decisions=[
+            {**DECISION, "id": "d2", "trigger": {**DECISION["trigger"], "item_id": "d2.{tla}"}, "requires": ["a"]}
+        ],
         capabilities=caps,
     )
     assert problems == []
@@ -220,7 +222,10 @@ def test_good_catalog_passes(tmp_path):
     ("tasks", "decisions"),
     [
         ({"a": task(scope="environment_repository")}, ()),
-        ({"a": task()}, [{**DECISION, "id": "d2", "requires": ["a"]}]),
+        (
+            {"a": task()},
+            [{**DECISION, "id": "d2", "trigger": {**DECISION["trigger"], "item_id": "d2.{tla}"}, "requires": ["a"]}],
+        ),
         ({"a": task(reads=["infrastructure", "application"])}, ()),
     ],
     ids=["environment-repository-check-scope", "decision-requires-a-task", "reads-both-layers"],
@@ -239,7 +244,9 @@ def test_without_tasks_yaml_no_task_id_rules_run(tmp_path):
     problems = run(
         tmp_path,
         checks=[CHECK | {"task": "nope"}],
-        decisions=[{**DECISION, "id": "d2", "requires": ["nope"]}],
+        decisions=[
+            {**DECISION, "id": "d2", "trigger": {**DECISION["trigger"], "item_id": "d2.{tla}"}, "requires": ["nope"]}
+        ],
         capabilities=caps,
     )
     assert problems == []
@@ -351,7 +358,7 @@ def test_check_with_applies_when_is_rejected(tmp_path):
 @BAD_ID
 def test_bad_id_in_decision_requires(tmp_path, ref, text):
     """A decision type's `requires` names catalog tasks; decision ids are derived from `when` instead."""
-    d = {**DECISION, "id": "d2", "requires": [ref]}
+    d = {**DECISION, "id": "d2", "trigger": {**DECISION["trigger"], "item_id": "d2.{tla}"}, "requires": [ref]}
     only(run(tmp_path, {"a": task()}, decisions=[d]), "decisions.yaml: d2.requires", text)
 
 
@@ -367,7 +374,13 @@ def test_requires_cycle_names_every_task(tmp_path):
 
 def test_requires_cycle_through_a_decision_type(tmp_path):
     """A cycle through a decision type's `requires` is named, beside the decision id rejection."""
-    problems = run(tmp_path, {"a": task(requires=["d2"])}, decisions=[{**DECISION, "id": "d2", "requires": ["a"]}])
+    problems = run(
+        tmp_path,
+        {"a": task(requires=["d2"])},
+        decisions=[
+            {**DECISION, "id": "d2", "trigger": {**DECISION["trigger"], "item_id": "d2.{tla}"}, "requires": ["a"]}
+        ],
+    )
     assert len(problems) == 2, problems
     assert "'d2' is a decision type id" in problems[0]
     assert "requires cycle: a -> d2 -> a" in problems[1]
@@ -474,7 +487,7 @@ def test_check_with_non_string_task(tmp_path, bad):
 @pytest.mark.parametrize("tasks", [{"a": task()}, None], ids=["with-tasks-yaml", "without-tasks-yaml"])
 def test_malformed_decision_requires(tmp_path, bad, tasks):
     """A decision type's `requires` is a list of strings, checked with or without `tasks.yaml`."""
-    d = {**DECISION, "id": "d2", "requires": bad}
+    d = {**DECISION, "id": "d2", "trigger": {**DECISION["trigger"], "item_id": "d2.{tla}"}, "requires": bad}
     only(run(tmp_path, tasks, decisions=[d]), "decisions.yaml: d2.requires")
 
 
@@ -499,3 +512,44 @@ def test_malformed_reads(tmp_path, reads):
 def test_repo_every_task_states_reads():
     """Every real task states `reads`, so none reads no slices by omission."""
     assert [tid for tid, t in repo_tasks().items() if "reads" not in t] == []
+
+
+# --- trigger item patterns and item_id prefixes ---
+
+
+def item_decision(did="dec2", item_id="dec2.{tla}.{name}"):
+    """See the name."""
+    return {"id": did, "trigger": {"for_each": "tla", "item_id": item_id}}
+
+
+def trig(item):
+    """See the name."""
+    return task(trigger={"applies_when": {"item": item}})
+
+
+@pytest.mark.parametrize("pattern", ["dec2.*", "dec2.x.*", "dec2.x.y"])
+def test_trigger_item_matching_a_template_passes(tmp_path, pattern):
+    """See the name."""
+    assert run(tmp_path, {"a": trig(pattern)}, decisions=[item_decision()]) == []
+
+
+def test_dangling_trigger_item_is_reported(tmp_path):
+    """See the name."""
+    only(run(tmp_path, {"a": trig("nope.*")}, decisions=[item_decision()]), "tasks.yaml: a.trigger", "nope.*")
+
+
+def test_wrong_item_id_prefix_is_reported(tmp_path):
+    """See the name."""
+    only(run(tmp_path, decisions=[item_decision(item_id="other.{tla}")]), "decisions.yaml: dec2.item_id", "dec2.")
+
+
+@pytest.mark.parametrize("trigger", [None, "x", 3, [], {}, {"applies_when": None}, {"applies_when": "x"}])
+def test_malformed_trigger_does_not_crash(tmp_path, trigger):
+    """See the name."""
+    assert isinstance(run(tmp_path, {"a": task(trigger=trigger)}), list)
+
+
+@pytest.mark.parametrize("bad", ["x", 3, None, [], {"id": 3}, {"id": "d"}, {"id": "d", "trigger": "x"}])
+def test_malformed_decision_entries_do_not_crash(tmp_path, bad):
+    """See the name."""
+    assert isinstance(run(tmp_path, {"a": trig("dec.*")}, decisions=[bad]), list)
