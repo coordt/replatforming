@@ -157,8 +157,12 @@ def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
         "infrastructure_repos": ["https://x/a-tst-infrastructure"],
         "isolation_zone_repo": "https://x/a-tst-isolation-zone",
         "target_regions": "unknown",
+        "on_prem_access_required": "unknown",
     }
     assert TlaInfo(**base).target_regions == "unknown"
+    assert TlaInfo(**{**base, "on_prem_access_required": True}).on_prem_access_required is True
+    with pytest.raises(ValidationError):  # the SDD fact is required, `unknown` when the SDD is silent
+        TlaInfo(**{k: v for k, v in base.items() if k != "on_prem_access_required"})
     with pytest.raises(ValidationError):  # the conventional infrastructure repository is always there
         TlaInfo(**{**base, "infrastructure_repos": []})
     with pytest.raises(ValidationError):  # `tla` is a plain str, so only dr_tier can refuse the sentinel

@@ -5010,7 +5010,8 @@
           "description": "`true` when the target state needs access to the on-prem network, in which case `networks` includes the `on_prem` record.",
           "title": "On Prem Access Required",
           "x-origin": {
-            "gap": "It is derived from the solution design document (SDD) evidence, but no decision, `tla_info` field or `current_state` field records that evidence."
+            "direct": "tla_info.on_prem_access_required",
+            "note": "`tla_info.on_prem_access_required` may be `unknown`, and no decision resolves it."
           }
         },
         "networks": {
@@ -5606,6 +5607,21 @@
           ],
           "title": "Target Regions"
         },
+        "on_prem_access_required": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "`true` when the solution design document (SDD) shows the application needs access to the on-prem network. Copied to `target_state.on_prem_access_required`.",
+          "examples": [
+            true
+          ],
+          "title": "On Prem Access Required"
+        },
         "deployed_networks": {
           "additionalProperties": {
             "items": {
@@ -5634,7 +5650,8 @@
         "application_repos",
         "infrastructure_repos",
         "isolation_zone_repo",
-        "target_regions"
+        "target_regions",
+        "on_prem_access_required"
       ],
       "title": "TlaInfo",
       "type": "object"
