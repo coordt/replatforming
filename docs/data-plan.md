@@ -98,9 +98,14 @@ so the plan is a function of the repository's data.
 
 The planner owns every field except `ticket`.
 
-- Ariad writes a node's `ticket` once, when it creates the ticket for a `planned` node that has none.
+- The orchestrator (Ariad) sets a node's `ticket` once with `rp-schema ticket set <tla> <node> <url>`,
+  when it creates the ticket for a `planned` node that has none.
+  `ticket set` changes nothing else in the file, refuses an unknown node or an empty URL,
+  and refuses to overwrite a different `ticket`.
 - For an adopted node, whose check is `requested`, the planner copies `ticket` from the check result,
-  and Ariad creates no ticket.
+  and the orchestrator creates no ticket.
+- `rp-schema tickets <tla>` prints what each `planned` node with no `ticket` should hold, as ticket specs,
+  and `--all` prints every node's; it refuses while `plan.yaml` is out of date.
 - The planner carries `ticket` through every regeneration.
   Once set it never changes, whatever the node's status becomes.
   A node that goes back to `waiting_on_inputs` keeps its ticket.

@@ -3,7 +3,8 @@
 Planning turns everything that needs doing for a TLA into an ordered set of tickets.
 A deterministic planner computes the plan, a dependency graph (DAG) of task nodes,
 and writes it to `data/<tla>/plan.yaml`.
-Ariad syncs tickets to that plan, and tickets are the hand-off to the humans and agents who carry out the work.
+The orchestrator (Ariad, in this repository) syncs tickets to that plan,
+and tickets are the hand-off to the humans and agents who carry out the work.
 See ADR 0023.
 
 ## The big picture
@@ -214,7 +215,7 @@ What it means for readiness:
   such as an Isolation Zone another team built.
   The node exists, so a task that requires it does not fail the plan.
 - A check `requested` means the work was already asked for: the plan copies the result's `ticket` URL into the node,
-  and Ariad uses that request instead of creating a ticket.
+  and the orchestrator uses that request instead of creating a ticket.
 - A check `unknown` keeps the node `waiting_on_inputs` until it is investigated.
 - A closed ticket completes nothing.
   A node whose ticket is closed but whose check is not `done` stays incomplete,
@@ -227,7 +228,8 @@ See [Relationship to planning](data-readiness.md#relationship-to-planning).
 
 `data/<tla>/plan.yaml` holds the nodes, their edges, each node's status and `ticket`,
 and the fingerprints of the slices each node reads.
-Nobody edits it by hand: the planner owns every field except `ticket`, which Ariad writes once.
+Nobody edits it by hand: the planner owns every field except `ticket`,
+which the orchestrator sets once with `rp-schema ticket set`.
 [Plan](data-plan.md) describes the file: its fields, the order of the status rules, and who writes `ticket`.
 The planner never reads ticket state, so the plan is a function of the repository's data.
 
@@ -252,16 +254,29 @@ CI runs it too, and fails when the committed `plan.yaml` is out of date.
 
 ## Creating tickets
 
-Ariad creates a node's ticket when the node becomes `planned`, unless the node already has a `ticket`.
+The orchestrator creates a node's ticket when the node becomes `planned`, unless the node already has a `ticket`.
 A node that is `waiting_on_inputs` and has no ticket gets none until it is `planned`.
 A node that falls back to `waiting_on_inputs` keeps the ticket it has (see [Tickets](data-plan.md#tickets)).
-Ariad adds a ticket relationship for each edge once both of its nodes have tickets,
+The orchestrator adds a ticket relationship for each edge once both of its nodes have tickets,
 so the ticket relationships are a projection of `plan.yaml`.
+
+The orchestrator reads ticket specs, not the data.
+`rp-schema tickets <tla>` prints a JSON array with a ticket spec for each node, in plan order: its `node` name,
+its key fields, `status` and `ticket`, its `requires` edges each with the other node's `ticket`
+(null when it has none),
+the `slices` it reads with their contents and fingerprints, without the fields sourced from its own task id,
+and its `executor` from the task catalog: a skill path, or a human `role` and `instructions`.
+By default it prints only `planned` nodes with no `ticket`; `--all` prints every node, `withdrawn` included.
+It writes nothing, and it prints nothing and fails while `plan.yaml` is missing or out of date.
+Once the orchestrator creates a ticket, `rp-schema ticket set <tla> <node> <url>` records its URL in `plan.yaml`,
+changing nothing else.
+It refuses an unknown node, an empty URL, and a node that already has a different `ticket`;
+setting the same URL again does nothing.
 
 Each ticket records the slices of `target_state.yaml` that it reads,
 together with the fingerprints it was written against.
 They differ from the node's fingerprints in `plan.yaml`, which track the current ones until the node is complete.
-When a planned node's fingerprints change, Ariad rewrites its ticket,
+When a planned node's fingerprints change, the orchestrator rewrites its ticket,
 and a run that finds the ticket's fingerprints out of date stops.
 A ticket's fingerprints, like its node's, exclude the fields sourced from its own task id,
 so completing the task does not move them (see [Task Results](data-task-results.md)).
@@ -280,7 +295,9 @@ the decision catalog's `requires` field, the task catalog's `reads` field, the [
 and the planner exist.
 `rp-schema plan [<tla>...]` merges into `data/<tla>/plan.yaml`, with `withdrawn` nodes, fingerprints and follow-ups,
 and CI runs `rp-schema plan --check`.
+`rp-schema tickets <tla> [--all]` prints ticket specs, and `rp-schema ticket set <tla> <node> <url>` records a ticket.
 These do not exist yet: the static `rp-schema check` rules on unconditional `requires`
 (issue #89),
-the target-state agent writing `meta.fingerprints` with the planner's `fingerprint`, and Ariad's ticket sync.
+the target-state agent writing `meta.fingerprints` with the planner's `fingerprint`,
+and the orchestrator's ticket sync in Ariad (issue #123).
 See [Deferred items](data-deferred.md).

@@ -559,6 +559,41 @@ def _resolve(drafts: dict[tuple, Draft]) -> PlanFile:
         raise PlanError("; ".join(str(x["msg"]).removeprefix("Value error, ") for x in e.errors())) from None
 
 
+def tickets(data: TlaData, catalogs: Catalogs, p: PlanFile, *, every: bool = False) -> list[dict]:
+    """A ticket spec per node, in plan order: by default only `planned` nodes with no `ticket`.
+
+    `p` must be the fresh plan for `data`, so a spec's slice fingerprints equal its node's `fingerprints`
+    (a `complete` node's are frozen, so under `every` they can differ from its current slices).
+    """
+    planner = _Planner(data, catalogs)
+    urls = {n.key: n.ticket for n in p.nodes}
+    out = []
+    for n in p.nodes:
+        if not every and (n.status != "planned" or n.ticket):
+            continue
+        slices = planner.slices(n.key[:3])
+        task = catalogs.tasks.tasks.get(n.task_id)
+        out.append(
+            {"node": str(n)}
+            | n.model_dump(mode="json", include={"task_id", "environment", "repository", "n"}, exclude_defaults=True)
+            | {
+                "status": n.status,
+                "ticket": n.ticket,
+                "requires": [
+                    {"node": str(e.node), "kind": e.kind}
+                    | ({"when": e.when} if e.when else {})
+                    | {"ticket": urls[e.node.key]}
+                    for e in n.requires
+                ],
+                "slices": None
+                if slices is None
+                else [{"name": k, "contents": s, "fingerprint": fingerprint(s)} for k, s in sorted(slices.items())],
+                "executor": task.executor.model_dump(mode="json", exclude_none=True) if task else None,
+            }
+        )
+    return out
+
+
 def dump(p: PlanFile) -> str:
     """Canonical YAML: model field order, defaults left out, so the same plan is the same bytes."""
     doc = p.model_dump(mode="json", exclude_defaults=True)
