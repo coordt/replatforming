@@ -1,7 +1,7 @@
 # Decision catalog. One entry per decision type. The mechanism (files, suggestions vs decisions,
 # status, fingerprints) is in docs/data-decisions.md. This file owns what each decision type asks.
 #
-# Entry fields:
+# Entry fields (the `trigger:` key is the decision trigger):
 #   id, question
 #   trigger:
 #     for_each:    data path whose members each get an item, or `tla` for one item per TLA.
@@ -10,7 +10,7 @@
 #                  `data:` is a condition over current_state or tla_info. When `when` stops holding,
 #                  the item becomes obsolete.
 #     item_id:     template for the stable item id. It starts with the decision type id and a `.`.
-#     description: the trigger in prose.
+#     description: the decision trigger in prose.
 #   requires:   optional. Task ids (not decision type ids) the decision task needs complete first, for
 #               prerequisites `when` cannot express. The decision type ids `when` references are
 #               derived as requires and are not repeated here (ADR 0023).
@@ -20,7 +20,7 @@
 #   resolves_in: optional. A Rule address (<file>#<path>, as in docs/specs/lineage-map-spec.md) for a
 #               mapping whose keys the decided value must be, for example
 #               networks.yaml#ckp_cluster.{business_unit}.{environment}.
-#   rules:      cross-item and cross-file checks for the phase gate, as prose `check:` lines.
+#   checks:     gate checks: cross-item and cross-file checks for the phase gate, as prose `check:` lines.
 #
 # Conventions:
 #   {repository}, {environment}, {name} in templates are bound by for_each: `<path> as <name>`, or a
@@ -60,7 +60,7 @@ decisions:
           then: {required: [reason]}
     suggestion: mirror_repo_url is `create`. will_migrate is left absent.
     feeds: [application_repos.<repository>.will_migrate, application_repos.<repository>.mirror_repo_url]
-    rules:
+    checks:
       - check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
 
   - id: target_platform
@@ -89,7 +89,7 @@ decisions:
       ckp unless the evidence rules it out. environments is current_state.environments.
       environment_mapping maps each current environment to itself.
     feeds: [target_platform, environments, environment_mapping, networks]
-    rules:
+    checks:
       - check: The keys of environment_mapping are exactly the values of environments.
       - check: Each environment_mapping value is `new` or a name in current_state.environments.
       - check: aca deploys into the Azure subnets in tla_info.deployed_networks, so no further decision is needed.
@@ -109,7 +109,7 @@ decisions:
     suggestion: >
       tla_info.business_unit_abbr. The other values found in the evidence are listed in raised_by.
     feeds: [infrastructure.<environment> for every environment]
-    rules:
+    checks:
       - applies_when: {target_platform: ckp}
         check: business_unit_abbr is a key under ckp_cluster in reference/networks.yaml.
 
@@ -141,7 +141,7 @@ decisions:
       hostnames and namespace have no suggestion.
     feeds: [infrastructure.<environment>, field networks]
     resolves_in: networks.yaml#ckp_cluster.{business_unit}.{environment}
-    rules:
+    checks:
       - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
       - check: Regions are checked by the platform_onboarding readiness check, not here.
 
@@ -160,9 +160,9 @@ decisions:
         and by hand, with id config.{repository}.{setting}.
     schema:
       type: object
-      required: [origin, repository, name, environments, destination]
+      required: [is_new, repository, name, environments, destination]
       properties:
-        origin: {enum: [discovered, new]}
+        is_new: {type: boolean}
         repository: {type: string, minLength: 1}
         name: {type: string, minLength: 1}
         environments:
@@ -184,7 +184,7 @@ decisions:
           then: {required: [delivery]}
         - if: {properties: {destination: {const: remove}}, required: [destination]}
           then: {required: [reason]}
-        - if: {properties: {origin: {const: new}}, required: [origin]}
+        - if: {properties: {is_new: {const: true}}, required: [is_new]}
           then: {required: [reason]}
     suggestion: >
       destination: key_vault_secret when is_secret is true; else app_config when kind is config_server;
@@ -192,16 +192,16 @@ decisions:
       consumer with a capability and every such capability is decided retire.
       environments translates the current environments through environment_mapping. Environments mapped to new
       get no suggested membership.
-      origin new items are suggested only for required: true settings in the capabilities.yaml#contracts
+      is_new: true items are suggested only for required: true settings in the capabilities.yaml#contracts
       entry of a decided capability mechanism, with a reason naming the capability. Once directory_lookup is
       decided, its microsoft_graph contract (graph_host, authority, scope, and client_id for user_assigned
       only) is suggested as new items per repository with an approved lookup.
     feeds: [key_vault_secrets, app_config_keys, retired_config, application_repos.<repository>.helm_values]
-    rules:
+    checks:
       - check: A target_name does not appear under both key_vault_secret and app_config. delivery may differ per repository.
       - check: A discovered item decided remove, with no consumer that has a capability, has a reason.
       - check: Every required setting in the capabilities.yaml#contracts entry of a decided capability mechanism has a config item.
-      - check: Every current_state config item of a migrating repository has an item.
+      - check: Every current_state config record of a migrating repository has an item.
 
   - id: capability_disposition
     question: What happens to each capability the TLA's code has?
@@ -227,6 +227,7 @@ decisions:
     resolves_in: capabilities.yaml#capabilities.{capability}.mechanisms
     suggestion: capabilities.yaml#capabilities.{capability}.suggestion
     feeds: [capabilities, retired_config]
+    checks: []
 
   - id: ldap_attributes
     question: How does each consumed LDAP attribute reach the target application?
@@ -254,7 +255,7 @@ decisions:
       Only a Graph property exists: approved_directory_lookup with that property. Unmapped: no suggestion.
       not_needed is never suggested.
     feeds: [authorization.claims, workload_identity, key_vault_secrets via new config items]
-    rules:
+    checks:
       - check: Every attribute in a lookup's attributes_consumed has an item.
 
   - id: graph_access
@@ -285,7 +286,7 @@ decisions:
       calling_identity.type is workload_identity for ckp and system_assigned for aca.
       permissions is computed from the consumed properties using reference/ldap-graph.md.
     feeds: [workload_identity]
-    rules:
+    checks:
       - check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
       - check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
 
@@ -317,7 +318,7 @@ decisions:
       disposition app_role, with app_role from the naming function in reference/app-role-naming.md.
       The human may override app_role.
     feeds: [authorization.roles]
-    rules:
+    checks:
       - check: Two items with different oes_path values do not end with the same app_role.
       - check: The same oes_path in two repositories has the same app_role.
 
@@ -351,7 +352,7 @@ decisions:
         - required: [required_scopes]
     suggestion: access_token, required_roles as the union of the app_role values. allowed_callers has no suggestion.
     feeds: [authorization.token_contract, authorization.apim_policies]
-    rules:
+    checks:
       - check: Every required_roles value is an app_role of an app_roles item.
     notes: APIM enforces only this contract. authorization.apim_policies is computed from it and needs no decision.
 
@@ -376,7 +377,7 @@ decisions:
           then: {required: [graph_property]}
     suggestion: No suggestion. to is fixed at oid plus tid and is not an item field.
     feeds: [authorization.identity_crosswalk]
-    rules: []
+    checks: []
 
   - id: external_user_identity
     # Incomplete. Kept minimal; see docs/data-deferred.md. The provider is always Okta, so it is not a field.
@@ -394,7 +395,7 @@ decisions:
         subject_claim: {type: string, minLength: 1}
     suggestion: No suggestion.
     feeds: [authorization.external_user_identity]
-    rules: []
+    checks: []
 
   - id: infrastructure_configurations
     question: Which infrastructure configurations do we need?
@@ -416,7 +417,7 @@ decisions:
       key_vault needed when any config item is decided key_vault_secret. service_bus needed when an
       integration or the evidence indicates messaging. Other configurations have no suggestion.
     feeds: [infrastructure.configurations]
-    rules:
+    checks:
       - check: Every configuration in reference/infrastructure-configurations.yaml has an item.
 
   - id: runtime_profile
@@ -453,7 +454,7 @@ decisions:
       Sized from current_state.runtime_profile for the current environment that environment_mapping names.
       An environment mapped to new gets no suggestion. assumptions explains how the sizing was derived.
     feeds: [runtime_profile]
-    rules:
+    checks:
       - check: autoscaling.min is not greater than autoscaling.max.
       - check: Every by_region key is in target_state.regions.
 
@@ -539,7 +540,7 @@ decisions:
       a tcp route gives no ingress). Attributes with disposition unsupported are ignored. An environment mapped
       to new gets no suggestion. Sizing is not part of this item; it comes from the runtime_profile decision.
     feeds: [deployment]
-    rules:
+    checks:
       - check: Every port used by a probe or ingress is in the workload's ports; an ingress service_port is also in ports.
       - check: A workload with ingress has a service_port.
       - check: Every sidecar process_types entry in current_state.deployment names a workload in the item.
@@ -577,7 +578,7 @@ decisions:
           then: {required: [reason]}
     suggestion: migrate for every store. keep means the store stays where it is and is reached from the target platform.
     feeds: [data_storage, flows]
-    rules: []
+    checks: []
 
   - id: integrations
     question: Which integrations do we keep, reroute, or retire?
@@ -610,5 +611,5 @@ decisions:
       keep, with the current destinations copied across environment_mapping. Environments mapped to new
       are left blank.
     feeds: [integrations, flows]
-    rules:
+    checks:
       - check: Every key of destinations is a target environment.

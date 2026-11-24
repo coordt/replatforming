@@ -149,7 +149,8 @@ Each run of the target-state agent:
 3. Derives [retired configuration](data-target-state.md#retired-configuration).
    A key that has at least one consumer, where every one of its capabilities is decided `retire`,
    is suggested for removal.
-4. Rewrites the suggestions in each Decision, using the triggers and suggestion definitions in the decision catalog.
+4. Rewrites the suggestions in each Decision,
+   using the decision triggers and suggestion definitions in the decision catalog.
 5. Writes `data/<tla>/target_state.yaml`.
    A value derived from a decision cites that decision's item ID,
    and the fingerprint of each slice goes in `meta.fingerprints`.

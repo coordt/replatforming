@@ -52,7 +52,8 @@ Each task has:
   It decides where an existing node stands.
   See [Readiness and completion](#readiness-and-completion).
 - **requires:** the task ids it depends on, each optionally limited by a named condition.
-  A decision type id is not allowed here: a task depends on a Decision only through its trigger or the slices it reads.
+  A decision type id is not allowed here:
+  a task depends on a Decision only through its task trigger or the slices it reads.
 - **changes_repository:** for a transformation that changes a repository, `application`
   (the repository of its node) or `infrastructure` (the TLA's infrastructure repository).
   It places the task in a [transformation chain](#transformation-chains).
@@ -96,7 +97,7 @@ A task id that is also a decision type id is an error.
 Other tasks never `require` a decision task.
 They depend on a Decision in two ways:
 
-- A task whose trigger reads an item has no node until the Decision is `made`,
+- A task whose task trigger reads an item has no node until the Decision is `made`,
   because `replace` and `retire` plan different work.
   The nodes that require it are `waiting_on_inputs` until then.
 - A node that reads a slice the Decision feeds is `waiting_on_inputs` until the slice is settled for it.
@@ -185,7 +186,8 @@ For an edge A → B, the planner evaluates B's trigger:
 
 `rp-schema check` is to catch the static cases
 (not built yet, issue #89):
-an unconditional `requires` needs B's trigger to be `always` or the same as A's, and the two scopes must be compatible.
+an unconditional `requires` needs B's task trigger to be `always` or the same as A's,
+and the two scopes must be compatible.
 Anything else must carry an edge condition.
 Plan time is the complete check, because whether one `applies_when` implies another cannot be decided in general.
 
@@ -207,7 +209,7 @@ Plan time is the complete check, because whether one `applies_when` implies anot
 Each readiness check names the task that does its work and has the same scope as that task.
 Every task except a decision task is named by at least one check, because the check is how its completion is known.
 A task may have several checks.
-The task's trigger decides whether its node exists; while it does, the check results decide its status.
+The task's task trigger decides whether its node exists; while it does, the check results decide its status.
 The full order of the status rules is in [Status](data-plan.md#status).
 What it means for readiness:
 
@@ -238,8 +240,9 @@ The planner never reads ticket state, so the plan is a function of the repositor
 Regenerating the plan merges by node key.
 It never deletes a node:
 
-- A node whose trigger goes away, for example
-  when the `capability_disposition.directory_lookup` item changes from `replace` to `retire`, is kept as `withdrawn`.
+- A node whose task trigger goes away,
+  for example when the `capability_disposition.directory_lookup` item changes from `replace` to `retire`,
+  is kept as `withdrawn`.
 - A node's fingerprints track the current ones until it is complete, then freeze.
   They exclude the fields sourced from the node's own task id, so completing a task does not make its own follow-up.
   A `complete` node whose frozen fingerprints no longer match, or whose check regresses,

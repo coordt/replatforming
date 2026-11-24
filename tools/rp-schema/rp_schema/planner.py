@@ -50,7 +50,7 @@ LAYERS = {
 }
 COMMON = {"target_platform", "environments", "environment_mapping", "regions"}  # in every slice
 FIELDS = COMMON | LAYERS["infrastructure"] | LAYERS["application"]
-UNSETTLED = {"", "unknown", "pending_decision", "pending_evidence"}
+UNSETTLED = {"", "unknown", "pending_decision", "pending_task_result"}
 DONE = {"done", "not_needed"}
 
 Key = tuple[str, str | None, str | None]  # (task id, environment, repository)

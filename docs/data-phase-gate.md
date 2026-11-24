@@ -29,7 +29,7 @@ While any of its items is not `decided`, the gate reports it as `proposed` for t
 and no later stage can finish.
 
 A [slice](data-target-state.md#slices-and-fingerprints) is settled when every Decision that feeds it is `made`,
-it has no empty, `unknown`, `pending_decision`, or `pending_evidence` values,
+it has no empty, `unknown`, `pending_decision`, or `pending_task_result` values,
 and rerunning the target-state agent changes nothing.
 A slice is settled for a node when it is settled once the fields sourced from the node's own task are ignored.
 A run applies cascades for at most 3 rounds.
@@ -59,7 +59,7 @@ See [Relationship to planning](data-readiness.md#relationship-to-planning).
 Discovery is complete for the TLA when:
 
 1. Every Decision that is not `obsolete` is `made`, including `will_migrate` for every repository.
-2. `target_state.yaml` has no empty, `unknown`, `pending_decision`, or `pending_evidence` values,
+2. `target_state.yaml` has no empty, `unknown`, `pending_decision`, or `pending_task_result` values,
    and every layer has passed in every environment.
 3. Every open question linked from `open_questions_url` is closed.
 4. Every capability evidence file `evidence/capability-<id>.md` has an evidence block with no `unknown` `applicability`

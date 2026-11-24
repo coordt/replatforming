@@ -31,10 +31,10 @@ class PendingDecision(str, Enum):
     pending_decision = "pending_decision"
 
 
-class PendingEvidence(str, Enum):
+class PendingTaskResult(str, Enum):
     """A task result has not landed yet. Appears only in target_state, on task-sourced fields."""
 
-    pending_evidence = "pending_evidence"
+    pending_task_result = "pending_task_result"
 
 
 class Create(str, Enum):

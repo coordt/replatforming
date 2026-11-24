@@ -143,7 +143,7 @@ def test_slices_leave_out_the_nodes_own_task_fields(root):
     own = json.dumps(by_name["entra_onboarding(DEV)"]["slices"])
     theirs = json.dumps(by_name["other(DEV)"]["slices"])
     assert '"issuer"' in own and '"audience"' not in own
-    assert '"audience": "pending_evidence"' in theirs
+    assert '"audience": "pending_task_result"' in theirs
 
 
 def test_edge_carries_the_other_nodes_ticket(root):

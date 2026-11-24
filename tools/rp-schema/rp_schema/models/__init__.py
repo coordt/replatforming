@@ -2,7 +2,7 @@
 
 from pydantic.json_schema import models_json_schema
 
-from .base import Create, Maybe, Meta, Opt, Pending, PendingDecision, PendingEvidence, TargetMeta, Unknown
+from .base import Create, Maybe, Meta, Opt, Pending, PendingDecision, PendingTaskResult, TargetMeta, Unknown
 from .current_state import CurrentState
 from .decisions import DecisionFile
 from .plan import PlanFile
@@ -29,7 +29,7 @@ __all__ = [
     "Opt",
     "Pending",
     "PendingDecision",
-    "PendingEvidence",
+    "PendingTaskResult",
     "PlanFile",
     "Readiness",
     "TargetMeta",

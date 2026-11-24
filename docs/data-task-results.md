@@ -36,7 +36,8 @@ environments:
 
 A target field cites a result as `{task: <task_id>.{environment}.<field>}`,
 or `{task: <task_id>.<field>}` for a TLA-scoped task.
-Until a task's result exists for an environment, the fields it sources are `pending_evidence` in that environment.
+Until a task's result exists for a target environment,
+the fields it sources are `pending_task_result` in that target environment.
 The environment keeps its key, so a TLA onboarded in DEV only reads as DEV done and the rest pending.
 
 ## How results are populated
@@ -106,4 +107,4 @@ environments:
 
 The `infrastructure_endpoints` readiness check passes for an environment
 when `task_results/infrastructure_deployed.yaml` has an entry for it.
-Until then, `target_state.flows` is `pending_evidence`.
+Until then, `target_state.flows` is `pending_task_result`.

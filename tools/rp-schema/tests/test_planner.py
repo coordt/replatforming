@@ -407,7 +407,7 @@ AUTH = {
         "token_type": "access_token",
         "allowed_callers": [],
         "by_environment": {
-            "DEV": {"issuer": "i", "audience": "pending_evidence", "tenant": "t"},
+            "DEV": {"issuer": "i", "audience": "pending_task_result", "tenant": "t"},
             "UAT": {"issuer": "i", "audience": "aud", "tenant": "t"},
         },
     }
@@ -559,7 +559,7 @@ def test_cli_reports_a_planner_error(tmp_path):
 # --- fingerprints (#117) ---
 
 
-def auth_slice(dev_audience="pending_evidence", dev_tenant="t"):
+def auth_slice(dev_audience="pending_task_result", dev_tenant="t"):
     """An application slice holding the token contract, with the DEV audience and tenant set."""
     contract = json.loads(json.dumps(AUTH["token_contract"]))
     contract["by_environment"]["DEV"] |= {"audience": dev_audience, "tenant": dev_tenant}

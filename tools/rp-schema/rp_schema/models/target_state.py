@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import Field, JsonValue
 
-from .base import Create, Maybe, Model, Opt, Pending, PendingEvidence, TargetMeta
+from .base import Create, Maybe, Model, Opt, Pending, PendingTaskResult, TargetMeta
 
 # ---- networks ----
 
@@ -444,10 +444,10 @@ class DataStore(Model):
             }
         },
     )
-    deployed_endpoint: Opt[Destination | PendingEvidence] = Field(
+    deployed_endpoint: Opt[Destination | PendingTaskResult] = Field(
         default=None,
         description=(
-            "The deployed endpoint of a migrated store. `pending_evidence` until the infrastructure is deployed "
+            "The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed "
             "in the target environment that `source_environment` maps to. Absent for a kept store."
         ),
         json_schema_extra={
@@ -602,10 +602,10 @@ class EnvironmentToken(Model):
             }
         },
     )
-    audience: str | PendingEvidence = Field(
+    audience: str | PendingTaskResult = Field(
         description=(
             "Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. "
-            "`pending_evidence` until the environment is onboarded to Entra."
+            "`pending_task_result` until the target environment is onboarded to Entra."
         ),
         examples=["11111111-2222-3333-4444-555555555555"],
         json_schema_extra={"x-origin": {"task": "entra_onboarding.{environment}.client_id"}},
@@ -1032,10 +1032,11 @@ class TargetState(Model):
     )
     data_storage: Pending[list[DataStore]] = Field(description="The target data stores.")
     integrations: Pending[list[Integration]] = Field(description="The target integrations.")
-    flows: Pending[list[Flow]] | PendingEvidence = Field(
+    flows: Pending[list[Flow]] | PendingTaskResult = Field(
         description=(
             "The network flows covering the integrations and data stores that cross networks. "
-            "`pending_evidence` until `task_results/infrastructure_deployed.yaml` has an entry for the environment."
+            "`pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for the target "
+            "environment."
         )
     )
     workload_identity: Pending[dict[str, WorkloadIdentity]] = Field(

@@ -42,7 +42,6 @@ The ID is stable, and `target_state` records cite it.
       "disposition": "token_claim",
       "target": "department",
       "raised_by": {
-        "trigger": "attribute_consumed",
         "inputs": [
           "current_state.repositories.reponame1.ldap_lookups.find-user-by-sam",
           "evidence/capability-directory-lookup.md"
@@ -63,7 +62,7 @@ The ID is stable, and `target_state` records cite it.
 
 - **suggestions:** Owned by the target-state agent,
   which rewrites this map on every run and never writes to `decisions`.
-  A suggestion has the item's fields plus `raised_by`: the catalog trigger that fired and the inputs behind it
+  A suggestion has the item's fields plus `raised_by`: the inputs behind it
   (other item IDs, current-state fields, evidence files).
   A suggestion may leave the item's fields absent when there is no recommendation.
 - **decisions:** The answers.
@@ -88,9 +87,9 @@ It is never stored.
 | `open` | A suggestion with no answer. |
 | `decided` | An answer whose `fingerprint` matches its suggestion, or one with `added_by_hand: true`. |
 | `stale` | An answer whose `fingerprint` does not match its suggestion. A human clears it by confirming or changing the answer, which records the current fingerprint. |
-| `obsolete` | An answer with no suggestion and no `added_by_hand`: the trigger no longer fires, for example because the attribute is no longer consumed or the repository is no longer migrating. It stays as a record, is not required, and consumers ignore it. |
+| `obsolete` | An answer with no suggestion and no `added_by_hand`: the decision trigger no longer fires, for example because the attribute is no longer consumed or the repository is no longer migrating. It stays as a record, is not required, and consumers ignore it. |
 
-If a trigger fires again, the suggestion returns and the same comparison applies.
+If a decision trigger fires again, the suggestion returns and the same comparison applies.
 A changed answer changes the inputs of downstream suggestions, so revisions cascade the same way.
 A run applies cascades for at most 3 rounds.
 If the cap is reached, it stops and opens a question for a human.
@@ -145,8 +144,9 @@ Each entry has:
   with `if`/`then` for conditional requirements.
 - **suggestion:** How the target-state agent computes the suggestion.
 - **feeds:** The `target_state` field paths the decision type feeds.
-- **rules:** Cross-item and cross-file checks the [phase gate](data-phase-gate.md#phase-gate) runs
-  for each Decision of this type, as prose `check:` lines.
+- **checks:** The decision type's gate checks:
+  cross-item and cross-file checks the [phase gate](data-phase-gate.md#phase-gate) runs for each Decision of this type,
+  as prose `check:` lines.
 
 Item environment names are target names.
 The suggestion translates current names through `environment_mapping`,

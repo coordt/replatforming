@@ -72,7 +72,7 @@ The key is the name of the repository for all repository lookups.
 - **vulnerability_scan:** A [repository vulnerability scan](#repository-vulnerability-scan) value.
 - **data_coupling:** A [repository data coupling](#repository-data-coupling) record.
 - **config_behavior:** A [repository config behavior](#repository-config-behavior) record.
-- **config_items:** A list of [repository config items](#repository-config-items).
+- **config_items:** A list of [repository config records](#repository-config-records).
 - **capabilities:** A list of [repository capabilities](#repository-capabilities).
 - **ldap_lookups:** The [LDAP lookups](#repository-ldap-lookups) the repository makes, or `none` or `unknown`.
 - **ntappsec:** Whether the repository uses the [NTAppSec](#repository-ntappsec) library.
@@ -109,7 +109,7 @@ Its purpose is to provide a high-level summary of the repository.
   Highlight anything that could impact deploying in the cloud, including libraries dedicated to running in PCF.
   Runtime behavior records logging, probe, shutdown, and local filesystem behavior;
   how config is loaded is in [config behavior](#repository-config-behavior)
-  and the config items are in [config items](#repository-config-items), not here.
+  and the config records are in [config records](#repository-config-records), not here.
 
 ### Repository Runtime Behavior
 
@@ -265,7 +265,7 @@ Every field accepts `unknown`.
 - **sources:** PCF-specific ways the code obtains configuration, which must be replaced on the target platform.
   Use `none`, `unknown`, or a list of records with a `source`
   (`vcap_services`, `vcap_application`, `cf_env_library`, or `other`) and a `description`.
-  Each item found here should have a matching [config item](#repository-config-items).
+  Each item found here should have a matching [config record](#repository-config-records).
 - **bootstrap:** How configuration is loaded at startup.
 - **profile_resolution:** How the active profile is chosen.
 - **precedence:** An ordered list of sources, highest priority first.
@@ -273,7 +273,7 @@ Every field accepts `unknown`.
 - **defaults:** Whether and where in-code or packaged defaults exist.
 - **missing_required:** What happens when a required setting is absent: `fail_fast`, `silent_default`, or `unknown`.
 
-### Repository Config Items
+### Repository Config Records
 
 Example:
 ```yaml
@@ -429,7 +429,7 @@ Every field accepts `unknown`.
 - **filter, scope, base_dn:** The search filter, scope, and base DN.
 - **bind_identity:** The name of the identity the lookup binds as.
   Never a credential.
-- **config_source:** The name of the [config item](#repository-config-items) that supplies the connection settings.
+- **config_source:** The name of the [config record](#repository-config-records) that supplies the connection settings.
 - **subject:** Whose data is read: `current_user`, `supplied_id`, or `both`.
 - **authorization_check:** The authorization check made before or after the lookup, or `none`.
 - **attributes_requested, attributes_consumed:** The attributes the query asks for and the ones the code actually uses.
@@ -438,10 +438,10 @@ Every field accepts `unknown`.
 - **outcomes:** A map with `match`, `no_match`, `multiple`, `truncated`, `missing_attributes`, and `failure`,
   each a description of what the code does.
 - **tests:** Test files that cover the lookup.
-- **consumers:** Records with `file` and `capability`, as in [config items](#repository-config-items).
+- **consumers:** Records with `file` and `capability`, as in [config records](#repository-config-records).
 
 The LDAP decommission list (dependencies, keys, bindings, and code to remove) is derived from these records
-and the config item `consumers`.
+and the config record `consumers`.
 It is never stored.
 
 ### Repository NTAppSec
@@ -723,5 +723,6 @@ The `unknown` convention applies to a whole record only when the manifest could 
 - **features:** A map of feature name to boolean, as declared.
 - **metadata:** `labels` and `annotations`, as declared.
 - **log_rate_limit_per_second:** As declared.
-- **config_refs:** Names of the [config items](#repository-config-items) that came from this app's `env` and `services`.
+- **config_refs:** Names of the [config records](#repository-config-records) that came from this app's `env`
+  and `services`.
   The values and the binding details stay in `config_items`; this record never copies manifest `env` or `services`.

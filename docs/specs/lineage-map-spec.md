@@ -10,7 +10,7 @@ Terms (Lineage map, Origin, Rule, Gap, Blocked field) are defined in `../../GLOS
 
 - **Rows (ADR 0021):** one for each `TargetState` leaf path, taken from the Pydantic models (ADR 0019).
   A leaf is a leaf of the field's **real type**: sentinel members
-  (`Unknown`, `PendingDecision`, `Create`, `PendingEvidence`)
+  (`Unknown`, `PendingDecision`, `Create`, `PendingTaskResult`)
   and `Opt` are removed first, so a sentinel never makes a row.
 - **Path syntax:** `.` between fields, `*` for a map key, `[*]` for a list item,
   and `[kind=<value>]` for one branch of a discriminated union, for example `networks.*[kind=azure].name`.
