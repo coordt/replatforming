@@ -105,11 +105,12 @@ def test_repo_groups_are_contiguous_and_in_groups_order():
 
 
 CAPABILITIES = ["security", "directory_lookup", "data_access", "edge_routing", "service_discovery"]
-CAPABILITIES += ["configuration_loading", "resilience"]
+CAPABILITIES += ["configuration_loading", "resilience", "application_logging", "health_reporting", "messaging"]
+CAPABILITIES += ["schema_migration"]
 INVESTIGATIONS = [f"capability_{c}" for c in CAPABILITIES] + [
     f"inventory_{i}" for i in ["description", "configuration", "eol"]
 ]
-READS_CONFIGURATION_INVENTORY = ["configuration_loading", "edge_routing", "resilience", "service_discovery"]
+READS_CONFIGURATION_INVENTORY = [c for c in CAPABILITIES if c not in ["security", "directory_lookup", "data_access"]]
 
 
 def investigation_tasks():
@@ -117,7 +118,7 @@ def investigation_tasks():
     return {k: v for k, v in repo_tasks().items() if v["executor"].get("skill", "").startswith("investigation/")}
 
 
-def test_repo_investigation_tasks_are_exactly_the_ten():
+def test_repo_investigation_tasks_are_exactly_the_catalog_and_inventories():
     """One task per catalog capability and per inventory, and no other investigation task."""
     assert sorted(investigation_tasks()) == sorted(INVESTIGATIONS)
 
@@ -135,7 +136,7 @@ def test_repo_investigation_task_shape():
 
 
 def test_repo_investigation_task_requires():
-    """Every investigation needs TLA access; the four that read the configuration inventory also need it."""
+    """Every investigation needs TLA access; the ones that read the configuration inventory also need it."""
     wrong = {}
     for tid, t in investigation_tasks().items():
         reads_inventory = tid.removeprefix("capability_") in READS_CONFIGURATION_INVENTORY
