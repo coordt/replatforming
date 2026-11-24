@@ -62,7 +62,11 @@ which regenerates `plan.yaml` from the data files, `decisions/`, `task_results/`
 and the catalogs in `reference/`.
 It never reads ticket state.
 CI runs the planner too, and fails when the committed `plan.yaml` is out of date.
-See [Planning and orchestration](flow-planning.md#the-plan-file).
+The orchestrator (Ariad) syncs tickets from the plan: it reads ticket specs with `rp-schema tickets <tla>`,
+which refuses while `plan.yaml` is out of date,
+and records each new ticket's URL with `rp-schema ticket set <tla> <node> <url>`.
+See [Planning and orchestration](flow-planning.md#the-plan-file)
+and [Creating tickets](flow-planning.md#creating-tickets).
 
 ```mermaid
 flowchart LR

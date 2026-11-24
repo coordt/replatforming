@@ -1,9 +1,10 @@
-"""`uv run --project tools/rp-schema rp-schema check|migrate|generate|lineage [apply]|tasks` (ADR 0020)."""
+"""`uv run --project tools/rp-schema rp-schema check|migrate|generate|lineage|plan|tickets|ticket|tasks` (ADR 0020)."""
 
 import json
 from pathlib import Path
 
 import click
+from pydantic import ValidationError
 
 from .lineage_apply import plan_apply, repo_verify, write_and_verify
 from .lineage_check import check_capabilities, check_catalog, check_lineage
@@ -11,8 +12,8 @@ from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
 from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
-from .models import SCHEMA_VERSION, TASK_RESULTS, CurrentState, TargetState, TlaInfo, export_schema
-from .planner import PlanError, dump, load_catalogs, load_plan, load_tla, plan
+from .models import SCHEMA_VERSION, TASK_RESULTS, CurrentState, PlanFile, TargetState, TlaInfo, export_schema
+from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
 from .task_check import check_tasks
 from .task_report import render_html as task_render_html
 from .task_report import task_report
@@ -124,6 +125,72 @@ def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
             failed = True
     if failed:
         raise click.exceptions.Exit(1)
+
+
+def _fresh_plan(root: Path, name: str) -> tuple[TlaData, Catalogs, PlanFile]:
+    """The TLA's inputs and committed plan, failing as `plan --check` would when the plan is missing or stale."""
+    out = root / "data" / name / "plan.yaml"
+    try:
+        catalogs = load_catalogs(root / "reference")
+        data = load_tla(root / "data" / name, catalogs)
+        committed = load_plan(out)
+        fresh = committed is not None and out.read_text(encoding="utf-8") == dump(plan(data, catalogs, committed))
+    except PlanError as e:
+        raise click.ClickException(f"{name}: {e}") from None
+    if not fresh:
+        raise click.ClickException(f"{name}: plan.yaml is missing or stale; run `rp-schema plan {name}`")
+    return data, catalogs, committed
+
+
+@cli.command("tickets")
+@click.argument("tla")
+@click.option("--all", "every", is_flag=True, help="Every node, not only planned nodes with no ticket.")
+@click.option("--root", type=ROOT, default=Path(), help="Repo root holding data/ and reference/.")
+def tickets_cmd(tla: str, every: bool, root: Path) -> None:
+    """Print data/<tla>/plan.yaml's ticket specs as JSON; write nothing (ADR 0023)."""
+    data, catalogs, committed = _fresh_plan(root, tla)
+    click.echo(json.dumps(tickets(data, catalogs, committed, every=every), indent=2, ensure_ascii=False))
+
+
+@cli.group("ticket")
+def ticket_cmd() -> None:
+    """Record ticket URLs in plan.yaml."""
+
+
+@ticket_cmd.command("set")
+@click.argument("tla")
+@click.argument("node")
+@click.argument("url")
+@click.option("--root", type=ROOT, default=Path(), help="Repo root holding data/.")
+def ticket_set_cmd(tla: str, node: str, url: str, root: Path) -> None:
+    """Set NODE's ticket (as `rp-schema tickets` names it) in data/<tla>/plan.yaml; never overwrite one."""
+    if not url:  # the planner drops an empty ticket, which would leave plan.yaml stale
+        raise click.ClickException(f"{tla}: {node}: the ticket URL is empty")
+    out = root / "data" / tla / "plan.yaml"
+    try:
+        committed = load_plan(out)
+    except PlanError as e:
+        raise click.ClickException(f"{tla}: {e}") from None
+    if committed is None:
+        raise click.ClickException(f"{tla}: plan.yaml: missing")
+    text = out.read_text(encoding="utf-8")
+    if dump(committed) != text:  # re-dumping would change more than the ticket
+        raise click.ClickException(f"{tla}: plan.yaml is not as the planner wrote it; run `rp-schema plan {tla}`")
+    target = next((n for n in committed.nodes if str(n) == node), None)
+    if target is None:
+        raise click.ClickException(f"{tla}: no node {node}")
+    if target.ticket == url:
+        return
+    if target.ticket:
+        raise click.ClickException(f"{tla}: {node} already has ticket {target.ticket}")
+    doc = committed.model_dump(mode="json", exclude_defaults=True)
+    doc["nodes"][committed.nodes.index(target)]["ticket"] = url
+    try:
+        updated = PlanFile.model_validate(doc)
+    except ValidationError as e:
+        raise click.ClickException(f"{tla}: {node}: ticket: {e.errors()[0]['msg']}") from None
+    out.write_text(dump(updated), encoding="utf-8")
+    click.echo(f"{tla}: {node} ticket {url}")
 
 
 @cli.command("tasks")
