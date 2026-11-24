@@ -1,4 +1,7 @@
-"""Seams: `plan(TlaData, Catalogs)`, `load_tla`, and `rp-schema plan [--check]` (ADR 0023, issue #77)."""
+"""Seams: `plan(TlaData, Catalogs, previous)`, `fingerprint`, `load_tla`, `load_plan`, and `rp-schema plan [--check]`.
+
+ADR 0023, issues #77 and #117.
+"""
 
 import json
 import re
@@ -10,9 +13,20 @@ import yaml
 from click.testing import CliRunner
 
 from rp_schema.cli import cli
-from rp_schema.models import DecisionFile, Readiness, TargetState
+from rp_schema.models import DecisionFile, PlanFile, Readiness, TargetState
 from rp_schema.models.catalogs import ReadinessCheck, TaskCatalog
-from rp_schema.planner import FIELDS, Catalogs, PlanError, TlaData, dump, load_catalogs, load_tla, plan
+from rp_schema.planner import (
+    FIELDS,
+    Catalogs,
+    PlanError,
+    TlaData,
+    dump,
+    fingerprint,
+    load_catalogs,
+    load_plan,
+    load_tla,
+    plan,
+)
 
 REFERENCE = Path(__file__).parents[3] / "reference"
 META = {"schema_version": 1}
@@ -60,8 +74,8 @@ def proposed(item):
     return {"meta": META, "suggestions": {item: {}}, "decisions": {}}
 
 
-def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, **target):
-    """Plan `tasks` (one check each, `chk_<task>`) over TARGET with `target` fields overridden."""
+def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, previous=None, **target):
+    """Plan `tasks` (one check each, `chk_<task>`) over TARGET with `target` overridden, merged into `previous`."""
     checks = [
         ReadinessCheck(
             id=f"chk_{tid}",
@@ -81,7 +95,7 @@ def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, **target):
         Readiness.model_validate({"meta": META, "checks": results or {}}),
         {k: DecisionFile.model_validate(v) for k, v in decs.items()},
     )
-    return plan(data, cats)
+    return plan(data, cats, previous)
 
 
 def names(p):
@@ -203,7 +217,7 @@ def test_decision_task_node(decision, status):
 
 
 def test_obsolete_decision_has_no_node():
-    """Every item obsolete: no node (#117 makes it withdrawn)."""
+    """Every item obsolete: no node in a fresh plan (a previous plan's node is withdrawn)."""
     obsolete = {"meta": META, "suggestions": {}, "decisions": {"d.tla": {}}}
     assert names(run({}, dtypes=["d"], decisions={"d": obsolete})) == set()
 
@@ -540,3 +554,189 @@ def test_cli_reports_a_planner_error(tmp_path):
     (root / "data" / "tst" / "readiness.yaml").write_text("5")
     result = CliRunner().invoke(cli, ["plan", "--root", str(root)])
     assert result.exit_code == 1 and "tst: readiness.yaml: not a mapping" in result.output
+
+
+# --- fingerprints (#117) ---
+
+
+def auth_slice(dev_audience="pending_evidence", dev_tenant="t"):
+    """An application slice holding the token contract, with the DEV audience and tenant set."""
+    contract = json.loads(json.dumps(AUTH["token_contract"]))
+    contract["by_environment"]["DEV"] |= {"audience": dev_audience, "tenant": dev_tenant}
+    return {"authorization": {"token_contract": contract}, "environments": ["DEV", "UAT"]}
+
+
+def test_fingerprint_is_stable_under_key_reordering():
+    """Canonical JSON: the same slice in another key order has the same 8-hex fingerprint."""
+    s = auth_slice()
+    assert fingerprint(s) == fingerprint(dict(reversed(s.items())))
+    assert re.fullmatch(r"[0-9a-f]{8}", fingerprint(s))
+
+
+def test_fingerprint_excludes_the_fields_sourced_from_a_task():
+    """Excluding entra_onboarding ignores the audience it writes; anything else still counts."""
+    before, after = auth_slice(), auth_slice(dev_audience="client-id")
+    assert fingerprint(before) != fingerprint(after)
+    assert fingerprint(before, "entra_onboarding") == fingerprint(after, "entra_onboarding")
+    assert fingerprint(before, "other") != fingerprint(after, "other")
+    moved = auth_slice(dev_audience="client-id", dev_tenant="t2")
+    assert fingerprint(after, "entra_onboarding") != fingerprint(moved, "entra_onboarding")
+
+
+# --- merging into the previous plan (#117) ---
+
+
+def with_ticket(p, name, url):
+    """`p` with the node printed as `name` given `ticket` (as Ariad writes it)."""
+    return p.model_copy(
+        update={"nodes": [n.model_copy(update={"ticket": url}) if str(n) == name else n for n in p.nodes]}
+    )
+
+
+def test_regenerating_keeps_every_node_and_its_ticket():
+    """A ticket survives regeneration, and a requested check's URL doesn't replace it."""
+    tasks = {"t": task(), "gone": task()}
+    prev = with_ticket(run(tasks), "t", "https://example.com/ariad/1")
+    results = {"chk_t": {"status": "requested", "ticket": "https://example.com/request/2"}}
+    p = run({"t": task()}, results=results, previous=prev)
+    assert node(p, "t").ticket == "https://example.com/ariad/1"
+    assert node(p, "gone").status == "withdrawn"  # its task left the catalog; the node stays
+
+
+def test_requested_check_fills_an_empty_ticket():
+    """With no ticket yet, the requested check's URL is adopted."""
+    url = "https://example.com/request/2"
+    p = run({"t": task()}, results={"chk_t": {"status": "requested", "ticket": url}}, previous=run({"t": task()}))
+    assert node(p, "t").ticket == url
+
+
+def test_trigger_going_false_withdraws_the_node():
+    """directory_lookup moving from replace to retire withdraws the replace transformation and adds the retire one."""
+    caps = {
+        "directory_lookup": {
+            "retire": {"transformations": ["ldap_to_graph"]},
+            "mechanisms": {"graph": {"transformations": ["ldap_to_msgraph_sdk"]}},
+        }
+    }
+    tasks = {
+        t: task(scope="repository", trigger="capability_outcome") for t in ("ldap_to_graph", "ldap_to_msgraph_sdk")
+    }
+    kw = {"dtypes": ["capability_disposition"], "decisions": {"capability_disposition": decided()}, "caps": caps}
+    before = run(tasks, capabilities=[capability("replace", ["repo1"]) | {"mechanism": "graph"}], **kw)
+    after = run(tasks, capabilities=[capability("retire", ["repo1"])], previous=before, **kw)
+    assert node(after, "ldap_to_msgraph_sdk(repo1)").status == "withdrawn"
+    assert node(after, "ldap_to_graph(repo1)").status == "waiting_on_inputs"  # no check result yet
+
+
+def test_obsolete_decision_withdraws_its_node():
+    """A decision task whose Decision becomes obsolete is kept as withdrawn."""
+    before = run({}, dtypes=["d"], decisions={"d": proposed("d.tla")})
+    obsolete = {"meta": META, "suggestions": {}, "decisions": {"d.tla": {}}}
+    assert node(run({}, dtypes=["d"], decisions={"d": obsolete}, previous=before), "d").status == "withdrawn"
+
+
+def test_live_node_requiring_a_withdrawn_node_fails_naming_the_edge():
+    """Node a can't evaluate its trigger now, so it keeps its edge to b, whose trigger went false."""
+    tasks = {
+        "b": task(trigger={"applies_when": {"item": "y.*"}}),
+        "a": task(trigger={"applies_when": {"item": "x.*"}}, requires=["b"]),
+    }
+    before = run(tasks, dtypes=["x", "y"], decisions={"x": decided(**{"x.tla": {}}), "y": decided(**{"y.tla": {}})})
+    assert edges(before, "a") == {("b", "requires", None)}
+    with pytest.raises(PlanError, match=r"^a requires b, which is withdrawn$"):
+        run(tasks, dtypes=["x", "y"], decisions={"x": proposed("x.tla"), "y": decided()}, previous=before)
+
+
+READER = {"t": task(scope="environment", reads=["application"]), "d": task(scope="environment", requires=["t"])}
+T_DONE = {"chk_t": {"DEV": {"status": "done"}, "UAT": {"status": "done"}}}
+
+
+def test_changed_input_of_a_complete_node_creates_a_follow_up():
+    """t(DEV) froze its fingerprints; a change to its slice adds t(DEV)#1, and d(DEV) moves to it."""
+    before = run(READER, results=T_DONE)
+    assert set(node(before, "t(DEV)").fingerprints) == {"application.DEV.repo1"}
+    after = run(READER, results=T_DONE, regions=["eastus"], previous=before)
+    assert edges(after, "t(DEV)#1") == {("t(DEV)", "follow_up", None)}
+    assert edges(after, "d(DEV)") == {("t(DEV)#1", "requires", None)}
+    assert node(after, "t(DEV)").fingerprints == node(before, "t(DEV)").fingerprints  # frozen
+    assert node(after, "t(DEV)#1").fingerprints != node(before, "t(DEV)").fingerprints
+    assert dump(run(READER, results=T_DONE, regions=["eastus"], previous=after)) == dump(after)
+
+
+def test_slices_that_cant_be_listed_yet_create_no_follow_up():
+    """repo1's will_migrate going back to pending hides t's slices: no mismatch, so no follow-up, then or after."""
+    before = run(READER, results=T_DONE)
+    pending = TARGET["application_repos"] | {"repo1": {"will_migrate": "pending_decision"}}
+    during = run(READER, results=T_DONE, application_repos=pending, previous=before)
+    after = run(READER, results=T_DONE, previous=during)
+    assert names(during) == names(after) == names(before)
+    assert node(during, "t(DEV)").fingerprints == node(before, "t(DEV)").fingerprints
+
+
+def test_check_regression_on_a_complete_node_creates_a_follow_up():
+    """t(DEV)'s check goes back to not_started: the original stays complete, the follow-up is planned."""
+    before = run(READER, results=T_DONE)
+    regressed = {"chk_t": {"DEV": {"status": "not_started"}, "UAT": {"status": "done"}}}
+    after = run(READER, results=regressed, previous=before)
+    assert (node(after, "t(DEV)").status, node(after, "t(DEV)#1").status) == ("complete", "planned")
+    assert "t(UAT)#1" not in names(after)
+
+
+def test_completing_a_task_that_writes_its_own_field_creates_no_follow_up():
+    """entra_onboarding(DEV) writes the DEV audience; its own fingerprints exclude it."""
+    tasks = {"entra_onboarding": task(scope="environment", reads=["application"])}
+    planned = {"chk_entra_onboarding": {"DEV": {"status": "not_started"}, "UAT": {"status": "not_started"}}}
+    done = {"chk_entra_onboarding": {"DEV": {"status": "done"}, "UAT": {"status": "not_started"}}}
+    onboarded = json.loads(json.dumps(AUTH))
+    onboarded["token_contract"]["by_environment"]["DEV"]["audience"] = "client-id"
+    before = run(tasks, results=planned, authorization=AUTH)
+    completed = run(tasks, results=done, authorization=onboarded, previous=before)
+    again = run(tasks, results=done, authorization=onboarded, previous=completed)
+    assert node(completed, "entra_onboarding(DEV)").status == "complete"
+    assert names(again) == {"entra_onboarding(DEV)", "entra_onboarding(UAT)"}
+    assert node(completed, "entra_onboarding(DEV)").fingerprints == node(before, "entra_onboarding(DEV)").fingerprints
+
+
+def test_planned_node_fingerprints_track_the_current_values():
+    """Until it is complete, a node's fingerprints follow its slices."""
+    tasks = {"t": task(reads=["infrastructure"])}
+    before = run(tasks, results={"chk_t": {"status": "not_started"}})
+    after = run(tasks, results={"chk_t": {"status": "not_started"}}, regions=["eastus"], previous=before)
+    assert set(node(after, "t").fingerprints) == {"infrastructure.DEV", "infrastructure.UAT"}
+    assert node(after, "t").fingerprints != node(before, "t").fingerprints
+    assert names(after) == {"t"}
+
+
+@pytest.mark.parametrize("text", ["null", "5", "[1, 2]", "{", "meta: {schema_version: 1}\nnodes: 5"])
+def test_malformed_previous_plan_is_a_clear_error(tmp_path, text):
+    """A null, scalar, non-mapping, unparsable or invalid plan.yaml names itself in a PlanError."""
+    (tmp_path / "plan.yaml").write_text(text)
+    with pytest.raises(PlanError, match=r"^plan\.yaml: "):
+        load_plan(tmp_path / "plan.yaml")
+
+
+def test_cli_merges_into_the_committed_plan(tmp_path):
+    """A ticket Ariad wrote to plan.yaml survives `plan`, and `--check` accepts the result."""
+    root = repo(tmp_path)
+    runner = CliRunner()
+    runner.invoke(cli, ["plan", "--root", str(root)])
+    out = root / "data" / "tst" / "plan.yaml"
+    doc = yaml.safe_load(out.read_text())
+    doc["nodes"][0]["ticket"] = "https://example.com/ariad/1"
+    out.write_text(dump(PlanFile.model_validate(doc)))
+    assert runner.invoke(cli, ["plan", "--check", "--root", str(root)]).exit_code == 0
+    assert runner.invoke(cli, ["plan", "--root", str(root)]).exit_code == 0
+    assert "https://example.com/ariad/1" in out.read_text()
+
+
+def test_cli_reports_a_malformed_committed_plan(tmp_path):
+    """A broken plan.yaml fails its TLA with a message, not a traceback."""
+    root = repo(tmp_path)
+    (root / "data" / "tst" / "plan.yaml").write_text("5")
+    result = CliRunner().invoke(cli, ["plan", "--root", str(root)])
+    assert result.exit_code == 1 and "tst: plan.yaml: not a mapping" in result.output
+
+
+def test_missing_previous_plan_is_none(tmp_path):
+    """No committed plan yet: the planner starts fresh."""
+    assert load_plan(tmp_path / "plan.yaml") is None

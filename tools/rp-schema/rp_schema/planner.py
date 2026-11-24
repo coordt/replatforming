@@ -1,13 +1,14 @@
-"""The planner's first pass (ADR 0023): a fresh `plan.yaml` from a TLA's data and the catalogs.
+"""The planner (ADR 0023): `plan.yaml` from a TLA's data and the catalogs, merged into the committed plan.
 
 `plan` is pure. `load_catalogs` and `load_tla` do the I/O and turn every missing or malformed input
-into a `PlanError`. Merging with an existing plan, `withdrawn` nodes and fingerprints are #117.
+into a `PlanError`; `load_plan` reads the committed plan, if any. `fingerprint` is shared with the target-state agent.
 """
 
 import fnmatch
 import hashlib
 import json
 import re
+from functools import cache
 from itertools import pairwise, product
 from typing import TYPE_CHECKING, Any, NamedTuple, get_args, get_origin
 
@@ -17,7 +18,7 @@ from pydantic import BaseModel, ValidationError
 from .lineage import extra, holder, strip, under, walk
 from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetState
 from .models.catalogs import ReadinessCatalog, ReadinessCheck, TaskCatalog
-from .models.plan import NodeKey
+from .models.plan import Node, NodeKey
 from .models.readiness import CheckResult
 from .task_check import validate
 
@@ -76,10 +77,91 @@ class TlaData(NamedTuple):
     decisions: dict[str, DecisionFile]  # by decision type id
 
 
-def fingerprint(record: dict) -> str:
-    """A record's fingerprint: the first 8 hex digits of the SHA-256 of its canonical JSON."""
+def fingerprint(record: dict, exclude_task: str | None = None) -> str:
+    """A record's fingerprint: the first 8 hex digits of the SHA-256 of its canonical JSON.
+
+    With `exclude_task`, `record` is a `target_state` slice and the fields whose `x-origin` is
+    `{task: <exclude_task>...}` are dropped first, so completing that task doesn't move the hash.
+    """
+    if exclude_task is not None:
+        record = _cut(record, TargetState, "", _Cut(None, frozenset(), exclude_task))
     canonical = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canonical.encode()).hexdigest()[:8]
+
+
+class _Cut(NamedTuple):
+    env: str | None  # list records whose `environments` leave it out are dropped
+    others: frozenset[str]  # dict keys naming another environment or repository are dropped
+    tid: str | None  # fields sourced from this task are dropped
+
+
+_DROP = object()
+
+
+def _cut(value: Any, tp: Any, path: str, cut: _Cut) -> Any:
+    """`value` limited to the slice `cut`, without the fields sourced from `cut.tid`; `_DROP` when all gone.
+
+    ponytail: a slice is cut by dict keys that name an environment or repository, and by a record's
+    `environments` list; records tied to a repository only through `consumers` stay in every slice.
+    """
+    if cut.tid is not None and _owned(path, cut.tid):
+        return _DROP
+    tp, disc = strip(tp)
+    if isinstance(value, list):
+        item_tp, disc = strip(get_args(tp)[0]) if get_origin(tp) is list else (Any, None)
+        items = [
+            _cut(x, item_tp, f"{path}[{f'{disc}={x[disc]}' if disc and isinstance(x, dict) else '*'}]", cut)
+            for x in value
+            if not (
+                cut.env is not None
+                and isinstance(x, dict)
+                and isinstance(x.get("environments"), list)
+                and cut.env not in x["environments"]
+            )
+        ]
+        return [x for x in items if x is not _DROP]
+    if not isinstance(value, dict):
+        return value
+    prefix = f"{path}." if path else ""
+    if model := _model_for(tp, value):
+        fields = {f.alias or n: f.annotation for n, f in model.model_fields.items()}
+        parts = [(k, v, fields.get(k), f"{prefix}{k}") for k, v in value.items()]
+    else:
+        val_tp = get_args(tp)[1] if get_origin(tp) is dict else None
+        parts = [(k, v, val_tp, f"{prefix}*") for k, v in value.items() if k not in cut.others]
+    out = {k: _cut(v, t, p, cut) for k, v, t, p in parts}
+    return {k: v for k, v in out.items() if v is not _DROP}
+
+
+def _unsettled(value: Any) -> bool:
+    if isinstance(value, dict):
+        return any(_unsettled(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_unsettled(v) for v in value)
+    return value is None or (isinstance(value, str) and value in UNSETTLED)
+
+
+@cache
+def _owners() -> tuple[list[tuple[Any, str | None]], set[str | None]]:
+    """Every `TargetState` row with the task its `x-origin` names, and the set of those tasks."""
+    rows = [(r, _origin_task(r)) for r in walk(TargetState).rows]
+    return rows, {t for _, t in rows}
+
+
+def _origin_task(row: Any) -> str | None:
+    h = holder(row)
+    origin = extra(*h)["x-origin"] if h else None
+    task = origin.get("task") if isinstance(origin, dict) else None
+    return task.split(".")[0] if isinstance(task, str) else None
+
+
+def _owned(path: str, tid: str) -> bool:
+    """Is every field at or under `path` sourced from task `tid`?"""
+    rows, tasks = _owners()
+    if not path or tid not in tasks:
+        return False
+    owners = [t for row, t in rows if under(path, row)]
+    return bool(owners) and all(t == tid for t in owners)
 
 
 def decision_status(d: DecisionFile) -> tuple[str, dict[str, dict]]:
@@ -113,12 +195,12 @@ def _scope_dims(scope: str) -> tuple[bool, bool]:
     return scope in {"environment", "environment_repository"}, scope in {"repository", "environment_repository"}
 
 
-def _fields(key: Key) -> dict[str, Any]:
+def _fields(key: tuple) -> dict[str, Any]:
     """A node key's fields, leaving out absent dimensions (an `Opt` field rejects an explicit null)."""
-    return {k: v for k, v in zip(("task_id", "environment", "repository"), key, strict=True) if v is not None}
+    return {k: v for k, v in zip(("task_id", "environment", "repository", "n"), key, strict=False) if v is not None}
 
 
-def _name(key: Key) -> str:
+def _name(key: tuple) -> str:
     return str(NodeKey.model_validate(_fields(key)))
 
 
@@ -143,7 +225,6 @@ class _Planner:
         self.repo_names = set(repos)
         self.migrating = [r for r, v in repos.items() if v.will_migrate is True]
         self.repos_pending = any(not isinstance(v.will_migrate, bool) for v in repos.values())
-        self.owners = [(r, self._origin_task(r)) for r in walk(TargetState).rows]
         self.feeds = {layer: self._feeding(fields | COMMON) for layer, fields in LAYERS.items()}
         self.nodes: dict[Key, set[tuple[Key, str, str | None]]] = {}
         self.waiting: set[Key] = set()
@@ -198,6 +279,24 @@ class _Planner:
             if isinstance(ts, list) and tid in ts:
                 return True
         return False
+
+    def absent(self, key: Key) -> str:
+        """Status of a previous plan's node that the data no longer makes.
+
+        `waiting_on_inputs` while its trigger can't be evaluated, else `withdrawn`
+        (its trigger is false, its Decision obsolete, or its task gone).
+        """
+        tid, env, repo = key
+        if tid not in self.tasks:
+            return "withdrawn"
+        if env is not None and self.envs is None:
+            return "waiting_on_inputs"
+        rec = self.target.application_repos.get(repo) if repo is not None else None
+        if repo is not None and rec is not None and not isinstance(rec.will_migrate, bool):
+            return "waiting_on_inputs"
+        if (env is not None and env not in (self.envs or [])) or (repo is not None and repo not in self.migrating):
+            return "withdrawn"
+        return "waiting_on_inputs" if self.trigger(tid, repo) is None else "withdrawn"
 
     def expand(self) -> None:
         """Every node whose trigger holds, in catalog order, then environment and repository order."""
@@ -312,72 +411,35 @@ class _Planner:
 
     # --- slices ---
 
-    def _settled(self, key: Key) -> bool:
-        """Is every slice the node reads settled for it?"""
+    def slices(self, key: Key) -> dict[str, dict] | None:
+        """The slices the node reads, by slice name, without its own task's fields. None while unknown."""
         tid, env, repo = key
-        for layer in self.tasks[tid].reads:
+        out = {}
+        for layer in self.tasks[tid].reads if tid in self.tasks else []:
             app = layer == "application"
             if (env is None and self.envs is None) or (app and repo is None and self.repos_pending):
-                return False
+                return None
             repos = ([repo] if repo else self.migrating) if app else [None]
             for e, r in product([env] if env else self.envs or [], repos):
-                if not self._slice_settled(layer, e, r, tid):
-                    return False
-        return True
+                others = frozenset((set(self.envs or []) - {e}) | (self.repo_names - {r} if r else set()))
+                fields = {f: self.dump[f] for f in sorted(LAYERS[layer] | COMMON) if f in self.dump}
+                out[".".join(x for x in (layer, e, r) if x)] = _cut(fields, TargetState, "", _Cut(e, others, tid))
+        return out
 
-    def _slice_settled(self, layer: str, env: str, repo: str | None, tid: str) -> bool:
-        if any(self.decisions[d][0] == "proposed" for d in self.feeds[layer]):
+    def fingerprints(self, key: Key, recorded: dict[str, str]) -> dict[str, str]:
+        """The node's current fingerprints; `recorded` while its slices can't be listed, so nothing mismatches."""
+        slices = self.slices(key)
+        return recorded if slices is None else {name: fingerprint(s) for name, s in sorted(slices.items())}
+
+    def _settled(self, key: Key) -> bool:
+        """Is every slice the node reads settled for it?"""
+        slices = self.slices(key)
+        if slices is None:
             return False
-        fields = TargetState.model_fields
-        return all(
-            self._clean(self.dump[f], fields[f].annotation, f, (env, repo, tid))
-            for f in sorted(LAYERS[layer] | COMMON)
-            if f in self.dump
-        )
-
-    def _clean(self, value: Any, tp: Any, path: str, cut: tuple[str, str | None, str]) -> bool:
-        """No unsettled value in `value` for the slice `cut` = (environment, repository, task).
-
-        ponytail: a slice is cut by dict keys that name an environment or repository, and by a record's
-        `environments` list; records tied to a repository only through `consumers` stay in every slice.
-        """
-        env, repo, tid = cut
-        if value is None or (isinstance(value, str) and value in UNSETTLED):
-            return self._owned(path, tid)
-        tp, disc = strip(tp)
-        if isinstance(value, list):
-            item_tp, disc = strip(get_args(tp)[0]) if get_origin(tp) is list else (Any, None)
-            return all(
-                self._clean(x, item_tp, f"{path}[{f'{disc}={x[disc]}' if disc and isinstance(x, dict) else '*'}]", cut)
-                for x in value
-                if not (
-                    isinstance(x, dict) and isinstance(x.get("environments"), list) and env not in x["environments"]
-                )
-            )
-        if not isinstance(value, dict):
-            return True
-        if model := _model_for(tp, value):
-            fields = {f.alias or n: f.annotation for n, f in model.model_fields.items()}
-            return all(self._clean(v, fields.get(k), f"{path}.{k}", cut) for k, v in value.items())
-        val_tp = get_args(tp)[1] if get_origin(tp) is dict else None
-        envs, repos = set(self.envs or []), self.repo_names if repo else set()
-        return all(
-            self._clean(v, val_tp, f"{path}.*", cut)
-            for k, v in value.items()
-            if not ((k in envs and k != env) or (k in repos and k != repo))
-        )
-
-    def _owned(self, path: str, tid: str) -> bool:
-        """Is every field at or under `path` sourced from task `tid`?"""
-        owners = [t for row, t in self.owners if under(path, row)]
-        return bool(owners) and all(t == tid for t in owners)
-
-    @staticmethod
-    def _origin_task(row: Any) -> str | None:
-        h = holder(row)
-        origin = extra(*h)["x-origin"] if h else None
-        task = origin.get("task") if isinstance(origin, dict) else None
-        return task.split(".")[0] if isinstance(task, str) else None
+        for name, s in slices.items():
+            if _unsettled(s) or any(self.decisions[d][0] == "proposed" for d in self.feeds[name.split(".")[0]]):
+                return False
+        return True
 
     def _feeding(self, fields: set[str]) -> list[str]:
         """The decision types whose `sections` name one of `fields`."""
@@ -402,24 +464,95 @@ def _model_for(tp: Any, value: dict) -> type[BaseModel] | None:
     return None
 
 
-def _sort_key(key: Key) -> tuple[str, str, str]:
-    return key[0], key[1] or "", key[2] or ""
+def _sort_key(key: tuple) -> tuple:
+    return key[0], key[1] or "", key[2] or "", *key[3:]
 
 
-def plan(data: TlaData, catalogs: Catalogs) -> PlanFile:
-    """Generate the plan from scratch. Raises PlanError naming a false-trigger edge or a cycle."""
+# A node being merged: status, ticket, fingerprints, and edges as (base key, n, kind, when),
+# where n is None for "the latest follow-up of that base that isn't withdrawn".
+Draft = dict[str, Any]
+
+
+def _kept(old: Node, status: str, *, follow: bool = False) -> Draft:
+    """An old node as it was, with `status`. Its edges stay pinned unless `follow`."""
+    return {
+        "status": status,
+        "ticket": old.ticket,
+        "fingerprints": old.fingerprints,
+        "edges": [
+            (e.node.key[:3], None if follow and e.kind != "follow_up" else e.node.n, e.kind, e.when)
+            for e in old.requires
+        ],
+    }
+
+
+def plan(data: TlaData, catalogs: Catalogs, previous: PlanFile | None = None) -> PlanFile:
+    """Generate the plan and merge it into `previous` by node key, never deleting a node.
+
+    Raises PlanError naming a false-trigger edge, a live node requiring a withdrawn one, or a cycle.
+    """
     p = _Planner(data, catalogs)
     p.expand()
     for key in list(p.nodes):
         for b, when in p.requires(key[0]):
             p.connect(key, b, when)
     p.generated_edges()
-    nodes = []
-    for key in sorted(p.nodes, key=_sort_key):
+    chains: dict[Key, list[Node]] = {}
+    for old in sorted(previous.nodes if previous else [], key=lambda n: n.n):
+        chains.setdefault((old.task_id, old.environment, old.repository), []).append(old)
+    drafts: dict[tuple, Draft] = {}
+    for key in p.nodes.keys() | chains.keys():
+        chain = chains.get(key, [])
+        last = chain[-1] if chain else None
+        gone = None if key in p.nodes else p.absent(key)
+        for old in chain[:-1]:  # predecessors stay frozen
+            drafts[*key, old.n] = _kept(old, "withdrawn" if gone == "withdrawn" else "complete")
+        if gone and last:  # not in p.nodes, so it came from `chains`
+            drafts[*key, last.n] = _kept(last, gone, follow=gone != "withdrawn")
+            continue
         status, ticket = p.status(key)
-        edges = sorted(p.nodes[key], key=lambda e: (e[1], *_sort_key(e[0]), e[2] or ""))
-        requires = [{"node": _fields(b), "kind": kind} | ({"when": w} if w else {}) for b, kind, w in edges]
-        nodes.append(_fields(key) | {"status": status, "requires": requires} | ({"ticket": ticket} if ticket else {}))
+        prints = p.fingerprints(key, last.fingerprints if last else {})
+        edges = [(b, None, kind, when) for b, kind, when in p.nodes[key]]
+        fresh = {"status": status, "ticket": ticket, "fingerprints": prints, "edges": edges}
+        if last is None:
+            drafts[*key, 0] = fresh
+            continue
+        follow = [(key, last.n - 1, "follow_up", None)] if last.n else []
+        if last.status != "complete":
+            drafts[*key, last.n] = fresh | {"ticket": last.ticket or ticket, "edges": edges + follow}
+        elif last.fingerprints == prints and status == "complete":
+            drafts[*key, last.n] = _kept(last, "complete") | {"edges": edges + follow}
+        else:  # complete, but its inputs changed or a check regressed
+            drafts[*key, last.n] = _kept(last, "complete")
+            drafts[*key, last.n + 1] = fresh | {
+                "ticket": None if ticket == last.ticket else ticket,  # a follow-up gets its own ticket
+                "edges": [*edges, (key, last.n, "follow_up", None)],
+            }
+    return _resolve(drafts)
+
+
+def _resolve(drafts: dict[tuple, Draft]) -> PlanFile:
+    """Point floating edges at the latest follow-up that isn't withdrawn, check them, and validate."""
+    best: dict[Key, tuple[bool, int]] = {}
+    top: dict[Key, int] = {}
+    for k, d in drafts.items():
+        rank = (d["status"] != "withdrawn", k[3])
+        best[k[:3]] = max(best.get(k[:3], rank), rank)
+        top[k[:3]] = max(top.get(k[:3], k[3]), k[3])
+    nodes = []
+    for k in sorted(drafts, key=_sort_key):
+        d = drafts[k]
+        targets = [((*b, best[b][1] if n is None else n), kind, w) for b, n, kind, w in d["edges"]]
+        current = k[3] == top[k[:3]]  # predecessors' edges are history, never checked
+        for target, _, _ in targets:
+            if current and d["status"] != "withdrawn" and drafts[target]["status"] == "withdrawn":
+                raise PlanError(f"{_name(k)} requires {_name(target)}, which is withdrawn")
+        targets.sort(key=lambda e: (e[1], *_sort_key(e[0]), e[2] or ""))
+        requires = [{"node": _fields(t), "kind": kind} | ({"when": w} if w else {}) for t, kind, w in targets]
+        extra_fields = {"ticket": d["ticket"], "fingerprints": d["fingerprints"]}
+        nodes.append(
+            _fields(k) | {"status": d["status"], "requires": requires} | {f: v for f, v in extra_fields.items() if v}
+        )
     try:
         return PlanFile.model_validate({"meta": {"schema_version": SCHEMA_VERSION}, "nodes": nodes})
     except ValidationError as e:
@@ -453,6 +586,11 @@ def _load[M: BaseModel](model: type[M], path: Path, name: str) -> M:
     if value is None:
         raise PlanError(f"{name}: {err}")
     return value
+
+
+def load_plan(path: Path) -> PlanFile | None:
+    """The committed plan to merge into, or None when there is none yet."""
+    return _load(PlanFile, path, "plan.yaml") if path.exists() else None
 
 
 def load_catalogs(reference: Path) -> Catalogs:
