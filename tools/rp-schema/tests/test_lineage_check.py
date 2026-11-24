@@ -313,7 +313,7 @@ def test_blocked_through_a_chain(tmp_path, capsys):
         ("", False, []),
     ],
 )
-def test_load_decisions_never_raises_and_keeps_only_valid_items(tmp_path, text, loads, kept):
+def test_load_decisions_keeps_only_mapping_entries_under_string_keys(tmp_path, text, loads, kept):
     """Decision loading is resilient and retains only mapping entries under string keys."""
     (tmp_path / "decisions.yaml").write_text(text)
     assert (load_decisions(tmp_path)[1] is None) == loads

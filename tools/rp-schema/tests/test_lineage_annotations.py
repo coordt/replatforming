@@ -153,8 +153,12 @@ def test_by_environment_is_environment_keyed_environment_token_model():
 
 
 def test_a_rule_can_cite_a_decision_types_item_id_template():
-    """#84: `decisions.<type>.trigger.item_id` resolves; an unknown decision type does not."""
+    """#84: `decisions.<type>.trigger.item_id` resolves."""
     assert rule_problem(REFERENCE, "decisions.yaml#decisions.config.trigger.item_id") is None
+
+
+def test_a_rule_citing_an_unknown_decision_type_is_reported():
+    """#84: an unknown decision type in a Rule address does not resolve."""
     assert "nope" in rule_problem(REFERENCE, "decisions.yaml#decisions.nope.trigger.item_id")
 
 

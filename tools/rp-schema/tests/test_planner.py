@@ -495,7 +495,7 @@ def test_malformed_catalog_is_a_clear_error(tmp_path, name, text):
     """A missing, scalar, null or non-mapping catalog, or decisions not a mapping of mappings, names it."""
     ref = shutil.copytree(REFERENCE, tmp_path / "reference")
     (ref / name).unlink() if text is None else (ref / name).write_text(text)
-    with pytest.raises(PlanError, match=re.escape(name)):
+    with pytest.raises(PlanError, match=re.escape(name) + (".*mapping" if name == "decisions.yaml" else "")):
         load_catalogs(ref)
 
 

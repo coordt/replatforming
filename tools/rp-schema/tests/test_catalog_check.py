@@ -169,6 +169,7 @@ def test_feeds_key_passes(tmp_path):
         ("", "decisions.yaml"),
         ("[1]", "decisions.yaml"),
         ("decisions: x", "decisions.yaml"),
+        ("meta: {version: '1.0'}", "decisions.yaml"),
         ("decisions:", "decisions.yaml"),
         ("decisions: [{id: a}]", "decisions.yaml"),
         ("decisions: {a: 1, b: null, c: [x]}", "decisions.a"),
