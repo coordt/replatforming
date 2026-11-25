@@ -5,11 +5,12 @@ from typing import TYPE_CHECKING
 
 import yaml
 
+from ._markers import CLOSE_RE, open_re, scan_blocks
+
 if TYPE_CHECKING:
     from pathlib import Path
 
-OPEN_RE = re.compile(r"^\s*<!--\s*rp-schema:catalog\s+([\w-]+)\s*-->\s*$")
-CLOSE_RE = re.compile(r"^\s*<!--\s*/rp-schema\s*-->\s*$")
+OPEN_RE = open_re("catalog", r"[\w-]+")
 ITEM_RE = re.compile(r"^\s*[-*]\s+`([^`]+)`")
 
 # Catalog name -> the top-level key holding its entries.
@@ -61,22 +62,23 @@ def _blocks(docs: Path) -> tuple[list[tuple[str, str, int, str]], list[str]]:
     items: list[tuple[str, str, int, str]] = []
     problems: list[str] = []
     for path in sorted(docs.glob("*.md")):
-        opened: tuple[int, str] | None = None
-        for i, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
-            if "rp-schema:catalog" in line and not OPEN_RE.match(line):
-                problems.append(f"{path.name}:{i}: malformed rp-schema:catalog marker")
-            elif m := OPEN_RE.match(line):
-                if opened:
-                    problems.append(f"{path.name}:{opened[0]}: unclosed catalog block {opened[1]}")
-                opened = (i, m[1])
-                if m[1] not in CATALOGS:
-                    problems.append(f"{path.name}:{i}: unknown catalog {m[1]}")
-            elif opened and CLOSE_RE.match(line):
-                opened = None
-            elif opened and (m := ITEM_RE.match(line)):
-                items.append((opened[1], path.name, i, m[1]))
-        if opened:
-            problems.append(f"{path.name}:{opened[0]}: unclosed catalog block {opened[1]}")
+
+        def item(name: str, i: int, line: str, file: str = path.name) -> None:
+            if m := ITEM_RE.match(line):
+                items.append((name, file, i + 1, m[1]))
+
+        _, errs = scan_blocks(
+            path.read_text(encoding="utf-8").split("\n"),
+            path.name,
+            "catalog",
+            OPEN_RE,
+            CATALOGS,
+            noun="catalog block",
+            unknown_noun="catalog",
+            stray_close=False,
+            inside=item,
+        )
+        problems += errs
     return items, problems
 
 

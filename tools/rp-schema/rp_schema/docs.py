@@ -1,12 +1,11 @@
 """`rp-schema docs`: generated field regions in `docs/*.md` (docs/specs/reference-docs-spec.md)."""
 
-import re
-import types
 from enum import Enum
-from typing import TYPE_CHECKING, Annotated, Any, Literal, Union, get_args, get_origin
+from typing import TYPE_CHECKING, Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel
 
+from ._markers import arms, open_re, scan_blocks
 from .docs_catalog import catalog_problems, hide_catalog_markers
 from .docs_examples import example_problems
 
@@ -14,8 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
     from pathlib import Path
 
-OPEN_RE = re.compile(r"^<!--\s*rp-schema:fields\s+(\w+)\s*-->\s*$")
-CLOSE_RE = re.compile(r"^<!--\s*/rp-schema\s*-->\s*$")
+OPEN_RE = open_re("fields", r"\w+")
 
 # Shared plumbing with no region of its own.
 SKIP = frozenset({"Meta", "TargetMeta"})
@@ -27,20 +25,19 @@ def _parts(tp: Any) -> tuple[list[type[BaseModel]], list[Any], bool]:
     values: list[Any] = []
     unknown = False
 
-    def visit(t: Any) -> None:
+    def visit(tp: Any) -> None:
         nonlocal unknown
-        if get_origin(t) is Annotated:
-            t = get_args(t)[0]
-        if get_origin(t) is Literal:
-            values.extend(get_args(t))
-        elif isinstance(t, type) and issubclass(t, BaseModel):
-            if t not in models:
-                models.append(t)
-        elif isinstance(t, type) and issubclass(t, Enum) and len(t) == 1:
-            unknown = unknown or t.__name__ == "Unknown"
-        elif get_origin(t) in (Union, types.UnionType) or get_origin(t) in (list, dict, set, tuple):
-            for a in get_args(t):
-                visit(a)
+        for t in arms(tp):
+            if get_origin(t) is Literal:
+                values.extend(get_args(t))
+            elif isinstance(t, type) and issubclass(t, BaseModel):
+                if t not in models:
+                    models.append(t)
+            elif isinstance(t, type) and issubclass(t, Enum) and len(t) == 1:
+                unknown = unknown or t.__name__ == "Unknown"
+            elif get_origin(t) in (list, dict, set, tuple):
+                for a in get_args(t):
+                    visit(a)
 
     visit(tp)
     return models, values, unknown
@@ -90,44 +87,23 @@ def render_fields(cls: type[BaseModel], pages: dict[str, str]) -> str:
 
 def _regions(text: str, where: str, known: set[str]) -> tuple[list[tuple[int, int, str]], list[str]]:
     """(open line, close line, class) per well-formed region, and the marker problems."""
-    out: list[tuple[int, int, str]] = []
-    problems: list[str] = []
-    opened: tuple[int, str] | None = None
-    for i, line in enumerate(text.split("\n")):
-        if "rp-schema:fields" in line and not OPEN_RE.match(line):
-            problems.append(f"{where}:{i + 1}: malformed rp-schema:fields marker")
-        elif m := OPEN_RE.match(line):
-            if opened:
-                problems.append(f"{where}:{opened[0] + 1}: unclosed region {opened[1]}")
-            opened = (i, m[1])
-            if m[1] not in known:
-                problems.append(f"{where}:{i + 1}: unknown class {m[1]}")
-        elif CLOSE_RE.match(line):
-            if opened:
-                out.append((opened[0], i, opened[1]))
-                opened = None
-            else:
-                problems.append(f"{where}:{i + 1}: closing marker without an opening one")
-    if opened:
-        problems.append(f"{where}:{opened[0] + 1}: unclosed region {opened[1]}")
-    return out, problems
+    return scan_blocks(
+        text.split("\n"), where, "fields", OPEN_RE, known, noun="region", unknown_noun="class", stray_close=True
+    )
 
 
 def docs_problems(
     docs: Path,
     roots: Sequence[type[BaseModel]],
     *,
-    pending: Iterable[str] = (),
     skip: Iterable[str] = SKIP,
     write: bool = False,
 ) -> list[str]:
     """Check `docs/*.md` against the models, and with `write` rewrite stale regions of pages that have no problem."""
     classes = {c.__name__: c for c in reachable(roots)}
-    exempt = set(pending)
     problems = [
         f"{c.__name__}.{n}: field has no description"
         for c in classes.values()
-        if c.__name__ not in exempt
         for n, f in c.model_fields.items()
         if not (f.description or "").strip()
     ]
@@ -141,7 +117,7 @@ def docs_problems(
         for _, _, name in regions:
             counts[name] = counts.get(name, 0) + 1
             pages.setdefault(name, path)
-    for name in sorted(classes.keys() - exempt - set(skip)):
+    for name in sorted(classes.keys() - set(skip)):
         if counts.get(name, 0) == 0:
             problems.append(f"{name}: no region; add `<!-- rp-schema:fields {name} -->` to a page in docs/")
         elif counts[name] > 1:

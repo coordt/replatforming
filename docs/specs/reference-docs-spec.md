@@ -40,6 +40,8 @@ Terms are defined in `../../GLOSSARY.md`.
 - A region is hand-placed under the page's own heading and prose:
   `<!-- rp-schema:fields <ClassName> -->` … `<!-- /rp-schema -->`.
 - One region per model class, holding only its direct fields, in model declaration order.
+  Regions are keyed by class name, so model class names must be unique across the data models.
+  `test_model_class_names_are_unique` guards this.
 - Each field renders as `- **name:** description`, plus facts derived from its type:
   - `Literal` adds the allowed values, so descriptions stop listing them;
   - `Maybe[...]` adds "may be `unknown`";
@@ -58,6 +60,10 @@ Terms are defined in `../../GLOSSARY.md`.
 - Only key paths are checked: every key in a fenced `yaml` example must exist on the model at that path.
   Values, `...` placeholders and omitted fields are ignored.
   A map-typed field accepts any key at that level and continues into the value model.
+- The check scans fenced `yaml` blocks in `docs/data-*.md`.
+  A block is checked against the class named by an `<!-- rp-schema:example Class -->` line directly above its fence,
+  else against the page's file model (`data-current-state.md` is `CurrentState`, `data-plan.md` is `PlanFile`).
+  A block with neither is a problem.
 - Full value validation is rejected: it needs a partial-validation mode that fights the placeholders.
 
 ## Catalog listings and task pages ([#140](https://github.com/coordt/replatforming/issues/140))
@@ -68,7 +74,9 @@ Terms are defined in `../../GLOSSARY.md`.
   Inside a block, each list item's leading backticked id must exist in that catalog.
   Across all blocks for a catalog, every catalog id must appear at least once.
 - Catalogs covered: `readiness-checks` and `capabilities`.
-- Every task in `reference/tasks.yaml` has a page `docs/tasks/<task_id>.md`, and every page there matches a task.
+- Every human-executor task in `reference/tasks.yaml` has a page `docs/tasks/<task_id>.md`.
+  Skill tasks need no page: their skill file documents them.
+  Every page there must match some task, of any executor.
   Only file names are checked.
 
 ## Commands and CI

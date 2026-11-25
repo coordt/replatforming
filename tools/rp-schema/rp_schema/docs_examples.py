@@ -1,11 +1,12 @@
 """Key-path check of the hand-written YAML examples in `docs/data-*.md` (docs/specs/reference-docs-spec.md)."""
 
 import re
-import types
-from typing import TYPE_CHECKING, Annotated, Any, Union, get_args, get_origin
+from typing import TYPE_CHECKING, Any, get_args, get_origin
 
 import yaml
 from pydantic import BaseModel
+
+from ._markers import arms as _arms
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -13,15 +14,6 @@ if TYPE_CHECKING:
 
 FENCE_RE = re.compile(r"^```yaml\s*$")
 MARKER_RE = re.compile(r"^<!--\s*rp-schema:example\s+(\w+)\s*-->\s*$")
-
-
-def _arms(tp: Any) -> list[Any]:
-    """The non-union, non-Annotated arms of a field type."""
-    if get_origin(tp) is Annotated:
-        return _arms(get_args(tp)[0])
-    if get_origin(tp) in (Union, types.UnionType):
-        return [a for t in get_args(tp) for a in _arms(t)]
-    return [tp]
 
 
 def _walk(node: yaml.Node, tp: Any, path: str, out: list[tuple[int, str]]) -> None:
