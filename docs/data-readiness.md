@@ -170,8 +170,10 @@ Each entry's `question`, `scope` and `discovery` are in `../reference/readiness-
 - `dependency_upgrade`.
 - `repository_layout`.
 - `helm_values`.
-- `app_deployed`.
-- `app_verified`.
+- `app_deployed_ckp`.
+- `app_deployed_aca`.
+- `app_verified_ckp`.
+- `app_verified_aca`.
 <!-- /rp-schema -->
 
 ## Readiness results

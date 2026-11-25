@@ -21,7 +21,7 @@ nodes:
     environment: DEV
     status: complete
     ticket: https://github.com/example/replatforming/issues/41
-  - task_id: app_deploy
+  - task_id: app_deploy_ckp
     environment: DEV
     repository: repo1
     status: planned

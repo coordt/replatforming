@@ -287,6 +287,80 @@ def test_conditional_requires_waits_while_the_links_are_pending():
     assert node(p, "a(repo1)").status == "waiting_on_inputs"
 
 
+# --- the application transformations selector ---
+
+APP = {"transformations": "application"}
+ACA_ONLY = {"applies_when": {"item": "target_platform.*", "target_platform": "aca"}}
+CKP_DECIDED = decided(**{"target_platform.abc": {"target_platform": "ckp"}})
+
+
+def test_selector_requires_every_application_transformation_for_its_repository_and_environment():
+    """Every selected node gets a direct edge; infrastructure transformations aren't selected."""
+    p = run(
+        {
+            "infra": task(changes_repository="infrastructure"),
+            "first": task(scope="repository", changes_repository="application"),
+            "values": task(scope="environment_repository", changes_repository="application"),
+            "deploy": task(scope="environment_repository", requires=[APP]),
+        },
+        application_repos={"repo1": {"will_migrate": True}, "repo2": {"will_migrate": True}},
+    )
+    assert edges(p, "deploy(DEV, repo1)") == {
+        ("first(repo1)", "requires", None),
+        ("values(DEV, repo1)", "requires", None),
+    }
+
+
+def test_selector_leaves_out_an_untriggered_transformation():
+    """A selected task whose trigger is false has no node and raises no missing-node error."""
+    p = run(
+        {
+            "t": task(scope="repository", changes_repository="application", trigger=ACA_ONLY),
+            "deploy": task(scope="repository", requires=[APP]),
+        },
+        dtypes=["target_platform"],
+        decisions={"target_platform": CKP_DECIDED},
+    )
+    assert edges(p, "deploy(repo1)") == set()
+
+
+def test_selector_waits_while_a_transformation_trigger_cannot_be_evaluated():
+    """An undecided trigger makes the requiring node wait on inputs."""
+    p = run(
+        {
+            "t": task(scope="repository", changes_repository="application", trigger=ACA_ONLY),
+            "deploy": task(scope="repository", requires=[APP]),
+        },
+        dtypes=["target_platform"],
+        decisions={"target_platform": proposed("target_platform.abc")},
+        results={"chk_deploy": {"repo1": {"status": "not_started"}}},
+    )
+    assert node(p, "deploy(repo1)").status == "waiting_on_inputs"
+
+
+@pytest.mark.parametrize(("platform", "other"), [("ckp", "aca"), ("aca", "ckp")])
+def test_repo_catalog_plans_only_the_target_platform_deployment(platform, other):
+    """The real catalog plans one platform's deploy and verify nodes, with no missing-node error."""
+    cats = load_catalogs(REFERENCE)
+    decs = dict.fromkeys(cats.decision_types, EMPTY) | {
+        "target_platform": decided(**{"target_platform.abc": {"target_platform": platform}})
+    }
+    data = TlaData(
+        TargetState.model_validate(TARGET | {"target_platform": platform}),
+        Readiness.model_validate({"meta": META, "checks": {}}),
+        {k: DecisionFile.model_validate(v) for k, v in decs.items()},
+    )
+    p = plan(data, cats)
+    ids = {n.task_id for n in p.nodes}
+    assert {f"app_deploy_{platform}", f"app_verify_{platform}"} <= ids
+    assert not {f"app_deploy_{other}", f"app_verify_{other}"} & ids
+    required = {str(e.node) for e in node(p, f"app_deploy_{platform}(DEV, repo1)").requires}
+    assert {"mirror_repo(repo1)", "java21_upgrade(repo1)"} <= required
+    assert ("argocd_onboarding(DEV)" in required) == (platform == "ckp")
+    assert ("helm_values(DEV, repo1)" in required) == (platform == "ckp")
+    assert "helm_values(UAT, repo1)" not in required
+
+
 # --- generated edges ---
 
 

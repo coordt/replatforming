@@ -2,7 +2,7 @@
 # Drafted from docs/migration-checklist.md. The mechanism is in docs/flow-planning.md#the-task-catalog.
 #
 # Entry fields: scope, group, executor (skill or human {role, instructions}), trigger (always,
-# {applies_when: ...} or capability_outcome), requires (task id or {task, when}),
+# {applies_when: ...} or capability_outcome), requires (task id, {task, when} or {transformations: application}),
 # environments_in_order, changes_repository, reads (the layers, infrastructure and application, whose
 # slices its nodes read; [] reads none).
 #
@@ -487,11 +487,11 @@ tasks:
     trigger: {applies_when: {item: "app_roles.*"}}
     reads: [application]
 
-  app_deploy:
+  app_deploy_ckp:
     scope: environment_repository
     group: deployment
-    executor: {human: {role: app_team, instructions: docs/tasks/app_deploy.md}}
-    trigger: always
+    executor: {human: {role: app_team, instructions: docs/tasks/app_deploy_ckp.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: [infrastructure, application]
     requires:
       - infrastructure_deployed
@@ -499,13 +499,39 @@ tasks:
       - firewall_requests
       - {task: migrate_secrets, when: consumes_secret}
       - {task: app_config_migration, when: consumes_app_config_key}
+      - argocd_onboarding
+      - {transformations: application}
     environments_in_order: true
 
-  app_verify:
+  app_deploy_aca:
     scope: environment_repository
     group: deployment
-    executor: {human: {role: app_team, instructions: docs/tasks/app_verify.md}}
-    trigger: always
+    executor: {human: {role: app_team, instructions: docs/tasks/app_deploy_aca.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
+    reads: [infrastructure, application]
+    requires:
+      - infrastructure_deployed
+      - platform_onboarding
+      - firewall_requests
+      - {task: migrate_secrets, when: consumes_secret}
+      - {task: app_config_migration, when: consumes_app_config_key}
+      - {transformations: application}
+    environments_in_order: true
+
+  app_verify_ckp:
+    scope: environment_repository
+    group: deployment
+    executor: {human: {role: app_team, instructions: docs/tasks/app_verify_ckp.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: [application]
-    requires: [app_deploy]
+    requires: [app_deploy_ckp]
+    environments_in_order: true
+
+  app_verify_aca:
+    scope: environment_repository
+    group: deployment
+    executor: {human: {role: app_team, instructions: docs/tasks/app_verify_aca.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
+    reads: [application]
+    requires: [app_deploy_aca]
     environments_in_order: true

@@ -1,11 +1,45 @@
 # Infrastructure configurations. One infrastructure_configurations.{configuration} item is raised per key of `configurations`.
 # Source: the Opinionated Core Infra repository
 # (https://github.com/northerntrust-internal/apm0003302-azr-opinionated-core-infra).
-# INCOMPLETE: only the configurations the docs already name are listed. Add the rest from that repository.
+# `requires` lists the configurations that must also be needed when this one is.
 meta:
-  version: "1.1"
+  version: "2.0"
 configurations:
-  key_vault:
-    suggested_needed_when: any config item is decided key_vault_secret
-  service_bus:
-    suggested_needed_when: an integration or the evidence indicates messaging
+  core:
+    requires: []
+    suggested_needed_when: always (holds the Key Vault for key_vault_secrets)
+  backup_vault:
+    requires: [core]
+    suggested_needed_when: only through requires
+  recovery_vault:
+    requires: [core]
+    suggested_needed_when: only through requires
+  storage:
+    requires: [core, backup_vault]
+    suggested_needed_when: the evidence shows blob or file storage
+  postgres:
+    requires: [core, backup_vault]
+    suggested_needed_when: "a data_storage item with disposition: migrate targets PostgreSQL"
+  mssql:
+    requires: [core, storage]
+    suggested_needed_when: "a data_storage item with disposition: migrate targets SQL Server"
+  windows_vm:
+    requires: [core, recovery_vault]
+    suggested_needed_when: >
+      any data_storage item for the TLA has disposition: migrate, because it is the migration method.
+      The rationale notes "migration only".
+  data_factory:
+    requires: [core, windows_vm]
+    suggested_needed_when: >
+      any data_storage item for the TLA has disposition: migrate, because it is the migration method.
+      The rationale notes "migration only".
+  aks:
+    requires: [core]
+    suggested_needed_when: target_platform is ckp
+  aca:
+    requires: [core]
+    suggested_needed_when: target_platform is aca
+  apim:
+    requires: [core]
+    suggested_needed_when: >
+      the evidence calls for a dedicated APIM. This is separate from Central APIM onboarding.

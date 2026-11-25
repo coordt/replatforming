@@ -7,7 +7,7 @@ order (prerequisite -> dependent, trigger -> task). `to_mermaid` draws them; `re
 import json
 from pathlib import Path
 
-from .models.catalogs import AppliesWhen, Task
+from .models.catalogs import AppliesWhen, ConditionalRequire, Task, TransformationsRequire
 from .task_check import _tasks
 
 CAPABILITY_OUTCOME = "capability_outcome"
@@ -57,6 +57,11 @@ def task_report(reference: Path) -> tuple[dict, list[str]]:
             )
             edges.append({"from": "g_cap", "to": me, "kind": "trigger"})
         for r in t.requires:
+            if isinstance(r, TransformationsRequire):  # one node; the chain edges already show its members
+                sel = f"sel_{r.transformations}"
+                nodes.setdefault(sel, {"label": str(r), "kind": "selector", "detail": {"requires": r.model_dump()}})
+                edges.append({"from": sel, "to": me, "kind": "requires"})
+                continue
             req, when = (r, None) if isinstance(r, str) else (r.task, r.when)
             if req not in tasks:
                 nodes.setdefault(
@@ -74,7 +79,9 @@ def task_report(reference: Path) -> tuple[dict, list[str]]:
             tid,
             t.scope,
             t.executor.human.role if t.executor.human else "skill",
-            "; ".join(r if isinstance(r, str) else f"{r.task} (when: {r.when})" for r in t.requires),
+            "; ".join(
+                f"{r.task} (when: {r.when})" if isinstance(r, ConditionalRequire) else str(r) for r in t.requires
+            ),
         ]
         for tid, t in tasks.items()
     ]
@@ -118,6 +125,7 @@ def to_mermaid(report: dict, *, chain: bool = True, groups: bool = True) -> str:
         "  classDef human fill:#fff1e5,stroke:#bc4c00,color:#762c00",
         "  classDef trigger fill:#f6f8fa,stroke:#8c959f,color:#1f2328",
         "  classDef missing fill:#ffebe9,stroke:#cf222e,color:#82071e",
+        "  classDef selector fill:#fbefff,stroke:#8250df,color:#3e1f79",
     ]
     return "\n".join(lines)
 

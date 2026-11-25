@@ -3591,11 +3591,11 @@
           "description": "Map of configuration name to configuration record, indicating if and why the configuration is needed. Based on the Opinionated Core Infra repository.",
           "examples": [
             {
-              "key_vault": {
-                "needed": true
-              },
-              "service_bus": {
+              "aks": {
                 "needed": false
+              },
+              "core": {
+                "needed": true
               }
             }
           ],
@@ -4290,7 +4290,7 @@
         "task_id": {
           "description": "Task id from `reference/tasks.yaml`, or a decision task.",
           "examples": [
-            "app_deploy"
+            "app_deploy_ckp"
           ],
           "title": "Task Id",
           "type": "string"
@@ -4376,7 +4376,7 @@
         "task_id": {
           "description": "Task id from `reference/tasks.yaml`, or a decision task.",
           "examples": [
-            "app_deploy"
+            "app_deploy_ckp"
           ],
           "title": "Task Id",
           "type": "string"

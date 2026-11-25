@@ -51,7 +51,8 @@ Each task has:
   A readiness check's status is not a trigger.
   It decides where an existing node stands.
   See [Readiness and completion](#readiness-and-completion).
-- **requires:** the task ids it depends on, each optionally limited by a named condition.
+- **requires:** the task ids it depends on, each optionally limited by a named condition,
+  or the [selector](#the-transformations-selector) `{transformations: application}`.
   A decision type id is not allowed here:
   a task depends on a Decision only through its task trigger or the slices it reads.
 - **changes_repository:** for a transformation that changes a repository, `application`
@@ -117,9 +118,9 @@ See [Nodes](data-plan.md#nodes) for the fields a node has in `plan.yaml`.
 When task A requires task B:
 
 - Dimensions both scopes have must match.
-  `app_deploy(UAT, repo1)` requires `infrastructure_deploy(UAT)`.
+  `app_deploy_ckp(UAT, repo1)` requires `infrastructure_deployed(UAT)`.
 - A dimension only B has expands to all of B's nodes.
-  The TLA-scoped final verification requires every `app_deploy(environment, repository)`.
+  A TLA-scoped task that requires `infrastructure_deployed` waits for every `infrastructure_deployed(environment)`.
 - A dimension only A has adds no constraint.
   `java17_upgrade(repo1)` requires the single `tla_access` node.
 
@@ -173,6 +174,22 @@ Readiness does not order anything.
 A check decides whether its task is needed and whether it is finished.
 See [Readiness and completion](#readiness-and-completion).
 
+### The transformations selector
+
+A `requires` entry may be `{transformations: application}`: every task with `changes_repository: application`.
+`application` is the only accepted value, and the entry takes no other keys.
+Both deployment tasks use it, so a deployment waits for its repository's application transformations.
+
+- The planner turns it into ordinary `requires` edges, with no edge condition.
+- The expansion rule above applies to each selected task.
+  `app_deploy_ckp(DEV, repo1)` requires `java21_upgrade(repo1)` and `helm_values(DEV, repo1)`,
+  not `helm_values(UAT, repo1)`.
+- A selected task whose trigger is false is left out.
+  This is not a missing-node error.
+- A selected task whose trigger cannot be evaluated yet makes the requiring node `waiting_on_inputs`.
+- Every selected node gets its own edge,
+  because a later link in a transformation chain can be `complete` while an earlier one is not.
+
 ### A required task with no node
 
 For an edge A → B, the planner evaluates B's trigger:
@@ -190,6 +207,7 @@ an unconditional `requires` needs B's task trigger to be `always` or the same as
 `capability_outcome` triggers are the same when the same capability outcomes name both tasks.
 There is no scope check, because under the expansion rule above no two scopes are incompatible.
 Anything else must carry an edge condition.
+The selector is exempt, and the cycle check covers every edge it stands for.
 Plan time is the complete check, because whether one `applies_when` implies another cannot be decided in general.
 
 > **TODO (diagram): sample plan DAG.**
@@ -197,9 +215,9 @@ Plan time is the complete check, because whether one `applies_when` implies anot
 > Include: `tla_access` ahead of the investigation and the transformations; the repo1 transformation chain,
 > headed by `mirror_repo(repo1)` and followed by two transformations through `same_repository` edges;
 > the `capability_disposition` decision node, made, and the transformation its outcome triggered;
-> `infrastructure_deploy(DEV)` ahead of `app_deploy(DEV, repo1)`;
-> `app_deploy(UAT, repo1)` after `app_deploy(DEV, repo1)` through `environments_in_order`;
-> `migrate_secrets(DEV)` ahead of `app_deploy(DEV, repo1)` through `consumes_secret`;
+> `infrastructure_deployed(DEV)` ahead of `app_deploy_ckp(DEV, repo1)`;
+> `app_deploy_ckp(UAT, repo1)` after `app_deploy_ckp(DEV, repo1)` through `environments_in_order`;
+> `migrate_secrets(DEV)` ahead of `app_deploy_ckp(DEV, repo1)` through `consumes_secret`;
 > a `complete` node with no `ticket`, because its check was already `done`;
 > and the final verification depending on every deployment.
 > Label each edge with its kind (`requires`, `environments_in_order`, `same_repository`, `follow_up`) and,

@@ -58,6 +58,22 @@ class ConditionalRequire(Model):
     when: EdgeCondition = Field(description="The edge condition that lets the required task have no node.")
 
 
+class TransformationsRequire(Model):
+    """A `requires` entry selecting every transformation that changes the application repository."""
+
+    transformations: Literal["application"] = Field(
+        description="The `changes_repository` value selected. A selected task whose trigger is false is left out."
+    )
+
+    def __str__(self) -> str:
+        """The entry as `tasks.yaml` writes it."""
+        return f"transformations: {self.transformations}"
+
+    def select(self, tasks: dict[str, Task]) -> list[str]:
+        """The selected task ids, in catalog order."""
+        return [tid for tid, t in tasks.items() if t.changes_repository == self.transformations]
+
+
 class Task(Model):
     """One `tasks.yaml` entry."""
 
@@ -67,7 +83,9 @@ class Task(Model):
     trigger: Literal["always", "capability_outcome"] | AppliesWhen = Field(
         description="What decides whether the task has a node."
     )
-    requires: list[str | ConditionalRequire] = Field(default_factory=list, description="Task ids it depends on.")
+    requires: list[str | ConditionalRequire | TransformationsRequire] = Field(
+        default_factory=list, description="Task ids it depends on, or a selector standing for several."
+    )
     environments_in_order: bool = Field(default=False, description="Each environment's node waits on the previous.")
     changes_repository: Opt[Literal["application", "infrastructure"]] = Field(
         default=None, description="The repository a transformation changes; places it in a transformation chain."

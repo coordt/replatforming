@@ -140,3 +140,18 @@ def test_cli_writes_the_page(tmp_path):
     page = (tmp_path / "build" / "tasks.html").read_text()
     assert "t_ghost" in page
     assert "__DATA__" not in page
+
+
+def test_selector_is_one_node_with_an_edge_to_each_task_that_uses_it(tmp_path):
+    """The `transformations: application` entry is drawn once, not expanded, and named in the table."""
+    selector = {"transformations": "application"}
+    base = {"scope": "tla", "group": "back", "executor": SKILL, "trigger": "always"}
+    tasks = {"t": base, "d1": base | {"requires": [selector]}, "d2": base | {"requires": ["t", selector]}}
+    report, problems = task_report(write(tmp_path, tasks))
+    assert problems == []
+    assert report["nodes"]["sel_application"]["kind"] == "selector"
+    text = to_mermaid(report)
+    assert "sel_application --> t_d1" in text
+    assert "sel_application --> t_d2" in text
+    assert "classDef selector" in text
+    assert [r[-1] for r in report["rows"]] == ["", "transformations: application", "t; transformations: application"]

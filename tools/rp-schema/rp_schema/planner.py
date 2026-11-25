@@ -17,7 +17,7 @@ from pydantic import BaseModel, ValidationError
 
 from .lineage import extra, holder, strip, under, walk
 from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetState
-from .models.catalogs import ReadinessCatalog, ReadinessCheck, TaskCatalog
+from .models.catalogs import ReadinessCatalog, ReadinessCheck, TaskCatalog, TransformationsRequire
 from .models.plan import Node, NodeKey
 from .models.readiness import CheckResult
 from .task_check import validate
@@ -314,20 +314,32 @@ class _Planner:
 
     # --- edges ---
 
-    def requires(self, tid: str) -> list[tuple[str, str | None]]:
-        """(required task, edge condition) pairs: declared for a task, derived for a decision task."""
+    def requires(self, tid: str) -> list[tuple[str, str | None, bool]]:
+        """(required task, edge condition, selected): declared for a task, derived for a decision task.
+
+        `selected` marks a task a selector stands for, which may have no node.
+        """
         if tid in self.tasks:
-            return [(r, None) if isinstance(r, str) else (r.task, r.when) for r in self.tasks[tid].requires]
+            out = []
+            for r in self.tasks[tid].requires:
+                if isinstance(r, TransformationsRequire):
+                    out += [(s, None, True) for s in r.select(self.tasks)]
+                else:
+                    out.append((r, None, False) if isinstance(r, str) else (r.task, r.when, False))
+            return out
         d = self.dtypes[tid]
         when = w if isinstance(trig := d.get("trigger"), dict) and isinstance(w := trig.get("when"), list) else []
         refs = [dec.get("item") for c in when if isinstance(c, dict) and isinstance(dec := c.get("decided"), dict)]
         derived = [r.split(".")[0] for r in refs if isinstance(r, str)]
         reqs = rs if isinstance(rs := d.get("requires"), list) else []
         declared = [r for r in reqs if isinstance(r, str)]
-        return [(r, None) for r in dict.fromkeys(derived + declared) if r != tid]
+        return [(r, None, False) for r in dict.fromkeys(derived + declared) if r != tid]
 
-    def connect(self, a: Key, b: str, when: str | None) -> None:
-        """Add a's edges to every node of `b` it needs; mark a waiting, or fail, where one is missing."""
+    def connect(self, a: Key, b: str, when: str | None, selected: bool) -> None:
+        """Add a's edges to every node of `b` it needs; mark a waiting, or fail, where one is missing.
+
+        A `selected` task whose trigger is false is left out instead of failing.
+        """
         a_env, a_repo = _scope_dims(self.scope(a[0]))
         b_env, b_repo = _scope_dims(self.scope(b))
         envs = [a[1]] if a_env and b_env else (self.envs if b_env else [None])
@@ -346,6 +358,8 @@ class _Planner:
             if trig is None:
                 self.waiting.add(a)
             elif not trig:
+                if selected:
+                    continue
                 raise PlanError(f"{_name(a)} requires {_name((b, env, repo))}, whose trigger is false")
             else:
                 self.nodes[a].add(((b, env, repo), "requires", when))
@@ -494,8 +508,8 @@ def plan(data: TlaData, catalogs: Catalogs, previous: PlanFile | None = None) ->
     p = _Planner(data, catalogs)
     p.expand()
     for key in list(p.nodes):
-        for b, when in p.requires(key[0]):
-            p.connect(key, b, when)
+        for b, when, selected in p.requires(key[0]):
+            p.connect(key, b, when, selected)
     p.generated_edges()
     chains: dict[Key, list[Node]] = {}
     for old in sorted(previous.nodes if previous else [], key=lambda n: n.n):
