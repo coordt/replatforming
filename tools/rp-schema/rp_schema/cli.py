@@ -6,13 +6,23 @@ from pathlib import Path
 import click
 from pydantic import ValidationError
 
+from .docs import docs_problems
 from .lineage_apply import plan_apply, repo_verify, write_and_verify
 from .lineage_check import check_capabilities, check_catalog, check_lineage
 from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
 from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
-from .models import SCHEMA_VERSION, TASK_RESULTS, CurrentState, PlanFile, TargetState, TlaInfo, export_schema
+from .models import (
+    FILE_MODELS,
+    SCHEMA_VERSION,
+    TASK_RESULTS,
+    CurrentState,
+    PlanFile,
+    TargetState,
+    TlaInfo,
+    export_schema,
+)
 from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
 from .task_check import check_tasks
 from .task_report import render_html as task_render_html
@@ -191,6 +201,20 @@ def ticket_set_cmd(tla: str, node: str, url: str, root: Path) -> None:
         raise click.ClickException(f"{tla}: {node}: ticket: {e.errors()[0]['msg']}") from None
     out.write_text(dump(updated), encoding="utf-8")
     click.echo(f"{tla}: {node} ticket {url}")
+
+
+@cli.command("docs")
+@click.option("--check", is_flag=True, help="Write nothing; fail when a region is stale or the docs break a rule.")
+@click.option("--root", type=ROOT, default=Path(), help="Repo root holding docs/.")
+def docs_cmd(check: bool, root: Path) -> None:
+    """Rewrite the generated field regions in docs/*.md from the models (docs/specs/reference-docs-spec.md)."""
+    problems = docs_problems(root / "docs", FILE_MODELS, write=not check)
+    for p in problems:
+        click.echo(p, err=True)
+    if problems:
+        raise click.exceptions.Exit(1)
+    if not check:
+        click.echo("docs are current")
 
 
 @cli.command("tasks")
