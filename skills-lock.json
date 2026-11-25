@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "ia-test-audit": {
+      "source": "iliaal/whetstone",
+      "commit": "a91425f3acdb59cff71f3446e338c4383c2b1b07",
+      "sourceType": "github",
+      "skillPath": "plugins/whetstone/skills/ia-test-audit/SKILL.md",
+      "computedHash": "cd3a817c01219ccf45b51ce6196a6f17b9c6a7ad9db4d11a07f0e20ef601b779"
+    }
+  }
+}
