@@ -80,6 +80,30 @@ def test_groups_box_their_tasks_and_leave_triggers_and_missing_ids_outside(tmp_p
     assert "subgraph" not in to_mermaid(report, groups=False)
 
 
+def test_rows_one_per_task_in_file_order_with_formatted_cells(tmp_path):
+    """Group title, skill-or-role executor, `; `-joined requires with `(when: …)`; triggers and missing ids omitted."""
+    report, _ = task_report(write(tmp_path, TASKS))
+    assert report["columns"] == ["group", "id", "scope", "executor", "requires"]
+    assert report["rows"] == [
+        ["Front door", "access", "tla", "app_team", ""],
+        ["Front door", "grant_a", "tla", "skill", "access"],
+        ["Front door", "grant_b", "tla", "skill", "ghost"],
+        ["Back office", "secrets", "environment", "skill", ""],
+        ["Back office", "mirror", "repository", "skill", ""],
+        ["Back office", "modernize", "repository", "skill", "secrets (when: consumes_secret)"],
+    ]
+
+
+def test_multiple_requires_are_joined(tmp_path):
+    """Plain and conditional requires mix in one cell."""
+    tasks = {
+        **TASKS,
+        "grant_a": {**TASKS["grant_a"], "requires": ["access", {"task": "secrets", "when": "consumes_secret"}]},
+    }
+    report, _ = task_report(write(tmp_path, tasks))
+    assert {r[1]: r[4] for r in report["rows"]}["grant_a"] == "access; secrets (when: consumes_secret)"
+
+
 @pytest.mark.parametrize(
     "tasks",
     [
