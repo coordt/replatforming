@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, Union, get_args, get_
 
 from pydantic import BaseModel
 
+from .docs_examples import example_problems
+
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
     from pathlib import Path
@@ -234,7 +236,7 @@ def docs_problems(
         problems += errs
         if not errs:
             problems += _sync_page(path, text, regions, classes, links, write=write)
-    return problems
+    return [*problems, *example_problems(docs, roots, classes)]
 
 
 def _sync_page(
