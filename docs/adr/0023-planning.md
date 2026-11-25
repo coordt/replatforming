@@ -25,16 +25,15 @@ Each task has:
 - **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
 - **executor:** exactly one of `skill` (a subskill, run by its parent investigation or transformation skill) or `human`
   (an owning `role` and an `instructions` document).
-- **trigger:** `always`, `applies_when` (the shared condition shape), or `capability_outcome`
+- **trigger:** the task trigger: `always`, `applies_when` (the shared condition shape), or `capability_outcome`
   (the task is named in a capability outcome's `transformations`, ADR 0022).
 - **requires:** the task ids it depends on, each optionally limited by a named condition,
   or the selector under [Edges](#edges).
-- **environments_in_order:** when true,
-  the task's node for an environment requires its node for the previous environment.
+- **environments_in_order:** when true, the task's node for a target environment requires its node for the previous one.
 - **changes_repository:** for a transformation, either `application` (the repository of its node) or `infrastructure`
   (the TLA's infrastructure repository).
 - **reads:** the layers (`infrastructure`, `application`) its nodes depend on for their content.
-  A node reads the slices of those layers for its own environment and repository,
+  A node reads the slices of those layers for its own target environment and repository,
   and for every environment or repository its scope doesn't have.
   A task without `reads` reads no slices.
 
@@ -60,43 +59,51 @@ Its key is `(task_id, environment?, repository?, n)`, with only the dimensions t
 `n` is 0 for the original and counts follow-ups.
 A node has at most one ticket.
 
-**A trigger decides whether a node exists, and checks decide where it stands.**
+**A task trigger decides whether a node exists, and readiness checks decide where it stands.**
 While a task's trigger holds, its node exists.
 A task whose work was done elsewhere is a `complete` node with no ticket,
 so a task that requires it never points at a missing node.
 
-**A Decision gates work through triggers and slices, never through `requires`.**
-A node whose trigger reads an item of a Decision that isn't `made` doesn't exist yet,
+**A Decision gates work through task triggers and slices, never through `requires`.**
+A node whose task trigger reads an item of a Decision that isn't `made` doesn't exist yet,
 and nodes that require it are `waiting_on_inputs`.
 A node that reads a slice a Decision feeds is `waiting_on_inputs` until that slice is settled for it.
 Decision type ids are valid in `requires` only on decision types, where they are derived from `when`.
 A decision task's node is in the plan while its Decision is `proposed`, is `complete` once it is `made`,
 and is `withdrawn` when it is `obsolete`.
+A `proposed` Decision's node is `planned`, or `waiting_on_inputs` while an edge can't be settled.
 
 ## Readiness checks
 
 Readiness decides whether work is needed and whether it is complete, never the order.
-Each check names the one task that does its work, and it has that task's scope.
-Every task except a decision task is named by at least one check.
-Checks have no `applies_when`, and `rp-schema check` rejects one.
-A check applies wherever its task has a node.
-Transformations and verification have checks too, because a check is how anyone knows a task is complete.
+Each readiness check names the one task that does its work, and it has that task's scope.
+Every task except a decision task is named by at least one readiness check.
+Readiness checks have no `applies_when`, and `rp-schema check` rejects one.
+A readiness check applies wherever its task has a node.
+Transformations and verification have readiness checks too,
+because a check result is how anyone knows a task is complete.
 
-When a check's status is `requested`, the plan copies the result's `ticket` URL into the node,
+When a check result is `requested`, the plan copies the result's `ticket` URL into the node,
 and the orchestrator creates no ticket.
-A closed ticket whose check isn't `done` leaves the node incomplete.
-For example, `java17_upgrade(repo1)` is complete when its check, the repo1 mirror building green on Java 17, is `done`,
-not when its ticket closes.
+A closed ticket whose check result isn't `done` leaves the node incomplete.
+For example, `java17_upgrade(repo1)` is complete when the result of its readiness check,
+the repo1 mirror building green on Java 17, is `done`, not when its ticket closes.
 
 ## Status
 
 The planner decides a node's status from data alone, taking the first rule that matches:
 
-1. The trigger is false: `withdrawn`.
-2. The trigger can't be evaluated yet because it reads a `pending_decision` or `unknown` input: `waiting_on_inputs`.
-3. Every check is `done` or `not_needed`, or, for a decision task, the Decision is `made`: `complete`.
-4. Some check is `unknown`, or a slice the node reads isn't settled for it: `waiting_on_inputs`.
-5. Otherwise, where some check is `not_started` or `requested`: `planned`.
+1. The task trigger is false: `withdrawn`.
+2. The task trigger can't be evaluated yet because it reads a `pending_decision` or `unknown` input:
+   `waiting_on_inputs`.
+3. Every check result is `done` or `not_needed`, or, for a decision task, the Decision is `made`: `complete`.
+4. An edge can't be settled yet: `waiting_on_inputs`.
+   The planner can't yet tell which nodes this one requires, because an edge condition, a required task's trigger,
+   or the environments or repositories it expands over are undecided.
+5. Some check result is `unknown`, or a slice the node reads isn't settled for it: `waiting_on_inputs`.
+6. Otherwise: `planned`.
+   For a task, some check result is `not_started` or `requested`.
+   For a decision task, the Decision is `proposed`.
 
 Whether a planned node is blocked follows from its edges and isn't stored.
 The planner never reads ticket state or queries the ticketing system,
@@ -109,7 +116,7 @@ When A requires B and their scopes differ, the dimensions they share must match.
 A dimension that only B has expands to all of B's nodes.
 A dimension that only A has adds no constraint.
 Infrastructure-before-application is a `requires`.
-A `create` value is planned through the readiness check that reports it as `not_started`.
+A `create` value is planned through the readiness check whose result reports it as `not_started`.
 Producer-consumer links add no nodes.
 Instead they are named conditions on a `requires` edge, such as `consumes_secret`,
 so a repository that consumes nothing doesn't wait.
@@ -122,7 +129,7 @@ It is shorthand for ordinary `requires` edges, so it adds no edge kind or edge c
 and the planner names no task id.
 The scope rule applies to each selected task.
 A selected task whose trigger is false is left out,
-and one whose trigger can't be evaluated yet makes the requiring node `waiting_on_inputs`.
+and one whose task trigger can't be evaluated yet makes the requiring node `waiting_on_inputs`.
 Every selected node gets a direct edge,
 because a later link in a transformation chain can be `complete` while an earlier one isn't.
 `application` is the only accepted value.
@@ -143,7 +150,7 @@ An edge is one entry in a node's `requires` in `plan.yaml`: `{node, kind, when?}
 and `when` is the edge condition on a conditional `requires`.
 
 **A required task with no node is an error.**
-For an edge A → B, the planner evaluates B's trigger:
+For an edge A → B, the planner evaluates B's task trigger:
 
 - If it holds, the edge is created.
 - If it can't be evaluated yet, A is `waiting_on_inputs`.
@@ -153,7 +160,7 @@ For an edge A → B, the planner evaluates B's trigger:
   A task the selector stands for is the exception: a false trigger leaves it out.
 
 `rp-schema check` catches the static cases.
-An unconditional `requires` needs B's trigger to be either `always` or the same as A's.
+An unconditional `requires` needs B's task trigger to be either `always` or the same as A's.
 There is no scope check: under the expansion rule no two scopes are incompatible.
 Anything else must carry an edge condition.
 The selector is exempt from this check, and the cycle check covers the edges it stands for.
@@ -173,7 +180,7 @@ and which the planner carries through every regeneration.
 Regenerating it merges by node key and never deletes a node.
 A node's fingerprints track the current values until the node is complete, then freeze.
 A complete node gets a follow-up node with the next `n`, which requires its predecessor,
-when either of two things happens: its frozen fingerprints stop matching, or one of its checks regresses.
+when either of two things happens: its frozen fingerprints stop matching, or one of its check results regresses.
 Dependents wait on the latest follow-up that isn't `withdrawn`.
 Node and ticket fingerprints both exclude the fields sourced from the node's own task id,
 so completing `entra_onboarding(UAT)` doesn't create a follow-up of its own.
@@ -207,12 +214,12 @@ CI runs the planner and fails when the committed `plan.yaml` is out of date.
 - **The order lives only as ticket relationships:** rejected.
   The plan would sit in a system that varies by customer, and CI couldn't check it.
 - **Rebuilding the plan from scratch on each run:** rejected because it forgets done and externally satisfied work
-  as soon as a trigger changes.
+  as soon as a task trigger changes.
 - **Readiness `blocks` beside task `requires`:** rejected because two places would state the same dependency.
-  A check observes the world, and a task does work.
-- **A readiness status as a trigger:** rejected because existence would then come from two sources,
-  and the same condition would be stated on both the task and the check.
-- **Any task may `require` a decision type:** rejected because triggers and slice settledness already order work
+  A readiness check observes the world, and a task does work.
+- **A check result as a task trigger:** rejected because existence would then come from two sources,
+  and the same condition would be stated on both the task and the readiness check.
+- **Any task may `require` a decision type:** rejected because task triggers and slice settledness already order work
   after a Decision, and at a finer grain.
   The cost is that a task's ticket shows no relationship to the decision ticket.
 - **Decision task `requires` declared as well as derived from `when`:** rejected

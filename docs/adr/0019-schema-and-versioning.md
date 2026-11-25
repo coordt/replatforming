@@ -61,7 +61,7 @@ The second to merge renumbers.
 
 ## Sentinels
 
-The sentinels `unknown`, `pending_decision`, `pending_evidence` and `create` are each defined once in the models,
+The sentinels `unknown`, `pending_decision`, `pending_task_result` and `create` are each defined once in the models,
 as a single-member string `Enum`.
 Fields compose them through generic aliases: `Maybe[T] = T | Unknown` in `current_state` and `readiness`,
 and `Pending[T] = T | Unknown | PendingDecision` in `target_state`.

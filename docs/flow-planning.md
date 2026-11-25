@@ -14,7 +14,7 @@ Planning does four things:
 1. Decide which tasks the TLA needs, from the [task catalog](#the-task-catalog) and the data.
 2. Expand each task into nodes, one per environment and repository its scope covers.
 3. Connect the nodes with the edges their tasks' `requires` produce, plus the edges the planner generates.
-4. Merge the result into `plan.yaml`, then create tickets for the nodes whose inputs are settled.
+4. Merge the result into `plan.yaml`, from which the orchestrator creates tickets for the settled nodes.
 
 Planning starts at TLA intake, not after discovery.
 Access requests and investigations are tasks too, so the plan grows as evidence, decisions,
@@ -34,7 +34,6 @@ Each task has:
 
 - **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
 - **group:** its [task group](../GLOSSARY.md), an id from the catalog's `groups` map (id to title, in display order).
-  Groups follow the parents in the [migration checklist](migration-checklist.md).
   A group is a display label for people and the task explorer; the planner ignores it.
 - **executor:** exactly one of `skill`
   (the subskill; its parent investigation or transformation skill runs it)
@@ -229,7 +228,7 @@ Each readiness check names the task that does its work and has the same scope as
 Every task except a decision task is named by at least one check, because the check is how its completion is known.
 A task may have several checks.
 The task's task trigger decides whether its node exists; while it does, the check results decide its status.
-The full order of the status rules is in [Status](data-plan.md#status).
+The full order of the status rules is in [ADR 0023](adr/0023-planning.md#status).
 What it means for readiness:
 
 - Every check `done` or `not_needed` makes the node `complete`, even with no ticket,
@@ -276,7 +275,9 @@ CI runs it too, and fails when the committed `plan.yaml` is out of date.
 
 ## Creating tickets
 
-The orchestrator creates a node's ticket when the node becomes `planned`, unless the node already has a `ticket`.
+Only the orchestrator creates tickets; no agent does.
+It creates a node's ticket when the node becomes `planned`, unless the node already has a `ticket`.
+It closes a decision ticket when its node is `complete` or `withdrawn`.
 A node that is `waiting_on_inputs` and has no ticket gets none until it is `planned`.
 A node that falls back to `waiting_on_inputs` keeps the ticket it has (see [Tickets](data-plan.md#tickets)).
 The orchestrator adds a ticket relationship for each edge once both of its nodes have tickets,
@@ -318,6 +319,35 @@ and the planner exist.
 `rp-schema plan [<tla>...]` merges into `data/<tla>/plan.yaml`, with `withdrawn` nodes, fingerprints and follow-ups,
 and CI runs `rp-schema plan --check`.
 `rp-schema tickets <tla> [--all]` prints ticket specs, and `rp-schema ticket set <tla> <node> <url>` records a ticket.
-These do not exist yet: the target-state agent writing `meta.fingerprints` with the planner's `fingerprint`,
-and the orchestrator's ticket sync in Ariad (issue #123).
+This is the only list of what the docs describe that does not exist yet:
+
+- the extraction agent and the target-state agent,
+  including writing `meta.fingerprints` with the planner's `fingerprint`;
+- the phase gate and the decision tool;
+- the orchestrator's ticket sync in Ariad (issue #123);
+- the readiness investigations;
+- the `transformations` lists in `reference/capabilities.yaml`, which are empty;
+- the transformation skills listed below, which the task catalog names.
+
+### Transformation skills
+
+Delete a line when its file lands; `rp-schema check` fails until you do.
+
+- `transformations/app_config_migration.md`
+- `transformations/authz_replacement.md`
+- `transformations/config_management.md`
+- `transformations/dependency_upgrade.md`
+- `transformations/eureka_replacement.md`
+- `transformations/helm_values.md`
+- `transformations/infrastructure_scaffold.md`
+- `transformations/java17_upgrade.md`
+- `transformations/java21_upgrade.md`
+- `transformations/ldap_to_graph.md`
+- `transformations/logging_update.md`
+- `transformations/migrate_secrets.md`
+- `transformations/mirror_repo.md`
+- `transformations/probes_update.md`
+- `transformations/repository_layout.md`
+- `transformations/secret_management.md`
+
 See [Deferred items](data-deferred.md).

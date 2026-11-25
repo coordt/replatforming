@@ -165,8 +165,8 @@ def test_repo_mirror_repo_heads_the_application_chain():
     assert app[0] == "mirror_repo"
 
 
-def test_repo_modernization_follows_checklist_order():
-    """The App Repo modernization transformations appear in the checklist's order."""
+def test_repo_modernization_keeps_its_order():
+    """The App Repo modernization transformations appear in their chain order."""
     assert [i for i in repo_tasks() if i in MODERNIZATION] == MODERNIZATION
 
 

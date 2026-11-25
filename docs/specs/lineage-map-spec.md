@@ -2,7 +2,7 @@
 
 This spec covers how each target-state field's Origin is recorded, checked and viewed,
 so that every field has a defined path from current state and decisions.
-The ADRs (0012, 0013, 0014) hold the reasoning, and this page is the working reference.
+ADR 0021 holds the reasoning, and this page is the working reference.
 Where they disagree, the ADR wins.
 Terms (Lineage map, Origin, Rule, Gap, Blocked field) are defined in `../../GLOSSARY.md`.
 
@@ -23,7 +23,7 @@ Terms (Lineage map, Origin, Rule, Gap, Blocked field) are defined in `../../GLOS
   A Gap is only a field with no defined path.
 - **Groups:** grouping the target-state fields is for readability only.
   They are not rules.
-- **Out of this effort:** turning Gaps and model findings into work (see Follow-up work).
+- **Out of this effort:** turning Gaps and model findings into work.
 
 ## Where Origins live (ADR 0021)
 
@@ -121,7 +121,10 @@ On every run, including a passing one, the check prints one summary line to stde
 for example `lineage: 133 fields, 11 gaps, 23 blocked by gap`.
 
 It does not check catalog-internal references in `decisions.yaml`, such as `resolves_in` and `trigger`.
-The catalog check does (Follow-up work).
+The catalog check does, in the same command: it checks that `trigger.for_each` resolves,
+that each `decided:` condition names a real decision and item field, that `item_id` placeholders are bound,
+and that `resolves_in` is a good Rule address.
+Prose `data:` conditions are not checked.
 
 ## The human view
 
@@ -130,8 +133,7 @@ It is an on-demand diagnostic built from `x-origin`, and also a picker for autho
 It has nothing left to show once every field is mapped and there are no Gaps.
 It is built by `uv run --project tools/rp-schema rp-schema lineage`,
 which writes one self-contained HTML file to a gitignored path under `build/`, overridable with `--output`.
-The throwaway prototype on branch `prototype/issue-33-lineage-view`
-(`docs/prototypes/lineage-map-view.prototype.html`, never merged) shows the intended shape:
+The throwaway prototype on branch `prototype/issue-33-lineage-view` (never merged) shows the intended shape:
 
 - **A tree of field paths**, grouped by the path itself.
   It can be filtered by group, by Origin kind, and to "Gaps and blocked by Gap", and searched by path.
@@ -174,65 +176,3 @@ It is a list of `{path, class, field, old, new}` entries, where `old` is the hol
 all or nothing.
 It refuses a stale patch, then runs `ruff format`, the lineage check and `generate`,
 and restores every file if any of them fails.
-
-## Known starting state
-
-The first-pass inventory (`../research/target-state-origin-inventory.md`) found:
-
-- 135 leaf paths, which are 133 rows once `meta` is excluded (ADR 0021).
-  This is the inventory's arithmetic.
-  The walker over the real models counts more (141 at the time of writing), and its count is the one the check prints
-- 11 Gaps and 7 partial Gaps
-- 8 prose/model disagreements
-- 5 dangling references
-
-At the time, the largest Gap was `capabilities[*]`, because the capability rules did not exist.
-ADR 0022 closed it with the catalog `reference/capabilities.yaml`.
-`tla_info.on_prem_access_required` closed the `on_prem_access_required` Gap.
-Reshaping the `azure` network records closed `flows[*].source_network` for `aca`:
-its source is the VNet containing the subnet delegated to `Microsoft.App/environments`.
-ADR 0021 closed `authorization.token_contract.by_environment.*` with the `task` Origin kind,
-and the migrated data store endpoint with the `infrastructure_deployed` task result.
-
-## Follow-up work (separate efforts)
-
-1. **Check.**
-   It lands in an order that keeps CI green:
-   1. Prefactor: a shared `TargetState` path walker (ADR 0021), and `IGNORED` gains `x-origin` and `x-keys`.
-   2. The problem class, the summary line and the malformed-input tests, run against fixture models only.
-   3. After Annotate, the check runs against the real `TargetState`.
-2. **Annotate:** add `x-origin`/`x-keys` to every `TargetState` field, one target-state group at a time,
-   declaring known Gaps.
-   Annotate the models as they are now: a field affected by a model finding gets a Gap until the finding is fixed.
-   Regenerate `schemas/data-model.json`.
-   Remove the Origin prose from descriptions.
-3. **Explorer:** the `rp-schema lineage` command, built from the prototype's shape, with `build/` gitignored.
-4. **Model findings** (the model wins, ADR 0019):
-   - `CkpClusterNetwork` is Decision `ckp_cluster.ckp_cluster`.
-     The `ckp_cluster` catalog entry gains `resolves_in`, written as a Rule address
-     (for example `networks.yaml#ckp_cluster.{business_unit}.{environment}`),
-     meaning the decided value is a key in that mapping.
-     The catalog's `meta.version` is not bumped while the catalog is still being settled.
-   - `authorization.claims` stops copying `oid`/`tid` and is Decision `ldap_attributes.target` alone.
-   - `DataStore` gains `destination: Opt[Destination]`
-     (singular, since a `data_storage` item is already per environment).
-     A kept store's endpoint is a new `data_storage.destination` decision field, required when `disposition` is `keep`.
-     A migrated store's endpoint is `deployed_endpoint`, a `task` Origin from `infrastructure_deployed` (ADR 0021, #68).
-     `Flow.destination` is Derived from it.
-   - `authorization.token_contract.by_environment` becomes a dict of an `EnvironmentToken` model with `issuer`,
-     `audience` and `tenant`.
-   - `identity_crosswalk.to` moves from prose into `reference/ldap-attribute-map.yaml` as `identity_crosswalk.to`,
-     so its Origin is `{rule: ldap-attribute-map.yaml#identity_crosswalk.to}`.
-5. **Docs:** fix the 8 prose/model disagreements in `../data-target-state.md`,
-   then replace its Origin statements with a link to the Lineage map.
-   D2 is fixed in the `decisions.yaml` rule text, not the prose.
-   D5 is fixed in `../data-deferred.md`: `runtime_behavior` is not an Origin,
-   but it may inform the deployment suggestion.
-6. **Capability rules and catalog:** done in ADR 0022 (`reference/capabilities.yaml`).
-   Target `consumers[*].capability` was removed rather than Derived.
-7. **Catalog check:** validate `decisions.yaml` internal references.
-   `trigger.for_each` resolves as a `current_state` or `tla_info` path, or is `tla`.
-   Each `decided:` condition names an existing decision and item field.
-   Every `{placeholder}` in `item_id` is bound by `for_each`.
-   `resolves_in` resolves as a Rule address.
-   Prose `data:` conditions are not checked.

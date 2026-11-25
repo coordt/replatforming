@@ -23,14 +23,15 @@ The flow has three phases, and each one produces the input for the next.
    See [Discovery](flow-discovery.md).
 2. **Planning and orchestration** turns everything that needs doing
    (access requests, investigations, decisions, readiness work, transformations, and verification)
-   into a DAG of task nodes in `plan.yaml`, and creates a ticket for each one.
+   into a DAG of task nodes in `plan.yaml`,
+   from which the orchestrator [creates tickets](flow-planning.md#creating-tickets).
    See [Planning and orchestration](flow-planning.md).
 3. **Transformation** carries out the tickets and then verifies that the target state was reached.
    See [Transformation](flow-transformation.md).
 
 The phases are not strictly sequential.
 A slice of the target state can settle while other decisions are still open,
-and planning can create a ticket as soon as every slice it reads is settled.
+and the orchestrator can create a ticket as soon as every slice it reads is settled.
 Decisions can also arise during planning and transformation,
 in which case they send the affected layer back to discovery.
 

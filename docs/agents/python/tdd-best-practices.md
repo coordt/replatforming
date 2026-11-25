@@ -57,11 +57,11 @@ Guidelines for effective test-driven development workflows.
 ### Naming Conventions
 
 - Use descriptive names that read as specifications
-- Format: `should_<expected>_when_<condition>`
+- Format: `test_<expected>_when_<condition>`; pytest collects only `test_*` functions
 - Examples:
-  - `should_return_zero_when_cart_is_empty`
-  - `should_reject_negative_amounts`
-  - `should_apply_discount_for_members`
+  - `test_return_zero_when_cart_is_empty`
+  - `test_reject_negative_amounts`
+  - `test_apply_discount_for_members`
 
 ### Test Structure
 

@@ -97,10 +97,13 @@ The catalog schemas, which the phase gate runs, enforce which are required for w
 - **is_new:** True when the config item is new, false when it was discovered in the current state. Optional.
 - **repository:** Repository name the item belongs to. Optional.
 - **name:** Name of the item. Optional.
-- **destination:** Where the config item goes in the target state, or `remove`. One of `helm_value`, `app_config`, `key_vault_secret`, `remove`. Optional.
+- **destination:** For `config`: where the item goes in the target state, or `remove`. For `data_storage`: the endpoint of a kept store. One of `helm_value`, `app_config`, `key_vault_secret`, `remove`. Optional. See [`Destination`](data-decisions.md#destination).
 - **target_name:** The item's name in the target store. Optional.
 - **delivery:** How a Key Vault secret is delivered to the application. One of `env_var`, `mounted_file`, `app_reads_vault`. Optional.
-- **disposition:** What happens to the item. Allowed values depend on the decision type. One of `token_claim`, `approved_directory_lookup`, `not_needed`, `app_role`, `drop`, `migrate`, `keep`, `retire`, `reroute`. Optional.
+- **disposition:** What happens to the item. Allowed values depend on the decision type. One of `token_claim`, `approved_directory_lookup`, `not_needed`, `app_role`, `drop`, `migrate`, `keep`, `retire`, `reroute`, `retain`, `replace`. Optional.
+- **mechanism:** The mechanism that replaces the capability's current one. Optional.
+- **needed:** Whether the infrastructure configuration is needed. Optional.
+- **rationale:** Why the configuration is or isn't needed. Optional.
 - **target:** The target the disposition points at. Optional.
 - **calling_identity:** The identity that calls the directory and other Azure services. Optional. See [`CallingIdentity`](data-decisions.md#callingidentity).
 - **permissions:** Graph permissions the calling identity needs. One of `User.ReadBasic.All`, `User.Read.All`. Optional.
@@ -205,7 +208,7 @@ A Decision's status is also derived, never stored:
 | `obsolete` | Every item is `obsolete`. |
 
 The Decision's node is in the plan while it is `proposed` and `complete` when it is `made`.
-Ariad opens its ticket and closes it when the node is complete or `withdrawn`.
+Ariad opens and closes its ticket (see [Creating tickets](flow-planning.md#creating-tickets)).
 The Git commit, not the ticket, records the answers.
 
 Decisions may also be raised during planning and transformation, for example from readiness results.

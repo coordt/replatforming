@@ -42,4 +42,6 @@ GitHub Issues is the fallback when a customer has none.
 ### Git webhooks
 
 Git webhooks trigger the [shared context agents](flow-shared-context.md#the-shared-context-agents).
-Those agents determine whether a change requires tickets, and the tickets in turn trigger workflows.
+Those agents update the data files and the plan.
+The orchestrator [creates tickets](flow-planning.md#creating-tickets) from the plan,
+and the tickets in turn trigger workflows.

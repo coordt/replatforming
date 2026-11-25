@@ -1,12 +1,15 @@
 """Seam: the public models package and its JSON Schema export (ADR 0019)."""
 
 import json
+from pathlib import Path
 
 import pytest
+import yaml
 from pydantic import ValidationError
 
 from rp_schema import models
 from rp_schema.models import SCHEMA_VERSION, export_schema
+from rp_schema.models.decisions import DecisionItem
 
 FILES = ["TlaInfo", "CurrentState", "TargetState", "DecisionFile", "Readiness"]
 CREATE_FIELDS = {"mirror_repo_url"}
@@ -18,10 +21,6 @@ def _schema():
 
 def test_catalog_uses_checks_and_config_is_new():
     """Every decision type has `checks:`, not `rules:`; config requires boolean `is_new` (`true` needs `reason`)."""
-    from pathlib import Path
-
-    import yaml
-
     decisions = yaml.safe_load((Path(__file__).parents[3] / "reference" / "decisions.yaml").read_text())["decisions"]
     assert all("checks" in d and "rules" not in d and "id" not in d for d in decisions.values())
     schema = decisions["config"]["schema"]
@@ -425,3 +424,36 @@ def test_explicit_null_for_optional_field_is_rejected_but_absent_key_is_accepted
     assert TargetMeta.model_validate({"schema_version": 1}).fingerprints is None
     with pytest.raises(ValidationError):
         TargetMeta.model_validate({"schema_version": 1, "fingerprints": None})
+
+
+def _samples(schema):
+    """Values a catalog schema accepts: one per enum value, const, and property."""
+    if "enum" in schema or "const" in schema:
+        return schema.get("enum", [schema.get("const")])
+    if "oneOf" in schema:
+        return [v for s in schema["oneOf"] for v in _samples(s)]
+    kind = schema.get("type")
+    if kind == "array":
+        return [[v] for v in _samples(schema.get("items", {}))]
+    if kind == "object":
+        props = {k: _samples(v) for k, v in schema.get("properties", {}).items()}
+        if not props:
+            extra = schema.get("additionalProperties")
+            return [{"DEV": v} for v in _samples(extra)] if extra else [{}]
+        base = {k: v[0] for k, v in props.items()}
+        return [base | {k: v} for k, values in props.items() for v in values]
+    return [{"integer": 1, "boolean": True}.get(kind, "x")]
+
+
+def test_decision_item_holds_every_catalog_value():
+    """Every item property and value in `decisions.yaml` can be stored in a `DecisionItem`."""
+    path = Path(__file__).parents[3] / "reference" / "decisions.yaml"
+    rejected = []
+    for did, entry in yaml.safe_load(path.read_text(encoding="utf-8"))["decisions"].items():
+        for prop, schema in entry["schema"]["properties"].items():
+            for value in _samples(schema):
+                try:
+                    DecisionItem.model_validate({prop: value})
+                except ValidationError:
+                    rejected.append(f"{did}.{prop}={value!r}")
+    assert not rejected

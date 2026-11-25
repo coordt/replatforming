@@ -2205,16 +2205,23 @@
           "type": "string"
         },
         "destination": {
-          "default": null,
-          "description": "Where the config item goes in the target state, or `remove`.",
-          "enum": [
-            "helm_value",
-            "app_config",
-            "key_vault_secret",
-            "remove"
+          "anyOf": [
+            {
+              "enum": [
+                "helm_value",
+                "app_config",
+                "key_vault_secret",
+                "remove"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Destination"
+            }
           ],
-          "title": "Destination",
-          "type": "string"
+          "default": null,
+          "description": "For `config`: where the item goes in the target state, or `remove`. For `data_storage`: the endpoint of a kept store.",
+          "title": "Destination"
         },
         "target_name": {
           "default": null,
@@ -2245,9 +2252,29 @@
             "migrate",
             "keep",
             "retire",
-            "reroute"
+            "reroute",
+            "retain",
+            "replace"
           ],
           "title": "Disposition",
+          "type": "string"
+        },
+        "mechanism": {
+          "default": null,
+          "description": "The mechanism that replaces the capability's current one.",
+          "title": "Mechanism",
+          "type": "string"
+        },
+        "needed": {
+          "default": null,
+          "description": "Whether the infrastructure configuration is needed.",
+          "title": "Needed",
+          "type": "boolean"
+        },
+        "rationale": {
+          "default": null,
+          "description": "Why the configuration is or isn't needed.",
+          "title": "Rationale",
           "type": "string"
         },
         "target": {

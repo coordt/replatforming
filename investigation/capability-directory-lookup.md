@@ -68,8 +68,8 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Target-state comparison`, `Unknowns and conflicts`.
 
 - Use compact tables for lookup contracts and attribute lineage.
-  Cite each distinct finding at its first useful mention using the normalized citation format in the investigation
-  skill.
+  Cite each distinct finding at its first useful mention using the normalized citation format in
+  [capability-security.md](capability-security.md).
   Escape citation pipe characters as `\|` inside table cells.
 - Keep observed behavior separate from provisional target mappings and approved substitutions.
   Use approved discovery/planning inputs for targets;

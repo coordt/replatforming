@@ -1,7 +1,7 @@
 # Checklist discovery questions mapped to investigation targets
 
 Research for issue #75.
-Each discovery question in [the migration checklist](../migration-checklist.md)
+Each discovery question in the migration checklist (since deleted)
 (Discovery → "App repo(s) current state?" and "Database") gets exactly one target per row:
 
 - **Capability**: an id from [`reference/capabilities.yaml`](../../reference/capabilities.yaml),

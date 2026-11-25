@@ -12,6 +12,7 @@ jobs:
           fetch-depth: 0 # origin/main must exist for the base-branch comparison
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked --project tools/rp-schema
+      - run: uvx prek@0.5.11 run --all-files
       - run: uv run --project tools/rp-schema pytest
       - run: uv run --project tools/rp-schema rp-schema check --base origin/main
       - run: uv run --project tools/rp-schema rp-schema plan --check # every TLA under data/

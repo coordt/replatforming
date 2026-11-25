@@ -27,15 +27,15 @@ Because it is a Git repository, people can work on it together as their understa
 | `data/<tla>/reports/` | Agent-generated reports. They can be regenerated if needed. |
 | `data/<tla>/decisions/` | The Decisions about the discovered current state, one JSON file per decision type (for example `graph_access.json` or `config.json`). See [Decisions](flow-discovery.md#decisions). |
 | `data/<tla>/*.yaml` | Structured data extracted from evidence. |
-| `` | Documentation for agents and humans about how things work. |
+| `docs/` | Documentation for agents and humans about how things work. |
 | `../reference` | Material used by skills and agents: the capability catalog `capabilities.yaml` with its configuration contracts, the other Rules that determine the target state, and the decision catalog. A human or an automated process can update it. |
-| `skills/` | Agent skills that guide specific tasks, including readiness checks and transformations. |
+| `investigation/` | Agent skills for the investigations. Transformation skills are [not built yet](flow-planning.md#what-is-not-built-yet). |
 | `tools/` | Custom tools that complete some tasks deterministically. |
 | `workspace/` | A directory whose contents Git ignores, meant for temporarily cloning other repositories. |
 
 > **TODO (diagram): annotated repository tree.**
-> Render the table above as a tree (`data/<tla>/` with `evidence/`, `reports/`, `decisions/`, and the YAML files; ``;
-> `reference/`; `skills/`; `tools/`; `workspace/`).
+> Render the table above as a tree (`data/<tla>/` with `evidence/`, `reports/`, `decisions/`, and the YAML files;
+> `docs/`; `reference/`; `investigation/`; `tools/`; `workspace/`).
 > Mark who writes each location (humans, extraction agent, target-state agent, nobody/Git-ignored) and
 > which paths trigger which agent.
 > Lower priority than the agent diagram below, since the table already covers the content.
@@ -94,8 +94,3 @@ flowchart LR
 - A run that changes nothing makes no commit.
 - A commit whose message contains `[skip agents]` triggers no run, in the same way that `[skip ci]` works on GitHub.
   The next run still reads the whole tree, so it picks up the skipped changes.
-
-## What is not built yet
-
-The tools in `tools/`, and the transformation lists in `../reference/capabilities.yaml`, still need to be written.
-See [What is not built yet](flow-discovery.md#what-is-not-built-yet) in the discovery document.

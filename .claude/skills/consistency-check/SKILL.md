@@ -21,7 +21,7 @@ From the repo root:
 uv run --project tools/rp-schema rp-schema check --base origin/main
 uv run --project tools/rp-schema rp-schema plan --check
 uv run --project tools/rp-schema rp-schema docs --check
-uv run prek run rumdl --all-files
+prek run --all-files
 ```
 
 Report each failure as a finding.
@@ -43,18 +43,14 @@ Paths under `rp_schema/` are in `tools/rp-schema/`.
 | `discovery` | ADR 0022, `reference/capabilities.yaml` | `investigation/`, `docs/flow-{discovery,shared-context}.md`, `docs/adding-a-capability.md` |
 | `decisions-gates` | `reference/{decisions,readiness-checks,infrastructure-configurations}.yaml` and their models | `docs/data-{decisions,readiness,phase-gate}.md`, `docs/flow-transformation.md` |
 | `platform` | every other `reference/*.yaml` | every other `reference/*.md`, and whatever cites a file in `reference/` for these |
-| `tooling` | `rp_schema/cli.py`, `tools/rp-schema/pyproject.toml`, `.github/`, both `prek.toml` files, `.rumdl.toml`, `.ruff.toml`, `.pydoclint-config.toml` | both READMEs (`docs/`, `tools/rp-schema/`), `CLAUDE.md`, `CODING_STANDARDS.md`, `docs/agents/` |
+| `tooling` | `rp_schema/cli.py`, `tools/rp-schema/pyproject.toml`, `.github/`, `prek.toml`, `.rumdl.toml` | both READMEs (`docs/`, `tools/rp-schema/`), `CLAUDE.md`, `CODING_STANDARDS.md`, `docs/agents/` |
 
 - Excluded: `docs/research/`, `docs/proposals/`, `scratch/`, `.claude/skills/ia-test-audit/`,
   and `reference/ldap-entra-reference.md` (vendored text; citations of it are still checked).
-- Historical: `docs/migration-checklist.md` and `transformations.md`.
-  The task catalog has moved on from them, so their differences from it are expected.
-  The `planning` area suggests once that they be labelled historical or removed.
 
 On a full run, list the tracked files
 (`git ls-files`)
-that no row, exclusion or historical note covers, leaving out source and tests under `tools/rp-schema/`,
-lockfiles and repo dotfiles.
+that no row or exclusion covers, leaving out source and tests under `tools/rp-schema/`, lockfiles and repo dotfiles.
 Report them as unclaimed so the table can be updated.
 
 Done when every spawned agent has reported.

@@ -21,8 +21,8 @@ This investigation records it as a **mechanism** that feeds the `capability_disp
 it does not change that field.
 Database migration tasks themselves stay deferred (`docs/data-deferred.md`).
 
-Migrations run outside the repository (DBA scripts, another team's tooling) are an external evidence source
-(checklist row 21b), not a finding of this capability.
+Migrations run outside the repository
+(DBA scripts, another team's tooling) are an external evidence source not a finding of this capability.
 Do not record them here; name them under `Unknowns and conflicts` if they affect a conclusion.
 
 ## Evidence to collect
@@ -48,7 +48,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Unknowns and conflicts`.
 Use a compact table per repository (`Tool`, `Run by`, `Database`, `Migrations`, `Evidence`).
 Say `none found in source` for a repository with nothing.
-Cite each finding once with the normalized citation format used by the other capability investigations.
+Cite each finding once with the normalized citation format in [capability-security.md](capability-security.md).
 
 On rerun, refresh affected repositories, preserve unrelated findings,
 and flag conflicts rather than overwriting either side.

@@ -38,7 +38,7 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   the mechanisms it `detects`, the item's suggestion, the valid target mechanisms,
   and the transformations for each outcome.
   The transformation lists are sets of task ids, ordered by `reference/tasks.yaml`
-  (ADR 0023), and naming a task there is its `capability_outcome` trigger.
+  (ADR 0023), and naming a task there is its `capability_outcome` task trigger.
   Each mechanism's configuration contract sits under `contracts.{capability}.{mechanism}`
   and is the Rule Origin of `capabilities[*].contract[*]`.
   There is no `category` field.
