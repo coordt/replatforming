@@ -1,4 +1,4 @@
-"""Seam: `check_catalog(...)`, the catalog check of `decisions.yaml` internal references (spec: Follow-up work 7)."""
+"""Seam: `check_catalog(...)`, the catalog check of `decisions.yaml` references (docs/specs/lineage-map-spec.md)."""
 
 import pytest
 import yaml

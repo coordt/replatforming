@@ -183,8 +183,7 @@ _Avoid_: Task list, work breakdown
 or when a decided capability outcome lists it among its transformations.
 _Avoid_: Trigger (alone)
 
-**Task group**: A display label for related tasks in the task catalog, such as "Onboard to CKP",
-taken from the migration checklist's parents.
+**Task group**: A display label for related tasks in the task catalog, such as "Onboard to CKP".
 Every task is in exactly one group.
 A group orders and gates nothing; it is not a phase.
 _Avoid_: Phase, stage, section

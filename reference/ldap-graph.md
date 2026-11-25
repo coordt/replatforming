@@ -1,13 +1,13 @@
 # LDAP to Microsoft Graph implementation reference
 
-Implementation material for `transform-ldap.md`.
+Implementation material for the `ldap_to_graph` task.
 For choosing a disposition per attribute
 (token claim, directory lookup, not needed), use [ldap-entra-reference.md](ldap-entra-reference.md).
 
 ## Property mapping
 
 Graph `/users` queries tenant users, not an LDAP base DN.
-Each row with a parity caution is a potential **conflict** under the mimic rule.
+Each row with a parity caution is a potential **conflict** with the current behavior.
 
 | LDAP | Graph v1.0 | Parity caution |
 | --- | --- | --- |

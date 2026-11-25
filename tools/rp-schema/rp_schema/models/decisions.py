@@ -105,14 +105,18 @@ class DecisionItem(Model):
     )
     repository: Opt[str] = Field(default=None, description="Repository name the item belongs to.")
     name: Opt[str] = Field(default=None, description="Name of the item.")
-    destination: Opt[Literal["helm_value", "app_config", "key_vault_secret", "remove"]] = Field(
-        default=None, description="Where the config item goes in the target state, or `remove`."
+    destination: Opt[Literal["helm_value", "app_config", "key_vault_secret", "remove"] | Destination] = Field(
+        default=None,
+        description=(
+            "For `config`: where the item goes in the target state, or `remove`. "
+            "For `data_storage`: the endpoint of a kept store."
+        ),
     )
     target_name: Opt[str] = Field(default=None, description="The item's name in the target store.")
     delivery: Opt[Literal["env_var", "mounted_file", "app_reads_vault"]] = Field(
         default=None, description="How a Key Vault secret is delivered to the application."
     )
-    # ldap_attributes, data_storage, integrations
+    # capability_disposition, ldap_attributes, app_roles, data_storage, integrations
     disposition: Opt[
         Literal[
             "token_claim",
@@ -124,8 +128,14 @@ class DecisionItem(Model):
             "keep",
             "retire",
             "reroute",
+            "retain",
+            "replace",
         ]
     ] = Field(default=None, description="What happens to the item. Allowed values depend on the decision type.")
+    mechanism: Opt[str] = Field(default=None, description="The mechanism that replaces the capability's current one.")
+    # infrastructure_configurations
+    needed: Opt[bool] = Field(default=None, description="Whether the infrastructure configuration is needed.")
+    rationale: Opt[str] = Field(default=None, description="Why the configuration is or isn't needed.")
     target: Opt[str] = Field(
         default=None, description="The target the disposition points at.", examples=["department"]
     )

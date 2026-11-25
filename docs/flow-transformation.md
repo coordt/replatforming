@@ -7,7 +7,7 @@ The output is updated tickets with results, and new evidence or data written to 
 ## The big picture
 
 A transformation is a series of steps that completes a specific outcome, using the data in `data/<tla>/` as inputs.
-Transformations are skills in `skills/`.
+Each transformation is the skill its task names in `reference/tasks.yaml`.
 A ticket is available for work when its node in `plan.yaml` is `planned` and every node it requires is `complete`.
 The transformations that change one repository run one at a time,
 in their [transformation chain](flow-planning.md#transformation-chains), and different repositories run in parallel.
@@ -87,9 +87,12 @@ When those slices change, the planner handles the node by its status
 
 Tickets are how work passes between an agent and a human.
 
-1. When an agent needs a human to complete a step, it creates a ticket.
+1. A step a human must complete is a human task in the task catalog, so it has its own node and ticket
+   (see [Creating tickets](flow-planning.md#creating-tickets)).
 2. The human completes the ticket and adds any required information to it.
-3. The agent monitors the ticket and continues when the ticket is closed.
+3. The nodes that require it can start once its node is `complete`.
+
+An agent that finds a need no node covers records a blocker on its own ticket.
 
 External controls, such as gateway, identity-provider, certificate, and downstream contracts,
 are always human-targeted tickets with a named owner.

@@ -36,11 +36,11 @@ The entry is a single-key mapping whose key is the Origin kind, with an optional
 
 - **Dict keys.**
   A dict field records where its keys come from in `x-keys`, a list with one entry per dict level, outermost first.
-  An example is environments × migrating repositories.
+  An example is target environments × migrating repositories.
   A dict whose keys are a fixed, documented set should become a model instead.
 - **No conditions.**
   `x-origin` never says when a field exists.
-  A condition on asking a decision lives in `decisions.yaml` as `trigger`.
+  A condition on asking a decision is its decision trigger, the `trigger` key in `decisions.yaml`.
   A condition on another target field makes that field a Derived input.
 - **Suggestions are not Origins.**
   A field set by a decision has only that decision as its Origin.
@@ -83,29 +83,31 @@ and the endpoints of deployed infrastructure.
   A task id has a results file only when a target field takes its Origin from it.
 - **One file per task id.**
   Results live in `task_results/<task_id>.yaml`, a versioned file type,
-  keyed by environment when the task is environment-scoped.
+  keyed by target environment when the task is environment-scoped.
   Each entry records the URL of the ticket that produced it.
   Each task id's result shape is a Pydantic model.
 - **Evidence comes first.**
   The ticket is closed with the required values.
   The agent watching it copies them, with the ticket link, to `evidence/tasks/<task_id>/<environment>.yaml`,
   and extraction then writes the `task_results/` file.
-- **Not done yet is `pending_evidence`.**
-  Until a task's result exists for an environment, the fields it sources are `pending_evidence` in that environment.
-  Environments keep their keys, so a TLA onboarded only in dev reads as dev done and the other environments pending.
+- **Not done yet is `pending_task_result`.**
+  Until a task's result exists for a target environment,
+  the fields it sources are `pending_task_result` in that environment.
+  Target environments keep their keys,
+  so a TLA onboarded only in dev reads as dev done and the other environments pending.
 - **A task's own results don't make its work stale.**
   Fingerprints recorded by a ticket or a plan node exclude the fields sourced from its own task id (ADR 0023).
 
 Applied to `authorization.token_contract.by_environment`: the token version is always 2.0,
 so `aud` is the API's client ID and the App ID URI stays at its default.
-`tenant` is `{rule: entra-tenants.yaml#{environment}.tenant}`.
+`tenant` is `{rule: entra-tenants.yaml#tenants.{environment}.tenant}`.
 `audience` is `{task: entra_onboarding.{environment}.client_id}`.
 `issuer` is Derived from `tenant` as `https://login.microsoftonline.com/{tenant}/v2.0`.
 
 ## Lineage map rows
 
 The Lineage map has one row per leaf of a field's **real type**: the type that remains after removing every sentinel
-(`Unknown`, `PendingDecision`, `Create`, `PendingEvidence`) and the `Opt` wrapper.
+(`Unknown`, `PendingDecision`, `Create`, `PendingTaskResult`) and the `Opt` wrapper.
 A sentinel is a state of the field, not a path, so it never makes a row.
 
 - **Path syntax.**
@@ -125,8 +127,8 @@ A sentinel is a state of the field, not a path, so it never makes a row.
 
 ## Considered Options
 
-- **`reference/lineage.yaml` keyed by field path:** rejected because it would be a second copy of the models' structure,
-  going stale on every rename or move.
+- **A `lineage.yaml` reference file keyed by field path:** rejected
+  because it would be a second copy of the models' structure, going stale on every rename or move.
 - **A hand-written Markdown table:** rejected because nothing can check it.
 - **A list of Origins per field, each with a condition:** rejected.
   Every field that seemed to need one turned out to be a model problem.

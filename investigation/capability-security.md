@@ -1,14 +1,13 @@
 ---
 name: replatform-capability-security
-description: "Investigate identity and authorization across a TLA's application and infrastructure repositories. Use standalone for an identity evidence inventory or from replatform-investigation after framework hazards; produce cited current behavior, target-state comparison, and explicit unknowns without approving a replacement design."
+description: "Investigate identity and authorization across a TLA's application and infrastructure repositories. Use standalone for an identity evidence inventory or as part of discovery after framework hazards; produce cited current behavior, target-state comparison, and explicit unknowns without approving a replacement design."
 ---
 
 # Identity and authorization investigation
 
 Produce `data/<tla>/evidence/capability-security.md`.
-This is evidence for `replatform-discovery`, not an approved security design or a change to `tla_info.yaml`.
-Use `docs/data-current-state.md` and `docs/data-target-state.md` for the record shapes and provisional target mappings;
-the policy document governs exceptions and approval.
+This is evidence for discovery, not an approved security design or a change to `tla_info.yaml`.
+Use `docs/data-current-state.md` and `docs/data-target-state.md` for the record shapes and provisional target mappings.
 
 ## Inputs and scope
 

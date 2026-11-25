@@ -24,6 +24,7 @@ from .models import (
     export_schema,
 )
 from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
+from .refs_check import check_refs
 from .task_check import check_tasks
 from .task_report import render_html as task_render_html
 from .task_report import task_report
@@ -67,7 +68,7 @@ def migrate_cmd(dataset: tuple[str, ...], root: Path) -> None:
 @click.option("--base", default="origin/main", help="Git ref whose export is the baseline.")
 @click.option("--root", type=ROOT, default=repo_root, help="Repo root.")
 def check_cmd(base: str, root: Path) -> None:
-    """CI: drift, breaking change without bump, bump without hop, data."""
+    """CI: drift, breaking change without bump, bump without hop, data, catalogs and cited paths."""
     try:
         problems = run_check(root, base=base_from_git(root, base))
     except MigrationError as e:
@@ -77,6 +78,7 @@ def check_cmd(base: str, root: Path) -> None:
     if (root / "reference" / "capabilities.yaml").exists():
         problems += check_capabilities(root / "reference")
     problems += check_tasks(root / "reference")
+    problems += check_refs(root)
     problems += check_lineage(TargetState, CurrentState, TlaInfo, root / "reference", TASK_RESULTS)
     for p in problems:
         click.echo(p, err=True)

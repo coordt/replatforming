@@ -119,7 +119,7 @@ which can be retired.
 ## Readiness investigations
 
 Readiness investigations answer the question "what has already been done?"
-They are skills in `skills/` and can run at any time.
+They are agent skills, [not built yet](flow-planning.md#what-is-not-built-yet), and can run at any time.
 Their findings are evidence, and decision suggestions may cite them.
 
 A post-deployment investigation is a discovery mode.
@@ -154,7 +154,6 @@ Each run of the target-state agent:
 5. Writes `data/<tla>/target_state.yaml`.
    A value derived from a decision cites that decision's item ID,
    and the fingerprint of each slice goes in `meta.fingerprints`.
-6. Opens and closes decision tickets.
 
 ### Configuration
 
@@ -192,7 +191,3 @@ Open questions (`open_questions_url`) are different: they are gaps in discovery,
   They use the same files and mechanism and return discovery to the loop.
   Affected tickets are handled as described in the
   [transformation document](flow-transformation.md#when-the-target-state-changes).
-
-## What is not built yet
-
-The tools in `tools/`, and the transformation lists in `../reference/capabilities.yaml`, still need to be written.

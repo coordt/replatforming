@@ -1,16 +1,16 @@
 # Task catalog (ADR 0023). Every task id other than decision tasks, which come from decisions.yaml.
-# Drafted from docs/migration-checklist.md. The mechanism is in docs/flow-planning.md#the-task-catalog.
+# The mechanism is in docs/flow-planning.md#the-task-catalog.
 #
 # Entry fields: scope, group, executor (skill or human {role, instructions}), trigger (always,
 # {applies_when: ...} or capability_outcome), requires (task id, {task, when} or {transformations: application}),
 # environments_in_order, changes_repository, reads (the layers, infrastructure and application, whose
 # slices its nodes read; [] reads none).
 #
-# groups: task group id -> title, in display order. A group is a display label (the checklist's parents),
+# groups: task group id -> title, in display order. A group is a display label,
 # never a phase: it orders and gates nothing. Each group's tasks sit together, in `groups` order.
 #
 # Order matters: each repository's transformation chain follows this file's order,
-# so mirror_repo is the first application-changing task and App Repo modernization keeps the checklist's order.
+# so mirror_repo is the first application-changing task and App Repo modernization tasks run in the order listed.
 meta:
   version: "1.0"
 

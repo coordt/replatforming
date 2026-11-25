@@ -26,7 +26,6 @@ content-type = "text/markdown"
 dev = [
     "uv",
     "ruff",
-    "pre-commit",
 ]
 
 test = [
@@ -92,25 +91,6 @@ python_files = [
     "*_test.py",
     "tests.py",
 ]
-
-[tool.interrogate]
-ignore-init-method = true
-ignore-init-module = false
-ignore-magic = true
-ignore-semiprivate = false
-ignore-private = false
-ignore-property-decorators = false
-ignore-module = false
-ignore-nested-functions = true
-ignore-nested-classes = true
-ignore-setters = false
-fail-under = 90
-exclude = ["setup.py", "docs", "build"]
-ignore-regex = ["^get$", "^mock_.*", ".*BaseClass.*"]
-verbose = 0
-quiet = false
-whitelist-regex = []
-color = true
 
 [tool.ty.src]
 exclude = ["tests"]

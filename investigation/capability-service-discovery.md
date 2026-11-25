@@ -43,7 +43,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Unknowns and conflicts`.
 Use a compact table per repository (`Client or bean`, `Service id`, `Configuration`, `Evidence`).
 Say `none found in source` for a repository with nothing.
-Cite each finding once with the normalized citation format used by the other capability investigations.
+Cite each finding once with the normalized citation format in [capability-security.md](capability-security.md).
 
 On rerun, refresh affected repositories, preserve unrelated findings,
 and flag conflicts rather than overwriting either side.

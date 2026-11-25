@@ -136,7 +136,7 @@ def test_is_valid_email(email, expected):
     assert is_valid_email(email) == expected
 ```
 
-### 5) Mocking (pytest-mock)
+### 5) Mocking (unittest.mock)
 
 ```python
 # api_client.py
@@ -150,15 +150,16 @@ class APIClient:
 
 ```python
 # tests/test_api_client.py
+from unittest.mock import patch
+
 from api_client import APIClient
 
 
-def test_returns_json(mocker):
-    mock_resp = mocker.Mock()
-    mock_resp.json.return_value = {"key": "value"}
-    mocker.patch("requests.get", return_value=mock_resp)
+def test_returns_json():
+    with patch("requests.get") as mock_get:
+        mock_get.return_value.json.return_value = {"key": "value"}
 
-    assert APIClient().get_data("http://x") == {"key": "value"}
+        assert APIClient().get_data("http://x") == {"key": "value"}
 ```
 
 ### 6) Exceptions
@@ -183,21 +184,7 @@ def test_divide(a, b, expect, answer):
 
 For more information refer to @testing-exceptions.md
 
-### 7) Async
-
-```python
-import pytest
-
-
-@pytest.mark.asyncio
-async def test_do_something_returns_expected_result():
-    res = await library.do_something()
-    assert res == b"expected result"
-```
-
-For more information refer to @testing-async-code.md
-
-### 8) tmp_path
+### 7) tmp_path
 
 ```python
 def test_write_text_is_successful(tmp_path):
@@ -208,7 +195,7 @@ def test_write_text_is_successful(tmp_path):
 
 For more details refer to @temporary-files-and-dirs.md
 
-### 9) conftest.py
+### 8) conftest.py
 
 Use `conftest.py` to share fixtures; pytest auto-discovers it.
 
@@ -275,7 +262,7 @@ tests/
 ## Coverage
 
 ```sh
-uv run pytest --cov-report=term-missing tests/
+uv run --project tools/rp-schema pytest --cov-report=term-missing tests/
 ```
 
 For coverage thresholds, critical path rules, and avoiding coverage theater refer to @tdd-best-practices.md
