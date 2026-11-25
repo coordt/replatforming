@@ -64,10 +64,23 @@ Creates the API's app registration in Entra, in each target environment.
 Scope `environment`.
 Environments are onboarded in order: DEV, then UAT, then PROD.
 
-- **client_id:** The client ID of the app registration.
-  It is the `aud` of a v2.0 access token, so it sources `authorization.token_contract.by_environment.*.audience`.
-  The App ID URI is left at its default.
-- **ticket:** URL of the ticket that onboarded the environment.
+<!-- rp-schema:fields EntraOnboarding -->
+<!-- rumdl-disable MD013 -->
+<a id="entraonboarding"></a>
+
+- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **environments:** Map of target environment name to its result. An environment without an entry is not onboarded yet. See [`EntraOnboardingEnvironment`](data-task-results.md#entraonboardingenvironment).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields EntraOnboardingEnvironment -->
+<!-- rumdl-disable MD013 -->
+<a id="entraonboardingenvironment"></a>
+
+- **client_id:** Client ID of the API's app registration. It is the `aud` of a v2.0 access token, so it sources `authorization.token_contract.by_environment.*.audience`. The App ID URI is left at its default.
+- **ticket:** URL of the ticket that produced this result.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 The `app_registration` readiness check passes for an environment when `task_results/entra_onboarding.yaml` has an entry
 for it.
@@ -99,15 +112,44 @@ environments:
     ticket: https://github.com/example/replatforming/issues/91
 ```
 
-- **networks:** Map of VNet name to the deployed `azure` VNet: its `subscription`, `cidr` and `subnets`,
-  a map of subnet name to `cidr`, optional `delegation` and optional `description`.
-  They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`,
-  which is known before deployment.
-  The target-state agent compares the two and confirms the seed.
-- **data_stores:** Map of migrated data store name to its deployed endpoint (`ip` and `ports`).
-  It sources `data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from.
-  Kept stores are not listed, because their endpoint is decided.
-- **ticket:** URL of the ticket that produced the result.
+<!-- rp-schema:fields InfrastructureDeployed -->
+<!-- rumdl-disable MD013 -->
+<a id="infrastructuredeployed"></a>
+
+- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **environments:** Map of target environment name to its result. An environment without an entry is not deployed yet. See [`InfrastructureDeployedEnvironment`](data-task-results.md#infrastructuredeployedenvironment).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields InfrastructureDeployedEnvironment -->
+<!-- rumdl-disable MD013 -->
+<a id="infrastructuredeployedenvironment"></a>
+
+- **networks:** Map of VNet name to the deployed `azure` VNet. They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`, which is known before deployment. The target-state agent compares the two and confirms the seed. See [`DeployedAzureNetwork`](data-task-results.md#deployedazurenetwork).
+- **data_stores:** Map of migrated data store name to its deployed endpoint. It sources `data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from. Kept stores are not listed, because their endpoint is decided. See [`Destination`](data-decisions.md#destination).
+- **ticket:** URL of the ticket that produced this result.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields DeployedAzureNetwork -->
+<!-- rumdl-disable MD013 -->
+<a id="deployedazurenetwork"></a>
+
+- **subscription:** The Azure subscription.
+- **cidr:** Address range of the VNet.
+- **subnets:** Map of subnet name to subnet. See [`DeployedAzureSubnet`](data-task-results.md#deployedazuresubnet).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields DeployedAzureSubnet -->
+<!-- rumdl-disable MD013 -->
+<a id="deployedazuresubnet"></a>
+
+- **cidr:** Address range of the subnet.
+- **delegation:** The Azure service the subnet is delegated to. Optional.
+- **description:** What the subnet is for. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 The `infrastructure_endpoints` readiness check passes for an environment
 when `task_results/infrastructure_deployed.yaml` has an entry for it.

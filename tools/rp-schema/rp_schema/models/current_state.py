@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import Field
 
 from .base import Maybe, Meta, Model, Opt
+from .decisions import Destination  # ruff: ignore[typing-only-first-party-import] -- pydantic needs it at runtime
 
 # ---- repositories ----
 
@@ -42,14 +43,14 @@ class Description(Model):
     )
 
 
-class Probe(Model):
+class ProbeEndpoint(Model):
     """A health probe endpoint evident in source."""
 
     port: int = Field(description="Port the probe listens on.", examples=[443])
     path: str = Field(description="Path of the probe endpoint.", examples=["/health"])
 
 
-ProbeValue = Maybe[Probe | Literal["absent"]]
+ProbeValue = Maybe[ProbeEndpoint | Literal["absent"]]
 
 
 class RuntimeBehavior(Model):
@@ -196,7 +197,7 @@ class ConfigBehavior(Model):
     )
 
 
-class Consumer(Model):
+class CodeConsumer(Model):
     """Code that consumes a config item or provides a capability."""
 
     file: str = Field(
@@ -254,7 +255,7 @@ class ConfigItem(Model):
     access: Maybe[Literal["env_var", "property_injection", "file_read", "sdk_call", "service_binding"]] = Field(
         description="How the code consumes the item."
     )
-    consumers: Opt[list[Consumer]] = Field(
+    consumers: Opt[list[CodeConsumer]] = Field(
         default=None,
         description=(
             "Records tracing the item to the code that consumes it and the capability that code provides. A key "
@@ -297,7 +298,7 @@ class Capability(Model):
         description="The mechanisms the code uses today, each from the capability's `detects` in the catalog.",
         examples=[["ldap"]],
     )
-    consumers: list[Consumer] = Field(
+    consumers: list[CodeConsumer] = Field(
         min_length=1, description="Records with `file`: the code that provides or relies on the capability."
     )
 
@@ -396,7 +397,7 @@ class LdapLookup(Model):
         description="Test files that cover the lookup.",
         examples=[["src/test/java/example/UserServiceTest.java"]],
     )
-    consumers: Opt[list[Consumer]] = Field(default=None, description="Records with `file` and `capability`.")
+    consumers: Opt[list[CodeConsumer]] = Field(default=None, description="Records with `file` and `capability`.")
 
 
 class UrlMapping(Model):
@@ -451,7 +452,7 @@ class AuthzResource(Model):
     actions: list[AuthzAction] = Field(description="Authorization rules on the resource.")
 
 
-class Authorization(Model):
+class CurrentAuthorization(Model):
     """The authorization rules the repository enforces or depends on, such as OES policy."""
 
     oes_resource_url_map: Opt[list[UrlMapping]] = Field(
@@ -514,7 +515,7 @@ class Repository(Model):
             "completely in the target state."
         ),
     )
-    authorization: Opt[Maybe[Literal["none"] | Authorization]] = Field(
+    authorization: Opt[Maybe[Literal["none"] | CurrentAuthorization]] = Field(
         default=None,
         description=(
             "The authorization rules the repository enforces or depends on. `none`: nothing found. "
@@ -561,7 +562,7 @@ class Hosting(Model):
     )
 
 
-class DataStore(Model):
+class CurrentDataStore(Model):
     """A data store used by the application. Consumers link back to repositories by name."""
 
     name: str = Field(description="Name of the data store.", examples=["tst-orders"])
@@ -583,14 +584,7 @@ class DataStore(Model):
     )  # for example liquibase, none
 
 
-class Destination(Model):
-    """An endpoint address and ports."""
-
-    ip: str = Field(description="Endpoint IP address.", examples=["192.168.1.1"])
-    ports: list[int] = Field(description="Ports used at the endpoint.", examples=[[22]])
-
-
-class Integration(Model):
+class CurrentIntegration(Model):
     """An inbound or outbound connection the migration must preserve or re-route."""
 
     name: str = Field(description="Name of the integration.", examples=["Nightly settlement file"])
@@ -696,7 +690,9 @@ class DeploymentApp(Model):
 
     app_name: str = Field(description="The `name` in the manifest.", examples=["my-app"])
     manifest_path: str = Field(
-        description="The path to the manifest in the repository.", examples=["manifest-prod.yml"]
+        description="The path to the manifest in the repository. The `vars-file` path, if any, goes in the "
+        "evidence file.",
+        examples=["manifest-prod.yml"],
     )
     normalized_from: Opt[list[str]] = Field(
         default=None,
@@ -764,8 +760,8 @@ class CurrentState(Model):
     dependency_lifecycles: list[DependencyLifecycle] = Field(
         description="Analysis of all the repository dependencies, their current lifecycle state, and current versions."
     )
-    data_storage: list[DataStore] = Field(description="Data stores used by the application.")
-    integrations: list[Integration] = Field(
+    data_storage: list[CurrentDataStore] = Field(description="Data stores used by the application.")
+    integrations: list[CurrentIntegration] = Field(
         description="Inbound and outbound connections the migration must preserve or re-route."
     )
     environments: list[str] = Field(

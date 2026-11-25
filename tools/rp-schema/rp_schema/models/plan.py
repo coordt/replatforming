@@ -51,15 +51,22 @@ class NodeKey(Model):
 class Edge(Model):
     """One entry in a node's `requires`: the node it waits on, and what produced the edge."""
 
-    node: NodeKey = Field(description="Key of the required node. It must be a node in the same file.")
+    node: NodeKey = Field(
+        description="Key of the required node, in the same shape as a node's key. It must be a node in the same "
+        "file, and not the node itself."
+    )
     kind: Literal["requires", "environments_in_order", "same_repository", "follow_up"] = Field(
         description=(
-            "What produced the edge: `requires` (declared in `tasks.yaml`), `environments_in_order`, "
-            "`same_repository` (a transformation chain), or `follow_up` (a follow-up waiting on its predecessor)."
+            "What produced the edge. `requires` is a `requires` declared in `reference/tasks.yaml`; "
+            "`environments_in_order` is the task's node for the previous environment; `same_repository` is the "
+            "previous transformation in a transformation chain; `follow_up` is a follow-up waiting on its "
+            "predecessor."
         )
     )
     when: Opt[EdgeCondition] = Field(
-        default=None, description="Edge condition of a conditional `requires`. Only on `kind: requires`."
+        default=None,
+        description="Edge condition of a conditional `requires`. Only a `requires` edge may have one. "
+        "The set is the same one the task catalog's `requires` uses.",
     )
 
     @model_validator(mode="after")
@@ -86,8 +93,9 @@ class Node(NodeKey):
     fingerprints: dict[str, str] = Field(
         default_factory=dict,
         description=(
-            "Map of slice name to hash of the slices the node reads. Tracks the current values until the "
-            "node is complete, then freezes."
+            "Map of slice name to hash for the slices of `target_state.yaml` the node reads, which come from the "
+            "task's `reads`. Tracks the current values until the node is complete, then freezes. Excludes the "
+            "fields sourced from the node's own task id."
         ),
         examples=[{"application.DEV.repo1": "71d4b8fa"}],
     )

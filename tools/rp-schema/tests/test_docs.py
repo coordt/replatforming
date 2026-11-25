@@ -7,8 +7,8 @@ from click.testing import CliRunner
 from pydantic import Field
 
 from rp_schema.cli import cli
-from rp_schema.docs import docs_problems
-from rp_schema.models import Maybe, Opt  # ruff: ignore[typing-only-first-party-import]
+from rp_schema.docs import SKIP, docs_problems, reachable
+from rp_schema.models import FILE_MODELS, Maybe, Opt
 from rp_schema.models.base import Model
 
 if TYPE_CHECKING:
@@ -127,12 +127,17 @@ def test_only_top_level_docs_are_scanned(tmp_path):
     assert run(tmp_path, write=True) == []
 
 
+def test_model_class_names_are_unique():
+    """Seam: regions are keyed by class name, so two reachable classes must not share one."""
+    names = [c.__name__ for c in reachable(FILE_MODELS)]
+    assert len(names) == len(set(names))
+
+
 def test_cli_docs_writes_then_checks(tmp_path):
     """Seam: cli_docs_writes_then_checks."""
     (tmp_path / "docs").mkdir()
-    (tmp_path / "docs" / "data-readiness.md").write_text(
-        f"{OPEN.format('Readiness')}\n{CLOSE}\n{OPEN.format('CheckResult')}\n{CLOSE}\n", encoding="utf-8"
-    )
+    names = sorted({c.__name__ for c in reachable(FILE_MODELS)} - SKIP)
+    (tmp_path / "docs" / "all.md").write_text("".join(f"{OPEN.format(n)}\n{CLOSE}\n" for n in names), encoding="utf-8")
     r = CliRunner()
     assert r.invoke(cli, ["docs", "--check", "--root", str(tmp_path)]).exit_code == 1
     assert r.invoke(cli, ["docs", "--root", str(tmp_path)]).exit_code == 0
