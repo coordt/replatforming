@@ -120,7 +120,7 @@ When task A requires task B:
 - Dimensions both scopes have must match.
   `app_deploy_ckp(UAT, repo1)` requires `infrastructure_deploy(UAT)`.
 - A dimension only B has expands to all of B's nodes.
-  The TLA-scoped final verification requires every `app_deploy_ckp(environment, repository)`.
+  A TLA-scoped task that requires `infrastructure_deployed` waits for every `infrastructure_deployed(environment)`.
 - A dimension only A has adds no constraint.
   `java17_upgrade(repo1)` requires the single `tla_access` node.
 

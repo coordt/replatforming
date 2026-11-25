@@ -27,7 +27,8 @@ Each task has:
   (an owning `role` and an `instructions` document).
 - **trigger:** `always`, `applies_when` (the shared condition shape), or `capability_outcome`
   (the task is named in a capability outcome's `transformations`, ADR 0022).
-- **requires:** the task ids it depends on, each optionally limited by a named condition.
+- **requires:** the task ids it depends on, each optionally limited by a named condition,
+  or the selector under [Edges](#edges).
 - **environments_in_order:** when true,
   the task's node for an environment requires its node for the previous environment.
 - **changes_repository:** for a transformation, either `application` (the repository of its node) or `infrastructure`
@@ -147,9 +148,9 @@ For an edge A → B, the planner evaluates B's trigger:
 - If it holds, the edge is created.
 - If it can't be evaluated yet, A is `waiting_on_inputs`.
 - If it's false, or B's node is `withdrawn` while A is live, the planner fails, and so does CI.
-  A task the selector stands for is the exception to a false trigger.
   The catalog is wrong, and the error message names the edge.
   A dependency that may legitimately be absent needs a named edge condition.
+  A task the selector stands for is the exception: a false trigger leaves it out.
 
 `rp-schema check` catches the static cases.
 An unconditional `requires` needs B's trigger to be either `always` or the same as A's.
