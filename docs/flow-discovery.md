@@ -141,7 +141,7 @@ Each run of the target-state agent:
 1. Applies each `capability_disposition` item
    (retain, replace with a mechanism, or retire)
    and the catalog `../reference/capabilities.yaml` to the current capabilities,
-   to produce [target capabilities](../data-target-state.md#target-capabilities).
+   to produce [target capabilities](data-target-state.md#target-capabilities).
    An example is "directory lookup: LDAP → Microsoft Graph".
 2. Collects the configuration contracts of the target mechanisms from `capabilities.yaml#contracts`.
    A contract lists logical settings, each with a purpose, a sensitivity hint, and a required flag.
@@ -187,7 +187,7 @@ Open questions (`open_questions_url`) are different: they are gaps in discovery,
   The Git commit, not the ticket, is the decision.
 - `target_state.yaml` is recomputed from the current `../reference` on every run.
   A rule change therefore applies on the next run and may reopen the layers it affects.
-  The [phase gate](../data-phase-gate.md#gate-scope) tracks completion per layer and environment.
+  The [phase gate](data-phase-gate.md#gate-scope) tracks completion per layer and environment.
 - Decisions can also arise in planning and transformation, including from readiness results.
   They use the same files and mechanism and return discovery to the loop.
   Affected tickets are handled as described in the

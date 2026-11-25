@@ -12,6 +12,7 @@ enable = [
     "MD022",  # Blanks around headings
     "MD025",  # Single title
     "MD032",  # Blanks around lists
+    "MD057",  # Relative links point to existing files
 ]
 
 # List of rules to disable (uncomment and modify as needed)
@@ -74,3 +75,7 @@ reflow-mode = "semantic-line-breaks"
 # [MD044]
 # names = ["rumdl", "Markdown", "GitHub"]  # Proper names that should be capitalized correctly
 # code-blocks = false  # Check code blocks for proper names (default: false, skips code blocks)
+
+[per-file-ignores]
+# Vendored text: its relative links point into the vendor docs site.
+"reference/ldap-entra-reference.md" = ["MD057"]
