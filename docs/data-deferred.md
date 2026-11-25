@@ -19,6 +19,3 @@ These were considered and intentionally left for a later revision:
 - Completing `identity_crosswalk` and `external_user_identity`. [decisions.yaml](../reference/decisions.yaml) defines
   only minimal fields (`from` and `method` for the crosswalk, `subject_claim` for external identity).
   Whatever else a human decides for external users is still open.
-- Completing `reference/infrastructure-configurations.yaml`.
-  It lists only `key_vault` and `service_bus`.
-  The rest come from the Opinionated Core Infra repository.

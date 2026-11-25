@@ -737,12 +737,12 @@ Example:
 ```yaml
 infrastructure:
   configurations:
-    key_vault:
+    core:
       needed: true
       rationale: Holds the secrets listed in `key_vault_secrets`.
-    service_bus:
+    aks:
       needed: false
-      rationale: No messaging integrations were found.
+      rationale: The target platform is aca.
 ```
 
 Configurations are based on the

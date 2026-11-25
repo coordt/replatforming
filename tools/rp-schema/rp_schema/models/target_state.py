@@ -935,7 +935,7 @@ class Infrastructure(Model):
             "Map of configuration name to configuration record, indicating if and why the configuration is "
             "needed. Based on the Opinionated Core Infra repository."
         ),
-        examples=[{"key_vault": {"needed": True}, "service_bus": {"needed": False}}],
+        examples=[{"core": {"needed": True}, "aks": {"needed": False}}],
         json_schema_extra={"x-keys": [{"rule": "infrastructure-configurations.yaml#configurations"}]},
     )
 

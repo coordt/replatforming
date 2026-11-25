@@ -414,11 +414,15 @@ decisions:
         needed: {type: boolean}
         rationale: {type: string, minLength: 1}
     suggestion: >
-      key_vault needed when any config item is decided key_vault_secret. service_bus needed when an
-      integration or the evidence indicates messaging. Other configurations have no suggestion.
+      Use each configuration's suggested_needed_when in reference/infrastructure-configurations.yaml,
+      then add everything in its requires.
     feeds: [infrastructure.configurations]
     checks:
       - check: Every configuration in reference/infrastructure-configurations.yaml has an item.
+      - check: >
+          When a configuration is needed true, every configuration in its requires is also needed true
+          for the same TLA.
+      - check: aks is needed exactly when target_platform is ckp, and aca exactly when it is aca.
 
   runtime_profile:
     question: How do we size each repository in each environment?

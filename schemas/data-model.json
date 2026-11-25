@@ -3591,11 +3591,11 @@
           "description": "Map of configuration name to configuration record, indicating if and why the configuration is needed. Based on the Opinionated Core Infra repository.",
           "examples": [
             {
-              "key_vault": {
-                "needed": true
-              },
-              "service_bus": {
+              "aks": {
                 "needed": false
+              },
+              "core": {
+                "needed": true
               }
             }
           ],
