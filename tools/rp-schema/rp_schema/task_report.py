@@ -11,6 +11,7 @@ from .models.catalogs import AppliesWhen, Task
 from .task_check import _tasks
 
 CAPABILITY_OUTCOME = "capability_outcome"
+COLUMNS = ["group", "id", "scope", "executor", "requires"]
 
 
 def _label(tid: str, t: Task) -> str:
@@ -66,7 +67,18 @@ def task_report(reference: Path) -> tuple[dict, list[str]]:
             if prev := chain_last.get(t.changes_repository):
                 edges.append({"from": prev, "to": me, "kind": "chain"})
             chain_last[t.changes_repository] = me
-    return {"groups": groups or {}, "nodes": nodes, "edges": edges}, problems
+    titles = groups or {}
+    rows = [
+        [
+            titles.get(t.group, t.group),
+            tid,
+            t.scope,
+            t.executor.human.role if t.executor.human else "skill",
+            "; ".join(r if isinstance(r, str) else f"{r.task} (when: {r.when})" for r in t.requires),
+        ]
+        for tid, t in tasks.items()
+    ]
+    return {"groups": titles, "nodes": nodes, "edges": edges, "columns": COLUMNS, "rows": rows}, problems
 
 
 ARROW = {"requires": "-->", "trigger": "-->", "conditional": "-.->", "chain": "==>"}
@@ -115,6 +127,8 @@ def render_html(report: dict) -> str:
     data = {
         "edges": report["edges"],
         "nodes": report["nodes"],
+        "columns": report["columns"],
+        "rows": report["rows"],
         # keyed "<chain><groups>" as 0/1, one Mermaid text per toggle combination
         "mermaid": {
             f"{c:d}{g:d}": to_mermaid(report, chain=c, groups=g) for c in (True, False) for g in (True, False)
