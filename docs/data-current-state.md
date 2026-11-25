@@ -437,6 +437,23 @@ Each listed capability raises one [`capability_disposition`](../reference/decisi
 
 [Adding a capability](adding-a-capability.md) is a catalog change.
 
+The capability ids are the ids in [`reference/capabilities.yaml`](../reference/capabilities.yaml):
+
+<!-- rp-schema:catalog capabilities -->
+- `security` (NTAppSec, OES, token authentication, mTLS, service-to-service authentication,
+  principal attributes and emulation, policy caching, browser and session protections, HTTP and JSON/XML validation).
+- `directory_lookup`.
+- `data_access`.
+- `edge_routing` (Zuul 1, PCF route services).
+- `service_discovery` (Eureka client, Ribbon).
+- `configuration_loading` (Config Server client, VCAP_SERVICES, PCF user-provided services, Spring Cloud Connectors).
+- `resilience` (Hystrix).
+- `application_logging`.
+- `health_reporting`.
+- `messaging`.
+- `schema_migration`.
+<!-- /rp-schema -->
+
 [LDAP lookups](#repository-ldap-lookups) and [authorization](#repository-authorization) are the detail records
 for the matching capabilities.
 

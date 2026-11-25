@@ -25,6 +25,7 @@ Each entry records the URL of the ticket that produced it.
 The shape of each task id's file is a model in `rp-schema` (`rp_schema/models/task_results.py`),
 and the file is migrated like the other versioned files.
 
+<!-- rp-schema:example EntraOnboarding -->
 ```yaml
 meta:
   schema_version: 1
@@ -93,6 +94,7 @@ Scope `environment`.
 It runs when the environment's `infrastructure_deployed` readiness check is `done`,
 and its evidence is `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
 
+<!-- rp-schema:example InfrastructureDeployed -->
 ```yaml
 environments:
   DEV:
