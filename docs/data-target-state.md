@@ -106,58 +106,69 @@ deployment:
 
 ## Fields
 
-- **meta.schema_version:** The schema version of the file.
-- **meta.fingerprints:** A map of slice name to fingerprint, written by the target-state agent.
-  See [Slices and fingerprints](#slices-and-fingerprints).
-- **infrastructure_repos:** A list of infrastructure repository URLs, copied from `tla_info.infrastructure_repos`.
-  Whether each exists is the `infrastructure_repo` [readiness check](data-readiness.md).
-- **isolation_zone_repo:** The isolation zone repository URL, copied from `tla_info.isolation_zone_repo`.
-  Whether it exists is the `isolation_zone` [readiness check](data-readiness.md).
-- **on_prem_access_required:** `true` or `false`, copied from `tla_info.on_prem_access_required`.
-  It is `true` when the target state needs access to the on-prem network.
-  When `true`, `networks` includes the `on_prem` record from `reference/networks.yaml`.
-- **networks:** A map of environment name to a list of [network records](#network-and-naming).
-- **application_repos:** A mapping of application repository names to
-  [application repo records](#application-repo-records).
-- **target_platform:** `aca` or `ckp`.
-- **environments:** A list of environments used in the target state.
-  For example, `DEV`, `UAT`, `PROD`.
-  This is also the rollout order.
-- **environment_mapping:** A map of each target environment name to the `current_state.environments` name it replaces,
-  or `new`.
-  Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses
-  the target names, and the gate fails on a name that matches no target environment.
-- **regions:** A list of target regions.
-- **infrastructure:** Requirements for building the [infrastructure](#infrastructure).
-- **key_vault_secrets:** A list of [Key Vault secret](#target-configuration) records.
-- **app_config_keys:** A list of [App Config key](#target-configuration) records.
-- **retired_config:** A list of [retired configuration](#retired-configuration) records.
-- **capabilities:** A list of [target capability](#target-capabilities) records.
-- **data_storage:** A list of [target data store](#target-data-stores) records.
-- **integrations:** A list of [target integration](#target-integrations) records.
-- **flows:** A list of [network flows](#network-flows) covering the integrations and data stores that cross networks,
-  in the [application layer](#layers).
-- **workload_identity:** A map of environment name to the identity that calls the directory and other Azure services.
-  Always present, with no entries when no attribute is an `approved_directory_lookup`.
-  See [Target identity and authorization](#target-identity-and-authorization).
-- **authorization:** The token contract, roles, claims, APIM policy references, identity crosswalk,
-  and external user identity.
-  See [Target identity and authorization](#target-identity-and-authorization).
-- **runtime_profile:** A map of an environment name to a map of repository name to a target runtime profile record.
-  It has the same `instances`, `cpu`, `memory`, `assumptions`,
-  and `notes` fields as the current state [runtime profile](data-current-state.md#runtime-profile),
-  and its `assumptions` explain how the sizing was derived from the current state.
-  It also has these target-only fields:
-  - **storage:** Required.
-    Disk or persistent storage required, or `unknown`.
-  - **autoscaling:** Optional record with `min` and `max` instance counts.
-    If absent, `instances` is fixed.
-  - **by_region:** Optional map of region name to a record with `instances` and `autoscaling`.
-    Keys must match `regions`.
-    If absent, the values apply to each region.
-- **deployment:** A map of an environment name to a map of repository name to a [deployment record](#deployment).
-  Present only when `target_platform` is `ckp`.
-  Sizing stays in `runtime_profile`.
+`meta` has `schema_version` and `fingerprints`, a map of slice name to fingerprint written by the target-state agent.
+See [Slices and fingerprints](#slices-and-fingerprints).
+Network, configuration, capability, identity, deployment and infrastructure fields are in the sections below.
+
+<!-- rp-schema:fields TargetState -->
+<!-- rumdl-disable MD013 -->
+<a id="targetstate"></a>
+
+- **meta:** Standard metadata section, plus section fingerprints. See `TargetMeta`.
+- **infrastructure_repos:** Infrastructure repository URLs. Whether each exists is the `infrastructure_repo` readiness check.
+- **isolation_zone_repo:** The isolation zone repository URL. Whether it exists is the `isolation_zone` readiness check.
+- **on_prem_access_required:** `true` when the target state needs access to the on-prem network, in which case `networks` includes the `on_prem` record. May be `unknown`.
+- **networks:** Map of environment name to a list of network records. Keys must match `environments`, and `name` is unique within an environment. May be `unknown`. See [`AzureNetwork`](data-target-state.md#azurenetwork), [`OnPremNetwork`](data-target-state.md#onpremnetwork), [`CkpClusterNetwork`](data-target-state.md#ckpclusternetwork).
+- **application_repos:** Mapping of application repository name to application repo record. See [`ApplicationRepo`](data-target-state.md#applicationrepo).
+- **target_platform:** The target platform. One of `aca`, `ckp`. May be `unknown`.
+- **environments:** Environments used in the target state. Also the rollout order. May be `unknown`.
+- **environment_mapping:** Map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment. May be `unknown`.
+- **regions:** Target regions. May be `unknown`.
+- **infrastructure:** Requirements for building the infrastructure. May be `unknown`. See [`Infrastructure`](data-target-state.md#infrastructure).
+- **key_vault_secrets:** The Key Vault secrets the target state needs. May be `unknown`. See [`KeyVaultSecret`](data-target-state.md#keyvaultsecret).
+- **app_config_keys:** The App Config keys the target state needs. May be `unknown`. See [`AppConfigKey`](data-target-state.md#appconfigkey).
+- **retired_config:** The config items removed in the target state. May be `unknown`. See [`RetiredConfig`](data-target-state.md#retiredconfig).
+- **capabilities:** What the code does in the target state, one record per capability. May be `unknown`. See [`TargetCapability`](data-target-state.md#targetcapability).
+- **data_storage:** The target data stores. May be `unknown`. See [`DataStore`](data-target-state.md#datastore).
+- **integrations:** The target integrations. May be `unknown`. See [`Integration`](data-target-state.md#integration).
+- **flows:** The network flows covering the integrations and data stores that cross networks. `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for the target environment. May be `unknown`. See [`Flow`](data-target-state.md#flow).
+- **workload_identity:** Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`. May be `unknown`. See [`WorkloadIdentity`](data-target-state.md#workloadidentity).
+- **authorization:** The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity. May be `unknown`. See [`Authorization`](data-target-state.md#authorization).
+- **runtime_profile:** Map of environment name to a map of repository name to a target runtime profile. May be `unknown`. See [`TargetRuntimeProfile`](data-target-state.md#targetruntimeprofile).
+- **deployment:** Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`. May be `unknown`. Optional. See [`TargetDeployment`](data-target-state.md#targetdeployment).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+### Target Runtime Profile
+
+A target runtime profile has the same `instances`, `cpu`, `memory`,
+`assumptions` and `notes` fields as the current state [runtime profile](data-current-state.md#runtime-profile),
+and its `assumptions` explain how the sizing was derived from the current state.
+It also has the target-only `storage`, `autoscaling` and `by_region` fields.
+
+<!-- rp-schema:fields TargetRuntimeProfile -->
+<!-- rumdl-disable MD013 -->
+<a id="targetruntimeprofile"></a>
+
+- **instances:** Number of running instances. May be `unknown`.
+- **cpu:** CPU allocation. May be `unknown`.
+- **memory:** Memory allocation. May be `unknown`.
+- **storage:** Disk or persistent storage required. May be `unknown`.
+- **autoscaling:** Instance-count bounds. If absent, `instances` is fixed. Optional. See [`Autoscaling`](data-decisions.md#autoscaling).
+- **by_region:** Map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. If absent, the values apply to each region. Optional. See [`RegionProfile`](data-target-state.md#regionprofile).
+- **assumptions:** How the sizing was derived from the current state. Optional.
+- **notes:** Anything else notable about the environment. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields RegionProfile -->
+<!-- rumdl-disable MD013 -->
+<a id="regionprofile"></a>
+
+- **instances:** Number of running instances in the region. Optional.
+- **autoscaling:** Instance-count bounds in the region. Optional. See [`Autoscaling`](data-decisions.md#autoscaling).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Slices and fingerprints
 
@@ -267,18 +278,50 @@ The kinds:
 and each key holds a list of candidate clusters.
 The file currently holds placeholder values only.
 
+<!-- rp-schema:fields AzureNetwork -->
+<!-- rumdl-disable MD013 -->
+<a id="azurenetwork"></a>
+
+- **name:** The name flows use to refer to the network. The VNet name.
+- **kind:** Network kind. One of `azure`.
+- **subscription:** The Azure subscription. May be `unknown`. Optional.
+- **cidr:** The address range of the VNet. May be `unknown`. Optional.
+- **subnets:** Map of subnet name to subnet. May be `unknown`. Optional. See [`AzureSubnet`](data-target-state.md#azuresubnet).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields AzureSubnet -->
+<!-- rumdl-disable MD013 -->
+<a id="azuresubnet"></a>
+
+- **cidr:** The address range of the subnet. May be `unknown`. Optional.
+- **delegation:** The Azure service the subnet is delegated to. `aca` runs in the subnet delegated to `Microsoft.App/environments`. Optional.
+- **description:** What the subnet is for. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields OnPremNetwork -->
+<!-- rumdl-disable MD013 -->
+<a id="onpremnetwork"></a>
+
 - **name:** The name flows use to refer to the network.
-- **kind:** `ckp_cluster`, `azure`, or `on_prem`.
-- **subscription:** The Azure subscription, for `ckp_cluster` and `azure`.
-- **hostnames:** On the `ckp_cluster` record, the hostnames the application is reached at,
-  which are the certificate subjects.
-- **namespace:** On the `ckp_cluster` record, the cluster namespace.
-- **egress_ranges:** On the `ckp_cluster` record, the addresses the application's traffic comes from.
-  They are the source of firewall flows.
-- **cidr:** For `azure`, the address range of the VNet.
-- **subnets:** For `azure`, a map of subnet name to `cidr`, optional `delegation`
-  (the Azure service the subnet is delegated to, a free string) and optional `description`.
-- **ranges:** For `on_prem`, the address ranges of the network.
+- **kind:** Network kind. One of `on_prem`.
+- **ranges:** The address ranges of the network. May be `unknown`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields CkpClusterNetwork -->
+<!-- rumdl-disable MD013 -->
+<a id="ckpclusternetwork"></a>
+
+- **name:** The name flows use to refer to the network.
+- **kind:** Network kind. One of `ckp_cluster`.
+- **namespace:** The cluster namespace. May be `unknown`. Optional.
+- **subscription:** The Azure subscription. May be `unknown`. Optional.
+- **hostnames:** The hostnames the application is reached at, which are the certificate subjects. May be `unknown`. Optional.
+- **egress_ranges:** The addresses the application's traffic comes from. They are the source of firewall flows. May be `unknown`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Target Configuration
 
@@ -313,12 +356,38 @@ A `remove` decision produces a [retired configuration](#retired-configuration) r
 While any config item is `open` or `stale`, `key_vault_secrets`, `app_config_keys`,
 and each `helm_values` are `pending_decision`.
 
-- **helm_values:** Under each application repo.
-  A list of records with `key` (the decision's `target_name`), `item` (the decision item ID), and `environments`.
-- **key_vault_secrets:** A TLA-level list of records with `name` (the decision's `target_name`), `delivery`, `items`
-  (a list of decision item IDs, more than one when repositories share a secret), `environments`, and `consumers`.
-- **app_config_keys:** A TLA-level list of records with `key` (the decision's `target_name`), `items`
-  (a list of decision item IDs, more than one when repositories share a key), `environments`, and `consumers`.
+<!-- rp-schema:fields HelmValue -->
+<!-- rumdl-disable MD013 -->
+<a id="helmvalue"></a>
+
+- **key:** The decision's `target_name`. May be `unknown`.
+- **item:** The decision item ID.
+- **environments:** Target environments the value applies to.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields KeyVaultSecret -->
+<!-- rumdl-disable MD013 -->
+<a id="keyvaultsecret"></a>
+
+- **name:** The secret name.
+- **delivery:** How the secret is delivered to the application. One of `env_var`, `mounted_file`, `app_reads_vault`.
+- **items:** Decision item IDs. More than one when repositories share a secret.
+- **environments:** Target environments the secret applies to.
+- **consumers:** Runtime producer-to-consumer links: the secret is the producer. Planning orders tickets only from these links. Optional. See [`Consumer`](data-target-state.md#consumer).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields AppConfigKey -->
+<!-- rumdl-disable MD013 -->
+<a id="appconfigkey"></a>
+
+- **key:** The decision's `target_name`.
+- **items:** Decision item IDs. More than one when repositories share a key.
+- **environments:** Target environments the key applies to.
+- **consumers:** Runtime producer-to-consumer links: the key is the producer. Planning orders tickets only from these links. Optional. See [`Consumer`](data-target-state.md#consumer).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ### Producer-consumer links
 
@@ -334,6 +403,15 @@ key_vault_secrets:
 
 `consumers` is the runtime producer→consumer link: the secret or key is the producer,
 and each record names the `repository` that reads it.
+
+<!-- rp-schema:fields Consumer -->
+<!-- rumdl-disable MD013 -->
+<a id="consumer"></a>
+
+- **repository:** Repository that reads the secret or key.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
 Planning uses these links only as conditions on `requires` edges, and they add no nodes:
 a repository's deployment waits for secret migration in an environment only if it consumes a secret delivered there.
 Helm values ship with the repository's own deployment, so they need no link.
@@ -351,10 +429,24 @@ retired_config:
 
 One record per `remove` config decision.
 
+<!-- rp-schema:fields RetiredConfig -->
+<!-- rumdl-disable MD013 -->
+<a id="retiredconfig"></a>
+
 - **item:** The config decision item ID.
 - **retired_capabilities:** The capabilities that justify the removal.
-- **consumers:** The `file` and `capability` records copied from the config record,
-  so a removal transformation knows which code to change.
+- **consumers:** The `file` and `capability` records of the code that uses the config item, so a removal transformation knows which code to change. See [`FileConsumer`](data-target-state.md#fileconsumer).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields FileConsumer -->
+<!-- rumdl-disable MD013 -->
+<a id="fileconsumer"></a>
+
+- **file:** The code that consumed the item.
+- **capability:** The capability that code provides.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 The target-state agent suggests `remove` only when the item has at least one consumer with a `capability`
 and every such capability is decided `retire`.
@@ -393,24 +485,31 @@ Each record is the TLA's [`capability_disposition`](../reference/decisions.yaml)
 Planning diffs current against target capabilities and emits the catalog's transformations for each outcome,
 per repository.
 
-- **capability:** The capability id, from the current state.
-- **status:** `retain`, `replace`, or `retire`: the decision's `disposition`.
-  `replace` means the same capability with a new mechanism.
-- **mechanism:** For `replace`, the target mechanism: the decision's `mechanism`,
-  a key of the capability's `mechanisms` in the catalog.
-- **from_mechanisms:** The mechanisms the code uses today, from the current state.
-- **repositories:** Repositories whose current `capabilities` list the id.
-- **reason:** Required for `retire`: the decision's `reason`.
-- **contract:** The configuration contract of the target mechanism,
-  from `capabilities.yaml#contracts.{capability}.{mechanism}`: the logical settings it needs, never values.
-  Absent when it needs none.
-  Each record has:
-  - **setting:** The logical name.
-  - **purpose:** What it is for.
-  - **sensitivity:** `secret`, `not_secret`, or `unknown`.
-    A hint, not a ruling: the human decides the destination in a [config decision](../reference/decisions.yaml).
-  - **required:** `true` or `false`.
-  - **item:** The ID of the `new` config item that binds the setting to a concrete name and store.
+<!-- rp-schema:fields TargetCapability -->
+<!-- rumdl-disable MD013 -->
+<a id="targetcapability"></a>
+
+- **capability:** The capability id from `reference/capabilities.yaml`.
+- **status:** What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it. One of `retain`, `replace`, `retire`.
+- **mechanism:** For `replace`, the target mechanism, a key of the capability's `mechanisms` in the catalog. Optional.
+- **from_mechanisms:** The mechanisms the code uses today.
+- **repositories:** Repositories that provide or rely on the capability.
+- **reason:** Required for `retire`. Optional.
+- **contract:** The configuration contract: the logical settings the capability needs. Absent when it needs none. Optional. See [`ContractSetting`](data-target-state.md#contractsetting).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields ContractSetting -->
+<!-- rumdl-disable MD013 -->
+<a id="contractsetting"></a>
+
+- **setting:** The logical name of the setting.
+- **purpose:** What the setting is for.
+- **sensitivity:** A hint, not a ruling: the human decides the destination in a config decision. One of `secret`, `not_secret`. May be `unknown`.
+- **required:** Whether the capability needs the setting. A required setting with no `item` fails the gate.
+- **item:** The ID of the `new` config item that binds the setting to a concrete name and store. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 A required setting with no `item` is a gate failure, so a setting cannot be forgotten.
 Capabilities with status `retire` drive [retired configuration](#retired-configuration).
@@ -455,31 +554,75 @@ Both are computed and are not edited by hand.
 While any item they depend on is `open` or `stale`, they are `pending_decision`.
 Each field of `authorization` comes from its own decision type, not from a single authorization file.
 
-- **workload_identity:** A map of environment name to a record with `type` and `permissions`.
-  Keys match `target_state.environments`.
-  Always present, with no entries when no attribute is an `approved_directory_lookup`.
-- **authorization.token_contract:** `token_type`, `allowed_callers`, `required_roles`, and `required_scopes`.
-  The token version is always 2.0, so it is not recorded.
-  `issuer`, `audience`, and `tenant` are computed per environment under `by_environment`,
-  a map of environment name to an `EnvironmentToken` with all three, with a key for every target environment.
-  `tenant` comes from `reference/entra-tenants.yaml`.
-  `audience` is the client ID of the API's app registration, the `aud` of a v2.0 access token,
-  from the [`entra_onboarding` task result](data-task-results.md#entra_onboarding).
-  It is `pending_task_result` until the target environment is onboarded.
-  `issuer` is `https://login.microsoftonline.com/{tenant}/v2.0`.
-- **authorization.roles:** The `app_role` of every `app_roles` item decided `app_role`.
-  Role definitions only.
-  Assigning principals to roles happens in Entra after deployment and is a readiness concern.
-- **authorization.claims:** The token claims: the targets of attributes decided `token_claim`.
-- **authorization.apim_policies:** The checks APIM enforces, computed from `token_contract`: issuer, audience, tenant,
-  `allowed_callers`, and `required_roles` when set.
-  There is no decision for it, and APIM enforces nothing else.
-- **authorization.identity_crosswalk:** `from` and `to`, plus the optional `method`
-  (`graph_attribute_match` or `mapping_table`) and, for `graph_attribute_match`, `graph_property`.
-  Absent when no lookup consumes the old directory key.
-- **authorization.external_user_identity:** `subject_claim`, which is minimal and incomplete.
-  The provider is always Okta.
-  Absent when no action has `caller_type: external_user`.
+The token version is always 2.0, so it is not recorded.
+`audience` comes from the [`entra_onboarding` task result](data-task-results.md#entra_onboarding).
+`authorization.roles` are role definitions only:
+assigning principals to roles happens in Entra after deployment and is a readiness concern.
+The external user identity provider is always Okta, and its `subject_claim` is minimal and incomplete.
+`workload_identity` is always present, with no entries when no attribute is an `approved_directory_lookup`.
+
+<!-- rp-schema:fields WorkloadIdentity -->
+<!-- rumdl-disable MD013 -->
+<a id="workloadidentity"></a>
+
+- **type:** Kind of identity.
+- **permissions:** Permissions the identity needs.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Authorization -->
+<!-- rumdl-disable MD013 -->
+<a id="authorization"></a>
+
+- **token_contract:** The token contract. May be `unknown`. Optional. See [`TokenContract`](data-target-state.md#tokencontract).
+- **roles:** The app roles of the authorization items. Role definitions only: assigning principals to roles happens in Entra after deployment. May be `unknown`. Optional.
+- **claims:** The claims the token carries. May be `unknown`. Optional.
+- **apim_policies:** The checks APIM enforces: issuer, audience, tenant, `allowed_callers`, and `required_roles` when set. There is no decision for it, and APIM enforces nothing else. May be `unknown`. Optional.
+- **identity_crosswalk:** The identity crosswalk. Absent when no lookup consumes the old directory key. May be `unknown`. Optional. See [`IdentityCrosswalk`](data-target-state.md#identitycrosswalk).
+- **external_user_identity:** The external user identity. Absent when no action has `caller_type: external_user`. May be `unknown`. Optional. See [`ExternalUserIdentity`](data-target-state.md#externaluseridentity).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields TokenContract -->
+<!-- rumdl-disable MD013 -->
+<a id="tokencontract"></a>
+
+- **token_type:** Type of token. One of `access_token`, `id_token`.
+- **allowed_callers:** Callers allowed to use the token contract.
+- **required_roles:** Roles the token must carry. Optional.
+- **required_scopes:** Scopes the token must carry. Optional.
+- **by_environment:** Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target environment. Optional. See [`EnvironmentToken`](data-target-state.md#environmenttoken).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields EnvironmentToken -->
+<!-- rumdl-disable MD013 -->
+<a id="environmenttoken"></a>
+
+- **issuer:** Token issuer, in the form `https://login.microsoftonline.com/{tenant}/v2.0`.
+- **audience:** Token audience: the client ID of the API's app registration, the `aud` of a v2.0 access token. `pending_task_result` until the target environment is onboarded to Entra.
+- **tenant:** Tenant ID, from `reference/entra-tenants.yaml`.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields IdentityCrosswalk -->
+<!-- rumdl-disable MD013 -->
+<a id="identitycrosswalk"></a>
+
+- **from_:** The old directory key.
+- **to:** The target claims it maps to. Optional.
+- **method:** How the crosswalk is performed. One of `graph_attribute_match`, `mapping_table`. Optional.
+- **graph_property:** The Graph property matched against. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields ExternalUserIdentity -->
+<!-- rumdl-disable MD013 -->
+<a id="externaluseridentity"></a>
+
+- **subject_claim:** Claim that carries the external user's subject.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Application Repo Records
 
@@ -495,14 +638,15 @@ application_repos:
         environments: [DEV, UAT, PROD]
 ```
 
-- **will_migrate:** true/false on whether this repository will be migrated.
-  It is `pending_decision` until that decision is `decided`, for every repository.
-  A repository decided `will_migrate: false` stays in `application_repos`,
-  with `will_migrate: false` and no `mirror_repo_url`.
-  Some repos are for old or replaced infrastructure or dependencies and do not require migration.
-- **mirror_repo_url:** The URL of the mirrored repository, or `create`.
-  Absent when `will_migrate` is false.
-- **helm_values:** The Helm values for this repository, see [target configuration](#target-configuration).
+<!-- rp-schema:fields ApplicationRepo -->
+<!-- rumdl-disable MD013 -->
+<a id="applicationrepo"></a>
+
+- **will_migrate:** Whether this repository will be migrated. `pending_decision` until the will migrate decision is decided, for every repository. Some repositories are for old or replaced infrastructure or dependencies and do not require migration. A repository decided false stays in `application_repos`, with no `mirror_repo_url`. May be `unknown`.
+- **mirror_repo_url:** The URL of the mirrored repository, or `create`. Absent when `will_migrate` is false. May be `unknown`. Optional.
+- **helm_values:** The Helm values for this repository. May be `unknown`. Optional. See [`HelmValue`](data-target-state.md#helmvalue).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Deployment
 
@@ -515,22 +659,77 @@ or the chart's value key paths; the Transformation phase maps this record to the
 Each workload renders to a Deployment, plus a Service and Ingress when it has `ingress`.
 While the decision item is `open` or `stale`, the record is `pending_decision`.
 
-- **workloads:** A list of workload records.
-  - **name:** Unique within the repository.
-  - **process_type:** The PCF process type, such as `web` or `worker`.
-  - **image:** The container image, or `pending_decision` until the mirror repository's pipeline produces it.
-  - **command, args:** Container command and arguments.
-    Absent when the image entrypoint runs.
-  - **ports:** Optional.
-    Container ports.
-  - **probes:** Optional `liveness`, `readiness`, and `startup` records with `type` (`http` or `tcp`), `port`, `path`
-    (optional, http only), `period_seconds`, `timeout_seconds`, and `failure_threshold`.
-  - **containers:** Extra (sidecar) containers with `name`, `image`, `command`, and `memory`.
-    Absent unless a human decided to keep a sidecar.
-  - **ingress:** Optional record with `host`, `path`, `service_port`, and `annotations`.
-    Absent for a workload with no routes.
-  - **termination_grace_seconds:** Optional.
-  - **labels, annotations:** Optional maps, from the manifest `metadata`.
+<!-- rp-schema:fields TargetDeployment -->
+<!-- rumdl-disable MD013 -->
+<a id="targetdeployment"></a>
+
+- **workloads:** The workloads for the repository. May be `unknown`. See [`Workload`](data-target-state.md#workload).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Workload -->
+<!-- rumdl-disable MD013 -->
+<a id="workload"></a>
+
+- **name:** Unique within the repository.
+- **process_type:** The PCF process type, such as `web` or `worker`.
+- **image:** The container image, or `pending_decision` until the mirror repository's pipeline produces it. May be `unknown`.
+- **command:** Container command. Absent when the image entrypoint runs. Optional.
+- **args:** Container arguments. Absent when the image entrypoint runs. Optional.
+- **ports:** Container ports. Defaults to `[8080]`. Optional.
+- **probes:** Liveness, readiness, and startup probes. Optional. See [`Probes`](data-target-state.md#probes).
+- **containers:** Extra (sidecar) containers. Absent unless a human decided to keep a sidecar. Optional. See [`Container`](data-target-state.md#container).
+- **ingress:** Absent for a workload with no routes. Optional. See [`Ingress`](data-target-state.md#ingress).
+- **termination_grace_seconds:** Termination grace period in seconds. Optional.
+- **labels:** Labels. Optional.
+- **annotations:** Annotations. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Probes -->
+<!-- rumdl-disable MD013 -->
+<a id="probes"></a>
+
+- **liveness:** Liveness probe. Optional. See [`Probe`](data-target-state.md#probe).
+- **readiness:** Readiness probe. Optional. See [`Probe`](data-target-state.md#probe).
+- **startup:** Startup probe. Optional. See [`Probe`](data-target-state.md#probe).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Probe -->
+<!-- rumdl-disable MD013 -->
+<a id="probe"></a>
+
+- **type:** Probe type. One of `http`, `tcp`.
+- **port:** Port to probe.
+- **path:** Path to probe. http only. Optional.
+- **period_seconds:** Seconds between probes. Optional.
+- **timeout_seconds:** Probe timeout in seconds. Optional.
+- **failure_threshold:** Consecutive failures before the probe fails. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Container -->
+<!-- rumdl-disable MD013 -->
+<a id="container"></a>
+
+- **name:** Container name.
+- **image:** Container image.
+- **command:** Container command. Optional.
+- **memory:** Container memory. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Ingress -->
+<!-- rumdl-disable MD013 -->
+<a id="ingress"></a>
+
+- **host:** Ingress host.
+- **service_port:** Service port the ingress targets.
+- **path:** Ingress path. Optional.
+- **annotations:** Ingress annotations. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Infrastructure
 
@@ -546,16 +745,27 @@ infrastructure:
       rationale: No messaging integrations were found.
 ```
 
-- **configurations:** A mapping of configuration names to configuration records.
-  Indicates if and why the configuration is needed.
-  Configurations are based on the
-  [Opinionated Core Infra repository](https://github.com/northerntrust-internal/apm0003302-azr-opinionated-core-infra).
+Configurations are based on the
+[Opinionated Core Infra repository](https://github.com/northerntrust-internal/apm0003302-azr-opinionated-core-infra).
+
+<!-- rp-schema:fields Infrastructure -->
+<!-- rumdl-disable MD013 -->
+<a id="infrastructure"></a>
+
+- **configurations:** Map of configuration name to configuration record, indicating if and why the configuration is needed. Based on the Opinionated Core Infra repository. See [`InfraConfiguration`](data-target-state.md#infraconfiguration).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ### Infrastructure Configuration
 
-- **needed:** true/false on whether this configuration is required by the infrastructure.
-- **rationale:** Optional.
-  Any notes on why `needed` is true or false.
+<!-- rp-schema:fields InfraConfiguration -->
+<!-- rumdl-disable MD013 -->
+<a id="infraconfiguration"></a>
+
+- **needed:** Whether this configuration is required by the infrastructure.
+- **rationale:** Any notes on why `needed` is true or false. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Target Data Stores
 
@@ -580,6 +790,22 @@ A migrated store (`disposition: migrate`) has a `deployed_endpoint` instead,
 from the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed),
 and it is `pending_task_result` until the target environment is deployed.
 
+<!-- rp-schema:fields DataStore -->
+<!-- rumdl-disable MD013 -->
+<a id="datastore"></a>
+
+- **name:** Name of the data store.
+- **source_environment:** The environment of the current data store record.
+- **disposition:** Whether the data moves or stays where it is. One of `migrate`, `keep`.
+- **target_service:** The service the data moves to. Optional.
+- **target_engine_version:** The engine version in the target service. Optional.
+- **migration_approach:** How the data moves. Optional.
+- **destination:** The endpoint of a kept store. Required when `disposition` is `keep`. Optional. See [`Destination`](data-decisions.md#destination).
+- **deployed_endpoint:** The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed in the target environment that `source_environment` maps to. Absent for a kept store. Optional. See [`Destination`](data-decisions.md#destination).
+- **item:** The decision item ID.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
 ## Target Integrations
 
 Example:
@@ -598,6 +824,17 @@ integrations:
 One record per [integration](data-current-state.md#integrations) that is not retired.
 `destinations` is optional, has the same shape as the current state record,
 and its keys match `target_state.environments`.
+
+<!-- rp-schema:fields Integration -->
+<!-- rumdl-disable MD013 -->
+<a id="integration"></a>
+
+- **name:** Name of the integration.
+- **disposition:** Whether the connection is kept as is or re-routed. One of `keep`, `reroute`.
+- **destinations:** Per-environment map of `ip` and `ports`. Keys match `environments`. Optional. See [`Destination`](data-decisions.md#destination).
+- **item:** The decision item ID.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Network Flows
 
@@ -619,17 +856,18 @@ It is computed, never edited by hand,
 with one record per environment for each target integration and each target data store that is not retired,
 and only where the source and destination networks differ.
 
-- **source_network:** The name of the network record the flow comes from, Derived from `networks`.
-  On `ckp` it is the `ckp_cluster` record, and the source addresses are its `egress_ranges`.
-  On `aca` it is the `azure` record containing the subnet delegated to `Microsoft.App/environments`,
-  and the source address is that subnet's `cidr`.
-  It is `unknown` when there is no such subnet.
-- **destination_network:** The name of the network record containing the destination.
-  For an on-prem destination, it is the record whose `ranges` contain the endpoint address.
-  For an `azure` destination, it is the VNet whose `cidr` contains it.
-  A destination inside the application's own VNet yields no flow.
-- **destination:** The endpoint and ports of the flow: a migrated store's `deployed_endpoint`,
-  a kept store's `destination`, or the integration's `destinations` entry.
+<!-- rp-schema:fields Flow -->
+<!-- rumdl-disable MD013 -->
+<a id="flow"></a>
+
+- **environment:** Target environment.
+- **kind:** What the flow serves. One of `integration`, `data_store`.
+- **item:** The decision item ID of the integration or data store.
+- **source_network:** The name of the network record the flow comes from. On `ckp` it is the `ckp_cluster` record, whose `egress_ranges` are the source. On `aca` it is the `azure` record containing the subnet delegated to `Microsoft.App/environments`, whose `cidr` is the source. `unknown` when there is no such subnet.
+- **destination_network:** The name of the network record containing the destination. For an on-prem destination, the record whose `ranges` contain the endpoint address. For an `azure` destination, the VNet whose `cidr` contains it.
+- **destination:** The endpoint address and ports the flow reaches. See [`Destination`](data-decisions.md#destination).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 Until `task_results/infrastructure_deployed.yaml` has an entry for the target environment,
 the target environment's flows are `pending_task_result`.

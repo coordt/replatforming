@@ -31,8 +31,8 @@ class Destination(Model):
 class Autoscaling(Model):
     """Instance-count bounds for autoscaling."""
 
-    min: int = Field(description="Minimum instance count.")
-    max: int = Field(description="Maximum instance count.")
+    min: int = Field(description="Minimum instance count.", examples=[4])
+    max: int = Field(description="Maximum instance count.", examples=[8])
 
 
 class CallingIdentity(Model):

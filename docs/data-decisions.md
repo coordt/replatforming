@@ -60,18 +60,109 @@ The ID is stable, and `target_state` records cite it.
 }
 ```
 
-- **suggestions:** Owned by the target-state agent, which rewrites this map on every run and never writes to `answers`.
-  A suggestion has the item's fields plus `raised_by`: the inputs behind it
-  (other item IDs, current-state fields, evidence files).
-  A suggestion may leave the item's fields absent when there is no recommendation.
-- **decisions:** The answers.
-  Owned by humans and the decision tool.
-  An answer has the item's fields plus:
-  - **decided_by:** The person who answered.
-    A BSC team member records it by committing, so the commit author may be someone else.
-    When it was answered comes from Git history.
-  - **fingerprint:** The fingerprint of the suggestion it answers.
-  - **added_by_hand:** `true` for an item a human added, which has no suggestion and no `fingerprint`.
+<!-- rp-schema:fields DecisionFile -->
+<!-- rumdl-disable MD013 -->
+<a id="decisionfile"></a>
+
+- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **suggestions:** Owned by the target-state agent, which rewrites this map on every run and never writes to `answers`. Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation. See [`DecisionItem`](data-decisions.md#decisionitem).
+- **answers:** Owned by humans and the decision tool. Keyed by the same item ID as `suggestions`. Accepting a suggestion means copying its fields here. Consumers read only this map. See [`DecisionItem`](data-decisions.md#decisionitem).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+A suggestion has the item's fields plus `raised_by`,
+and may leave the item's fields absent when there is no recommendation.
+An answer has the item's fields plus `decided_by` and `fingerprint`, or `added_by_hand`.
+The model carries the union of every catalog item property, all optional.
+The catalog schemas, which the phase gate runs, enforce which are required for which decision type.
+
+<!-- rp-schema:fields DecisionItem -->
+<!-- rumdl-disable MD013 -->
+<a id="decisionitem"></a>
+
+- **raised_by:** Suggestions only: the trigger that fired and the inputs behind it. Optional. See [`RaisedBy`](data-decisions.md#raisedby).
+- **decided_by:** Decisions only: the person who made the decision. A BSC team member records it by committing, so the commit author may be someone else. When it was made comes from Git history. Optional.
+- **fingerprint:** Fingerprint of the suggestion the decision answers. Absent when `added_by_hand` is true. Optional.
+- **added_by_hand:** `true` for an item a human added, which has no suggestion and no `fingerprint`. Optional.
+- **reason:** Why the choice was made, for example a human `remove`. Optional.
+- **will_migrate:** Whether the repository will be migrated. Optional.
+- **mirror_repo_url:** The URL of the mirrored repository, or the literal `create`. Checked by the catalog. Optional.
+- **target_platform:** The target platform. One of `aca`, `ckp`. Optional.
+- **environments:** Environment names the item applies to. Optional.
+- **environment_mapping:** Map of each target environment name to the current environment it replaces, or `new`. Optional.
+- **business_unit_abbr:** Confirmed business unit abbreviation. Optional.
+- **ckp_cluster:** The CKP cluster chosen from the candidates. Optional.
+- **hostnames:** Hostnames the application is reached at, which are the certificate subjects. Optional.
+- **namespace:** The cluster namespace. Optional.
+- **is_new:** True when the config item is new, false when it was discovered in the current state. Optional.
+- **repository:** Repository name the item belongs to. Optional.
+- **name:** Name of the item. Optional.
+- **destination:** Where the config item goes in the target state, or `remove`. One of `helm_value`, `app_config`, `key_vault_secret`, `remove`. Optional.
+- **target_name:** The item's name in the target store. Optional.
+- **delivery:** How a Key Vault secret is delivered to the application. One of `env_var`, `mounted_file`, `app_reads_vault`. Optional.
+- **disposition:** What happens to the item. Allowed values depend on the decision type. One of `token_claim`, `approved_directory_lookup`, `not_needed`, `app_role`, `drop`, `migrate`, `keep`, `retire`, `reroute`. Optional.
+- **target:** The target the disposition points at. Optional.
+- **calling_identity:** The identity that calls the directory and other Azure services. Optional. See [`CallingIdentity`](data-decisions.md#callingidentity).
+- **permissions:** Graph permissions the calling identity needs. One of `User.ReadBasic.All`, `User.Read.All`. Optional.
+- **oes_path:** The OES authorization path. Optional.
+- **app_role:** App Role name, from App Role naming or a human override. Optional.
+- **token_type:** Type of token. One of `access_token`, `id_token`. Optional.
+- **allowed_callers:** Callers allowed to use the token contract. Optional.
+- **required_roles:** Roles the token must carry. Optional.
+- **required_scopes:** Scopes the token must carry. Optional.
+- **from_:** The old directory key the crosswalk maps from. Optional.
+- **method:** How the crosswalk is performed. One of `graph_attribute_match`, `mapping_table`. Optional.
+- **graph_property:** The Graph property matched against. Optional.
+- **subject_claim:** Claim that carries the external user's subject. Optional.
+- **instances:** Number of running instances. Optional.
+- **cpu:** CPU allocation. Optional.
+- **memory:** Memory allocation. Optional.
+- **storage:** Disk or persistent storage required. Optional.
+- **autoscaling:** Instance-count bounds. If absent, instances are fixed. Optional. See [`Autoscaling`](data-decisions.md#autoscaling).
+- **by_region:** Map of region name to per-region sizing. Validated by the catalog. Optional.
+- **assumptions:** Assumptions made when sizing. Optional.
+- **notes:** Anything else notable. Optional.
+- **workloads:** Kubernetes workload records for the deployment. Validated by the catalog. Optional.
+- **target_service:** Target service for a data store. Optional.
+- **target_engine_version:** Target engine version. Optional.
+- **migration_approach:** How the data moves. Optional.
+- **destinations:** Map of environment name to the endpoint `ip` and `ports`. Optional. See [`Destination`](data-decisions.md#destination).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields RaisedBy -->
+<!-- rumdl-disable MD013 -->
+<a id="raisedby"></a>
+
+- **inputs:** Inputs behind the suggestion: other item IDs, current-state fields, or evidence files.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Destination -->
+<!-- rumdl-disable MD013 -->
+<a id="destination"></a>
+
+- **ip:** Endpoint IP address.
+- **ports:** Ports used at the endpoint.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Autoscaling -->
+<!-- rumdl-disable MD013 -->
+<a id="autoscaling"></a>
+
+- **min:** Minimum instance count.
+- **max:** Maximum instance count.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields CallingIdentity -->
+<!-- rumdl-disable MD013 -->
+<a id="callingidentity"></a>
+
+- **type:** Kind of Azure identity the caller uses. One of `workload_identity`, `system_assigned`, `user_assigned`.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 Accepting a suggestion means copying its fields into `answers` as the answer.
 Consumers read only the answers.

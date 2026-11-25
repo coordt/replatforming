@@ -33,6 +33,15 @@ nodes:
       application.DEV.repo1: 71d4b8fa
 ```
 
+<!-- rp-schema:fields PlanFile -->
+<!-- rumdl-disable MD013 -->
+<a id="planfile"></a>
+
+- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **nodes:** Every node, including `withdrawn` ones: the plan never deletes a node. See [`Node`](data-plan.md#node).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
 ## Nodes
 
 A node is one unit of planned work and has at most one ticket.
@@ -42,36 +51,53 @@ the follow-up number.
 A [follow-up](flow-planning.md#the-plan-never-forgets) has the next `n` of the same task, environment and repository.
 No two nodes have the same key.
 
-Each node also has:
+A node also has a status, a ticket, edges and fingerprints.
+See [Status](#status), [Tickets](#tickets) and [Edges](#edges).
+Fingerprint slice names follow [Slices and fingerprints](data-target-state.md#slices-and-fingerprints).
+See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
 
-- **status:** `waiting_on_inputs`, `planned`, `complete`, or `withdrawn`.
-  See [Status](#status).
-- **ticket:** Optional URL of the node's ticket.
-  See [Tickets](#tickets).
-- **requires:** A list of [edges](#edges), empty by default.
-- **fingerprints:** A map of slice name to hash for the slices of `target_state.yaml` the node reads, empty by default.
-  Slice names follow [Slices and fingerprints](data-target-state.md#slices-and-fingerprints);
-  the slices come from the task's `reads`.
-  They track the current values until the node is `complete`, then freeze,
-  and they exclude the fields sourced from the node's own task id.
-  See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
+<!-- rp-schema:fields NodeKey -->
+<!-- rumdl-disable MD013 -->
+<a id="nodekey"></a>
+
+- **task_id:** Task id from `reference/tasks.yaml`, or a decision task.
+- **environment:** Environment the node covers, for an `environment` or `environment_repository` scoped task. Optional.
+- **repository:** Repository the node covers, for a `repository` or `environment_repository` scoped task. Optional.
+- **n:** Follow-up number: 0 for the first node, then one more for each follow-up.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Node -->
+<!-- rumdl-disable MD013 -->
+<a id="node"></a>
+
+- **task_id:** Task id from `reference/tasks.yaml`, or a decision task.
+- **environment:** Environment the node covers, for an `environment` or `environment_repository` scoped task. Optional.
+- **repository:** Repository the node covers, for a `repository` or `environment_repository` scoped task. Optional.
+- **n:** Follow-up number: 0 for the first node, then one more for each follow-up.
+- **status:** Where the node stands. Blocked is not stored: it follows from the edges. One of `waiting_on_inputs`, `planned`, `complete`, `withdrawn`.
+- **ticket:** URL of the node's ticket. Written once by the orchestrator, or copied from a `requested` check result. Optional.
+- **requires:** The nodes this node waits on. See [`Edge`](data-plan.md#edge).
+- **fingerprints:** Map of slice name to hash for the slices of `target_state.yaml` the node reads, which come from the task's `reads`. Tracks the current values until the node is complete, then freezes. Excludes the fields sourced from the node's own task id.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Edges
 
 An edge is one entry in a node's `requires`: `{node, kind, when?}`.
 
-- **node:** The required node's key, in the same shape as a node's key.
-  It must be a node in the same file, and not the node itself.
-- **kind:** What produced the edge:
-    - `requires`: a `requires` declared in `reference/tasks.yaml`.
-      See [Ordering the work](flow-planning.md#ordering-the-work).
-    - `environments_in_order`: the task's node for the previous environment.
-    - `same_repository`: the previous transformation in a
-      [transformation chain](flow-planning.md#transformation-chains).
-    - `follow_up`: a follow-up waiting on its predecessor.
-- **when:** Optional edge condition, `consumes_secret` or `consumes_app_config_key`.
-  Only a `requires` edge may have one.
-  The set is the same one the task catalog's `requires` uses.
+The `requires` kind is described in [Ordering the work](flow-planning.md#ordering-the-work),
+and the `same_repository` kind in [transformation chains](flow-planning.md#transformation-chains).
+
+<!-- rp-schema:fields Edge -->
+<!-- rumdl-disable MD013 -->
+<a id="edge"></a>
+
+- **node:** Key of the required node, in the same shape as a node's key. It must be a node in the same file, and not the node itself. See [`NodeKey`](data-plan.md#nodekey).
+- **kind:** What produced the edge. `requires` is a `requires` declared in `reference/tasks.yaml`; `environments_in_order` is the task's node for the previous environment; `same_repository` is the previous transformation in a transformation chain; `follow_up` is a follow-up waiting on its predecessor. One of `requires`, `environments_in_order`, `same_repository`, `follow_up`.
+- **when:** Edge condition of a conditional `requires`. Only a `requires` edge may have one. The set is the same one the task catalog's `requires` uses. One of `consumes_secret`, `consumes_app_config_key`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 The edges form a DAG: a cycle is an error, and the error names every node in it.
 
