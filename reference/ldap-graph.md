@@ -2,8 +2,7 @@
 
 Implementation material for `transform-ldap.md`.
 For choosing a disposition per attribute
-(token claim, directory lookup, not needed),
-use [ldap-entra-reference.md](../../../../docs/agents/ldap-entra-reference.md).
+(token claim, directory lookup, not needed), use [ldap-entra-reference.md](ldap-entra-reference.md).
 
 ## Property mapping
 
