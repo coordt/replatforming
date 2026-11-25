@@ -118,7 +118,7 @@ See [Nodes](data-plan.md#nodes) for the fields a node has in `plan.yaml`.
 When task A requires task B:
 
 - Dimensions both scopes have must match.
-  `app_deploy_ckp(UAT, repo1)` requires `infrastructure_deploy(UAT)`.
+  `app_deploy_ckp(UAT, repo1)` requires `infrastructure_deployed(UAT)`.
 - A dimension only B has expands to all of B's nodes.
   A TLA-scoped task that requires `infrastructure_deployed` waits for every `infrastructure_deployed(environment)`.
 - A dimension only A has adds no constraint.
@@ -215,7 +215,7 @@ Plan time is the complete check, because whether one `applies_when` implies anot
 > Include: `tla_access` ahead of the investigation and the transformations; the repo1 transformation chain,
 > headed by `mirror_repo(repo1)` and followed by two transformations through `same_repository` edges;
 > the `capability_disposition` decision node, made, and the transformation its outcome triggered;
-> `infrastructure_deploy(DEV)` ahead of `app_deploy_ckp(DEV, repo1)`;
+> `infrastructure_deployed(DEV)` ahead of `app_deploy_ckp(DEV, repo1)`;
 > `app_deploy_ckp(UAT, repo1)` after `app_deploy_ckp(DEV, repo1)` through `environments_in_order`;
 > `migrate_secrets(DEV)` ahead of `app_deploy_ckp(DEV, repo1)` through `consumes_secret`;
 > a `complete` node with no `ticket`, because its check was already `done`;
