@@ -29,6 +29,8 @@ Use the `gh` CLI for all operations.
   (open blockers only; 0 means startable).
   `gh issue view <n> --json blockedBy` also lists closed blockers, so filter it:
   `--jq '[.blockedBy.nodes[] | select(.state == "OPEN")] | length'`.
+- **Before opening a PR**: run `gh pr list --head <branch>`.
+  A spec commit may already have opened one; update it with `gh pr edit` instead of `gh pr create`.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`.

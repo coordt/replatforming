@@ -32,6 +32,12 @@ ROOT = click.Path(exists=True, file_okay=False, path_type=Path)
 SCHEMA_FILE = Path("schemas") / "data-model.json"  # under the repo root
 
 
+def repo_root() -> Path:
+    """Return the nearest ancestor of the working directory holding `.git`, else the working directory."""
+    here = Path.cwd()
+    return next((p for p in (here, *here.parents) if (p / ".git").exists()), here)
+
+
 @click.group()
 @click.version_option(package_name="rp_schema")
 def cli() -> None:
@@ -40,7 +46,7 @@ def cli() -> None:
 
 @cli.command("migrate")
 @click.option("--dataset", multiple=True, help="Dataset (TLA) name; repeatable; default all.")
-@click.option("--root", type=ROOT, default=Path(), help="Repo root holding data/ and migrations/.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and migrations/.")
 def migrate_cmd(dataset: tuple[str, ...], root: Path) -> None:
     """Migrate datasets to SCHEMA_VERSION."""
     data = root / "data"
@@ -59,7 +65,7 @@ def migrate_cmd(dataset: tuple[str, ...], root: Path) -> None:
 
 @cli.command("check")
 @click.option("--base", default="origin/main", help="Git ref whose export is the baseline.")
-@click.option("--root", type=ROOT, default=Path(), help="Repo root.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root.")
 def check_cmd(base: str, root: Path) -> None:
     """CI: drift, breaking change without bump, bump without hop, data."""
     try:
@@ -79,7 +85,7 @@ def check_cmd(base: str, root: Path) -> None:
 
 
 @cli.command("generate")
-@click.option("--root", type=ROOT, default=Path(), help="Repo root.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root.")
 @click.option("--output", type=click.Path(path_type=Path), help="Default: <root>/schemas/data-model.json.")
 def generate_cmd(root: Path, output: Path | None) -> None:
     """Write the data model JSON schema."""
@@ -91,7 +97,7 @@ def generate_cmd(root: Path, output: Path | None) -> None:
 
 
 @cli.group("lineage", invoke_without_command=True)
-@click.option("--root", type=ROOT, default=Path(), help="Repo root.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root.")
 @click.option("--output", type=click.Path(path_type=Path), help="Default: <root>/build/lineage.html.")
 @click.pass_context
 def lineage_cmd(ctx: click.Context, root: Path, output: Path | None) -> None:
@@ -109,7 +115,7 @@ def lineage_cmd(ctx: click.Context, root: Path, output: Path | None) -> None:
 @cli.command("plan")
 @click.argument("tla", nargs=-1)
 @click.option("--check", is_flag=True, help="Write nothing; fail when a committed plan.yaml is out of date.")
-@click.option("--root", type=ROOT, default=Path(), help="Repo root holding data/ and reference/.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
 def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
     """Generate data/<tla>/plan.yaml for each TLA named, default all (ADR 0023)."""
     data = root / "data"
@@ -155,7 +161,7 @@ def _fresh_plan(root: Path, name: str) -> tuple[TlaData, Catalogs, PlanFile]:
 @cli.command("tickets")
 @click.argument("tla")
 @click.option("--all", "every", is_flag=True, help="Every node, not only planned nodes with no ticket.")
-@click.option("--root", type=ROOT, default=Path(), help="Repo root holding data/ and reference/.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
 def tickets_cmd(tla: str, every: bool, root: Path) -> None:
     """Print data/<tla>/plan.yaml's ticket specs as JSON; write nothing (ADR 0023)."""
     data, catalogs, committed = _fresh_plan(root, tla)
@@ -171,7 +177,7 @@ def ticket_cmd() -> None:
 @click.argument("tla")
 @click.argument("node")
 @click.argument("url")
-@click.option("--root", type=ROOT, default=Path(), help="Repo root holding data/.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/.")
 def ticket_set_cmd(tla: str, node: str, url: str, root: Path) -> None:
     """Set NODE's ticket (as `rp-schema tickets` names it) in data/<tla>/plan.yaml; never overwrite one."""
     if not url:  # the planner drops an empty ticket, which would leave plan.yaml stale
@@ -205,7 +211,7 @@ def ticket_set_cmd(tla: str, node: str, url: str, root: Path) -> None:
 
 @cli.command("docs")
 @click.option("--check", is_flag=True, help="Write nothing; fail when a region is stale or the docs break a rule.")
-@click.option("--root", type=ROOT, default=Path(), help="Repo root holding docs/.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding docs/.")
 def docs_cmd(check: bool, root: Path) -> None:
     """Rewrite the generated field regions in docs/*.md from the models (docs/specs/reference-docs-spec.md)."""
     problems = docs_problems(root / "docs", FILE_MODELS, write=not check)
@@ -218,7 +224,7 @@ def docs_cmd(check: bool, root: Path) -> None:
 
 
 @cli.command("tasks")
-@click.option("--root", type=ROOT, default=Path(), help="Repo root.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root.")
 @click.option("--output", type=click.Path(path_type=Path), help="Default: <root>/build/tasks.html.")
 def tasks_cmd(root: Path, output: Path | None) -> None:
     """Write the task catalog explorer: tasks, triggers and requires as one HTML graph."""
@@ -240,7 +246,7 @@ def tasks_cmd(root: Path, output: Path | None) -> None:
 @click.pass_context
 def apply_cmd(ctx: click.Context, patch: Path, root: Path | None) -> None:
     """Apply Origin choices from a patch file to the TargetState model source, all or nothing."""
-    root = root or (ctx.parent.params["root"] if ctx.parent else Path())
+    root = root or (ctx.parent.params["root"] if ctx.parent else repo_root())
     try:
         data = json.loads(patch.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError) as e:

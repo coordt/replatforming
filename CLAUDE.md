@@ -17,6 +17,11 @@ Run everything through `uv run --project tools/rp-schema`
 (`pytest`, `rp-schema check`, `rp-schema generate`, `ruff format`).
 The spec is `docs/specs/lineage-map-spec.md`; the ADRs in `docs/adr/` win on disagreement.
 
+### Spec checks
+
+Before finalizing a spec, run its "every X" and "keyed by" claims against the real data.
+See `docs/agents/spec-checks.md`.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root.

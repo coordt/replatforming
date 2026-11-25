@@ -6,7 +6,7 @@ import pytest
 from click.testing import CliRunner
 from pydantic import Field
 
-from rp_schema.cli import cli
+from rp_schema.cli import cli, repo_root
 from rp_schema.docs import SKIP, docs_problems, reachable
 from rp_schema.models import FILE_MODELS, Maybe, Opt
 from rp_schema.models.base import Model
@@ -204,3 +204,13 @@ def test_cli_docs_write_then_check_passes(tmp_path: Path):
     r = CliRunner()
     assert r.invoke(cli, ["docs", "--root", str(tmp_path)]).exit_code == 0
     assert r.invoke(cli, ["docs", "--check", "--root", str(tmp_path)]).exit_code == 0
+
+
+def testrepo_root_found_from_subdirectory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The default root is the nearest ancestor holding `.git`, not the working directory."""
+    (tmp_path / ".git").mkdir()
+    sub = tmp_path / "tools" / "x"
+    sub.mkdir(parents=True)
+    monkeypatch.chdir(sub)
+
+    assert repo_root() == tmp_path
