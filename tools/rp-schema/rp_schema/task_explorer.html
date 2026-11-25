@@ -28,7 +28,7 @@ table{border-collapse:collapse}th,td{border:1px solid var(--bd);padding:4px 10px
 </style></head><body>
 <header><h1>Task catalog</h1>
 <nav role="tablist"><button class="tab" role="tab" id="tab-d" aria-selected="true">Diagram</button><button class="tab" role="tab" id="tab-t" aria-selected="false">Table</button></nav>
-<div class="key" data-diagram>
+<div class="key">
  <span><span class="sw" style="background:#ddf4ff;border-color:#0969da"></span>skill (agent)</span>
  <span><span class="sw" style="background:#fff1e5;border-color:#bc4c00"></span>human</span>
  <span><span class="sw" style="background:#f6f8fa;border-color:#8c959f;border-radius:6px"></span>trigger</span>
@@ -49,8 +49,12 @@ table{border-collapse:collapse}th,td{border:1px solid var(--bd);padding:4px 10px
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs";
 const D=__DATA__;
 const dark=matchMedia("(prefers-color-scheme:dark)").matches;
-const cfg={startOnLoad:false,theme:dark?"dark":"default",maxTextSize:200000,flowchart:{htmlLabels:true}};
+// htmlLabels is set at the root (Mermaid 12) and under flowchart (older keys), so either wins.
+const cfg={startOnLoad:false,theme:dark?"dark":"default",maxTextSize:200000,htmlLabels:true,flowchart:{htmlLabels:true}};
 mermaid.initialize(cfg);
+// Mermaid's config is global: run draws and exports one at a time so an export's light theme never leaks into a redraw.
+let lock=Promise.resolve();
+const serial=f=>(...a)=>{const r=lock.then(()=>f(...a));lock=r.catch(()=>{});return r;};
 const graph=document.getElementById("graph"),panel=document.getElementById("panel"),btn=document.getElementById("chain");
 const gbtn=document.getElementById("groups");
 let chain=true,groups=true,n=0;
@@ -61,7 +65,8 @@ function reach(start,edges,dir){
   while(todo.length){const x=todo.pop();for(const e of edges)if(e[a]===x&&!seen.has(e[b])){seen.add(e[b]);todo.push(e[b]);}}
   return seen;
 }
-async function draw(){
+const draw=serial(drawNow);
+async function drawNow(){
   const edges=D.edges.filter(e=>chain||e.kind!=="chain");
   const {svg}=await mermaid.render("g"+(n++),D.mermaid[`${+chain}${+groups}`]);
   graph.innerHTML=svg;graph.classList.remove("focus");zoom(z);
@@ -120,17 +125,20 @@ function save(blob,name){
 const aoa=[D.columns,...D.rows];
 document.getElementById("dcsv").onclick=()=>{
   const q=c=>/[",\n\r]/.test(c)?`"${c.replace(/"/g,'""')}"`:c;
-  save(new Blob(["﻿"+aoa.map(r=>r.map(q).join(",")).join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}),"tasks.csv");
+  save(new Blob([aoa.map(r=>r.map(q).join(",")).join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}),"tasks.csv");
 };
 document.getElementById("dxlsx").onclick=async()=>{
-  const X=await import("https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs");
-  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(aoa),"Tasks");
-  X.writeFile(wb,"tasks.xlsx");
+  try{
+    const X=await import("https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs");
+    const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(aoa),"Tasks");
+    X.writeFile(wb,"tasks.xlsx");
+  }catch(e){alert("Excel export needs the SheetJS library from cdn.sheetjs.com; it did not load ("+(e.message||e)+"). Use CSV instead.");}
 };
 // Diagram export: a fresh light-theme render with plain SVG text (HTML labels would taint the canvas),
 // so zoom, highlighting and dark mode never reach the file.
-async function exportSvg(){
-  mermaid.initialize({startOnLoad:false,theme:"default",maxTextSize:200000,flowchart:{htmlLabels:false}});
+const exportSvg=serial(exportNow);
+async function exportNow(){
+  mermaid.initialize({...cfg,theme:"default",htmlLabels:false,flowchart:{htmlLabels:false}});
   try{
     const {svg}=await mermaid.render("x"+(n++),D.mermaid[`${+chain}${+groups}`]);
     const doc=new DOMParser().parseFromString(svg,"image/svg+xml"),s=doc.documentElement;

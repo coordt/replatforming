@@ -123,6 +123,15 @@ def test_malformed_catalog_is_a_clean_cli_error(tmp_path, tasks):
     assert not (tmp_path / "build").exists()
 
 
+def test_page_embeds_the_table(tmp_path):
+    """The page carries the rows and columns for display and export."""
+    write(tmp_path, TASKS)
+    CliRunner().invoke(cli, ["tasks", "--root", str(tmp_path)])
+    page = (tmp_path / "build" / "tasks.html").read_text()
+    assert '"columns": ["group", "id", "scope", "executor", "requires"]' in page
+    assert "secrets (when: consumes_secret)" in page
+
+
 def test_cli_writes_the_page(tmp_path):
     """The page embeds the data in place of the placeholder."""
     write(tmp_path, TASKS)
