@@ -8,7 +8,7 @@ Run everything through `uv run`.
 - Python 3.14+ compatible; line length 120; format with `uv run ruff format`.
 - Lint with `uv run ruff check` (preview mode).
   Don't add `# noqa` without a reason in the same comment.
-- Type annotations on every function signature; `uv run mypy bumpversion/` must pass.
+- Type annotations on every function signature outside `tests/` (ruff exempts tests from `ANN`).
 - Imports used only for typing go under `if TYPE_CHECKING:` (ruff `TCH`).
 - Keep functions simple (McCabe `C90`); prefer early returns over deep nesting.
 - No bare `except`; catch the narrowest exception and chain with `raise ... from`.

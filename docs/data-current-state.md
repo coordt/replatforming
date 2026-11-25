@@ -27,20 +27,23 @@ deployment:
   PROD: ...
 ```
 
-- **repositories:** A map of application repository names to repository information records resulting from deep
-  investigations into each repository.
-  See [Repositories](#repositories).
-- **dependency_lifecycles:** An analysis of all the repository dependencies, their current lifecycle state,
-  and current versions.
-  It is a list of [dependency lifecycle](#dependency-lifecycle) records.
-- **data_storage:** A list of [data store](#data-stores) records.
-- **integrations:** A list of [integration](#integrations) records.
-- **environments:** A list of the current environments used by the app.
-  For example, `DEV`, `UAT`, `PROD`.
-- **runtime_profile:** A map of an environment name to a map of repository name to a [runtime profile](#runtime-profile)
-  record.
-- **deployment:** A map of an environment name to a map of repository name to a list of [deployment](#deployment) app
-  records, read from the PCF app manifests.
+<!-- rp-schema:fields CurrentState -->
+<!-- rumdl-disable MD013 -->
+<a id="currentstate"></a>
+
+- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **repositories:** Map of application repository name to repository information from deep investigations. The key is the name used for all repository lookups. See [`Repository`](data-current-state.md#repository).
+- **dependency_lifecycles:** Analysis of all the repository dependencies, their current lifecycle state, and current versions. See [`DependencyLifecycle`](data-current-state.md#dependencylifecycle).
+- **data_storage:** Data stores used by the application. See [`CurrentDataStore`](data-current-state.md#currentdatastore).
+- **integrations:** Inbound and outbound connections the migration must preserve or re-route. See [`CurrentIntegration`](data-current-state.md#currentintegration).
+- **environments:** The current environments used by the app.
+- **runtime_profile:** Map of environment name to a map of repository name to runtime profile. See [`RuntimeProfile`](data-current-state.md#runtimeprofile).
+- **deployment:** Map of environment name to a map of repository name to a list of deployment app records, read from the PCF app manifests. A manifest can hold more than one application. See [`DeploymentApp`](data-current-state.md#deploymentapp).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+See [Repositories](#repositories), [Dependency Lifecycle](#dependency-lifecycle), [Data Stores](#data-stores),
+[Integrations](#integrations), [Runtime Profile](#runtime-profile) and [Deployment](#deployment).
 
 ## Repositories
 
@@ -65,24 +68,35 @@ repositories:
 This information comes from focused investigation passes into each repository.
 The key is the name of the repository for all repository lookups.
 
-- **url:** The URL to the repository
-- **description:** A [repository description](#repository-description) record.
-- **dependencies:** A [repository dependencies](#repository-dependencies) mapping.
-- **runtime_behavior:** A [repository runtime behavior](#repository-runtime-behavior) record.
-- **vulnerability_scan:** A [repository vulnerability scan](#repository-vulnerability-scan) value.
-- **data_coupling:** A [repository data coupling](#repository-data-coupling) record.
-- **config_behavior:** A [repository config behavior](#repository-config-behavior) record.
-- **config_items:** A list of [repository config records](#repository-config-records).
-- **capabilities:** A list of [repository capabilities](#repository-capabilities).
-- **ldap_lookups:** The [LDAP lookups](#repository-ldap-lookups) the repository makes, or `none` or `unknown`.
-- **ntappsec:** Whether the repository uses the [NTAppSec](#repository-ntappsec) library.
-- **authorization:** The [authorization](#repository-authorization) rules the repository enforces or depends on,
-  or `none` or `unknown`.
+<!-- rp-schema:fields Repository -->
+<!-- rumdl-disable MD013 -->
+<a id="repository"></a>
+
+- **url:** The URL to the repository.
+- **description:** High-level summary of the repository. Optional. See [`Description`](data-current-state.md#description).
+- **dependencies:** Mapping of dependency name to version, for every dependency the repository requires. Optional.
+- **runtime_behavior:** Structured cloud-readiness answers: logging, probes, shutdown, and filesystem state. Optional. See [`RuntimeBehavior`](data-current-state.md#runtimebehavior).
+- **vulnerability_scan:** Finding counts by severity from the scan report provided as evidence, or `unknown` if none was provided. May be `unknown`. Optional. See [`VulnerabilityCounts`](data-current-state.md#vulnerabilitycounts).
+- **data_coupling:** Evidence for database coupling in code and configuration. Optional. See [`DataCoupling`](data-current-state.md#datacoupling).
+- **config_behavior:** How the repository loads configuration. Optional. See [`ConfigBehavior`](data-current-state.md#configbehavior).
+- **config_items:** Where runtime configuration and secrets come from today. Optional. See [`ConfigItem`](data-current-state.md#configitem).
+- **capabilities:** The capabilities present and active in the repository. Absent capabilities are not listed. Optional. See [`Capability`](data-current-state.md#capability).
+- **ldap_lookups:** The LDAP lookups the repository makes. `none`: inspected, nothing found. `unknown`: not inspected. One of `none`. May be `unknown`. Optional. See [`LdapLookup`](data-current-state.md#ldaplookup).
+- **ntappsec:** Whether the repository uses the NTAppSec Java library. `present`: source code confirms use (a document or source default alone never qualifies). `none`: inspected, not used. `unknown`: not inspected, or documented but not confirmed in source. When `present`, it is retired completely in the target state. One of `present`, `none`. May be `unknown`. Optional.
+- **authorization:** The authorization rules the repository enforces or depends on. `none`: nothing found. `unknown`: not inspected. One of `none`. May be `unknown`. Optional. See [`CurrentAuthorization`](data-current-state.md#currentauthorization).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 `ldap_lookups`, `ntappsec`, and `authorization` each accept `none` (inspected, nothing found) or `unknown`
 (not inspected) as the whole value.
 There is no separate accounting record.
 The [phase gate](data-phase-gate.md#phase-gate) requires a value for every repository with `will_migrate: true`.
+The records are [description](#repository-description), [dependencies](#repository-dependencies),
+[runtime behavior](#repository-runtime-behavior), [vulnerability scan](#repository-vulnerability-scan),
+[data coupling](#repository-data-coupling), [config behavior](#repository-config-behavior),
+[config records](#repository-config-records), [capabilities](#repository-capabilities),
+[LDAP lookups](#repository-ldap-lookups),
+[NTAppSec](#repository-ntappsec) and [authorization](#repository-authorization).
 
 ### Repository Description
 
@@ -100,16 +114,20 @@ repositories:
 A record from the description inventory investigation (`investigation/inventory-description.md`) during discovery.
 Its purpose is to provide a high-level summary of the repository.
 
-- **type:** The classification of this repository, such as `app_service`, `infrastructure`, `library`,
-  or `configuration`.
-  If uncertain, use `unknown`.
-- **runtime:** Java/Typescript/Python/etc. and the targeted version, if applicable.
-- **framework:** Spring Boot/Django/React/etc. and the targeted version, if applicable.
-- **summary:** A short description of the repository's use.
-  Highlight anything that could impact deploying in the cloud, including libraries dedicated to running in PCF.
-  Runtime behavior records logging, probe, shutdown, and local filesystem behavior;
-  how config is loaded is in [config behavior](#repository-config-behavior)
-  and the config records are in [config records](#repository-config-records), not here.
+Runtime behavior records logging, probe, shutdown, and local filesystem behavior;
+how config is loaded is in [config behavior](#repository-config-behavior)
+and the config records are in [config records](#repository-config-records), not in `summary`.
+
+<!-- rp-schema:fields Description -->
+<!-- rumdl-disable MD013 -->
+<a id="description"></a>
+
+- **type:** Classification of the repository, such as `app_service`, `infrastructure`, `library`, or `configuration`. May be `unknown`. Optional.
+- **runtime:** Java/Typescript/Python/etc. and the targeted version, if applicable. Optional.
+- **framework:** Spring Boot/Django/React/etc. and the targeted version, if applicable. Optional.
+- **summary:** Short description of the repository's use. Highlights anything that could impact deploying in the cloud, including libraries dedicated to running in PCF. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ### Repository Runtime Behavior
 
@@ -134,23 +152,28 @@ It answers, in structured form, the cloud-readiness questions that `description.
 as free text.
 Every field accepts `unknown`.
 
-- **logging_destination:** Where logs are written: `stdout`, `file`, `both`, `other`, or `unknown`.
-- **liveness_probe:** The liveness endpoint or equivalent is evident in source.
-  If it is present, it should be a record with `port` and `path` fields.
-  Otherwise, use  `absent` or `unknown`.
-- **readiness_probe:** The readiness endpoint or equivalent is evident in source.
-  If it is present, it should be a record with `port` and `path` fields.
-  Otherwise, use  `absent` or `unknown`.
-- **startup_probe:** The startup endpoint or equivalent is evident in the source.
-  If it is present, it should be a record with `port` and `path` fields.
-  Otherwise, use  `absent` or `unknown`.
-- **graceful_shutdown:** Whether the application handles shutdown signals and drains work: `handled`, `not_handled`,
-  or `unknown`.
-- **local_filesystem_state:** Whether the application relies on local filesystem state that would not survive a restart
-  or reschedule: `true`, `false`, or `unknown`.
-- **is_container_ready:** Is there a Dockerfile, if applicable?
-  Use `true`, `false`, or `not_applicable`.
+<!-- rp-schema:fields RuntimeBehavior -->
+<!-- rumdl-disable MD013 -->
+<a id="runtimebehavior"></a>
 
+- **logging_destination:** Where logs are written. One of `stdout`, `file`, `both`, `other`. May be `unknown`. Optional.
+- **liveness_probe:** The liveness endpoint or equivalent evident in source: a record with `port` and `path`, or `absent`. One of `absent`. May be `unknown`. Optional. See [`ProbeEndpoint`](data-current-state.md#probeendpoint).
+- **readiness_probe:** The readiness endpoint or equivalent evident in source: a record with `port` and `path`, or `absent`. One of `absent`. May be `unknown`. Optional. See [`ProbeEndpoint`](data-current-state.md#probeendpoint).
+- **startup_probe:** The startup endpoint or equivalent evident in source: a record with `port` and `path`, or `absent`. One of `absent`. May be `unknown`. Optional. See [`ProbeEndpoint`](data-current-state.md#probeendpoint).
+- **graceful_shutdown:** Whether the application handles shutdown signals and drains work. One of `handled`, `not_handled`. May be `unknown`. Optional.
+- **local_filesystem_state:** Whether the application relies on local filesystem state that would not survive a restart or reschedule. May be `unknown`. Optional.
+- **is_container_ready:** Whether there is a Dockerfile, if applicable. One of `not_applicable`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields ProbeEndpoint -->
+<!-- rumdl-disable MD013 -->
+<a id="probeendpoint"></a>
+
+- **port:** Port the probe listens on.
+- **path:** Path of the probe endpoint.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ### Repository Vulnerability Scan
 
@@ -168,8 +191,18 @@ repositories:
 Vulnerability scanning is not performed by discovery.
 Discovery records the findings shown in the scan report provided as evidence.
 
-The value is a record of finding counts by severity
-(`critical`, `high`, `medium`, `low`), or `unknown` if no scan report has been provided.
+The value is a record of finding counts by severity, or `unknown` if no scan report has been provided.
+
+<!-- rp-schema:fields VulnerabilityCounts -->
+<!-- rumdl-disable MD013 -->
+<a id="vulnerabilitycounts"></a>
+
+- **critical:** Count of critical findings.
+- **high:** Count of high findings.
+- **medium:** Count of medium findings.
+- **low:** Count of low findings.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ### Repository Dependencies
 
@@ -220,20 +253,31 @@ The record has two forms.
 The first shows no database coupling.
 The second describes where database coupling was found.
 
-#### No database coupling found
+The no-coupling form has `summary` and `checked_files`.
+The other form has the remaining fields.
 
-- **summary:** A summary that nothing was found and how you looked.
-- **checked_files:** A list of the files checked.
+<!-- rp-schema:fields DataCoupling -->
+<!-- rumdl-disable MD013 -->
+<a id="datacoupling"></a>
 
-#### Database coupling found
+- **summary:** No coupling form: that nothing was found and how it was looked for. Optional.
+- **checked_files:** No coupling form: the files checked. Optional.
+- **notable_observations:** Coupling form: observations that would make migrating easier or more difficult, including dialect-specific constructs and Flyway/Liquibase migration artifacts. Optional.
+- **configuration:** Coupling form: a summary of configuration discoveries. Optional.
+- **db_entry_points:** Coupling form: files that access a database. Optional.
+- **other_db_use:** Coupling form: other ways code or configuration access a database. Optional. See [`OtherDbUse`](data-current-state.md#otherdbuse).
+- **discovery_methodology:** Coupling form: descriptions of how the discoveries were found. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
-- **notable_observations:** A list of observations that would make migrating this easier or more difficult.
-  Include any dialect-specific constructs and Flyway/Liquibase migration artifacts.
-- **configuration:** A summary of configuration discoveries.
-- **db_entry_points:** A list of files that access a database.
-- **other_db_use:** A list of `description` and `file` records describing other ways code
-  or configuration access a database.
-- **discovery_methodology:** A list of descriptions of how the above discoveries were found.
+<!-- rp-schema:fields OtherDbUse -->
+<!-- rumdl-disable MD013 -->
+<a id="otherdbuse"></a>
+
+- **description:** What the access is.
+- **file:** File containing the access.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ### Repository Config Behavior
 
@@ -262,16 +306,28 @@ It describes how the repository loads configuration,
 so a reviewer can build a mental model of the loading chain before deciding on individual items.
 Every field accepts `unknown`.
 
-- **sources:** PCF-specific ways the code obtains configuration, which must be replaced on the target platform.
-  Use `none`, `unknown`, or a list of records with a `source`
-  (`vcap_services`, `vcap_application`, `cf_env_library`, or `other`) and a `description`.
-  Each item found here should have a matching [config record](#repository-config-records).
-- **bootstrap:** How configuration is loaded at startup.
-- **profile_resolution:** How the active profile is chosen.
-- **precedence:** An ordered list of sources, highest priority first.
-- **refresh:** `none`, `restart`, `dynamic`, or `unknown`.
-- **defaults:** Whether and where in-code or packaged defaults exist.
-- **missing_required:** What happens when a required setting is absent: `fail_fast`, `silent_default`, or `unknown`.
+<!-- rp-schema:fields ConfigBehavior -->
+<!-- rumdl-disable MD013 -->
+<a id="configbehavior"></a>
+
+- **sources:** PCF-specific ways the code obtains configuration, which must be replaced on the target platform. Each item found should have a matching config item. One of `none`. May be `unknown`. Optional. See [`ConfigSource`](data-current-state.md#configsource).
+- **bootstrap:** How configuration is loaded at startup. May be `unknown`. Optional.
+- **profile_resolution:** How the active profile is chosen. May be `unknown`. Optional.
+- **precedence:** Ordered list of sources, highest priority first. May be `unknown`. Optional.
+- **refresh:** How configuration changes take effect. One of `none`, `restart`, `dynamic`. May be `unknown`. Optional.
+- **defaults:** Whether and where in-code or packaged defaults exist. May be `unknown`. Optional.
+- **missing_required:** What happens when a required setting is absent. One of `fail_fast`, `silent_default`. May be `unknown`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields ConfigSource -->
+<!-- rumdl-disable MD013 -->
+<a id="configsource"></a>
+
+- **source:** Kind of PCF configuration source. One of `vcap_services`, `vcap_application`, `cf_env_library`, `other`.
+- **description:** What the code reads from the source.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ### Repository Config Records
 
@@ -309,35 +365,41 @@ A record is identified by the repository and `name`, and it covers every environ
 On the target platform configuration comes only from Helm values, App Config, and Key Vault,
 so a field a service binding exposes is recorded as its own item.
 
-- **name:** Name of the item.
-  A [config decision](../reference/decisions.yaml) refers to it with the repository name.
-- **kind:** `env_var`, `file`, `config_server`, `vault`, `cyberark`, `service_binding`, `other`, or `unknown`.
-  When several sources define the key,
-  `kind` is the one in effect under [config behavior](#repository-config-behavior) `precedence`.
-  A repository may mix kinds, so `config_server` identifies each key its config server serves.
-- **location:** Where the item is read from today, such as the environment variable name, file path, or vault path,
-  or `unknown`.
-  Never the value.
-- **locations:** Optional map of environment name to `location`, only when it differs by environment.
-- **access:** How the code consumes it: `env_var`, `property_injection`, `file_read`, `sdk_call`, `service_binding`,
-  or `unknown`.
-- **consumers:** Optional list of records with `file` (the code that consumes the item) and `capability`
-  (the id of the [capability](#repository-capabilities) that code provides).
-  This is the trace from each key to its consumers and from each consumer to its capability.
-  A key whose only consumers belong to capabilities decided `retire` is suggested
-  for removal in a [config decision](../reference/decisions.yaml).
-- **is_secret:** `true`, `false`, or `unknown`.
-  This is what the investigation observed.
-  The human ruling is the `destination` in a [decision](../reference/decisions.yaml).
-- **environments:** A list of names in `current_state.environments` where the item is used.
-- **profiles:** Optional list of profile names the item is defined in.
-  See [Environments and profiles](data-conventions.md#environments-and-profiles).
-- **data_store:** Optional name of the [data store](#data-stores) this item provides a connection or credentials for.
-  When the data store differs by environment, a map of environment name to data store name,
-  each matching that data store's `hosting.environment`.
-- **binding:** Only when `kind` is `service_binding`.
-  A record with `service` (the bound service name) and `is_user_provided`
-  (`true` for a user-provided service, which holds credentials registered by hand rather than a managed service).
+<!-- rp-schema:fields ConfigItem -->
+<!-- rumdl-disable MD013 -->
+<a id="configitem"></a>
+
+- **name:** Name of the item. A config decision refers to it with the repository name.
+- **kind:** Kind of source. When several sources define the key, the one in effect under config behavior `precedence`. A repository may mix kinds, so `config_server` identifies each key its config server serves. One of `env_var`, `file`, `config_server`, `vault`, `cyberark`, `service_binding`, `other`. May be `unknown`.
+- **location:** Where the item is read from today, such as the environment variable name, file path, or vault path. Never the value. May be `unknown`.
+- **locations:** Map of environment name to `location`, only when it differs by environment. Optional.
+- **access:** How the code consumes the item. One of `env_var`, `property_injection`, `file_read`, `sdk_call`, `service_binding`. May be `unknown`.
+- **consumers:** Records tracing the item to the code that consumes it and the capability that code provides. A key whose only consumers belong to retired capabilities is suggested for removal in a config decision. Optional. See [`CodeConsumer`](data-current-state.md#codeconsumer).
+- **is_secret:** What the investigation observed. The human ruling is the `destination` in a decision. May be `unknown`.
+- **environments:** Names in `current_state.environments` where the item is used.
+- **profiles:** Profile names the item is defined in. Optional.
+- **data_store:** Name of the data store this item provides a connection or credentials for. When the data store differs by environment, a map of environment name to data store name, each matching that data store's `hosting.environment`. Optional.
+- **binding:** Binding details, only when `kind` is `service_binding`. Optional. See [`Binding`](data-current-state.md#binding).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields CodeConsumer -->
+<!-- rumdl-disable MD013 -->
+<a id="codeconsumer"></a>
+
+- **file:** The code that consumes the item or provides or relies on the capability.
+- **capability:** Id of the capability that code provides. Traces each consumer to its capability. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Binding -->
+<!-- rumdl-disable MD013 -->
+<a id="binding"></a>
+
+- **service:** The bound service name.
+- **is_user_provided:** `true` for a user-provided service, which holds credentials registered by hand rather than a managed service.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ### Repository Capabilities
 
@@ -363,15 +425,34 @@ and discovery copies an entry here only when that evidence says it is `present` 
 An absent or inactive capability is not listed.
 Each listed capability raises one [`capability_disposition`](../reference/decisions.yaml) item for the TLA.
 
-- **capability:** An id from [`reference/capabilities.yaml`](../reference/capabilities.yaml): `security`
-  (NTAppSec, OES, token authentication, mTLS, service-to-service authentication, principal attributes and emulation,
-  policy caching, browser and session protections, HTTP and JSON/XML validation), `directory_lookup`, `data_access`,
-  `edge_routing` (Zuul 1, PCF route services), `service_discovery` (Eureka client, Ribbon), `configuration_loading`
-  (Config Server client, VCAP_SERVICES, PCF user-provided services, Spring Cloud Connectors), or `resilience` (Hystrix).
-  [Adding a capability](adding-a-capability.md) is a catalog change.
-- **mechanisms:** The mechanisms the code uses today, at least one, each from the capability's `detects` in the catalog.
-- **consumers:** A list of records with `file`, the code that provides or relies on the capability.
-  At least one.
+<!-- rp-schema:fields Capability -->
+<!-- rumdl-disable MD013 -->
+<a id="capability"></a>
+
+- **capability:** A capability id from `reference/capabilities.yaml`.
+- **mechanisms:** The mechanisms the code uses today, each from the capability's `detects` in the catalog.
+- **consumers:** Records with `file`: the code that provides or relies on the capability. See [`CodeConsumer`](data-current-state.md#codeconsumer).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+[Adding a capability](adding-a-capability.md) is a catalog change.
+
+The capability ids are the ids in [`reference/capabilities.yaml`](../reference/capabilities.yaml):
+
+<!-- rp-schema:catalog capabilities -->
+- `security` (NTAppSec, OES, token authentication, mTLS, service-to-service authentication,
+  principal attributes and emulation, policy caching, browser and session protections, HTTP and JSON/XML validation).
+- `directory_lookup`.
+- `data_access`.
+- `edge_routing` (Zuul 1, PCF route services).
+- `service_discovery` (Eureka client, Ribbon).
+- `configuration_loading` (Config Server client, VCAP_SERVICES, PCF user-provided services, Spring Cloud Connectors).
+- `resilience` (Hystrix).
+- `application_logging`.
+- `health_reporting`.
+- `messaging`.
+- `schema_migration`.
+<!-- /rp-schema -->
 
 [LDAP lookups](#repository-ldap-lookups) and [authorization](#repository-authorization) are the detail records
 for the matching capabilities.
@@ -420,25 +501,47 @@ A lookup is the contract the target replacement must preserve.
 A value is `none` for the whole list when the repository makes no lookups.
 Every field accepts `unknown`.
 
-- **name:** Name of the lookup.
-  Unique within the repository.
-- **entrypoint:** The method or endpoint that starts the lookup.
-- **caller:** The code or service that calls it.
-- **purpose:** Why the lookup is made.
-- **search_key:** The attribute the search is keyed on.
-- **filter, scope, base_dn:** The search filter, scope, and base DN.
-- **bind_identity:** The name of the identity the lookup binds as.
-  Never a credential.
-- **config_source:** The name of the [config record](#repository-config-records) that supplies the connection settings.
-- **subject:** Whose data is read: `current_user`, `supplied_id`, or `both`.
-- **authorization_check:** The authorization check made before or after the lookup, or `none`.
-- **attributes_requested, attributes_consumed:** The attributes the query asks for and the ones the code actually uses.
-- **result_limit, reads_past_first_page, ordering, paging:** How the result set is bounded and read.
-- **input_handling:** How input is validated or escaped.
-- **outcomes:** A map with `match`, `no_match`, `multiple`, `truncated`, `missing_attributes`, and `failure`,
-  each a description of what the code does.
-- **tests:** Test files that cover the lookup.
-- **consumers:** Records with `file` and `capability`, as in [config records](#repository-config-records).
+<!-- rp-schema:fields LdapLookup -->
+<!-- rumdl-disable MD013 -->
+<a id="ldaplookup"></a>
+
+- **name:** Name of the lookup. Unique within the repository.
+- **entrypoint:** The method or endpoint that starts the lookup. May be `unknown`. Optional.
+- **caller:** The code or service that calls it. May be `unknown`. Optional.
+- **purpose:** Why the lookup is made. May be `unknown`. Optional.
+- **search_key:** The attribute the search is keyed on. May be `unknown`. Optional.
+- **filter:** The search filter. May be `unknown`. Optional.
+- **scope:** The search scope. May be `unknown`. Optional.
+- **base_dn:** The base DN. May be `unknown`. Optional.
+- **bind_identity:** The name of the identity the lookup binds as. Never a credential. May be `unknown`. Optional.
+- **config_source:** The name of the config item that supplies the connection settings. May be `unknown`. Optional.
+- **subject:** Whose data is read. One of `current_user`, `supplied_id`, `both`. May be `unknown`. Optional.
+- **authorization_check:** The authorization check made before or after the lookup, or `none`. May be `unknown`. Optional.
+- **attributes_requested:** The attributes the query asks for. May be `unknown`. Optional.
+- **attributes_consumed:** The attributes the code actually uses. May be `unknown`. Optional.
+- **result_limit:** How the result set is bounded: the maximum results. May be `unknown`. Optional.
+- **reads_past_first_page:** Whether the code reads past the first page of results. May be `unknown`. Optional.
+- **ordering:** How the result set is ordered. May be `unknown`. Optional.
+- **paging:** How the result set is paged. May be `unknown`. Optional.
+- **input_handling:** How input is validated or escaped. May be `unknown`. Optional.
+- **outcomes:** What the code does in each outcome. Optional. See [`Outcomes`](data-current-state.md#outcomes).
+- **tests:** Test files that cover the lookup. May be `unknown`. Optional.
+- **consumers:** Records with `file` and `capability`. Optional. See [`CodeConsumer`](data-current-state.md#codeconsumer).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Outcomes -->
+<!-- rumdl-disable MD013 -->
+<a id="outcomes"></a>
+
+- **match:** What the code does when one entry matches. May be `unknown`. Optional.
+- **no_match:** What the code does when nothing matches. May be `unknown`. Optional.
+- **multiple:** What the code does when several entries match. May be `unknown`. Optional.
+- **truncated:** What the code does when the result set is truncated. May be `unknown`. Optional.
+- **missing_attributes:** What the code does when requested attributes are missing. May be `unknown`. Optional.
+- **failure:** What the code does when the lookup fails. May be `unknown`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 The LDAP decommission list (dependencies, keys, bindings, and code to remove) is derived from these records
 and the config record `consumers`.
@@ -457,13 +560,6 @@ NTAppSec is a Java library, so use is identified from source code.
 Whenever it is `present`, it is retired completely in the target state,
 and the record says nothing about what replaces it.
 The reason is always that it is unnecessary.
-
-The value is one of:
-
-- `present`: the findings confirm use in source code.
-  A document or a source default alone never qualifies.
-- `none`: the repository was inspected and the library is not used.
-- `unknown`: not inspected, or documented but not confirmed in source.
 
 ### Repository Authorization
 
@@ -495,28 +591,52 @@ found by an "authorization" investigation pass.
 A value is `none` when nothing is found.
 Every field accepts `unknown`.
 
-- **oes_resource_url_map:** A list of `{path, oes_path}` records,
-  copied from the `oesResourceUrlMap` application property: each URL path and the OES authorization path it maps to.
-  It is the one place authorization keeps a configuration value,
-  because the `authorization` decision needs the OES paths and cannot derive them otherwise.
-  Each distinct `oes_path` becomes an App Role.
-- **resources:** A list of records with `resource` and `actions`.
-  Evidence only.
-- **actions:** A list of records with these fields:
-  - **action:** The operation, such as an HTTP method or an OES action name.
-  - **effect:** `allow` or `deny`.
-  - **subjects:** Who the rule applies to, such as roles, groups, or users.
-  - **exemptions, bypasses:** Subjects or conditions that skip the rule.
-  - **attribute_dependent:** Whether the decision depends on user or resource attributes.
-  - **representable_as_role:** `true`, `false`, or `unknown`.
-    Whether the rule can be expressed as an Entra role.
-  - **enforcement_point:** `gateway` or `api`.
-  - **check_level:** `url_resource`, `method`, `calling_service`, or `user_interface`.
-  - **role_mapping:** The role or group the subjects map to today, if any.
-  - **profiles:** Profiles in which the rule applies.
-    See [Environments and profiles](data-conventions.md#environments-and-profiles).
-  - **tests:** Test files that cover the rule.
-  - **caller_type:** `internal_user`, `service`, or `external_user`.
+<!-- rp-schema:fields CurrentAuthorization -->
+<!-- rumdl-disable MD013 -->
+<a id="currentauthorization"></a>
+
+- **oes_resource_url_map:** Records copied from the `oesResourceUrlMap` application property: each URL path and the OES authorization path it maps to. The one place authorization keeps a configuration value, because the `app_roles` decision type needs the OES paths. Optional. See [`UrlMapping`](data-current-state.md#urlmapping).
+- **resources:** Resources and their rules. Evidence only. Optional. See [`AuthzResource`](data-current-state.md#authzresource).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields UrlMapping -->
+<!-- rumdl-disable MD013 -->
+<a id="urlmapping"></a>
+
+- **path:** URL path.
+- **oes_path:** The OES authorization path the URL maps to. Each distinct `oes_path` becomes an App Role.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields AuthzResource -->
+<!-- rumdl-disable MD013 -->
+<a id="authzresource"></a>
+
+- **resource:** The protected resource.
+- **actions:** Authorization rules on the resource. See [`AuthzAction`](data-current-state.md#authzaction).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields AuthzAction -->
+<!-- rumdl-disable MD013 -->
+<a id="authzaction"></a>
+
+- **action:** The operation, such as an HTTP method or an OES action name. May be `unknown`.
+- **effect:** Whether the rule allows or denies. One of `allow`, `deny`. May be `unknown`.
+- **subjects:** Who the rule applies to, such as roles, groups, or users. May be `unknown`.
+- **exemptions:** Subjects or conditions that skip the rule. May be `unknown`. Optional.
+- **bypasses:** Subjects or conditions that skip the rule. May be `unknown`. Optional.
+- **attribute_dependent:** Whether the decision depends on user or resource attributes. May be `unknown`. Optional.
+- **representable_as_role:** Whether the rule can be expressed as an Entra role. May be `unknown`. Optional.
+- **enforcement_point:** Where the rule is enforced. One of `gateway`, `api`. May be `unknown`. Optional.
+- **check_level:** The level at which the check is made. One of `url_resource`, `method`, `calling_service`, `user_interface`. May be `unknown`. Optional.
+- **role_mapping:** The role or group the subjects map to today, if any. May be `unknown`. Optional.
+- **profiles:** Profiles in which the rule applies. May be `unknown`. Optional.
+- **tests:** Test files that cover the rule. May be `unknown`. Optional.
+- **caller_type:** The type of caller the rule applies to. One of `internal_user`, `service`, `external_user`. May be `unknown`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Dependency Lifecycle
 
@@ -541,11 +661,17 @@ The analysis includes:
 
 Dependencies can have multiple entries in the list based on differing version requirements in the repositories.
 
+<!-- rp-schema:fields DependencyLifecycle -->
+<!-- rumdl-disable MD013 -->
+<a id="dependencylifecycle"></a>
+
 - **name:** The name of the dependency.
 - **version:** The pinned version from the repository dependency list.
-- **repositories_affected:** A list of repository names that are impacted by this dependency.
-- **lifecycle:** `end_of_life`, `end_of_support`, `outdated`, `current`, or `unknown`. 
-- **target_version:** Either the latest supported version, the organization's targeted version, or `unknown`. 
+- **repositories_affected:** Repository names impacted by this dependency.
+- **lifecycle:** Current lifecycle state of the version. One of `end_of_life`, `end_of_support`, `outdated`, `current`. May be `unknown`.
+- **target_version:** The latest supported version or the organization's targeted version. May be `unknown`.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Data Stores
 
@@ -571,20 +697,31 @@ data_storage:
 Detailed information regarding the data stores used by the application.
 Consumers link back to repositories by name; coupling evidence lives with each repository.
 
+<!-- rp-schema:fields CurrentDataStore -->
+<!-- rumdl-disable MD013 -->
+<a id="currentdatastore"></a>
+
 - **name:** Name of the data store.
-- **category:** Type of data store: `relational`, `key_value`, `document`, `object`, `file`, `search`, `other`.
+- **category:** Type of data store. One of `relational`, `key_value`, `document`, `object`, `file`, `search`, `other`.
 - **engine:** The data engine being used.
-  For example, Oracle, PostgreSQL, MSSQL.
-- **engine_version:** The version of the data engine or `unknown`.
-- **hosting:** A record with `provider`, `location`, and `environment` describing where to access the database.
-  `location` is the host name or IP address (and port, if non-default), or `unknown`.
-  `environment` is one of the names in `current_state.environments`.
-  A data store that differs by environment, such as separate DEV, UAT, and PROD servers,
-  is recorded as one data store record per environment, each with its own `hosting.environment`.
+- **engine_version:** The version of the data engine. May be `unknown`.
+- **hosting:** Where to access the database. See [`Hosting`](data-current-state.md#hosting).
 - **purpose:** A brief description of what the data store is used for.
 - **owner:** The team responsible for managing the data store.
-- **access:** A map of repository names to data access patterns (`read_only`, `read_write`, or `unknown`).
-- **schema_migration:** Information about how the schema is migrated, for example `liquibase`, `none`, or `unknown`.
+- **access:** Map of repository name to data access pattern. One of `read_only`, `read_write`. May be `unknown`.
+- **schema_migration:** How the schema is migrated, for example `liquibase` or `none`. May be `unknown`.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Hosting -->
+<!-- rumdl-disable MD013 -->
+<a id="hosting"></a>
+
+- **provider:** Hosting provider.
+- **location:** Host name or IP address, and port if non-default. May be `unknown`.
+- **environment:** One of the names in `current_state.environments`. A data store that differs by environment is recorded as one data store record per environment.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Integrations
 
@@ -606,12 +743,18 @@ integrations:
 
 Inbound and outbound connections that the migration must preserve or re-route.
 
+<!-- rp-schema:fields CurrentIntegration -->
+<!-- rumdl-disable MD013 -->
+<a id="currentintegration"></a>
+
 - **name:** Name of the integration.
-- **direction:** `inbound` or `outbound`.
+- **direction:** Direction of the connection. One of `inbound`, `outbound`.
 - **counterparty:** The system, team, or service on the other side.
-- **protocol:** For example, `https`, `jdbc`, `mq`, `sftp`, or `unknown`.
-- **repositories_affected:** A list of repository names that use this integration.
-- **destinations:** A per-environment map of `ip` and `ports`.
+- **protocol:** For example `https`, `jdbc`, `mq`, or `sftp`. May be `unknown`.
+- **repositories_affected:** Repository names that use this integration.
+- **destinations:** Per-environment map of `ip` and `ports`. See [`Destination`](data-decisions.md#destination).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Runtime Profile
 
@@ -636,13 +779,19 @@ runtime_profile:
 Per-environment sizing and topology, used to size the target infrastructure.
 It is always keyed by environment, then repository, even when the TLA has one deployable repository.
 
+<!-- rp-schema:fields RuntimeProfile -->
+<!-- rumdl-disable MD013 -->
+<a id="runtimeprofile"></a>
+
 - **instances:** Number of running instances.
-- **cpu:** CPU allocation, or `unknown`.
-- **memory:** Memory allocation, or `unknown`.
-- **utilization:** Observed CPU and memory use, such as typical and peak percentages, or `unknown`.
-- **peak_load:** Observed peak load, such as requests per second or batch volume, or `unknown`.
-- **assumptions:** Performance assumptions made when sizing and anything that was not measured.
-- **notes:** Anything else notable about the environment.
+- **cpu:** CPU allocation. May be `unknown`.
+- **memory:** Memory allocation. May be `unknown`.
+- **utilization:** Observed CPU and memory use, such as typical and peak percentages. May be `unknown`. Optional.
+- **peak_load:** Observed peak load, such as requests per second or batch volume. May be `unknown`. Optional.
+- **assumptions:** Performance assumptions made when sizing and anything that was not measured. Optional.
+- **notes:** Anything else notable about the environment. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
 
 ## Deployment
 
@@ -696,33 +845,97 @@ An attribute the manifest does not declare is absent,
 and its PCF default lives in [`reference/pcf-to-k8s-mapping.yaml`](../reference/pcf-to-k8s-mapping.yaml).
 The `unknown` convention applies to a whole record only when the manifest could not be found.
 
+<!-- rp-schema:fields DeploymentApp -->
+<!-- rumdl-disable MD013 -->
+<a id="deploymentapp"></a>
+
 - **app_name:** The `name` in the manifest.
-- **manifest_path:** The path to the manifest in the repository.
-  The `vars-file` path, if any, goes in the evidence file.
-- **normalized_from:** Optional list of deprecated attributes
-  (`host`, `hosts`, `domain`, `domains`, `no-hostname`, `buildpack`, top-level attributes, inheritance)
-  that were rewritten into the current forms below.
-- **lifecycle:** `buildpack`, `cnb`, or `docker`.
-- **buildpacks, stack, command, path, version:** As declared.
-  `command` may be `null`, meaning "use the buildpack start command".
-- **docker:** `image` and `username`.
-  Never the password.
-- **health_check:** `type`, `http_endpoint`, `invocation_timeout`, `interval`, and `timeout`,
-  from the `health-check-*` attributes and `timeout`.
-- **readiness_health_check:** `type`, `http_endpoint`, `invocation_timeout`, and `interval`,
-  from the `readiness-health-check-*` attributes.
-- **routes:** A list of `route`, optional `protocol`, and optional `options`
-  (`loadbalancing`, `hash_header`, `hash_balance`).
-  Also `no_route` and `random_route` when declared.
-  Route hostnames are metadata, not configuration values.
-- **processes:** A list of process records with `type`, `command`, the same health check fields as above, `timeout`,
-  and any of `instances`, `memory`, `disk_quota` declared on the process.
-  App-level `instances`, `memory`, and `disk_quota` are recorded in [`runtime_profile`](#runtime-profile) only,
-  not here.
-- **sidecars:** A list of `name`, `process_types`, `command`, and optional `memory`.
-- **features:** A map of feature name to boolean, as declared.
-- **metadata:** `labels` and `annotations`, as declared.
-- **log_rate_limit_per_second:** As declared.
-- **config_refs:** Names of the [config records](#repository-config-records) that came from this app's `env`
-  and `services`.
-  The values and the binding details stay in `config_items`; this record never copies manifest `env` or `services`.
+- **manifest_path:** The path to the manifest in the repository. The `vars-file` path, if any, goes in the evidence file.
+- **normalized_from:** Deprecated attributes (`host`, `hosts`, `domain`, `domains`, `no-hostname`, `buildpack`, top-level attributes, inheritance) that were rewritten into the current forms. Optional.
+- **lifecycle:** App lifecycle, as declared. One of `buildpack`, `cnb`, `docker`. Optional.
+- **buildpacks:** Buildpacks, as declared. Optional.
+- **stack:** Stack, as declared. Optional.
+- **command:** Start command, as declared. `null` means "use the buildpack start command".
+- **path:** Path, as declared. Optional.
+- **version:** Version, as declared. Optional.
+- **docker:** Docker image and username. Never the password. Optional. See [`DockerSpec`](data-current-state.md#dockerspec).
+- **health_check:** From the `health-check-*` attributes and `timeout`. Optional. See [`HealthCheck`](data-current-state.md#healthcheck).
+- **readiness_health_check:** From the `readiness-health-check-*` attributes. Optional. See [`HealthCheck`](data-current-state.md#healthcheck).
+- **routes:** Routes declared for the app. Optional. See [`Route`](data-current-state.md#route).
+- **no_route:** When declared. Optional.
+- **random_route:** When declared. Optional.
+- **processes:** Process records. App-level `instances`, `memory`, and `disk_quota` are recorded in `runtime_profile` only, not here. Optional. See [`Process`](data-current-state.md#process).
+- **sidecars:** Sidecars declared for the app. Optional. See [`Sidecar`](data-current-state.md#sidecar).
+- **features:** Map of feature name to boolean, as declared. Optional.
+- **metadata:** Labels and annotations, as declared. Optional. See [`Metadata`](data-current-state.md#metadata).
+- **log_rate_limit_per_second:** As declared. Optional.
+- **config_refs:** Names of the config items that came from this app's `env` and `services`. Values and binding details stay in `config_items`; this record never copies manifest `env` or `services`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields DockerSpec -->
+<!-- rumdl-disable MD013 -->
+<a id="dockerspec"></a>
+
+- **image:** The Docker image.
+- **username:** Registry username. Never the password. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields HealthCheck -->
+<!-- rumdl-disable MD013 -->
+<a id="healthcheck"></a>
+
+- **type:** Health check type. Optional.
+- **http_endpoint:** Endpoint the health check calls. Optional.
+- **invocation_timeout:** Invocation timeout, as declared. Optional.
+- **interval:** Interval between checks, as declared. Optional.
+- **timeout:** Timeout, as declared. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Route -->
+<!-- rumdl-disable MD013 -->
+<a id="route"></a>
+
+- **route:** The route.
+- **protocol:** Route protocol. Optional.
+- **options:** Route options: `loadbalancing`, `hash_header`, `hash_balance`. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Process -->
+<!-- rumdl-disable MD013 -->
+<a id="process"></a>
+
+- **type:** Health check type. Optional.
+- **http_endpoint:** Endpoint the health check calls. Optional.
+- **invocation_timeout:** Invocation timeout, as declared. Optional.
+- **interval:** Interval between checks, as declared. Optional.
+- **timeout:** Timeout, as declared. Optional.
+- **command:** Process start command.
+- **instances:** Instances, when declared on the process. Optional.
+- **memory:** Memory, when declared on the process. Optional.
+- **disk_quota:** Disk quota, when declared on the process. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Sidecar -->
+<!-- rumdl-disable MD013 -->
+<a id="sidecar"></a>
+
+- **name:** Sidecar name.
+- **process_types:** Process types the sidecar attaches to.
+- **command:** Sidecar start command.
+- **memory:** Sidecar memory. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields Metadata -->
+<!-- rumdl-disable MD013 -->
+<a id="metadata"></a>
+
+- **labels:** Labels, as declared. Optional.
+- **annotations:** Annotations, as declared. Optional.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->

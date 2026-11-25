@@ -8,14 +8,15 @@ entries by target environment under `environments`.
 from pydantic import Field
 
 from .base import Meta, Model, Opt
-from .target_state import Destination  # ruff: ignore[typing-only-first-party-import] - pydantic resolves field types at runtime
+from .decisions import Destination  # ruff: ignore[typing-only-first-party-import] - pydantic resolves field types at runtime
 
 
 class EntraOnboardingEnvironment(Model):
     """The Entra onboarding result for one environment."""
 
     client_id: str = Field(
-        description="Client ID of the API's app registration. It is the `aud` of a v2.0 access token.",
+        description="Client ID of the API's app registration. It is the `aud` of a v2.0 access token, so it sources "
+        "`authorization.token_contract.by_environment.*.audience`. The App ID URI is left at its default.",
         examples=["11111111-2222-3333-4444-555555555555"],
     )
     ticket: str = Field(
@@ -60,12 +61,15 @@ class InfrastructureDeployedEnvironment(Model):
     """The post-deployment result for one environment."""
 
     networks: dict[str, DeployedAzureNetwork] = Field(
-        description="Map of VNet name to the deployed `azure` VNet. They confirm `tla_info.deployed_networks` "
-        "and are not an Origin."
+        description="Map of VNet name to the deployed `azure` VNet. They are not an Origin: the `azure` records of "
+        "`target_state.networks` stay Direct from `tla_info.deployed_networks`, which is known before deployment. "
+        "The target-state agent compares the two and confirms the seed."
     )
     data_stores: dict[str, Destination] = Field(
         default_factory=dict,
-        description="Map of migrated data store name to its deployed endpoint. Kept stores are not listed.",
+        description="Map of migrated data store name to its deployed endpoint. It sources "
+        "`data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from. "
+        "Kept stores are not listed, because their endpoint is decided.",
         examples=[{"tst-orders": {"ip": "10.20.2.10", "ports": [5432]}}],
     )
     ticket: str = Field(

@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import Field, JsonValue, model_validator
 
 from .base import Create, Maybe, Model, Opt, Pending, PendingTaskResult, TargetMeta
+from .decisions import Autoscaling, Destination  # ruff: ignore[typing-only-first-party-import] -- pydantic needs it at runtime
 
 # ---- networks ----
 
@@ -382,8 +383,9 @@ class ApplicationRepo(Model):
     will_migrate: Pending[bool] = Field(
         description=(
             "Whether this repository will be migrated. `pending_decision` until the will migrate decision is "
-            "decided. Some repositories are for old or replaced infrastructure or dependencies and do not "
-            "require migration."
+            "decided, for every repository. Some repositories are for old or replaced infrastructure or "
+            "dependencies and do not require migration. A repository decided false stays in `application_repos`, "
+            "with no `mirror_repo_url`."
         ),
         json_schema_extra={"x-origin": {"decision": "will_migrate.will_migrate"}},
     )
@@ -399,13 +401,6 @@ class ApplicationRepo(Model):
 
 
 # ---- data, integrations, flows ----
-
-
-class Destination(Model):
-    """An endpoint address and ports."""
-
-    ip: str = Field(description="Endpoint IP address.", examples=["10.20.1.5"])
-    ports: list[int] = Field(description="Ports used at the endpoint.", examples=[[22]])
 
 
 class DataStore(Model):
@@ -492,7 +487,7 @@ class Integration(Model):
     )
     destinations: Opt[dict[str, Destination]] = Field(
         default=None,
-        description="Per-environment map of `ip` and `ports`.",
+        description="Per-environment map of `ip` and `ports`. Keys match `environments`.",
         json_schema_extra={
             "x-origin": {"decision": "integrations.destinations"},
             "x-keys": [{"derived": "environments"}],
@@ -541,7 +536,7 @@ class Flow(Model):
         description=(
             "The name of the network record the flow comes from. On `ckp` it is the `ckp_cluster` record, whose "
             "`egress_ranges` are the source. On `aca` it is the `azure` record containing the subnet delegated to "
-            "`Microsoft.App/environments`, whose `cidr` is the source."
+            "`Microsoft.App/environments`, whose `cidr` is the source. `unknown` when there is no such subnet."
         ),
         examples=["tst-dev-cluster"],
         json_schema_extra={
@@ -606,7 +601,7 @@ class EnvironmentToken(Model):
     """The token values for one environment."""
 
     issuer: str = Field(
-        description="Token issuer.",
+        description="Token issuer, in the form `https://login.microsoftonline.com/{tenant}/v2.0`.",
         examples=["https://login.microsoftonline.com/<tenant-id>/v2.0"],
         json_schema_extra={
             "x-origin": {
@@ -624,7 +619,7 @@ class EnvironmentToken(Model):
         json_schema_extra={"x-origin": {"task": "entra_onboarding.{environment}.client_id"}},
     )
     tenant: str = Field(
-        description="Tenant ID.",
+        description="Tenant ID, from `reference/entra-tenants.yaml`.",
         examples=["<tenant-id>"],
         json_schema_extra={"x-origin": {"rule": "entra-tenants.yaml#tenants.{environment}.tenant"}},
     )
@@ -762,13 +757,6 @@ class Authorization(Model):
 # ---- sizing and deployment ----
 
 
-class Autoscaling(Model):
-    """Instance-count bounds. If absent on the parent, instances are fixed."""
-
-    min: int = Field(description="Minimum instance count.", examples=[4])
-    max: int = Field(description="Maximum instance count.", examples=[8])
-
-
 class RegionProfile(Model):
     """Sizing for one region. Keys of the parent map must match `regions`."""
 
@@ -811,8 +799,8 @@ class TargetRuntimeProfile(Model):
     by_region: Opt[dict[str, RegionProfile]] = Field(
         default=None,
         description=(
-            "Map of region name to a record with `instances` and `autoscaling`. If absent, the values apply to "
-            "each region."
+            "Map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. "
+            "If absent, the values apply to each region."
         ),
         json_schema_extra={
             "x-origin": {
@@ -1009,7 +997,9 @@ class TargetState(Model):
     environment_mapping: Pending[dict[str, str]] = Field(
         description=(
             "Map of each target environment name to the `current_state.environments` name it replaces, or `new`. "
-            "Every other file uses the target names."
+            "Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the "
+            "`environments` lists) uses the target names, and the gate fails on a name that matches no target "
+            "environment."
         ),
         examples=[{"DEV": "DEV", "UAT": "UAT", "PROD": "PROD"}],
         json_schema_extra={
