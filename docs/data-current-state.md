@@ -363,12 +363,24 @@ and discovery copies an entry here only when that evidence says it is `present` 
 An absent or inactive capability is not listed.
 Each listed capability raises one [`capability_disposition`](../reference/decisions.yaml) item for the TLA.
 
-- **capability:** An id from [`reference/capabilities.yaml`](../reference/capabilities.yaml): `security`
-  (NTAppSec, OES, token authentication, mTLS, service-to-service authentication, principal attributes and emulation,
-  policy caching, browser and session protections, HTTP and JSON/XML validation), `directory_lookup`, `data_access`,
-  `edge_routing` (Zuul 1, PCF route services), `service_discovery` (Eureka client, Ribbon), `configuration_loading`
-  (Config Server client, VCAP_SERVICES, PCF user-provided services, Spring Cloud Connectors), or `resilience` (Hystrix).
+- **capability:** An id from [`reference/capabilities.yaml`](../reference/capabilities.yaml): one of the following.
   [Adding a capability](adding-a-capability.md) is a catalog change.
+
+  <!-- rp-schema:catalog capabilities -->
+  - `security` (NTAppSec, OES, token authentication, mTLS, service-to-service authentication,
+    principal attributes and emulation, policy caching, browser and session protections, HTTP and JSON/XML validation).
+  - `directory_lookup`.
+  - `data_access`.
+  - `edge_routing` (Zuul 1, PCF route services).
+  - `service_discovery` (Eureka client, Ribbon).
+  - `configuration_loading` (Config Server client, VCAP_SERVICES, PCF user-provided services, Spring Cloud Connectors).
+  - `resilience` (Hystrix).
+  - `application_logging`.
+  - `health_reporting`.
+  - `messaging`.
+  - `schema_migration`.
+  <!-- /rp-schema -->
+
 - **mechanisms:** The mechanisms the code uses today, at least one, each from the capability's `detects` in the catalog.
 - **consumers:** A list of records with `file`, the code that provides or relies on the capability.
   At least one.
