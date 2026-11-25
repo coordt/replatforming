@@ -61,6 +61,7 @@ This may reopen the affected layers.
 
 These checks are in `../reference/readiness-checks.yaml`:
 
+<!-- rp-schema:catalog readiness-checks -->
 - `infrastructure_repo`, scope `tla`, with `detail.strategy`.
   It records whether the infrastructure repository exists and how it is built.
   A repository in `target_state.infrastructure_repos` that doesn't exist yet means the check is `not_started`.
@@ -81,6 +82,7 @@ These checks are in `../reference/readiness-checks.yaml`:
   It passes when `task_results/infrastructure_deployed.yaml` has an entry for the environment.
   The `firewall_requests` task requires its task.
   Data stores that stay on-prem are exempt from both checks, because their endpoints come from a human decision.
+<!-- /rp-schema -->
 
 Both `infrastructure_*` checks apply to every environment in `target_state.environments`.
 They are not subject to the `will_migrate` skip, because the decided environments are always deployed.
@@ -90,11 +92,13 @@ They are not subject to the `will_migrate` skip, because the decided environment
 These checks are in `../reference/readiness-checks.yaml`.
 All are scope `environment`:
 
+<!-- rp-schema:catalog readiness-checks -->
 - `workload_identity`, with `detail.type`.
 - `graph_permission_grant`, with `detail.permissions` and `detail.admin_consent`.
 - `role_assignments`.
 - `entra_sync_scope`.
 - `identity_egress`.
+<!-- /rp-schema -->
 
 `workload_identity`, `graph_permission_grant`,
 and `identity_egress` apply when their tasks are triggered by a `graph_access` item.
@@ -107,11 +111,68 @@ and `okta_role_assignments`, whose tasks are triggered by the `external_user_ide
 These checks are in `../reference/readiness-checks.yaml`.
 All are scope `environment`:
 
+<!-- rp-schema:catalog readiness-checks -->
 - `certificates`, for the `target_state.networks` hostnames.
 - `firewall_requests`, for the `target_state.flows`,
   which cover the target integrations and data stores that cross networks.
   Its task requires the task of `infrastructure_endpoints`.
 - `app_config`, whose task is triggered when a config item has `destination: app_config`.
+<!-- /rp-schema -->
+
+### Other checks
+
+The rest of the catalog has no per-check notes here.
+Each entry's `question`, `scope` and `discovery` are in `../reference/readiness-checks.yaml`.
+
+<!-- rp-schema:catalog readiness-checks -->
+- `subscription`.
+- `policy_exceptions`.
+- `isolation_zone`.
+- `platform_onboarding`.
+- `tla_access`.
+- `checkmarx_onboarding`.
+- `permit_to_build`.
+- `ckp_intake`.
+- `idm_groups`.
+- `okta_app_registration`.
+- `okta_certificate`.
+- `okta_role_assignments`.
+- `directory_test_identities`.
+- `inventory_description`.
+- `inventory_configuration`.
+- `inventory_eol`.
+- `capability_security`.
+- `capability_directory_lookup`.
+- `capability_data_access`.
+- `capability_edge_routing`.
+- `capability_service_discovery`.
+- `capability_configuration_loading`.
+- `capability_resilience`.
+- `capability_application_logging`.
+- `capability_health_reporting`.
+- `capability_messaging`.
+- `capability_schema_migration`.
+- `infrastructure_scaffolded`.
+- `key_vault_secrets`.
+- `argocd_onboarding`.
+- `tufin_request`.
+- `dynatrace_onboarding`.
+- `apim_onboarding`.
+- `java17_upgrade`.
+- `config_management`.
+- `secret_management`.
+- `authz_replacement`.
+- `eureka_replacement`.
+- `ldap_to_graph`.
+- `logging_update`.
+- `probes_update`.
+- `java21_upgrade`.
+- `dependency_upgrade`.
+- `repository_layout`.
+- `helm_values`.
+- `app_deployed`.
+- `app_verified`.
+<!-- /rp-schema -->
 
 ## Readiness results
 

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, Union, get_args, get_
 
 from pydantic import BaseModel
 
+from .docs_catalog import catalog_problems, hide_catalog_markers
 from .docs_examples import example_problems
 
 if TYPE_CHECKING:
@@ -221,7 +222,7 @@ def docs_problems(
     counts: dict[str, int] = {}
     for path in sorted(docs.glob("*.md")) if docs.is_dir() else []:
         text = path.read_text(encoding="utf-8")
-        regions, errs = _regions(text, path.name, set(classes))
+        regions, errs = _regions(hide_catalog_markers(text), path.name, set(classes))
         parsed[path] = (text, regions, errs)
         for _, _, name in regions:
             counts[name] = counts.get(name, 0) + 1
@@ -236,7 +237,11 @@ def docs_problems(
         problems += errs
         if not errs:
             problems += _sync_page(path, text, regions, classes, links, write=write)
-    return [*problems, *example_problems(docs, roots, classes)]
+    return [
+        *problems,
+        *example_problems(docs, roots, classes),
+        *catalog_problems(docs, docs.parent / "reference"),
+    ]
 
 
 def _sync_page(
