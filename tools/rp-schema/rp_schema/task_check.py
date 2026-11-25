@@ -13,7 +13,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from .lineage_check import decision_items, find_cycles, task_id_problem
-from .models.catalogs import AppliesWhen, CatalogMeta, ReadinessCheck, Task
+from .models.catalogs import AppliesWhen, CatalogMeta, ReadinessCheck, Task, TransformationsRequire
 
 
 def _load(path: Path) -> tuple[dict, list[str]]:
@@ -174,8 +174,9 @@ def check_tasks(reference: Path) -> list[str]:
 
     problems += [f"tasks.yaml: {t}: is also a decision type id" for t in sorted(ids & decisions.keys())]
     for tid, t in tasks.items():
-        refs = [r if isinstance(r, str) else r.task for r in t.requires]
-        edges[tid] = refs
+        refs = [r if isinstance(r, str) else r.task for r in t.requires if not isinstance(r, TransformationsRequire)]
+        selected = [s for r in t.requires if isinstance(r, TransformationsRequire) for s in r.select(tasks)]
+        edges[tid] = refs + selected
         problems += [f"tasks.yaml: {tid}.requires: {e}" for r in refs if (e := task_id_problem(r, ids, decisions))]
     transformations = _transformations(reference)
     problems += _requires_trigger_problems(tasks, transformations)

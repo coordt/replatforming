@@ -1,6 +1,6 @@
-# Deploy the application
+# Deploy the application to CKP
 
-Deploy the repository's application to the environment.
+Deploy the repository's application to the environment on CKP.
 
 Not a checklist item; it comes from ADR 0023 deployment ordering.
 

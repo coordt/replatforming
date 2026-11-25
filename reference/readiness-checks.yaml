@@ -527,19 +527,37 @@ checks:
     discovery: *transformation_discovery
 
   # --- Deployment and verification ---
-  - id: app_deployed
-    question: Is the repository's application deployed to the environment and healthy?
+  - id: app_deployed_ckp
+    question: Is the repository's application deployed to the CKP environment and healthy?
     scope: environment_repository
-    task: app_deploy
+    task: app_deploy_ckp
     discovery:
       performer: agent
-      source: The cluster or ACA environment
-      lookup: Confirm the workload built from the mirror is deployed to the environment and its probes report healthy.
+      source: The CKP cluster
+      lookup: Confirm the workload built from the mirror is synced to the cluster and its probes report healthy.
 
-  - id: app_verified
-    question: Has the repository's application been verified in the environment?
+  - id: app_deployed_aca
+    question: Is the repository's application deployed to the ACA environment and healthy?
     scope: environment_repository
-    task: app_verify
+    task: app_deploy_aca
+    discovery:
+      performer: agent
+      source: The ACA environment
+      lookup: Confirm the container app revision built from the mirror is active and its probes report healthy.
+
+  - id: app_verified_ckp
+    question: Has the repository's application been verified in the CKP environment?
+    scope: environment_repository
+    task: app_verify_ckp
+    discovery:
+      performer: human
+      source: The verification ticket
+      lookup: Confirm the environment's verification passed and is recorded on the ticket.
+
+  - id: app_verified_aca
+    question: Has the repository's application been verified in the ACA environment?
+    scope: environment_repository
+    task: app_verify_aca
     discovery:
       performer: human
       source: The verification ticket

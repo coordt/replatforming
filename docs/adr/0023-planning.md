@@ -114,6 +114,18 @@ Instead they are named conditions on a `requires` edge, such as `consumes_secret
 so a repository that consumes nothing doesn't wait.
 A real dependency between two transformations, such as Java 21 on Java 17, is a `requires` too.
 
+A `requires` entry may also be the selector `{transformations: application}`:
+every task with `changes_repository: application`.
+The deployment tasks, one per target platform, use it to wait for their repository's application transformations.
+It is shorthand for ordinary `requires` edges, so it adds no edge kind or edge condition,
+and the planner names no task id.
+The scope rule applies to each selected task.
+A selected task whose trigger is false is left out,
+and one whose trigger can't be evaluated yet makes the requiring node `waiting_on_inputs`.
+Every selected node gets a direct edge,
+because a later link in a transformation chain can be `complete` while an earlier one isn't.
+`application` is the only accepted value.
+
 The planner also generates edges that no `requires` declares:
 
 - **`environments_in_order`:** from the task flag.
@@ -135,6 +147,7 @@ For an edge A → B, the planner evaluates B's trigger:
 - If it holds, the edge is created.
 - If it can't be evaluated yet, A is `waiting_on_inputs`.
 - If it's false, or B's node is `withdrawn` while A is live, the planner fails, and so does CI.
+  A task the selector stands for is the exception to a false trigger.
   The catalog is wrong, and the error message names the edge.
   A dependency that may legitimately be absent needs a named edge condition.
 
@@ -142,6 +155,7 @@ For an edge A → B, the planner evaluates B's trigger:
 An unconditional `requires` needs B's trigger to be either `always` or the same as A's.
 There is no scope check: under the expansion rule no two scopes are incompatible.
 Anything else must carry an edge condition.
+The selector is exempt from this check, and the cycle check covers the edges it stands for.
 Plan time is the complete check, because whether one `applies_when` implies another can't be decided in general.
 
 ## The plan file

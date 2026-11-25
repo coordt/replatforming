@@ -18,7 +18,7 @@ class NodeKey(Model):
     """What identifies a node: its task, the environment and repository it covers, and its follow-up number."""
 
     task_id: str = Field(
-        description="Task id from `reference/tasks.yaml`, or a decision task.", examples=["app_deploy"]
+        description="Task id from `reference/tasks.yaml`, or a decision task.", examples=["app_deploy_ckp"]
     )
     environment: Opt[str] = Field(
         default=None,

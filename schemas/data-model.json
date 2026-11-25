@@ -4290,7 +4290,7 @@
         "task_id": {
           "description": "Task id from `reference/tasks.yaml`, or a decision task.",
           "examples": [
-            "app_deploy"
+            "app_deploy_ckp"
           ],
           "title": "Task Id",
           "type": "string"
@@ -4376,7 +4376,7 @@
         "task_id": {
           "description": "Task id from `reference/tasks.yaml`, or a decision task.",
           "examples": [
-            "app_deploy"
+            "app_deploy_ckp"
           ],
           "title": "Task Id",
           "type": "string"

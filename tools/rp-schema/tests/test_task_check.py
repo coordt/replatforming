@@ -391,6 +391,42 @@ def test_requires_cycle_through_a_decision_type(tmp_path):
     assert "requires cycle: a -> d2 -> a" in problems[1]
 
 
+@pytest.mark.parametrize(
+    "entry",
+    [
+        None,
+        [],
+        {"transformations": None},
+        {"transformations": "infrastructure"},
+        {"transformations": ["application"]},
+        {"transformations": "application", "task": "a"},
+        {"transformations": "application", "when": "consumes_secret"},
+    ],
+    ids=["null", "non-mapping", "null-value", "wrong-value", "list-value", "extra-task", "extra-when"],
+)
+def test_malformed_transformations_selector(tmp_path, entry):
+    """The only selector is exactly `{transformations: application}`."""
+    only(run(tmp_path, {"a": task(), "b": task(requires=[entry])}), "tasks.yaml: b", "requires")
+
+
+def test_selector_skips_the_static_trigger_check(tmp_path):
+    """A selected task may have any trigger: one that is false is left out of the plan."""
+    tasks = {
+        "t": task(changes_repository="application", trigger="capability_outcome"),
+        "d": task(requires=[{"transformations": "application"}]),
+    }
+    assert run(tmp_path, tasks) == []
+
+
+def test_requires_cycle_through_a_selector(tmp_path):
+    """A transformation requiring a task that selects it is a cycle."""
+    tasks = {
+        "t": task(changes_repository="application", requires=["d"]),
+        "d": task(requires=[{"transformations": "application"}]),
+    }
+    only(run(tmp_path, tasks), "requires cycle", "d", "t")
+
+
 # --- malformed input ---
 
 
