@@ -149,15 +149,16 @@ async function exportNow(){
     const bg=document.createElementNS("http://www.w3.org/2000/svg","rect");
     for(const [k,v] of Object.entries({x,y,width,height,fill:"#fff"}))bg.setAttribute(k,v);
     s.insertBefore(bg,s.firstChild);
-    return {text:new XMLSerializer().serializeToString(s),w,h};
+    // The declaration and charset keep "·" and "⇢" from being read as Latin-1.
+    return {text:'<?xml version="1.0" encoding="UTF-8"?>'+new XMLSerializer().serializeToString(s),w,h};
   }finally{mermaid.initialize(cfg);}
 }
 document.getElementById("dsvg").onclick=async()=>{
-  save(new Blob([(await exportSvg()).text],{type:"image/svg+xml"}),"tasks.svg");
+  save(new Blob([(await exportSvg()).text],{type:"image/svg+xml;charset=utf-8"}),"tasks.svg");
 };
 document.getElementById("dpng").onclick=async()=>{
   const {text,w,h}=await exportSvg(),img=new Image();
-  img.src=URL.createObjectURL(new Blob([text],{type:"image/svg+xml"}));
+  img.src=URL.createObjectURL(new Blob([text],{type:"image/svg+xml;charset=utf-8"}));
   await img.decode();
   const c=document.createElement("canvas");c.width=w*2;c.height=h*2;
   const x=c.getContext("2d");x.scale(2,2);x.drawImage(img,0,0,w,h);
