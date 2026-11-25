@@ -141,11 +141,13 @@ async function exportNow(){
   mermaid.initialize({...cfg,theme:"default",htmlLabels:false,flowchart:{htmlLabels:false}});
   try{
     const {svg}=await mermaid.render("x"+(n++),D.mermaid[`${+chain}${+groups}`]);
-    const doc=new DOMParser().parseFromString(svg,"image/svg+xml"),s=doc.documentElement;
-    const vb=s.viewBox.baseVal,w=Math.ceil(vb.width),h=Math.ceil(vb.height);
+    // Parse as HTML (tolerates Mermaid's markup), then serialize back to strict XML.
+    const box=document.createElement("div");box.innerHTML=svg;
+    const s=box.querySelector("svg"),[x,y,width,height]=s.getAttribute("viewBox").split(/[\s,]+/).map(Number);
+    const w=Math.ceil(width),h=Math.ceil(height);
     s.setAttribute("width",w);s.setAttribute("height",h);s.style.maxWidth="none";
-    const bg=doc.createElementNS("http://www.w3.org/2000/svg","rect");
-    for(const [k,v] of Object.entries({x:vb.x,y:vb.y,width:vb.width,height:vb.height,fill:"#fff"}))bg.setAttribute(k,v);
+    const bg=document.createElementNS("http://www.w3.org/2000/svg","rect");
+    for(const [k,v] of Object.entries({x,y,width,height,fill:"#fff"}))bg.setAttribute(k,v);
     s.insertBefore(bg,s.firstChild);
     return {text:new XMLSerializer().serializeToString(s),w,h};
   }finally{mermaid.initialize(cfg);}
