@@ -1,4 +1,4 @@
-"""`rp-schema check`: the one required CI step (ADR 0019, 0020). Returns a list of problems."""
+"""`rp-schema check`: the one required CI step for the schema checks (ADR 0019, 0020). Returns a list of problems."""
 
 import json
 import re
@@ -13,8 +13,8 @@ from .runner import MigrationError, file_version, versioned_files
 # ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
 
 IGNORED = {"title", "description", "x-origin", "x-keys"}  # changes here are additive
-# False while SCHEMA_VERSION is still being defined (the target state still has Gaps): breaking edits redefine
-# it in place, and `check` doesn't demand a bump. Set True when the version is released.
+# False until the schema is released: breaking edits redefine SCHEMA_VERSION in place, and `check` doesn't demand
+# a bump. Released means the first real TLA data is committed under `data/`; set True then.
 RELEASED: bool = False
 
 

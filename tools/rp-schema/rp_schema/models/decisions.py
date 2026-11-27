@@ -208,7 +208,14 @@ class DecisionFile(Model):
             "Owned by the target-state agent, which rewrites this map on every run and never writes to `answers`. "
             "Keyed by stable item ID. A suggestion may leave item fields absent when there is no recommendation."
         ),
-        examples=[{"ldap_attributes.reponame1.department": {"disposition": "token_claim", "target": "department"}}],
+        examples=[
+            {
+                "ldap_attributes.reponame1.department": {
+                    "disposition": "approved_directory_lookup",
+                    "target": "department",
+                }
+            }
+        ],
     )
     answers: dict[str, DecisionItem] = Field(
         description=(

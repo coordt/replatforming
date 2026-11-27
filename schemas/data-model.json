@@ -1496,7 +1496,7 @@
       "type": "object"
     },
     "Create": {
-      "description": "The repository does not exist and must be created. Three repo fields only.",
+      "description": "The repository does not exist and must be created. Only on `mirror_repo_url`.",
       "enum": [
         "create"
       ],
@@ -2033,7 +2033,7 @@
           "examples": [
             {
               "ldap_attributes.reponame1.department": {
-                "disposition": "token_claim",
+                "disposition": "approved_directory_lookup",
                 "target": "department"
               }
             }
@@ -6182,7 +6182,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`.",
+          "description": "Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`.",
           "title": "Workload Identity",
           "x-keys": [
             {

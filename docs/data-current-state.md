@@ -150,7 +150,7 @@ repositories:
 A record from doing a "runtime behavior" investigation pass during discovery.
 It answers, in structured form, the cloud-readiness questions that `description.summary` otherwise covers only
 as free text.
-Every field accepts `unknown`.
+A field accepts `unknown` only where the list below says so.
 
 <!-- rp-schema:fields RuntimeBehavior -->
 <!-- rumdl-disable MD013 -->
@@ -236,7 +236,7 @@ repositories:
     data_coupling:
       notable_observations:
         - "`ExampleRepository` is the most used Repository"
-      configuration:
+      configuration: Datasources are declared in `application.yml`.
       db_entry_points:
         - path/to/the/dao/repository/ExampleRepository.java
       other_db_use:
@@ -500,7 +500,7 @@ repositories:
 One record per directory lookup the repository makes, found by an "LDAP lookup" investigation pass.
 A lookup is the contract the target replacement must preserve.
 A value is `none` for the whole list when the repository makes no lookups.
-Every field accepts `unknown`.
+A field accepts `unknown` only where the list below says so.
 
 <!-- rp-schema:fields LdapLookup -->
 <!-- rumdl-disable MD013 -->
@@ -590,7 +590,8 @@ repositories:
 The authorization rules the repository enforces or depends on, such as OES policy,
 found by an "authorization" investigation pass.
 A value is `none` when nothing is found.
-Every field accepts `unknown`.
+The whole record may be `unknown` (not inspected).
+Within it, a field accepts `unknown` only where the field lists below say so.
 
 <!-- rp-schema:fields CurrentAuthorization -->
 <!-- rumdl-disable MD013 -->
@@ -848,7 +849,7 @@ A repository with one app has a one-item list.
 Only attributes the manifest declares are recorded, after `vars-file` substitution.
 An attribute the manifest does not declare is absent,
 and its PCF default lives in [`reference/pcf-to-k8s-mapping.yaml`](../reference/pcf-to-k8s-mapping.yaml).
-The `unknown` convention applies to a whole record only when the manifest could not be found.
+Neither a record nor any of its fields accepts `unknown`.
 
 <!-- rp-schema:fields DeploymentApp -->
 <!-- rumdl-disable MD013 -->

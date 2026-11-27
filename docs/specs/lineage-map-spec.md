@@ -93,7 +93,7 @@ The entry is a single-key mapping, optionally with a `note`:
 ## The check
 
 The Lineage map check is one more problem class in `uv run --project tools/rp-schema rp-schema check`,
-which is already the one required CI step.
+which is already the one required CI step for the schema checks.
 It needs no new subcommand, CI job or hook, and it is not part of the phase gate.
 It reads the models and `reference/` only, never TLA data.
 It walks the models with the same path walker as the explorer.

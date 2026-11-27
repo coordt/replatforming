@@ -81,7 +81,7 @@ def render_fields(cls: type[BaseModel], pages: dict[str, str]) -> str:
                 for m in models
             ]
             facts.append("See " + ", ".join(links) + ".")
-        lines.append(f"- **{name}:** " + " ".join([text, *facts]).strip())
+        lines.append(f"- **{f.alias or name}:** " + " ".join([text, *facts]).strip())
     return "\n".join([*lines, "<!-- rumdl-enable MD013 -->"]) + "\n"
 
 

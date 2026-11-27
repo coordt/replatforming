@@ -39,7 +39,7 @@ The ID is stable, and `target_state` records cite it.
   "meta": { "schema_version": 1 },
   "suggestions": {
     "ldap_attributes.reponame1.department": {
-      "disposition": "token_claim",
+      "disposition": "approved_directory_lookup",
       "target": "department",
       "raised_by": {
         "inputs": [
@@ -113,7 +113,7 @@ The catalog schemas, which the phase gate runs, enforce which are required for w
 - **allowed_callers:** Callers allowed to use the token contract. Optional.
 - **required_roles:** Roles the token must carry. Optional.
 - **required_scopes:** Scopes the token must carry. Optional.
-- **from_:** The old directory key the crosswalk maps from. Optional.
+- **from:** The old directory key the crosswalk maps from. Optional.
 - **method:** How the crosswalk is performed. One of `graph_attribute_match`, `mapping_table`. Optional.
 - **graph_property:** The Graph property matched against. Optional.
 - **subject_claim:** Claim that carries the external user's subject. Optional.

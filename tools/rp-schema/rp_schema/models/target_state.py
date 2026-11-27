@@ -1035,7 +1035,8 @@ class TargetState(Model):
     workload_identity: Pending[dict[str, WorkloadIdentity]] = Field(
         description=(
             "Map of environment name to the identity that calls the directory and other Azure services. Keys "
-            "match `environments`. Absent when no attribute is an `approved_directory_lookup`."
+            "match `environments`. Always present, with no entries when no attribute is an "
+            "`approved_directory_lookup`."
         ),
         json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )

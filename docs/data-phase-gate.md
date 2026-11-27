@@ -14,6 +14,9 @@ and `target_state` shows `pending_decision` for its `will_migrate`.
 The gate is evaluated per [layer](data-target-state.md#layers) and environment.
 For example, the infrastructure layer of DEV can pass while its application layer
 and every later environment stay blocked.
+A layer passes in an environment when its [Decisions](#decisions-stage) and [Readiness](#readiness-stage) stages pass
+and its slices are [settled](#decisions-stage) apart from `pending_task_result` values,
+which only exist after migration work.
 The TLA-level gate passes only when every layer has passed in every environment.
 A layer's result is its completion record: when `reference/` changes, only the layers whose result changes reopen.
 
@@ -32,6 +35,8 @@ A [slice](data-target-state.md#slices-and-fingerprints) is settled when every De
 it has no empty, `unknown`, `pending_decision`, or `pending_task_result` values,
 and rerunning the target-state agent changes nothing.
 A slice is settled for a node when it is settled once the fields sourced from the node's own task are ignored.
+Planning counts any other `pending_task_result` value as unsettled,
+while [layer results](#gate-scope) and [discovery completion](#discovery-complete) ignore them.
 A run applies cascades for at most 3 rounds.
 If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates.
 `create` passes.
@@ -59,8 +64,9 @@ See [Relationship to planning](data-readiness.md#relationship-to-planning).
 Discovery is complete for the TLA when:
 
 1. Every Decision that is not `obsolete` is `made`, including `will_migrate` for every repository.
-2. `target_state.yaml` has no empty, `unknown`, `pending_decision`, or `pending_task_result` values,
+2. `target_state.yaml` has no empty, `unknown`, or `pending_decision` values,
    and every layer has passed in every environment.
+   `pending_task_result` values are allowed, because they only exist after migration work.
 3. Every open question linked from `open_questions_url` is closed.
 4. Every capability evidence file `evidence/capability-<id-with-dashes>.md` has an evidence block with no `unknown`
    `applicability` or `activation` (ADR 0022, [Capability evidence](flow-discovery.md#capability-evidence)).

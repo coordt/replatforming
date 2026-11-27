@@ -38,7 +38,7 @@ class PendingTaskResult(str, Enum):
 
 
 class Create(str, Enum):
-    """The repository does not exist and must be created. Three repo fields only."""
+    """The repository does not exist and must be created. Only on `mirror_repo_url`."""
 
     create = "create"
 

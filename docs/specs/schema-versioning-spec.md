@@ -7,7 +7,8 @@ Terms are defined in `../../GLOSSARY.md`.
 
 ## Scope
 
-- **Versioned and migrated:** `tla_info.yaml`, `current_state.yaml`, `decisions/*.json`, `readiness.yaml`.
+- **Versioned and migrated:** `tla_info.yaml`, `current_state.yaml`, `decisions/*.json`, `readiness.yaml`,
+  `task_results/*.yaml`, `plan.yaml`.
 - **Regenerated, never migrated:** `target_state.yaml` (written at the current version).
 - **Untouched:** `evidence/`, `reports/`.
 - **Outside the schema version:** `../../reference` files, versioned by their consuming tool (ADR 0019).
@@ -47,10 +48,10 @@ Terms are defined in `../../GLOSSARY.md`.
 
 ## Sentinels (ADR 0019, ADR 0020)
 
-- `unknown`, `pending_decision` and `create` are shared single-member enums composed into field types
-  (`Maybe[T]`, `Pending[T]`).
+- `unknown`, `pending_decision`, `pending_task_result`
+  and `create` are shared single-member enums composed into field types (such as `Maybe[T]` and `Pending[T]`).
 - `unknown` is allowed only where the data docs say so, and is never a member of a field's own enum.
-  `pending_decision` appears only in `target_state`; `create` only on three repo fields.
+  `pending_decision` appears only in `target_state`; `create` only on `mirror_repo_url`.
 - A hop never guesses.
   A field it cannot fill becomes `unknown` (`tla_info`, `current_state`, `readiness`) or an `open` item (`decisions`).
   A real default must be written explicitly in the hop and reviewed.
@@ -73,14 +74,14 @@ Terms are defined in `../../GLOSSARY.md`.
 
 ## CI and the bump PR (ADR 0019, ADR 0020)
 
-`uv run --project tools/rp-schema rp-schema check` is the one required CI step:
+`uv run --project tools/rp-schema rp-schema check` is the one required CI step for the schema checks:
 
 1. **Drift:** the models' export equals `schemas/data-model.json`.
 2. **Breaking change without a bump:** a non-additive difference from the base branch's export requires
    `SCHEMA_VERSION` + 1.
-   This is skipped while `RELEASED` in `rp_schema/migrate/check.py` is `False`: an unreleased version
-   (v1, while the target state still has Gaps) is redefined in place.
-   Set it to `True` when the version is released.
+   This is skipped while `RELEASED` in `rp_schema/migrate/check.py` is `False`:
+   an unreleased version is redefined in place.
+   The schema is released when the first real TLA data is committed under `data/`; set it to `True` then.
 3. **Bump without a migration:** every version up to `SCHEMA_VERSION` has its hop.
 4. **Data:** every versioned file is at `SCHEMA_VERSION` and valid against the models.
 
