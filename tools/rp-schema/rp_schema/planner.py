@@ -167,7 +167,7 @@ def _owned(path: str, tid: str) -> bool:
 def decision_status(d: DecisionFile) -> tuple[str, dict[str, dict]]:
     """The Decision's status (`proposed`, `made`, `obsolete`) and its decided items' fields.
 
-    ponytail: `made` here skips the catalog schema and prose `rules` the phase gate also runs.
+    ponytail: `made` here skips the catalog schema and prose `checks` the phase gate also runs.
     """
     statuses, decided = [], {}
     for iid in d.suggestions.keys() | d.answers.keys():

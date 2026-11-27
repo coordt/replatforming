@@ -21,7 +21,9 @@ It is done only when the repository builds and the transformation's validation p
 Otherwise it merges nothing, records a blocker on its ticket, and writes any new need to `data/<tla>/evidence/`.
 Results, such as the build and test outcome and any external gates still pending, go on the ticket.
 
-Transformation is done when all transformation tickets are closed and the target state is verified.
+Transformation is done when every transformation and verification node in `plan.yaml` is `complete` or `withdrawn`,
+and every one of their tickets is closed with its results recorded.
+Only a node's checks make it `complete`; closing its ticket completes nothing.
 
 ## The transformation contract
 
@@ -101,5 +103,6 @@ A successful repository build never proves that they work.
 ## Verification
 
 The last step confirms that the target state in `target_state.yaml` was reached.
-The verification ticket depends on all the other transformation tickets,
+Each repository's verification in an environment requires only its own deployment there,
+and follows its verification in the previous environment,
 as set out in [Planning and orchestration](flow-planning.md#ordering-the-work).

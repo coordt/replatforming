@@ -48,8 +48,10 @@ Capability `transformations`, readiness checks and `task` Origins (ADR 0021) all
 **Decision tasks come from the decision catalog.**
 Each decision type in `reference/decisions.yaml` is a decision task with the decision type's id.
 Its one node is the TLA's Decision, TLA-scoped whatever the type's `for_each` is.
-Its `requires` are derived from two sources: the decision type ids its `when` references,
+Its `requires` are derived from two sources: the decision type ids the `decided:` conditions in its `when` reference,
 and the task ids in the decision type's optional `requires`, for prerequisites `when` can't express.
+`data:` conditions add no edges, even when they depend on a Decision.
+That is a known bug ([issue 155](https://github.com/coordt/replatforming/issues/155)).
 `rp-schema check` rejects a declared `requires` that could be derived, and a task id that is also a decision type id.
 
 ## Nodes and existence
@@ -68,7 +70,7 @@ so a task that requires it never points at a missing node.
 A node whose task trigger reads an item of a Decision that isn't `made` doesn't exist yet,
 and nodes that require it are `waiting_on_inputs`.
 A node that reads a slice a Decision feeds is `waiting_on_inputs` until that slice is settled for it.
-Decision type ids are valid in `requires` only on decision types, where they are derived from `when`.
+Decision type ids are valid in `requires` only on decision types, where they are derived from `decided:` conditions.
 A decision task's node is in the plan while its Decision is `proposed`, is `complete` once it is `made`,
 and is `withdrawn` when it is `obsolete`.
 A `proposed` Decision's node is `planned`, or `waiting_on_inputs` while an edge can't be settled.
@@ -140,7 +142,7 @@ The planner also generates edges that no `requires` declares:
 - **`same_repository`:** each repository that transformations change gets one **transformation chain**.
   The chain is a total order over the triggered transformations that change that repository:
   `reference/tasks.yaml` order first, then `target_state.environments` order for the nodes of a single task.
-  `mirror_repo` is first in `tasks.yaml`, so it heads its repository's chain.
+  `mirror_repo` is the first application-changing task in `tasks.yaml`, so it heads its repository's chain.
   A transformation without `changes_repository` isn't chained.
   Different repositories run in parallel.
 - **`follow_up`:** from a follow-up node to its predecessor.

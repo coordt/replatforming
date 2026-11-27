@@ -59,14 +59,14 @@ Each task has:
   It places the task in a [transformation chain](#transformation-chains).
 - **environments_in_order:** when true,
   the task's node for an environment requires its node for the previous environment in `target_state.environments`.
-  Deployment, verification, and `entra_onboarding` set it.
+  Deployment, verification, `entra_onboarding`, `okta_onboarding`, and `infrastructure_deployed` set it.
   Tasks without it run across environments in parallel.
 - **reads:** the [layers](data-target-state.md#layers) its nodes depend on for their content, `infrastructure`,
   `application`, or both.
   A node reads the [slices](data-target-state.md#slices-and-fingerprints) of those layers for its own environment
   and repository, and for every environment or repository its scope doesn't have:
   `entra_onboarding(DEV)` reading `application` reads `application.DEV.<repository>` for every repository,
-  and `java17_upgrade(repo1)` reads `application.<environment>.repo1` for every environment.
+  and `mirror_repo(repo1)` reads `application.<environment>.repo1` for every environment.
   Those slices' fingerprints are the node's fingerprints,
   and the node is `waiting_on_inputs` while any of them is not [settled](data-target-state.md#slices-and-fingerprints)
   for it.
@@ -84,8 +84,10 @@ A task id that is also a decision type id is an error.
 - Its one node is the TLA's Decision, TLA-scoped whatever the decision type's `for_each` is.
   It is in the plan while the Decision is `proposed`, `complete` when the Decision is `made`,
   and `withdrawn` when the Decision is `obsolete`.
-- Its `requires` are derived from the decision type ids its `when` references, so `capability_disposition`,
-  with `when: [*repo_migrates]`, requires `will_migrate`.
+- Its `requires` are derived from the decision type ids the `decided:` conditions in its `when` reference,
+  so `capability_disposition`, with `when: [*repo_migrates]`, requires `will_migrate`.
+  `data:` conditions add no edges, even when they depend on a Decision.
+  That is a known bug ([issue 155](https://github.com/coordt/replatforming/issues/155)).
   A prerequisite `when` cannot express, such as the investigation that produces the data `for_each` reads,
   goes in the decision type's optional `requires`.
   `rp-schema check` rejects a declared `requires` that could be derived.
@@ -121,12 +123,14 @@ When task A requires task B:
 - A dimension only B has expands to all of B's nodes.
   A TLA-scoped task that requires `infrastructure_deployed` waits for every `infrastructure_deployed(environment)`.
 - A dimension only A has adds no constraint.
-  `java17_upgrade(repo1)` requires the single `tla_access` node.
+  `mirror_repo(repo1)` requires the single `tla_access` node.
 
 What used to be implicit is written out in the catalog:
 
 - **Infrastructure before application.**
-  The application tasks of an environment `require` its infrastructure deployment.
+  The deployment tasks, `firewall_requests`, `identity_egress`,
+  and `apim_onboarding` `require` their environment's infrastructure deployment.
+  Application transformations don't.
   See [Layers](data-target-state.md#layers).
 - **Environment order.**
   `environments_in_order` chains a task's nodes environment by environment.
@@ -160,7 +164,7 @@ It is a total order, not a DAG: two transformations on one repository at once wo
   then by `target_state.environments` order for the nodes of one task,
   such as `helm_values(DEV, repo1)` before `helm_values(UAT, repo1)`.
   Its edges have kind `same_repository`.
-- `mirror_repo` is first in `tasks.yaml`, so it heads its repository's chain.
+- `mirror_repo` is the first application-changing task in `tasks.yaml`, so it heads its repository's chain.
   An existing mirror is a `complete` node, so the chain never points at a missing node.
 - The chain is keyed on the repository changed, not on scope,
   and covers only the transformations triggered for that repository.
@@ -218,7 +222,7 @@ Plan time is the complete check, because whether one `applies_when` implies anot
 > `app_deploy_ckp(UAT, repo1)` after `app_deploy_ckp(DEV, repo1)` through `environments_in_order`;
 > `migrate_secrets(DEV)` ahead of `app_deploy_ckp(DEV, repo1)` through `consumes_secret`;
 > a `complete` node with no `ticket`, because its check was already `done`;
-> and the final verification depending on every deployment.
+> and each deployment's verification depending only on that deployment.
 > Label each edge with its kind (`requires`, `environments_in_order`, `same_repository`, `follow_up`) and,
 > for a conditional `requires`, its edge condition.
 
@@ -323,7 +327,9 @@ This is the only list of what the docs describe that does not exist yet:
 
 - the extraction agent and the target-state agent,
   including writing `meta.fingerprints` with the planner's `fingerprint`;
-- the phase gate and the decision tool;
+- the phase gate and the decision tool.
+  Until then, the planner counts a Decision as `made` from its open, stale, and obsolete items alone,
+  without the catalog schema or catalog checks;
 - the orchestrator's ticket sync in Ariad (issue #123);
 - the readiness investigations;
 - the `transformations` lists in `reference/capabilities.yaml`, which are empty;
