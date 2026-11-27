@@ -128,7 +128,7 @@ When task A requires task B:
 What used to be implicit is written out in the catalog:
 
 - **Infrastructure before application.**
-  The deployment tasks, `firewall_requests`, `identity_egress`,
+  `app_deploy_ckp`, `app_deploy_aca`, `firewall_requests`, `identity_egress`,
   and `apim_onboarding` `require` their environment's infrastructure deployment.
   Application transformations don't.
   See [Layers](data-target-state.md#layers).
@@ -222,7 +222,7 @@ Plan time is the complete check, because whether one `applies_when` implies anot
 > `app_deploy_ckp(UAT, repo1)` after `app_deploy_ckp(DEV, repo1)` through `environments_in_order`;
 > `migrate_secrets(DEV)` ahead of `app_deploy_ckp(DEV, repo1)` through `consumes_secret`;
 > a `complete` node with no `ticket`, because its check was already `done`;
-> and each deployment's verification depending only on that deployment.
+> and each verification requiring only its own deployment, besides the previous environment's verification.
 > Label each edge with its kind (`requires`, `environments_in_order`, `same_repository`, `follow_up`) and,
 > for a conditional `requires`, its edge condition.
 

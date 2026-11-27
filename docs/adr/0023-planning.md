@@ -224,7 +224,7 @@ CI runs the planner and fails when the committed `plan.yaml` is out of date.
 - **Any task may `require` a decision type:** rejected because task triggers and slice settledness already order work
   after a Decision, and at a finer grain.
   The cost is that a task's ticket shows no relationship to the decision ticket.
-- **Decision task `requires` declared as well as derived from `when`:** rejected
+- **Decision task `requires` declared as well as derived from `decided:` conditions:** rejected
   because it states the same dependency twice.
 - **Completion learned from ticket state:** rejected because a closed ticket with a red build isn't done.
 - **One check result fanned out to several nodes:** rejected

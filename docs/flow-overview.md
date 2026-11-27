@@ -12,7 +12,7 @@ Ariad orchestrates the work, and people and agents do it together
 The flow ends when every node in `plan.yaml` is `complete` or `withdrawn`,
 which includes verifying that the application's target state was reached,
 and every ticket for the effort is closed with its results recorded.
-A task is done when its checks pass (a Decision, when it is `made`), never because its ticket closed.
+A task is done when its readiness checks pass (a Decision, when it is `made`), never because its ticket closed.
 
 ## The three phases
 

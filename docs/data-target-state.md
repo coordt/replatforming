@@ -214,7 +214,7 @@ Each layer is tracked and gated separately, see the [phase gate](data-phase-gate
   `flows`, `authorization`, `runtime_profile`, and `deployment`.
 
 Environments are ordered by `target_state.environments`.
-The deployment tasks, `firewall_requests`, `identity_egress`,
+`app_deploy_ckp`, `app_deploy_aca`, `firewall_requests`, `identity_egress`,
 and `apim_onboarding` `require` their environment's infrastructure deployment; application transformations don't.
 A task marked `environments_in_order` waits for its node in the previous environment.
 Both orderings are declared in the task catalog, not implied by the layers.
