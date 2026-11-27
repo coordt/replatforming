@@ -226,6 +226,8 @@ Each entry has:
   (the ID template, which starts with the decision type id and a `.`), and a prose `description`.
   There is no `depends_on`: a decision type that needs another's result has that decision type's item
   as a `when` condition, so its items are raised when the data changes.
+  A result only the suggestion reads needs no such condition:
+  `config` depends on `capability_disposition` through its suggestion alone, so no config item waits for it.
   When `when` stops holding, its items become `obsolete`.
   Repository-scoped decision types require `will_migrate.<repository>` to be decided `true`,
   so items for a repository that is not migrating are never raised and nothing from it reaches the target state.
@@ -236,7 +238,8 @@ Each entry has:
 - **schema:** The item fields of each item, as JSON Schema (2020-12) written in YAML,
   with `if`/`then` for conditional requirements.
 - **suggestion:** How the target-state agent computes the suggestion.
-- **feeds:** The `target_state` field paths the decision type feeds.
+- **feeds:** The `target_state` field paths the decision type feeds, with `*` for any map key.
+  `rp-schema check` fails when the list is missing or empty, or a path does not resolve.
 - **checks:** The decision type's gate checks:
   cross-item and cross-file checks the [phase gate](data-phase-gate.md#phase-gate) runs for each Decision of this type,
   as prose `check:` lines.

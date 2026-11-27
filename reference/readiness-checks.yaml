@@ -10,8 +10,9 @@ checks:
       performer: human
       source: Azure Resource Manager
       lookup: >
-        az account/group show for the target subscription and resource group; confirm tags include
-        business_unit_abbr and cost_center from tla_info.yaml; az vm list-usage for the target SKUs and regions.
+        az account/group show for the target subscription and resource group; confirm tags include the
+        business_unit_abbr decided in the business_unit decision and cost_center from tla_info.yaml;
+        az vm list-usage for the target SKUs and regions.
     detail:
       subscription_id: string
 
@@ -71,7 +72,8 @@ checks:
       source: Platform team records and cluster/environment
       lookup: >
         Confirm the namespace or ACA environment for target_state.target_platform exists for the
-        business_unit_abbr and environment, and that regions in target_state.regions are covered.
+        business_unit_abbr decided in the business_unit decision and the environment, and that regions
+        in target_state.regions are covered.
     detail:
       platform: [ckp, aca]
       location: string

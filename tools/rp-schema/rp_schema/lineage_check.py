@@ -452,8 +452,16 @@ def check_capabilities(reference: Path) -> list[str]:
     return problems
 
 
-def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Path) -> list[str]:
-    """Check every `decisions.yaml` entry: `trigger`, `resolves_in`, and no retired `sections` key."""
+def _feeds_problems(feeds: Any, target: type[BaseModel]) -> list[str]:
+    if not isinstance(feeds, list) or not feeds:
+        return ["feeds: must be a non-empty list of target-state paths"]
+    return [f"feeds: {f!r} is not a target-state path" for f in feeds if not _model_has_path(target, f)]
+
+
+def check_catalog(
+    current: type[BaseModel], tla: type[BaseModel], target: type[BaseModel], reference: Path
+) -> list[str]:
+    """Check every `decisions.yaml` entry: `trigger`, `feeds`, `resolves_in`, and no retired `sections` key."""
     entries, problem = load_decisions(reference)
     if problem:
         return [problem]
@@ -466,6 +474,7 @@ def check_catalog(current: type[BaseModel], tla: type[BaseModel], reference: Pat
         if "sections" in d:
             problems.append(f"{did}: sections: renamed to feeds")
         problems += [f"{did}: {p}" for p in _trigger_problems(d.get("trigger"), ctx)]
+        problems += [f"{did}: {p}" for p in _feeds_problems(d.get("feeds"), target)]
         if "resolves_in" in d and (err := rule_problem(reference, d["resolves_in"])):
             problems.append(f"{did}: resolves_in: {err}")
     return problems

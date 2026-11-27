@@ -123,6 +123,7 @@ for example `lineage: 133 fields, 11 gaps, 23 blocked by gap`.
 It does not check catalog-internal references in `decisions.yaml`, such as `resolves_in` and `trigger`.
 The catalog check does, in the same command: it checks that `trigger.for_each` resolves,
 that each `decided:` condition names a real decision and item field, that `item_id` placeholders are bound,
+that every `feeds` entry (a non-empty list) resolves to a target-state path,
 and that `resolves_in` is a good Rule address.
 Prose `data:` conditions are not checked.
 
