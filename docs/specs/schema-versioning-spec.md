@@ -29,7 +29,7 @@ Terms are defined in `../../GLOSSARY.md`.
 | Change | Examples | Bump |
 |---|---|---|
 | Additive | new optional property, new enum value, sentinel added to a field, new definition or file type, title or description change | No |
-| Breaking | anything else, including changes CI doesn't recognise | `SCHEMA_VERSION` + 1, with a hop |
+| Breaking | anything else, including changes CI doesn't recognise | `SCHEMA_VERSION` + 1, with a hop, once released |
 | Data | new items under `decisions/` | No |
 
 ## Migrations (ADR 0020)

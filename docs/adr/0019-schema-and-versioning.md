@@ -35,7 +35,8 @@ CI recognises only these changes as additive:
 - a free-form string map (`dict[str, str]`) replaced by a reference to a model whose properties are all plain strings,
   with no length, pattern, format or enum constraint
 
-Anything else is **breaking**, and it needs a bump and a migration (ADR 0020).
+Anything else is **breaking**.
+Once the schema is released, it needs a bump and a migration (ADR 0020).
 This includes removing a sentinel from a field or swapping one sentinel for another.
 The list is an allowlist on purpose.
 A change CI doesn't recognise counts as breaking,

@@ -5794,7 +5794,7 @@
     },
     "TargetState": {
       "additionalProperties": false,
-      "description": "The computed target state, rolled out in parts per environment.\n\nEach field's Origin is recorded in its `x-origin` and rendered by `rp-schema lineage` (the Lineage map).\nOrigins include decisions, `tla_info.yaml`, rules in `reference/` and evidence, and a field with no\ndefined Origin is a declared Gap. A field is never empty: it holds `pending_decision` while waiting on a\nhuman, `unknown` while waiting on evidence, or `create`. A field is absent only when it is optional and\ndoesn't apply.",
+      "description": "The computed target state, rolled out in parts per environment.\n\nEach field's Origin is recorded in its `x-origin` and rendered by `rp-schema lineage` (the Lineage map).\nOrigins include decisions, `tla_info.yaml`, rules in `reference/` and evidence, and a field with no\ndefined Origin is a declared Gap. A field is never empty: it holds `pending_decision` while waiting on a\nhuman, `unknown` while waiting on evidence, or `pending_task_result` while waiting on a task result\n(`mirror_repo_url` may also hold `create`). A field is absent only when it is optional and doesn't apply.",
       "properties": {
         "meta": {
           "$ref": "#/$defs/TargetMeta",

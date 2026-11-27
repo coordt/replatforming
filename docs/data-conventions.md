@@ -18,7 +18,9 @@ The matching readiness check is `not_started`, so planning plans the check's tas
 and the tasks that use the repository require it.
 
 A `target_state` field is never empty.
-It holds a value of `pending_decision` while waiting on a human, `unknown` while waiting on evidence, or `create`.
+It holds a value of `pending_decision` while waiting on a human, `unknown` while waiting on evidence,
+or `pending_task_result` while waiting on a task result.
+`mirror_repo_url` may also hold `create`.
 A field is absent only when it is optional and doesn't apply, such as `autoscaling`.
 
 ## Repository identity
