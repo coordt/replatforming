@@ -32,7 +32,7 @@ For each repository:
   (a user-provided service with a `syslog_drain_url`) or a syslog appender (`SyslogAppender`, `SyslogHandler`).
 - **Console** (`console`): stdout or stderr output
   (`ConsoleAppender`, `System.out`, `System.err`), with no file or syslog appender active.
-  A `console` finding means the repository already logs to stdout, so its disposition is `retain`, not `replace`.
+  A `console` finding means the repository already logs to stdout.
 - For each destination: the logging framework and its configuration file, the log level, and the log format
   (plain text or structured JSON).
 - Appenders defined in configuration but not attached to any logger.
@@ -53,7 +53,8 @@ and flag conflicts rather than overwriting either side.
 
 ## Evidence block
 
-End the report with this fenced YAML block; discovery reads only this block (`docs/flow-discovery.md`).
+End the report with this fenced YAML block.
+It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`).
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.
 A `present` entry has `activation`: `active`, `inactive` or `unknown`.

@@ -1,14 +1,27 @@
-# Data access
+---
+name: replatform-capability-data-access
+description: "Investigate data access (database wiring, migration artifacts, dialect-specific SQL) across a TLA's repositories and write cited capability evidence without choosing the target design."
+---
 
-The result of this capability investigation is a Markdown file called `capability-data-access.md`
-that is stored in `data/<tla>/evidence/`.
-The capability is `data_access` in `reference/capabilities.yaml`.
+# Data access investigation
 
-If the document exists, only describe repositories that are not already in the document.
+Produce `data/<tla>/evidence/capability-data-access.md`.
+This is evidence for discovery, not an approved design and not a change to `tla_info.yaml`.
+The capability is `data_access` in `reference/capabilities.yaml`; its `detects` lists the mechanisms to look for.
 
-For each repository in the workspace you will:
+## Inputs and scope
 
-If possible, use the `cgc-cli` skill for easier discovery.
+1. Read `data/<tla>/tla_info.yaml` for the application, infrastructure and isolation-zone repositories.
+   It is the authoritative repository scope.
+   Skip a repository that doesn't exist yet.
+   Resolve each to a local checkout under `workspace/` and report missing checkouts.
+2. Read existing evidence for the TLA and cite it.
+
+## Evidence to collect
+
+If possible, use the `cgc-cli` skill (`skills/cgc-cli/SKILL.md` in this repository) for easier discovery.
+
+For each repository:
 
 1. Discover where code accesses a database, include
 
@@ -30,7 +43,14 @@ If possible, use the `cgc-cli` skill for easier discovery.
 
 4. Look for any progress made in converting the database
 
-When writing out your findings:
+## Write the report
+
+Use these sections: `Scope and provenance`, one `## <repository>` section per listed repository,
+`Unknowns and conflicts`.
+Cite each finding with the normalized citation format in [capability-security.md](capability-security.md).
+
+On rerun, refresh affected repositories, preserve unrelated findings,
+and flag conflicts rather than overwriting either side.
 
 Title the document `<TLA> database findings`
 
@@ -49,7 +69,7 @@ If a repository does not have any database findings, describe it using this temp
 
 ```
 
-For each repository in the workspace, describe it using this template:
+For each repository with database findings, describe it using this template:
 
 ```markdown
 ## <repository name>
@@ -90,7 +110,9 @@ For each repository in the workspace, describe it using this template:
 
 ## Evidence block
 
-End the report with this fenced YAML block; discovery reads only this block (`docs/flow-discovery.md`).
+End the report with this fenced YAML block.
+It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`);
+the data coupling records may also read the report body.
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.
 A `present` entry has `activation`: `active`, `inactive` or `unknown`.

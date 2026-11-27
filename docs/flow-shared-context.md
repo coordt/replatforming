@@ -30,12 +30,13 @@ Because it is a Git repository, people can work on it together as their understa
 | `docs/` | Documentation for agents and humans about how things work. |
 | `../reference` | Material used by skills and agents: the capability catalog `capabilities.yaml` with its configuration contracts, the other Rules that determine the target state, and the decision catalog. A human or an automated process can update it. |
 | `investigation/` | Agent skills for the investigations. Transformation skills are [not built yet](flow-planning.md#what-is-not-built-yet). |
+| `skills/` | Agent skills that other skills use, such as [`cgc-cli`](../skills/cgc-cli/SKILL.md). |
 | `tools/` | Custom tools that complete some tasks deterministically. |
 | `workspace/` | A directory whose contents Git ignores, meant for temporarily cloning other repositories. |
 
 > **TODO (diagram): annotated repository tree.**
 > Render the table above as a tree (`data/<tla>/` with `evidence/`, `reports/`, `decisions/`, and the YAML files;
-> `docs/`; `reference/`; `investigation/`; `tools/`; `workspace/`).
+> `docs/`; `reference/`; `investigation/`; `skills/`; `tools/`; `workspace/`).
 > Mark who writes each location (humans, extraction agent, target-state agent, nobody/Git-ignored) and
 > which paths trigger which agent.
 > Lower priority than the agent diagram below, since the table already covers the content.

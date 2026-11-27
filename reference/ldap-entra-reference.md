@@ -63,7 +63,7 @@ but restricted claim names cannot be used as custom claim types.
 2. Record the behavior for each lookup: who can call it, how the search key is supplied,
    what happens for the current user versus a supplied user ID, what fields are returned,
    and whether an authorization decision is made.
-3. Classify each attribute as `token-claim`, `approved-directory-lookup`, or `not-needed`.
+3. Classify each attribute as `token_claim`, `approved_directory_lookup`, or `not_needed`.
    An attribute with no decision yet is unresolved: leave its disposition absent.
    Do not add a `tbd` value, because the [`ldap_attributes` decision](decisions.yaml) has only these three dispositions.
    For a directory lookup, name the approved mechanism and record its permissions and calling identity.

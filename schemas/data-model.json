@@ -1246,7 +1246,7 @@
         },
         "consumers": {
           "default": null,
-          "description": "Records tracing the item to the code that consumes it and the capability that code provides. A key whose only consumers belong to retired capabilities is suggested for removal in a config decision.",
+          "description": "Records tracing the item to the code that consumes it and the capability that code provides. A key is suggested for removal in a config decision only when it has at least one consumer and every consumer has a capability that is retiring; a consumer with no capability blocks the suggestion.",
           "items": {
             "$ref": "#/$defs/CodeConsumer"
           },
@@ -3667,7 +3667,7 @@
     },
     "InfrastructureDeployedEnvironment": {
       "additionalProperties": false,
-      "description": "The post-deployment result for one environment.",
+      "description": "The deployed values for one environment.",
       "properties": {
         "networks": {
           "additionalProperties": {

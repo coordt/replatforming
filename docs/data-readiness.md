@@ -76,8 +76,8 @@ These checks are in `../reference/readiness-checks.yaml`:
   See [Task Results](data-task-results.md#entra_onboarding).
 - `infrastructure_deployed`, scope `environment`.
   It records whether the target infrastructure is deployed in the environment.
-  When it becomes `done`, it triggers the post-deployment investigation,
-  which produces the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed).
+  The agent watching its task's ticket copies the deployed values to evidence,
+  and extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed).
 - `infrastructure_endpoints`, scope `environment`.
   It passes when `task_results/infrastructure_deployed.yaml` has an entry for the environment.
   The `firewall_requests` task requires its task.

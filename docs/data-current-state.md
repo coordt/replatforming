@@ -214,8 +214,8 @@ repositories:
       lombok: "1.18.22"
 ```
 
-A mapping of dependency name to value from doing a "dependency" investigation pass during discovery.
-It shows all dependencies this repo requires and their versions.
+A mapping of dependency name to version, showing all dependencies this repo requires.
+Nothing produces this list yet ([not built yet](flow-planning.md#what-is-not-built-yet)).
 
 ### Repository Data Coupling
 
@@ -374,7 +374,7 @@ so a field a service binding exposes is recorded as its own item.
 - **location:** Where the item is read from today, such as the environment variable name, file path, or vault path. Never the value. May be `unknown`.
 - **locations:** Map of environment name to `location`, only when it differs by environment. Optional.
 - **access:** How the code consumes the item. One of `env_var`, `property_injection`, `file_read`, `sdk_call`, `service_binding`. May be `unknown`.
-- **consumers:** Records tracing the item to the code that consumes it and the capability that code provides. A key whose only consumers belong to retired capabilities is suggested for removal in a config decision. Optional. See [`CodeConsumer`](data-current-state.md#codeconsumer).
+- **consumers:** Records tracing the item to the code that consumes it and the capability that code provides. A key is suggested for removal in a config decision only when it has at least one consumer and every consumer has a capability that is retiring; a consumer with no capability blocks the suggestion. Optional. See [`CodeConsumer`](data-current-state.md#codeconsumer).
 - **is_secret:** What the investigation observed. The human ruling is the `destination` in a decision. May be `unknown`.
 - **environments:** Names in `current_state.environments` where the item is used.
 - **profiles:** Profile names the item is defined in. Optional.
@@ -420,8 +420,9 @@ repositories:
 
 The capabilities present and active in the repository (ADR 0022).
 A capability is what the code does, never the mechanism that does it.
-Each capability investigation (`investigation/capability-<id>.md`) writes `data/<tla>/evidence/capability-<id>.md`,
-and discovery copies an entry here only when that evidence says it is `present` and `active`.
+Each capability investigation (`investigation/capability-<id-with-dashes>.md`) writes
+`data/<tla>/evidence/capability-<id-with-dashes>.md`, and discovery copies an entry here only when that evidence says it
+is `present` and `active`.
 An absent or inactive capability is not listed.
 Each listed capability raises one [`capability_disposition`](../reference/decisions.yaml) item for the TLA.
 
@@ -653,6 +654,7 @@ dependency_lifecycles:
 ```
 
 An analysis of all the repository dependencies, their current lifecycle state, and current versions.
+It builds on each repository's [dependency list](#repository-dependencies), which nothing produces yet.
 The analysis includes:
 
 - Aggregating all the repositories that contain the unique dependency names and version combinations.

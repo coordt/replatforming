@@ -74,7 +74,7 @@ Each writes `data/<tla>/evidence/inventory-<id>.md`.
 Examples:
 
 - a description and summary of the application
-- its dependencies
+- its dependencies (nothing produces the dependency list yet)
 - configuration keys
 - runtime behavior
 
@@ -85,8 +85,11 @@ An investigation records what it observed and never chooses a replacement policy
 ### Capability evidence
 
 Each capability in [`reference/capabilities.yaml`](../reference/capabilities.yaml) has one capability investigation,
-`investigation/capability-<id>.md`, which writes `data/<tla>/evidence/capability-<id>.md` (ADR 0022).
-The report ends with a fixed YAML block, and the extraction agent reads only that block:
+`investigation/capability-<id-with-dashes>.md`, which writes `data/<tla>/evidence/capability-<id-with-dashes>.md`
+(ADR 0022).
+The report ends with a fixed YAML block,
+which alone governs what the extraction agent lists in `current_state` capabilities.
+The LDAP lookup, authorization and data coupling records may also read the report body.
 
 ```yaml
 capability: resilience
@@ -116,15 +119,18 @@ The extraction agent writes two files at this stage:
 The key-to-consumer-to-capability trace is what later allows the flow to tell which configuration is still needed and
 which can be retired.
 
-## Readiness investigations
+## Readiness checks
 
-Readiness investigations answer the question "what has already been done?"
-They are agent skills, [not built yet](flow-planning.md#what-is-not-built-yet), and can run at any time.
+[Readiness checks](data-readiness.md#readiness-check-catalog) answer the question "what has already been done?"
+They can be investigated at any time;
+the agent that evaluates them is [not built yet](flow-planning.md#what-is-not-built-yet).
 Their findings are evidence, and decision suggestions may cite them.
 
-A post-deployment investigation is a discovery mode.
-It runs for an environment when that environment's `infrastructure_deployed` check is `done`,
-and it writes only `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
+## Deployed values
+
+`infrastructure_deployed` is a human app team task.
+Its ticket is closed with the deployed values,
+which the agent watching it copies to `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
 Extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) from it.
 See [Deployed evidence](data-target-state.md#deployed-evidence).
 
@@ -147,8 +153,9 @@ Each run of the target-state agent:
    A contract lists logical settings, each with a purpose, a sensitivity hint, and a required flag.
    A contract never contains values.
 3. Derives [retired configuration](data-target-state.md#retired-configuration).
-   A key that has at least one consumer, where every one of its capabilities is decided `retire`,
-   is suggested for removal.
+   A key is suggested for removal only when it has at least one consumer and every consumer has a capability
+   that is retiring.
+   A consumer with no capability blocks the suggestion.
 4. Rewrites the suggestions in each Decision,
    using the decision triggers and suggestion definitions in the decision catalog.
 5. Writes `data/<tla>/target_state.yaml`.

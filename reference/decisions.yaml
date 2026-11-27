@@ -189,7 +189,8 @@ decisions:
     suggestion: >
       destination: key_vault_secret when is_secret is true; else app_config when kind is config_server;
       else helm_value. is_secret unknown gives no destination. remove only when the item has at least one
-      consumer with a capability and every such capability is decided retire.
+      consumer and every consumer has a capability that is retiring (decided retire); a consumer with no
+      capability blocks the suggestion.
       environments translates the current environments through environment_mapping. Environments mapped to new
       get no suggested membership.
       is_new: true items are suggested only for required: true settings in the capabilities.yaml#contracts
@@ -199,7 +200,7 @@ decisions:
     feeds: [key_vault_secrets, app_config_keys, retired_config, application_repos.*.helm_values]
     checks:
       - check: A target_name does not appear under both key_vault_secret and app_config. delivery may differ per repository.
-      - check: A discovered item decided remove, with no consumer that has a capability, has a reason.
+      - check: A discovered item decided remove, with no consumers or any consumer that has no capability, has a reason.
       - check: Every required setting in the capabilities.yaml#contracts entry of a decided capability mechanism has a config item.
       - check: Every current_state config record of a migrating repository has an item.
 

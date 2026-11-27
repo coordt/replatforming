@@ -40,8 +40,6 @@ For each repository:
   and the dependencies it checks (database, broker, downstream services).
 - Tests that exercise the health endpoints.
 
-A repository that already exposes separate liveness, readiness and startup endpoints gets `retain`, not `replace`.
-
 Record a mechanism declared but never exposed as `present` and `inactive`.
 Keep source defaults separate from effective environment values.
 
@@ -58,7 +56,8 @@ and flag conflicts rather than overwriting either side.
 
 ## Evidence block
 
-End the report with this fenced YAML block; discovery reads only this block (`docs/flow-discovery.md`).
+End the report with this fenced YAML block.
+It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`).
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.
 A `present` entry has `activation`: `active`, `inactive` or `unknown`.

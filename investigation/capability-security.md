@@ -1,6 +1,6 @@
 ---
 name: replatform-capability-security
-description: "Investigate identity and authorization across a TLA's application and infrastructure repositories. Use standalone for an identity evidence inventory or as part of discovery after framework hazards; produce cited current behavior, target-state comparison, and explicit unknowns without approving a replacement design."
+description: "Investigate identity and authorization across a TLA's application and infrastructure repositories. Use standalone for an identity evidence inventory or as part of discovery; produce cited current behavior, target-state comparison, and explicit unknowns without approving a replacement design."
 ---
 
 # Identity and authorization investigation
@@ -17,8 +17,8 @@ Use `docs/data-current-state.md` and `docs/data-target-state.md` for the record 
    Resolve each to a local checkout; report missing checkouts.
    In standalone mode, accept an explicitly scoped repository set and label the result partial.
    Do not silently substitute similarly named mirror repositories.
-2. Read existing TLA identity notes, framework hazards, shared-service findings,
-   and any supplied deployment configuration, policy exports, gateway configuration, or owner statements.
+2. Read existing TLA identity notes and any supplied deployment configuration, policy exports, gateway configuration,
+   or owner statements.
    Cite their provenance; distinguish source defaults from effective environment values.
 3. Use targeted searches across each repository, including ignored workspace checkouts
    (`rg --no-ignore-vcs` where needed),
@@ -199,7 +199,9 @@ even when effective policies remain unknown.
 
 ## Evidence block
 
-End the report with this fenced YAML block; discovery reads only this block (`docs/flow-discovery.md`).
+End the report with this fenced YAML block.
+It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`);
+the authorization records may also read the report body.
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.
 A `present` entry has `activation`: `active`, `inactive` or `unknown`.

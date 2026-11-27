@@ -8,9 +8,8 @@ If the document exists, update existing repository entries as needed
 
 Title the document `<TLA> EOL and end-of-support items`
 
-If possible, use the `cgc-cli` skill for easier discovery.
+If possible, use the `cgc-cli` skill (`skills/cgc-cli/SKILL.md` in this repository) for easier discovery.
 
-This investigation is narrower than framework rewrite hazards.
 Its purpose is to inventory specific runtime, framework, and platform items that are end of life, out of vendor support,
 or retired enough that they should be upgraded or replaced during Azure migration.
 
@@ -19,7 +18,8 @@ also appear in the resilience and service-discovery capability investigations.
 This inventory records a component's **lifecycle status**;
 a capability investigation records it as a **mechanism** that feeds a `capability_disposition` item.
 
-Search the application code under `workspaces/` for each in-scope repository.
+`data/<tla>/tla_info.yaml` is the authoritative repository scope.
+Search each repository it lists, checked out under `workspace/`.
 Prefer build files, manifests, dependency catalogs, Java annotations, application config, Dockerfiles,
 and CI/workflow files.
 

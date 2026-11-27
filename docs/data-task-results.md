@@ -88,11 +88,11 @@ for it.
 
 ### `infrastructure_deployed`
 
-The post-deployment investigation of an environment's infrastructure,
-a [discovery](flow-discovery.md#readiness-investigations) mode.
+The deployed networks and data store endpoints of an environment.
 Scope `environment`.
-It runs when the environment's `infrastructure_deployed` readiness check is `done`,
-and its evidence is `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
+The app team's `infrastructure_deployed` ticket is closed with these values, and the agent watching it copies them,
+with the ticket link, to `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
+Extraction writes this result from that evidence (see [Deployed values](flow-discovery.md#deployed-values)).
 
 <!-- rp-schema:example InfrastructureDeployed -->
 ```yaml
