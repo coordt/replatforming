@@ -604,6 +604,7 @@ class RuntimeProfile(Model):
     instances: int = Field(description="Number of running instances.", examples=[4])
     cpu: Maybe[str] = Field(description="CPU allocation.", examples=["2 vCPU"])
     memory: Maybe[str] = Field(description="Memory allocation.", examples=["4 GB"])
+    disk_quota: Opt[Maybe[str]] = Field(default=None, description="Disk allocation.", examples=["1 GB"])
     utilization: Opt[Maybe[str]] = Field(
         default=None,
         description="Observed CPU and memory use, such as typical and peak percentages.",
@@ -624,14 +625,19 @@ class RuntimeProfile(Model):
     )
 
 
-class HealthCheck(Model):
-    """A PCF health check, from the `health-check-*` attributes."""
+class _HealthCheckSettings(Model):
+    """The health check attributes an app and a process share, apart from the check's type."""
 
-    type: Opt[str] = Field(default=None, description="Health check type.", examples=["http"])
     http_endpoint: Opt[str] = Field(default=None, description="Endpoint the health check calls.", examples=["/health"])
     invocation_timeout: Opt[int] = Field(default=None, description="Invocation timeout, as declared.", examples=[10])
     interval: Opt[int] = Field(default=None, description="Interval between checks, as declared.", examples=[15])
     timeout: Opt[int] = Field(default=None, description="Timeout, as declared.", examples=[120])
+
+
+class HealthCheck(_HealthCheckSettings):
+    """A PCF health check, from the `health-check-*` attributes."""
+
+    type: Opt[str] = Field(default=None, description="Health check type.", examples=["http"])
 
 
 class Route(Model):
@@ -644,9 +650,11 @@ class Route(Model):
     )
 
 
-class Process(HealthCheck):
-    """A process declared on the app. Carries the same health check fields as the app."""
+class Process(_HealthCheckSettings):
+    """A process declared on the app. Carries the app's health check settings, with its type in `health_check_type`."""
 
+    type: str = Field(description="The PCF process type, such as `web` or `worker`.", examples=["worker"])
+    health_check_type: Opt[str] = Field(default=None, description="Health check type.", examples=["process"])
     command: str | None = Field(default=None, description="Process start command.", examples=["start-worker.sh"])
     instances: Opt[int] = Field(default=None, description="Instances, when declared on the process.", examples=[2])
     memory: Opt[str] = Field(default=None, description="Memory, when declared on the process.", examples=["256M"])

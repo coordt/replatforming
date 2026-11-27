@@ -768,6 +768,7 @@ runtime_profile:
       instances: 4
       cpu: 2 vCPU
       memory: 4 GB
+      disk_quota: 1 GB
       utilization: CPU typical 30%, peak 65%; memory typical 55%, peak 70%
       peak_load: unknown
       assumptions: Peak load was not measured.
@@ -788,6 +789,7 @@ It is always keyed by environment, then repository, even when the TLA has one de
 - **instances:** Number of running instances.
 - **cpu:** CPU allocation. May be `unknown`.
 - **memory:** Memory allocation. May be `unknown`.
+- **disk_quota:** Disk allocation. May be `unknown`. Optional.
 - **utilization:** Observed CPU and memory use, such as typical and peak percentages. May be `unknown`. Optional.
 - **peak_load:** Observed peak load, such as requests per second or batch volume. May be `unknown`. Optional.
 - **assumptions:** Performance assumptions made when sizing and anything that was not measured. Optional.
@@ -822,6 +824,7 @@ deployment:
             protocol: http1
         processes:
           - type: worker
+            health_check_type: process
             command: start-worker.sh
             instances: 2
             memory: 256M
@@ -888,11 +891,11 @@ The `unknown` convention applies to a whole record only when the manifest could 
 <!-- rumdl-disable MD013 -->
 <a id="healthcheck"></a>
 
-- **type:** Health check type. Optional.
 - **http_endpoint:** Endpoint the health check calls. Optional.
 - **invocation_timeout:** Invocation timeout, as declared. Optional.
 - **interval:** Interval between checks, as declared. Optional.
 - **timeout:** Timeout, as declared. Optional.
+- **type:** Health check type. Optional.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -910,11 +913,12 @@ The `unknown` convention applies to a whole record only when the manifest could 
 <!-- rumdl-disable MD013 -->
 <a id="process"></a>
 
-- **type:** Health check type. Optional.
 - **http_endpoint:** Endpoint the health check calls. Optional.
 - **invocation_timeout:** Invocation timeout, as declared. Optional.
 - **interval:** Interval between checks, as declared. Optional.
 - **timeout:** Timeout, as declared. Optional.
+- **type:** The PCF process type, such as `web` or `worker`.
+- **health_check_type:** Health check type. Optional.
 - **command:** Process start command.
 - **instances:** Instances, when declared on the process. Optional.
 - **memory:** Memory, when declared on the process. Optional.

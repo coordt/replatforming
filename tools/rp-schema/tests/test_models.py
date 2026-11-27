@@ -457,3 +457,42 @@ def test_decision_item_holds_every_catalog_value():
                 except ValidationError:
                     rejected.append(f"{did}.{prop}={value!r}")
     assert not rejected
+
+
+def test_flows_are_pending_per_environment():
+    """One environment's flows can be pending while another's are listed; the field can't be a bare sentinel."""
+    from rp_schema.models import TargetState
+
+    flow = {
+        "kind": "integration",
+        "item": "integrations.x",
+        "source_network": "a",
+        "destination_network": "b",
+        "destination": {"ip": "10.0.0.1", "ports": [22]},
+    }
+    data = _ts_data("ckp", {})
+    ts = TargetState.model_validate({**data, "flows": {"DEV": [flow], "PROD": "pending_task_result"}})
+    assert ts.flows["PROD"] == "pending_task_result"
+    for bad in ("pending_task_result", [flow], {"DEV": [{**flow, "environment": "DEV"}]}):
+        with pytest.raises(ValidationError):
+            TargetState.model_validate({**data, "flows": bad})
+
+
+def test_process_type_is_separate_from_health_check_type():
+    """`type` names the process; `health_check_type` names its health check."""
+    from rp_schema.models.current_state import Process
+
+    process = Process.model_validate({"type": "worker", "command": None, "health_check_type": "process"})
+    assert (process.type, process.health_check_type) == ("worker", "process")
+    with pytest.raises(ValidationError):
+        Process.model_validate({"command": None})
+
+
+def test_runtime_profile_disk_quota_is_optional():
+    """`disk_quota` may be recorded, `unknown`, or absent."""
+    from rp_schema.models.current_state import RuntimeProfile
+
+    base = {"instances": 1, "cpu": "unknown", "memory": "1 GB"}
+    assert RuntimeProfile.model_validate(base).disk_quota is None
+    for quota in ("1G", "unknown"):
+        assert RuntimeProfile.model_validate({**base, "disk_quota": quota}).disk_quota == quota

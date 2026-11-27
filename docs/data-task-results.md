@@ -155,4 +155,4 @@ environments:
 
 The `infrastructure_endpoints` readiness check passes for an environment
 when `task_results/infrastructure_deployed.yaml` has an entry for it.
-Until then, `target_state.flows` is `pending_task_result`.
+Until then, that environment's entry in `target_state.flows` is `pending_task_result`.
