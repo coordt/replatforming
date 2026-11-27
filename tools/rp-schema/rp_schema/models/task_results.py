@@ -68,7 +68,7 @@ class InfrastructureDeployedEnvironment(Model):
     data_stores: dict[str, Destination] = Field(
         default_factory=dict,
         description="Map of migrated data store name to its deployed endpoint. It sources "
-        "`data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from. "
+        "`data_storage[*].deployed_endpoint`, which `flows.*[*].destination` is Derived from. "
         "Kept stores are not listed, because their endpoint is decided.",
         examples=[{"tst-orders": {"ip": "10.20.2.10", "ports": [5432]}}],
     )

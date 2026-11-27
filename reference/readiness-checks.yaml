@@ -173,8 +173,8 @@ checks:
       performer: human
       source: Firewall request records and network configuration
       lookup: >
-        From target_state.flows, compare each flow (source_network, destination_network, destination) with the
-        approved firewall requests.
+        From the environment's entry in target_state.flows, compare each flow (source_network,
+        destination_network, destination) with the approved firewall requests.
     detail:
       missing_flows: list of strings
 

@@ -3244,19 +3244,8 @@
     },
     "Flow": {
       "additionalProperties": false,
-      "description": "A network flow for the `firewall_requests` readiness check.\n\nOne record per environment for each target integration and each target data store that is not\nretired, and only where the source and destination networks differ.",
+      "description": "A network flow for the `firewall_requests` readiness check.\n\nListed under its environment in `flows`: one record per environment for each target\nintegration and each target data store that is not retired, and only where the source and\ndestination networks differ.",
       "properties": {
-        "environment": {
-          "description": "Target environment.",
-          "examples": [
-            "DEV"
-          ],
-          "title": "Environment",
-          "type": "string",
-          "x-origin": {
-            "derived": "environments"
-          }
-        },
         "kind": {
           "description": "What the flow serves.",
           "enum": [
@@ -3316,7 +3305,6 @@
         }
       },
       "required": [
-        "environment",
         "kind",
         "item",
         "source_network",
@@ -3330,15 +3318,6 @@
       "additionalProperties": false,
       "description": "A PCF health check, from the `health-check-*` attributes.",
       "properties": {
-        "type": {
-          "default": null,
-          "description": "Health check type.",
-          "examples": [
-            "http"
-          ],
-          "title": "Type",
-          "type": "string"
-        },
         "http_endpoint": {
           "default": null,
           "description": "Endpoint the health check calls.",
@@ -3374,6 +3353,15 @@
           ],
           "title": "Timeout",
           "type": "integer"
+        },
+        "type": {
+          "default": null,
+          "description": "Health check type.",
+          "examples": [
+            "http"
+          ],
+          "title": "Type",
+          "type": "string"
         }
       },
       "title": "HealthCheck",
@@ -3681,7 +3669,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/Destination"
           },
-          "description": "Map of migrated data store name to its deployed endpoint. It sources `data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from. Kept stores are not listed, because their endpoint is decided.",
+          "description": "Map of migrated data store name to its deployed endpoint. It sources `data_storage[*].deployed_endpoint`, which `flows.*[*].destination` is Derived from. Kept stores are not listed, because their endpoint is decided.",
           "examples": [
             {
               "tst-orders": {
@@ -4786,17 +4774,8 @@
     },
     "Process": {
       "additionalProperties": false,
-      "description": "A process declared on the app. Carries the same health check fields as the app.",
+      "description": "A process declared on the app. Carries the app's health check settings, with its type in `health_check_type`.",
       "properties": {
-        "type": {
-          "default": null,
-          "description": "Health check type.",
-          "examples": [
-            "http"
-          ],
-          "title": "Type",
-          "type": "string"
-        },
         "http_endpoint": {
           "default": null,
           "description": "Endpoint the health check calls.",
@@ -4832,6 +4811,23 @@
           ],
           "title": "Timeout",
           "type": "integer"
+        },
+        "type": {
+          "description": "The PCF process type, such as `web` or `worker`.",
+          "examples": [
+            "worker"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "health_check_type": {
+          "default": null,
+          "description": "Health check type.",
+          "examples": [
+            "process"
+          ],
+          "title": "Health Check Type",
+          "type": "string"
         },
         "command": {
           "anyOf": [
@@ -4874,6 +4870,9 @@
           "type": "string"
         }
       },
+      "required": [
+        "type"
+      ],
       "title": "Process",
       "type": "object"
     },
@@ -5354,6 +5353,22 @@
             "4 GB"
           ],
           "title": "Memory"
+        },
+        "disk_quota": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "Disk allocation.",
+          "examples": [
+            "1 GB"
+          ],
+          "title": "Disk Quota"
         },
         "utilization": {
           "anyOf": [
@@ -6122,23 +6137,35 @@
         "flows": {
           "anyOf": [
             {
-              "items": {
-                "$ref": "#/$defs/Flow"
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "items": {
+                      "$ref": "#/$defs/Flow"
+                    },
+                    "type": "array"
+                  },
+                  {
+                    "$ref": "#/$defs/PendingTaskResult"
+                  }
+                ]
               },
-              "type": "array"
+              "type": "object"
             },
             {
               "$ref": "#/$defs/Unknown"
             },
             {
               "$ref": "#/$defs/PendingDecision"
-            },
-            {
-              "$ref": "#/$defs/PendingTaskResult"
             }
           ],
-          "description": "The network flows covering the integrations and data stores that cross networks. `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for the target environment.",
-          "title": "Flows"
+          "description": "Map of environment name to the network flows covering the integrations and data stores that cross networks. Keys match `environments`. An environment is `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for it.",
+          "title": "Flows",
+          "x-keys": [
+            {
+              "derived": "environments"
+            }
+          ]
         },
         "workload_identity": {
           "anyOf": [

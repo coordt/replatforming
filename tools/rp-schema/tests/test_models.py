@@ -457,3 +457,59 @@ def test_decision_item_holds_every_catalog_value():
                 except ValidationError:
                     rejected.append(f"{did}.{prop}={value!r}")
     assert not rejected
+
+
+FLOW = {
+    "kind": "integration",
+    "item": "integrations.x",
+    "source_network": "a",
+    "destination_network": "b",
+    "destination": {"ip": "10.0.0.1", "ports": [22]},
+}
+
+
+def test_flows_are_pending_per_environment():
+    """One environment's flows can be pending while another's are listed."""
+    from rp_schema.models import TargetState
+
+    flows = {"DEV": [FLOW], "PROD": "pending_task_result"}
+    ts = TargetState.model_validate({**_ts_data("ckp", {}), "flows": flows})
+    assert ts.flows["PROD"] == "pending_task_result"
+
+
+@pytest.mark.parametrize(
+    "flows",
+    ["pending_task_result", [FLOW], {"DEV": [{**FLOW, "environment": "DEV"}]}],
+    ids=["bare sentinel", "bare list", "environment on a flow"],
+)
+def test_flows_reject_the_unkeyed_shapes(flows):
+    """`flows` is keyed by environment, and a flow doesn't repeat it."""
+    from rp_schema.models import TargetState
+
+    with pytest.raises(ValidationError):
+        TargetState.model_validate({**_ts_data("ckp", {}), "flows": flows})
+
+
+def test_process_type_is_separate_from_health_check_type():
+    """`type` names the process; `health_check_type` names its health check."""
+    from rp_schema.models.current_state import Process
+
+    process = Process.model_validate({"type": "worker", "command": None, "health_check_type": "process"})
+    assert (process.type, process.health_check_type) == ("worker", "process")
+
+
+def test_process_type_is_required():
+    """A process record without its type is rejected."""
+    from rp_schema.models.current_state import Process
+
+    with pytest.raises(ValidationError):
+        Process.model_validate({"command": None})
+
+
+@pytest.mark.parametrize("extra", [{}, {"disk_quota": "1G"}, {"disk_quota": "unknown"}])
+def test_runtime_profile_disk_quota_is_optional(extra):
+    """`disk_quota` may be recorded, `unknown`, or absent."""
+    from rp_schema.models.current_state import RuntimeProfile
+
+    data = {"instances": 1, "cpu": "unknown", "memory": "1 GB", **extra}
+    assert RuntimeProfile.model_validate(data).disk_quota == extra.get("disk_quota")

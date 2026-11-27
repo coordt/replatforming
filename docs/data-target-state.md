@@ -131,7 +131,7 @@ Network, configuration, capability, identity, deployment and infrastructure fiel
 - **capabilities:** What the code does in the target state, one record per capability. May be `unknown`. See [`TargetCapability`](data-target-state.md#targetcapability).
 - **data_storage:** The target data stores. May be `unknown`. See [`DataStore`](data-target-state.md#datastore).
 - **integrations:** The target integrations. May be `unknown`. See [`Integration`](data-target-state.md#integration).
-- **flows:** The network flows covering the integrations and data stores that cross networks. `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for the target environment. May be `unknown`. See [`Flow`](data-target-state.md#flow).
+- **flows:** Map of environment name to the network flows covering the integrations and data stores that cross networks. Keys match `environments`. An environment is `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for it. May be `unknown`. See [`Flow`](data-target-state.md#flow).
 - **workload_identity:** Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`. May be `unknown`. See [`WorkloadIdentity`](data-target-state.md#workloadidentity).
 - **authorization:** The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity. May be `unknown`. See [`Authorization`](data-target-state.md#authorization).
 - **runtime_profile:** Map of environment name to a map of repository name to a target runtime profile. May be `unknown`. See [`TargetRuntimeProfile`](data-target-state.md#targetruntimeprofile).
@@ -841,26 +841,26 @@ and its keys match `target_state.environments`.
 Example:
 ```yaml
 flows:
-  - environment: DEV
-    kind: integration
-    item: integrations.nightly-settlement-file
-    source_network: tst-dev-cluster
-    destination_network: corp-datacenter
-    destination:
-      ip: 10.20.1.5
-      ports: [22]
+  DEV:
+    - kind: integration
+      item: integrations.nightly-settlement-file
+      source_network: tst-dev-cluster
+      destination_network: corp-datacenter
+      destination:
+        ip: 10.20.1.5
+        ports: [22]
+  UAT: pending_task_result
 ```
 
 The input to the `firewall_requests` readiness check.
-It is computed, never edited by hand,
-with one record per environment for each target integration and each target data store that is not retired,
+It is computed, never edited by hand, and keyed by environment.
+Each environment lists one record for each target integration and each target data store that is not retired,
 and only where the source and destination networks differ.
 
 <!-- rp-schema:fields Flow -->
 <!-- rumdl-disable MD013 -->
 <a id="flow"></a>
 
-- **environment:** Target environment.
 - **kind:** What the flow serves. One of `integration`, `data_store`.
 - **item:** The decision item ID of the integration or data store.
 - **source_network:** The name of the network record the flow comes from. On `ckp` it is the `ckp_cluster` record, whose `egress_ranges` are the source. On `aca` it is the `azure` record containing the subnet delegated to `Microsoft.App/environments`, whose `cidr` is the source. `unknown` when there is no such subnet.
@@ -869,5 +869,5 @@ and only where the source and destination networks differ.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
-Until `task_results/infrastructure_deployed.yaml` has an entry for the target environment,
-the target environment's flows are `pending_task_result`.
+Until `task_results/infrastructure_deployed.yaml` has an entry for a target environment,
+that environment's entry is `pending_task_result`.

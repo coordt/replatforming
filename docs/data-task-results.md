@@ -128,7 +128,7 @@ environments:
 <a id="infrastructuredeployedenvironment"></a>
 
 - **networks:** Map of VNet name to the deployed `azure` VNet. They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`, which is known before deployment. The target-state agent compares the two and confirms the seed. See [`DeployedAzureNetwork`](data-task-results.md#deployedazurenetwork).
-- **data_stores:** Map of migrated data store name to its deployed endpoint. It sources `data_storage[*].deployed_endpoint`, which `flows[*].destination` is Derived from. Kept stores are not listed, because their endpoint is decided. See [`Destination`](data-decisions.md#destination).
+- **data_stores:** Map of migrated data store name to its deployed endpoint. It sources `data_storage[*].deployed_endpoint`, which `flows.*[*].destination` is Derived from. Kept stores are not listed, because their endpoint is decided. See [`Destination`](data-decisions.md#destination).
 - **ticket:** URL of the ticket that produced this result.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
@@ -155,4 +155,4 @@ environments:
 
 The `infrastructure_endpoints` readiness check passes for an environment
 when `task_results/infrastructure_deployed.yaml` has an entry for it.
-Until then, `target_state.flows` is `pending_task_result`.
+Until then, that environment's entry in `target_state.flows` is `pending_task_result`.

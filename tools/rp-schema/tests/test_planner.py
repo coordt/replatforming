@@ -51,7 +51,7 @@ TARGET = {
     "capabilities": [],
     "data_storage": [],
     "integrations": [],
-    "flows": [],
+    "flows": {},
     "workload_identity": {},
     "authorization": {},
     "runtime_profile": {},
@@ -503,6 +503,15 @@ def test_own_task_field_doesnt_hold_back_its_node():
     assert node(p, "entra_onboarding(DEV)").status == "planned"
     assert node(p, "other(DEV)").status == "waiting_on_inputs"
     assert node(p, "other(UAT)").status == "planned"  # the slice is cut by environment
+
+
+def test_pending_flows_hold_back_only_their_own_environment():
+    """DEV flows waiting on a task result don't hold UAT back."""
+    results = {"chk_t": {"DEV": {"status": "not_started"}, "UAT": {"status": "not_started"}}}
+    flows = {"DEV": "pending_task_result", "UAT": []}
+    p = run({"t": task(scope="environment", reads=["application"])}, results=results, flows=flows)
+    assert node(p, "t(DEV)").status == "waiting_on_inputs"
+    assert node(p, "t(UAT)").status == "planned"
 
 
 # --- output ---

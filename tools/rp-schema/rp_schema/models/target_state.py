@@ -503,15 +503,11 @@ class Integration(Model):
 class Flow(Model):
     """A network flow for the `firewall_requests` readiness check.
 
-    One record per environment for each target integration and each target data store that is not
-    retired, and only where the source and destination networks differ.
+    Listed under its environment in `flows`: one record per environment for each target
+    integration and each target data store that is not retired, and only where the source and
+    destination networks differ.
     """
 
-    environment: str = Field(
-        description="Target environment.",
-        examples=["DEV"],
-        json_schema_extra={"x-origin": {"derived": "environments"}},
-    )
     kind: Literal["integration", "data_store"] = Field(
         description="What the flow serves.",
         json_schema_extra={
@@ -1028,12 +1024,13 @@ class TargetState(Model):
     )
     data_storage: Pending[list[DataStore]] = Field(description="The target data stores.")
     integrations: Pending[list[Integration]] = Field(description="The target integrations.")
-    flows: Pending[list[Flow]] | PendingTaskResult = Field(
+    flows: Pending[dict[str, list[Flow] | PendingTaskResult]] = Field(
         description=(
-            "The network flows covering the integrations and data stores that cross networks. "
-            "`pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for the target "
-            "environment."
-        )
+            "Map of environment name to the network flows covering the integrations and data stores that cross "
+            "networks. Keys match `environments`. An environment is `pending_task_result` until "
+            "`task_results/infrastructure_deployed.yaml` has an entry for it."
+        ),
+        json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )
     workload_identity: Pending[dict[str, WorkloadIdentity]] = Field(
         description=(
