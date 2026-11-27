@@ -230,6 +230,5 @@ A complete node whose check later regresses gets a follow-up node.
 See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
 
 Ordering comes only from the `requires` of the tasks in `reference/tasks.yaml`.
-For example, a repository's deployment verification requires the `certificates` and `firewall_requests` tasks
-for its environment.
+For example, a repository's deployment requires the `firewall_requests` task for its environment.
 See [Readiness and completion](flow-planning.md#readiness-and-completion).

@@ -46,20 +46,22 @@ Two agents maintain the shared context.
 Both use the deterministic tools in `tools/` to validate, merge, and compute.
 
 **The extraction agent** extracts data from evidence into data files.
-It runs on commits that touch `evidence/` and writes `tla_info.yaml`, `current_state.yaml`, and `readiness.yaml`.
+It runs on commits that touch `evidence/` and writes `tla_info.yaml`, `current_state.yaml`, `readiness.yaml`,
+and the [task results](data-task-results.md) in `task_results/`.
 It also runs for `readiness.yaml` when `target_state.environments` changes,
 because environment-scoped results are keyed by environment.
 Its commits are not marked `[skip agents]`, because they are the target-state agent's input.
 
 **The target-state agent** suggests answers for decision items and computes the target state.
 It never answers an item: only humans decide.
-It runs on commits that touch the three data files above, `decisions/`, or `../reference`.
+It runs on commits that touch the three data files above, `task_results/`, `decisions/`, or `../reference`.
 It writes the `suggestions` in each decision file and writes `target_state.yaml`.
 Its own commits carry `[skip agents]`, because it writes to paths it watches.
 
 As its last step, the target-state agent runs the planner in `tools/`,
-which regenerates `plan.yaml` from the data files, `decisions/`, `task_results/`, the previous `plan.yaml`,
+which regenerates `plan.yaml` from `target_state.yaml`, `readiness.yaml`, `decisions/`, the previous `plan.yaml`,
 and the catalogs in `reference/`.
+Task results reach the plan only through `target_state.yaml`.
 It never reads ticket state.
 CI runs the planner too, and fails when the committed `plan.yaml` is out of date.
 The orchestrator (Ariad) syncs tickets from the plan: it reads ticket specs with `rp-schema tickets <tla>`,
@@ -74,9 +76,11 @@ flowchart LR
     EA --> TLA["tla_info.yaml"]
     EA --> CUR["current_state.yaml"]
     EA --> RDY["readiness.yaml"]
+    EA --> TR["task_results/"]
     TLA --> DA["Target-state agent"]
     CUR --> DA
     RDY --> DA
+    TR --> DA
     DEC["decisions/ (human decides)"] --> DA
     REF["reference/"] --> DA
     DA --> SUG["decisions/ (ai suggestions)"]

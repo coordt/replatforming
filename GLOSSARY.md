@@ -191,7 +191,9 @@ _Avoid_: Phase, stage, section
 **Decision task**: The task for one decision type, with the decision type's id,
 implied by `reference/decisions.yaml` rather than listed in the task catalog.
 Its one node is the TLA's Decision, which is complete when the Decision is `made`.
-Its `requires` are the decision type ids its `when` references, plus the decision type's optional `requires`.
+Its `requires` are the decision type ids the `decided:` conditions in its `when` reference,
+plus the decision type's optional `requires`.
+Missing edges from `data:` conditions are a known bug ([issue 155](https://github.com/coordt/replatforming/issues/155)).
 _Avoid_: Decision node, decision ticket
 
 **Transformation**: An agent-run task that makes a change:

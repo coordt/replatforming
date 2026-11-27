@@ -4,8 +4,8 @@ One tool in `tools/` runs locally and in CI, and reports each stage below per la
 It reads the data files, `decisions/`, and the catalogs.
 It does not hold back `target_state.yaml`: the target-state agent writes that file on every run,
 with `pending_decision` for whatever is outstanding, so a target field can never block the decision it depends on.
-Rules that need `will_migrate` or the environments read them from `answers`.
-A rule that reads `will_migrate` skips a repository until its `will_migrate` item is `decided`:
+Gate checks that need `will_migrate` or the environments read them from `answers`.
+A gate check that reads `will_migrate` skips a repository until its `will_migrate` item is `decided`:
 an undecided repository gets no investigation requirements and no `runtime_profile` items,
 and `target_state` shows `pending_decision` for its `will_migrate`.
 
@@ -20,7 +20,7 @@ A layer's result is its completion record: when `reference/` changes, only the l
 ## Decisions stage
 
 A Decision passes, and so is `made`, when its file validates against its catalog schema, no item is `open` or `stale`,
-and its catalog `rules` pass.
+and its catalog `checks` pass.
 `obsolete` items are ignored.
 See [Decision status](data-decisions.md#decision-status).
 
@@ -70,5 +70,6 @@ Discovery is complete for the TLA when:
 
 The tool must treat a missing or malformed file, or a missing, null, scalar, or non-mapping item or check result,
 as a gate failure rather than an error, and it needs a malformed-input test case.
-Each rule does the same for the values it reads, such as an absent, null, scalar, or non-mapping `attributes_consumed`,
-`permissions`, `actions`, or `representable_as_role`, and each needs its own malformed-input test case.
+Each gate check does the same for the values it reads, such as an absent, null, scalar,
+or non-mapping `attributes_consumed`, `permissions`, `actions`, or `representable_as_role`,
+and each needs its own malformed-input test case.

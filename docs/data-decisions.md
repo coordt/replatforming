@@ -189,7 +189,7 @@ If the cap is reached, it stops and opens a question for a human.
 
 An item with `added_by_hand: true` has no suggestion,
 so it is exempt from the rule that every current-state item needs a suggestion and from the `obsolete` check.
-It still follows its catalog entry's `rules`.
+It still follows its catalog entry's `checks`.
 
 A **fingerprint** is a hash of a record's canonical JSON.
 A suggestion's fingerprint covers every field except `raised_by`,
@@ -204,7 +204,7 @@ A Decision's status is also derived, never stored:
 | Status | Condition |
 | --- | --- |
 | `proposed` | Some item is `open` or `stale`. |
-| `made` | It passes the [phase gate](data-phase-gate.md#decisions-stage): the file validates, no item is `open` or `stale`, and its catalog `rules` pass. |
+| `made` | It passes the [phase gate](data-phase-gate.md#decisions-stage): the file validates, no item is `open` or `stale`, and its catalog `checks` pass. |
 | `obsolete` | Every item is `obsolete`. |
 
 The Decision's node is in the plan while it is `proposed` and `complete` when it is `made`.
@@ -212,14 +212,15 @@ Ariad opens and closes its ticket (see [Creating tickets](flow-planning.md#creat
 The Git commit, not the ticket, records the answers.
 
 Decisions may also be raised during planning and transformation, for example from readiness results.
-They use the same files, hold back the nodes that require them until `made`,
-and re-open the gate only for the dependent slices.
+They use the same files, hold back work until `made` through task triggers and slices,
+never through a task's `requires`, and re-open the gate only for the dependent slices.
 
 ## Decision catalog
 
 Every decision type is defined in [reference/decisions.yaml](../reference/decisions.yaml),
 so the target-state rules can name the decision types they depend on.
-A new decision type needs no code change.
+A new decision type needs no code change only when it reuses existing item fields, disposition values,
+and target fields.
 Each entry has:
 
 - **trigger:** `for_each` (a data path, or `tla`), `when` (conditions over data and decided values), `item_id`
@@ -234,7 +235,7 @@ Each entry has:
 - **requires:** Optional.
   Task ids the [decision task](flow-planning.md#decision-tasks) needs complete first,
   for prerequisites `when` cannot express.
-  The decision type ids `when` references are derived and not repeated here.
+  The decision type ids the `decided:` conditions in `when` reference are derived and not repeated here.
 - **schema:** The item fields of each item, as JSON Schema (2020-12) written in YAML,
   with `if`/`then` for conditional requirements.
 - **suggestion:** How the target-state agent computes the suggestion.

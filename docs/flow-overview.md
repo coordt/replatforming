@@ -3,15 +3,16 @@
 This document is the entry point to the replatforming flow.
 It gives the whole flow in one page.
 Each phase has its own document with the details, and those documents link onward to the data specifications.
-The terse outline versions are the `docs/flow-*.md` files.
 
 ## What the flow does
 
 The flow moves an application from an on-prem platform to Azure.
 Ariad orchestrates the work, and people and agents do it together
 (see [Observable communication](flow-communication.md#parties-involved)).
-The flow ends when the application's target state has been reached and verified,
+The flow ends when every node in `plan.yaml` is `complete` or `withdrawn`,
+which includes verifying that the application's target state was reached,
 and every ticket for the effort is closed with its results recorded.
+A task is done when its readiness checks pass (a Decision, when it is `made`), never because its ticket closed.
 
 ## The three phases
 

@@ -12,8 +12,8 @@
 #     item_id:     template for the stable item id. It starts with the decision type id and a `.`.
 #     description: the decision trigger in prose.
 #   requires:   optional. Task ids (not decision type ids) the decision task needs complete first, for
-#               prerequisites `when` cannot express. The decision type ids `when` references are
-#               derived as requires and are not repeated here (ADR 0023).
+#               prerequisites `when` cannot express. The decision type ids `decided:` conditions
+#               reference are derived as requires and are not repeated here (ADR 0023).
 #   schema:     JSON Schema (2020-12) for one item's fields. Conditional requirements use if/then.
 #   suggestion: how the target-state agent computes the suggestion. A suggestion may leave fields absent.
 #   feeds:      the target_state field paths the decision type feeds; `*` stands for any map key.
