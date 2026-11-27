@@ -74,7 +74,7 @@ def check_cmd(base: str, root: Path) -> None:
     except MigrationError as e:
         problems = [str(e)]
     if (root / "reference" / "decisions.yaml").exists():
-        problems += check_catalog(CurrentState, TlaInfo, root / "reference")
+        problems += check_catalog(CurrentState, TlaInfo, TargetState, root / "reference")
     if (root / "reference" / "capabilities.yaml").exists():
         problems += check_capabilities(root / "reference")
     problems += check_tasks(root / "reference")

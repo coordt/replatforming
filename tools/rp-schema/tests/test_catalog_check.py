@@ -33,10 +33,24 @@ class Tla(BaseModel):
     application_repos: dict[str, str]
 
 
+class Roles(BaseModel):
+    """A nested target-state record."""
+
+    roles: list[str] | None = None
+
+
+class Target(BaseModel):
+    """The target-state model supplied to the catalog checker."""
+
+    authorization: Roles
+    application_repos: dict[str, Repo]
+
+
 TARGET = {
     "id": "target_platform",
     "trigger": {"for_each": "tla", "item_id": "target_platform.{tla}"},
     "schema": {"properties": {"environments": {}, "target_platform": {}}},
+    "feeds": ["authorization"],
 }
 GOOD = {
     "id": "dep",
@@ -50,6 +64,7 @@ GOOD = {
     },
     "schema": {"properties": {"x": {}}},
     "resolves_in": "nets.yaml#nets.{unit}",
+    "feeds": ["authorization.roles", "application_repos.*.config_items"],
 }
 
 
@@ -61,7 +76,7 @@ def run(tmp_path, *decisions, raw=None):
     keyed = {d["id"]: {k: v for k, v in d.items() if k != "id"} for d in (TARGET, *decisions)}
     text = raw if raw is not None else yaml.safe_dump({"decisions": keyed})
     (ref / "decisions.yaml").write_text(text)
-    return check_catalog(Cur, Tla, ref)
+    return check_catalog(Cur, Tla, Target, ref)
 
 
 def bad(d=None, **trigger):
@@ -135,13 +150,13 @@ def test_resolves_in_bad_address(tmp_path):
 @pytest.mark.parametrize("trigger", [None, "x", ["a"], 3, {}, {"for_each": 3, "item_id": 4, "when": "x"}])
 def test_malformed_trigger_is_reported(tmp_path, trigger):
     """Missing or malformed trigger values produce a problem for the decision."""
-    problems = run(tmp_path, {"id": "dep", "trigger": trigger})
+    problems = run(tmp_path, {"id": "dep", "trigger": trigger, "feeds": GOOD["feeds"]})
     assert problems and all("dep" in p for p in problems)
 
 
 def test_absent_trigger_is_reported(tmp_path):
     """A decision without a trigger is reported."""
-    only(run(tmp_path, {"id": "dep"}), "dep", "trigger")
+    only(run(tmp_path, {"id": "dep", "feeds": GOOD["feeds"]}), "dep", "trigger")
 
 
 @pytest.mark.parametrize(
@@ -161,6 +176,36 @@ def test_retired_sections_key_is_reported(tmp_path, sections):
 def test_feeds_key_passes(tmp_path):
     """The `feeds` key raises no problem."""
     assert run(tmp_path, bad({"feeds": ["authorization.roles"]})) == []
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "authorization.nope",
+        "authorization for every environment",
+        "application_repos.<repository>.config_items",
+        "",
+        None,
+        3,
+        {"a": 1},
+    ],
+)
+def test_feeds_entry_not_a_target_state_path_is_reported(tmp_path, entry):
+    """Each `feeds` entry must be a path that resolves in the target-state model."""
+    only(run(tmp_path, bad({"feeds": ["authorization.roles", entry]})), "dep", "feeds", repr(entry))
+
+
+@pytest.mark.parametrize("feeds", [None, [], "authorization", 3, {"authorization": 1}])
+def test_feeds_not_a_non_empty_list_is_reported(tmp_path, feeds):
+    """A null, empty, scalar or mapping `feeds` is reported."""
+    only(run(tmp_path, bad({"feeds": feeds})), "dep", "feeds")
+
+
+def test_absent_feeds_is_reported(tmp_path):
+    """A decision type without `feeds` is reported."""
+    entry = bad()
+    del entry["feeds"]
+    only(run(tmp_path, entry), "dep", "feeds")
 
 
 @pytest.mark.parametrize(
@@ -186,4 +231,4 @@ def test_missing_catalog_is_reported(tmp_path):
     """A missing `decisions.yaml` catalog is reported as one problem."""
     ref = tmp_path / "reference"
     ref.mkdir()
-    only(check_catalog(Cur, Tla, ref), "decisions.yaml")
+    only(check_catalog(Cur, Tla, Target, ref), "decisions.yaml")
