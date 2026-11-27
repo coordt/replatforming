@@ -20,9 +20,20 @@ and its capability investigation.
    It writes `data/<tla>/evidence/capability-<id-with-dashes>.md` and ends with the evidence block
    (see any existing capability investigation):
    per repository, `applicability`, `activation`, `mechanisms` from `detects`, and consumer files.
-4. **Name its transformations.**
-   List, in order, the smallest validatable transformations for each outcome: every target mechanism and `retire`.
+4. **Add the investigation's task and readiness check.**
+   In `reference/tasks.yaml`, add the `capability_<id>` task beside the other capability tasks: `scope: tla`,
+   `group: discovery`, `executor: {skill: <the investigation path>}`, `trigger: always`,
+   `reads: []` and `requires: [tla_access]`, plus `inventory_configuration` when the investigation cites it.
+   In `reference/readiness-checks.yaml`, add a `capability_<id>` check with a `question`, `scope: tla`,
+   that `task` and `discovery: *investigation_discovery`.
+5. **Name its transformations.**
+   List the smallest validatable transformations for each outcome: every target mechanism and `retire`.
+   Each list is a set of task ids, ordered by `reference/tasks.yaml` (ADR 0022).
+   Each named transformation needs a task there with `trigger: capability_outcome`,
+   and a readiness check that names the task and has its scope (ADR 0023).
+   A transformation skill that doesn't exist
+   yet is also listed under [Transformation skills](flow-planning.md#transformation-skills).
    Until the transformation skills exist, leave the lists empty.
-5. **Run `rp-schema check`:** `uv run --project tools/rp-schema rp-schema check`.
+6. **Run `rp-schema check`:** `uv run --project tools/rp-schema rp-schema check`.
    It fails on a malformed entry, a suggestion mechanism that is not in `mechanisms`,
    or a `contracts` key that names an unknown capability or mechanism.

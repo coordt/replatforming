@@ -331,7 +331,8 @@ This is the only list of what the docs describe that does not exist yet:
   Until then, the planner counts a Decision as `made` from its open, stale, and obsolete items alone,
   without the catalog schema or catalog checks;
 - the orchestrator's ticket sync in Ariad (issue #123);
-- the readiness investigations;
+- the agent that evaluates the readiness checks;
+- the inventory investigation that produces the repository dependency list (issue #156);
 - the `transformations` lists in `reference/capabilities.yaml`, which are empty;
 - the transformation skills listed below, which the task catalog names.
 

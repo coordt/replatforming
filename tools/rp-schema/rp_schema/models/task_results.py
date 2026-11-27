@@ -58,7 +58,7 @@ class DeployedAzureNetwork(Model):
 
 
 class InfrastructureDeployedEnvironment(Model):
-    """The post-deployment result for one environment."""
+    """The deployed values for one environment."""
 
     networks: dict[str, DeployedAzureNetwork] = Field(
         description="Map of VNet name to the deployed `azure` VNet. They are not an Origin: the `azure` records of "

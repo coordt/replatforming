@@ -2,7 +2,7 @@
 #
 # A capability is what code does, never the mechanism that does it. Each entry:
 #   description:   what the code does.
-#   investigation: the capability investigation that writes data/<tla>/evidence/capability-<id>.md.
+#   investigation: the capability investigation that writes data/<tla>/evidence/capability-<id-with-dashes>.md.
 #   detects:       the current mechanisms discovery may record in current_state `mechanisms`.
 #   suggestion:    the `capability_disposition` item's suggestion: {disposition, mechanism} or {disposition, reason}.
 #   retire:        the transformations when the capability is retired.

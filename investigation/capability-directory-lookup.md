@@ -55,7 +55,7 @@ For every lookup, capture when established by code, tests, configuration, or dep
   Do not prescribe replacement behavior.
 
 For each consumed attribute, record the approved plan's source decision only when the plan
-or owner decision is available: `token-claim`, `approved-directory-lookup`, `not-needed`, or unresolved.
+or owner decision is available: `token_claim`, `approved_directory_lookup`, `not_needed`, or unresolved.
 Unresolved is report wording only: leave the disposition absent,
 because the `ldap_attributes` decision has no `tbd` value.
 For an approved directory lookup, record the approved mechanism, caller identity, and permissions when evidenced.
@@ -90,7 +90,9 @@ A missing approved target decision remains an explicit open item.
 
 ## Evidence block
 
-End the report with this fenced YAML block; discovery reads only this block (`docs/flow-discovery.md`).
+End the report with this fenced YAML block.
+It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`);
+the LDAP lookup records may also read the report body.
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.
 A `present` entry has `activation`: `active`, `inactive` or `unknown`.

@@ -40,8 +40,6 @@ For each repository:
   and the dependencies it checks (database, broker, downstream services).
 - Tests that exercise the health endpoints.
 
-A repository that already exposes separate liveness, readiness and startup endpoints gets `retain`, not `replace`.
-
 Record a mechanism declared but never exposed as `present` and `inactive`.
 Keep source defaults separate from effective environment values.
 

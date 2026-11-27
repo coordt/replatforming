@@ -15,8 +15,9 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   for example `mechanism: microsoft_graph`.
   `replace` means the same capability with a new mechanism.
 - **Evidence decides presence.**
-  Each capability has one capability investigation, `investigation/capability-<id>.md`.
-  It writes `data/<tla>/evidence/capability-<id>.md`, which ends with a fixed YAML block.
+  Each capability has one capability investigation, `investigation/capability-<id-with-dashes>.md`,
+  where `<id-with-dashes>` is the capability id with each `_` written as `-`.
+  It writes `data/<tla>/evidence/capability-<id-with-dashes>.md`, which ends with a fixed YAML block.
   Discovery copies a capability into `current_state` only when that block says it is `present`
   and `active` in a repository, with at least one consumer file.
   Any `unknown` applicability or activation fails the discovery phase gate.
@@ -25,6 +26,7 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   An inventory investigation, `investigation/inventory-<id>.md`, collects inventory facts that have no disposition,
   such as the framework, the dependency list, end-of-life components or the configuration key inventory,
   and writes `data/<tla>/evidence/inventory-<id>.md`.
+  Nothing produces the dependency list yet.
   A finding that would have a disposition belongs to a capability investigation;
   one that would not is an inventory fact.
   A component can appear in both: an inventory records its lifecycle status, a capability records it as a mechanism.

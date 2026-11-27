@@ -223,9 +223,8 @@ See [Ordering the work](flow-planning.md#ordering-the-work).
 ### Deployed evidence
 
 Once an environment's infrastructure is deployed,
-the `infrastructure_deployed` [readiness check](data-readiness.md#infrastructure-and-registration-checks) triggers a
-post-deployment investigation, a [discovery](flow-discovery.md) mode.
-It writes `evidence/tasks/infrastructure_deployed/<environment>.yaml` and nothing else,
+the app team closes the `infrastructure_deployed` ticket with the deployed values.
+The agent watching it copies them to `evidence/tasks/infrastructure_deployed/<environment>.yaml`,
 and extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) from it.
 That result is the only source of the migrated data store endpoints that `flows` needs,
 and it confirms the `tla_info.deployed_networks` entries for `networks`.
@@ -449,10 +448,10 @@ One record per `remove` config decision.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
-The target-state agent suggests `remove` only when the item has at least one consumer with a `capability`
-and every such capability is decided `retire`.
-An item with no recorded consumers, or a consumer with no capability, is never suggested for removal,
-because it may be a gap in discovery.
+The target-state agent suggests `remove` only when the item has at least one consumer
+and every consumer has a `capability` that is retiring (decided `retire`).
+A consumer with no capability blocks the suggestion, and an item with no recorded consumers is never suggested,
+because either may be a gap in discovery.
 A human can still decide `remove`, with a `reason`.
 
 ## Target Capabilities

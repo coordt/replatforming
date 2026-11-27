@@ -5,7 +5,7 @@ It records inventory facts only and never chooses a target (ADR 0022).
 
 If the document exists, only describe repositories that are not already in the document.
 
-If possible, use the `cgc-cli` skill for easier discovery.
+If possible, use the `cgc-cli` skill (`skills/cgc-cli/SKILL.md` in this repository) for easier discovery.
 
 Title the document `<TLA> repository descriptions`
 
@@ -17,7 +17,8 @@ Completion check:
    and obvious stateful filesystem use when those signals are visible in source.
    Configuration sourcing is covered by `inventory-configuration.md`.
 
-For each repository in the workspace, describe it using this template
+`data/<tla>/tla_info.yaml` is the authoritative repository scope.
+For each repository it lists, checked out under `workspace/`, describe it using this template
 
 ```markdown
 ## <repository name>
