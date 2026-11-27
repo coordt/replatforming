@@ -84,6 +84,8 @@ _Avoid_: Section, part, cell
 **Settled**: A slice is settled when every Decision that feeds it is `made`, it has no empty, `unknown`,
 `pending_decision`, or `pending_task_result` value, and rerunning the target-state agent changes nothing.
 A slice is settled for a node when it is settled once the fields sourced from the node's own task are ignored.
+Planning counts other `pending_task_result` values as unsettled; whether a layer passes,
+and so whether discovery is complete, ignores them.
 _Avoid_: Ready, resolved, final
 
 ### Decisions

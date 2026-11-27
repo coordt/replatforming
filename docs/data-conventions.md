@@ -2,7 +2,8 @@
 
 ## Unknown values
 
-`unknown` (lowercase) is a valid value for any field in `current_state` unless stated otherwise.
+`unknown` (lowercase) is a valid value for a `current_state` field only where the data docs say so,
+such as "May be `unknown`" in a field list.
 The evidence files say where the value was looked for.
 Enumerated values are lowercase snake_case.
 
@@ -11,13 +12,15 @@ that is `open` or `stale`.
 It is not unknown: the fact is known, and a human choice is outstanding.
 See [Decisions](data-decisions.md#decisions).
 
-`create` (lowercase) is a valid value for a `target_state` repository field when the decision is
-that the repository doesn't exist and must be created.
+`create` (lowercase) is a valid value only for a `target_state` `mirror_repo_url`,
+when the decision is that the repository doesn't exist and must be created.
 The matching readiness check is `not_started`, so planning plans the check's task,
 and the tasks that use the repository require it.
 
 A `target_state` field is never empty.
-It holds a value of `pending_decision` while waiting on a human, `unknown` while waiting on evidence, or `create`.
+It holds a value of `pending_decision` while waiting on a human, `unknown` while waiting on evidence,
+or `pending_task_result` while waiting on a task result.
+`mirror_repo_url` may also hold `create`.
 A field is absent only when it is optional and doesn't apply, such as `autoscaling`.
 
 ## Repository identity
@@ -33,6 +36,9 @@ The exception is `current_state.repositories.<name>.url`, kept so nobody has to 
 `current_state`, `decisions/`, and `readiness.yaml` never contain configuration or secret values.
 They record names, locations (a file path, environment variable name, or vault path), and metadata only.
 A vault path such as `kv/tst/prod/db-password` is fine; the password is not.
+The one exception is [`oes_resource_url_map`](data-current-state.md#currentauthorization),
+which copies URL and OES authorization paths from a configuration property
+because the `app_roles` decision type needs them.
 The Helm values files, App Config stores, and Key Vaults are the source of truth for values.
 
 ## Environments and profiles

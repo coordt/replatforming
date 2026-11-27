@@ -4,7 +4,7 @@
 Where each field comes from is recorded in the [Lineage map](specs/lineage-map-spec.md),
 which `uv run --project tools/rp-schema rp-schema lineage` renders.
 Fields come from [decisions](data-decisions.md#decisions), `tla_info.yaml`, rules and catalogs in `reference/`,
-and evidence, and some have no defined source yet.
+and evidence.
 The file is rewritten on every run from the current `reference/`,
 so a rule change applies on the next run and may reopen the layers it affects.
 Completion is tracked per [layer](#layers) and environment by the [phase gate](data-phase-gate.md#gate-scope).
@@ -132,7 +132,7 @@ Network, configuration, capability, identity, deployment and infrastructure fiel
 - **data_storage:** The target data stores. May be `unknown`. See [`DataStore`](data-target-state.md#datastore).
 - **integrations:** The target integrations. May be `unknown`. See [`Integration`](data-target-state.md#integration).
 - **flows:** Map of environment name to the network flows covering the integrations and data stores that cross networks. Keys match `environments`. An environment is `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for it. May be `unknown`. See [`Flow`](data-target-state.md#flow).
-- **workload_identity:** Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Absent when no attribute is an `approved_directory_lookup`. May be `unknown`. See [`WorkloadIdentity`](data-target-state.md#workloadidentity).
+- **workload_identity:** Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`. May be `unknown`. See [`WorkloadIdentity`](data-target-state.md#workloadidentity).
 - **authorization:** The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity. May be `unknown`. See [`Authorization`](data-target-state.md#authorization).
 - **runtime_profile:** Map of environment name to a map of repository name to a target runtime profile. May be `unknown`. See [`TargetRuntimeProfile`](data-target-state.md#targetruntimeprofile).
 - **deployment:** Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`. May be `unknown`. Optional. See [`TargetDeployment`](data-target-state.md#targetdeployment).
@@ -609,7 +609,7 @@ The external user identity provider is always Okta, and its `subject_claim` is m
 <!-- rumdl-disable MD013 -->
 <a id="identitycrosswalk"></a>
 
-- **from_:** The old directory key.
+- **from:** The old directory key.
 - **to:** The target claims it maps to. Optional.
 - **method:** How the crosswalk is performed. One of `graph_attribute_match`, `mapping_table`. Optional.
 - **graph_property:** The Graph property matched against. Optional.

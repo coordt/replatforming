@@ -173,6 +173,19 @@ def test_page_with_malformed_markers_is_not_rewritten(tmp_path: Path, body: str,
     assert (tmp_path / "docs" / "a.md").read_text(encoding="utf-8") == body
 
 
+def test_aliased_field_is_listed_under_its_alias(tmp_path: Path):
+    """The list names the key as data files spell it, such as `from`, not the Python field name."""
+
+    class Aliased(Model):
+        """A model with an aliased field."""
+
+        from_: str = Field(alias="from", description="The old key.")
+
+    p = page(tmp_path, "a.md", "Aliased")
+    assert run(tmp_path, write=True, roots=(Aliased,)) == []
+    assert "- **from:** The old key." in p.read_text(encoding="utf-8")
+
+
 def test_only_top_level_docs_are_scanned(tmp_path: Path):
     """Pages in subfolders of `docs/` are ignored."""
     page(tmp_path, "a.md", "Outer", "Inner")

@@ -17,7 +17,9 @@ When the data docs and the models disagree, the models win.
 
 `SCHEMA_VERSION` is an integer in the models package.
 Every versioned file stamps it as `meta.schema_version`, an unquoted integer.
-It goes up by one for each **breaking change**, and only for those.
+It goes up by one for each **breaking change**, and only for those, once the schema is released.
+The schema is released when the first real TLA data is committed under `data/`.
+Until then, a breaking change redefines the current version in place.
 
 ## Additive and breaking changes
 
@@ -33,7 +35,8 @@ CI recognises only these changes as additive:
 - a free-form string map (`dict[str, str]`) replaced by a reference to a model whose properties are all plain strings,
   with no length, pattern, format or enum constraint
 
-Anything else is **breaking**, and it needs a bump and a migration (ADR 0020).
+Anything else is **breaking**.
+Once the schema is released, it needs a bump and a migration (ADR 0020).
 This includes removing a sentinel from a field or swapping one sentinel for another.
 The list is an allowlist on purpose.
 A change CI doesn't recognise counts as breaking,
@@ -48,11 +51,12 @@ When in doubt, bump.
 
 ## CI
 
-`uv run --project tools/rp-schema rp-schema check` runs every check, so CI has one required step:
+`uv run --project tools/rp-schema rp-schema check` runs every schema check, so CI has one required step for them:
 
 1. **Drift:** the models' export equals `schemas/data-model.json`.
 2. **Breaking change without a bump:** if the PR's export differs from the base branch's in a way that isn't additive,
    `SCHEMA_VERSION` must have gone up by one.
+   The check is off (`RELEASED = False`) until the schema is released.
 3. **Bump without a migration:** every version up to `SCHEMA_VERSION` has its hop module.
 4. **Data:** every versioned file is at `SCHEMA_VERSION` and valid against the models.
 
