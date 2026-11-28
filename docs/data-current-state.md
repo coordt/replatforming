@@ -310,7 +310,7 @@ Every field accepts `unknown`.
 <!-- rumdl-disable MD013 -->
 <a id="configbehavior"></a>
 
-- **sources:** PCF-specific ways the code obtains configuration, which must be replaced on the target platform. Each item found should have a matching config item. One of `none`. May be `unknown`. Optional. See [`ConfigSource`](data-current-state.md#configsource).
+- **sources:** PCF-specific ways the code obtains configuration, which must be replaced on the target platform. Each item found should have a matching config record. One of `none`. May be `unknown`. Optional. See [`ConfigSource`](data-current-state.md#configsource).
 - **bootstrap:** How configuration is loaded at startup. May be `unknown`. Optional.
 - **profile_resolution:** How the active profile is chosen. May be `unknown`. Optional.
 - **precedence:** Ordered list of sources, highest priority first. May be `unknown`. Optional.
@@ -360,7 +360,8 @@ repositories:
         environments: [DEV, UAT, PROD]
 ```
 
-Where runtime configuration and secrets come from today, found by a "config items" investigation pass.
+Where runtime configuration and secrets come from today,
+found by the [configuration inventory investigation](../investigation/inventory-configuration.md).
 A record is identified by the repository and `name`, and it covers every environment and profile where the item is used.
 On the target platform configuration comes only from Helm values, App Config, and Key Vault,
 so a field a service binding exposes is recorded as its own item.
@@ -515,7 +516,7 @@ A field accepts `unknown` only where the list below says so.
 - **scope:** The search scope. May be `unknown`. Optional.
 - **base_dn:** The base DN. May be `unknown`. Optional.
 - **bind_identity:** The name of the identity the lookup binds as. Never a credential. May be `unknown`. Optional.
-- **config_source:** The name of the config item that supplies the connection settings. May be `unknown`. Optional.
+- **config_source:** The name of the config record that supplies the connection settings. May be `unknown`. Optional.
 - **subject:** Whose data is read. One of `current_user`, `supplied_id`, `both`. May be `unknown`. Optional.
 - **authorization_check:** The authorization check made before or after the lookup, or `none`. May be `unknown`. Optional.
 - **attributes_requested:** The attributes the query asks for. May be `unknown`. Optional.
@@ -875,7 +876,7 @@ Neither a record nor any of its fields accepts `unknown`.
 - **features:** Map of feature name to boolean, as declared. Optional.
 - **metadata:** Labels and annotations, as declared. Optional. See [`Metadata`](data-current-state.md#metadata).
 - **log_rate_limit_per_second:** As declared. Optional.
-- **config_refs:** Names of the config items that came from this app's `env` and `services`. Values and binding details stay in `config_items`; this record never copies manifest `env` or `services`. Optional.
+- **config_refs:** Names of the config records that came from this app's `env` and `services`. Values and binding details stay in `config_items`; this record never copies manifest `env` or `services`. Optional.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 

@@ -31,9 +31,9 @@ The flow has three phases, and each one produces the input for the next.
    See [Transformation](flow-transformation.md).
 
 The phases are not strictly sequential.
-A slice of the target state can settle while other decisions are still open,
+A slice of the target state can settle while other Decisions are `proposed`,
 and the orchestrator can create a ticket as soon as every slice it reads is settled.
-Decisions can also arise during planning and transformation,
+Decision items can also arise during planning and transformation,
 in which case they send the affected layer back to discovery.
 
 ```mermaid

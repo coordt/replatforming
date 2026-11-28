@@ -11,7 +11,9 @@
 #                direct             1:1 field copy.
 #                transform          needs the prose `rule`.
 #                platform_provided  Kubernetes or CKP does it, nothing is emitted.
-#                needs_decision     the target field is left absent so a human fills it.
+#                needs_decision     the target field is left absent so a human fills it,
+#                                   except image, which the deployment suggestion sets to
+#                                   `pending_decision` (reference/decisions.yaml).
 #                unsupported        no equivalent. Ignored: no gap is raised.
 #   target:      Kubernetes field path, or `none`.
 #   rule:        prose for transform rows.

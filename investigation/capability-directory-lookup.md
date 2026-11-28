@@ -8,7 +8,7 @@ description: "Investigate LDAP lookup contracts and consumed attributes across a
 Produce `data/<tla>/evidence/capability-directory-lookup.md`.
 This is a required evidence artifact for downstream discovery,
 not an approved LDAP replacement design and not a change to `tla_info.yaml`.
-This phase is independent of `capability-security.md` and may run in parallel with it.
+This investigation is independent of `capability-security.md` and may run in parallel with it.
 It owns detailed LDAP lookup contracts and attribute lineage;
 the `security` capability investigation retains only LDAP context needed to understand identity and authorization flows.
 
@@ -84,7 +84,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 
 On rerun, refresh affected repository findings and citations, preserve unrelated findings,
 and flag unresolved conflicts rather than overwriting either side.
-The phase is complete when every in-scope application repository has findings, `none found in source`,
+The investigation is complete when every in-scope application repository has findings, `none found in source`,
 or a named unknown, and relevant infrastructure evidence and target-state controls are accounted for.
 A missing approved target decision remains an explicit open item.
 

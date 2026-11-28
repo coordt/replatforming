@@ -13,13 +13,13 @@ Discovery is a loop with four stages:
 2. **Extract the current state.**
    The extraction agent turns the evidence into structured data.
 3. **Evolve the target state.**
-   The target-state agent applies the capability catalog, the other Rules and the human decisions to the current state,
-   and produces the target state and the decisions that remain open.
+   The target-state agent applies the capability catalog, the other Rules and the human answers to the current state,
+   and produces the target state and the items that remain open.
 4. **Assess readiness.**
    As target-state slices settle, readiness evidence is compared against them.
-   A finding that changes a suggestion makes the affected decisions stale and returns discovery to stage 3.
+   A finding that changes a suggestion makes the affected items stale and returns discovery to stage 3.
 
-Discovery is done when all decisions are made, the target state has no unknowns, and every open question is closed.
+Discovery is done when all Decisions are made, the target state has no unknowns, and every open question is closed.
 See [Discovery complete](data-phase-gate.md#discovery-complete).
 
 ```mermaid
@@ -136,8 +136,8 @@ See [Deployed evidence](data-target-state.md#deployed-evidence).
 
 ## Target state evolution
 
-The target state changes as decisions are made.
-Each decision can alter the target state and open new decisions.
+The target state changes as items are answered.
+Each answer can alter the target state and open new items.
 See [Decisions](#decisions) below.
 
 ### What a target-state agent run does
@@ -159,8 +159,7 @@ Each run of the target-state agent:
 4. Rewrites the suggestions in each Decision,
    using the decision triggers and suggestion definitions in the decision catalog.
 5. Writes `data/<tla>/target_state.yaml`.
-   A value derived from a decision cites that decision's item ID,
-   and the fingerprint of each slice goes in `meta.fingerprints`.
+   A value derived from an answer cites its item ID, and the fingerprint of each slice goes in `meta.fingerprints`.
 
 ### Configuration
 
@@ -172,29 +171,30 @@ Contract settings join it as new items.
 ### When a slice is settled
 
 A slice of the target state is settled when the [phase gate](data-phase-gate.md#phase-gate) reports it settled.
-Layers of a TLA can move ahead while other decisions remain open.
+Layers of a TLA can move ahead while other Decisions are `proposed`.
 
 ## Readiness assessment
 
 As slices settle, the readiness evidence is compared against them.
 The result is extracted into `data/<tla>/readiness.yaml`.
-A finding that changes a suggestion makes the affected decisions stale and returns discovery to the target-state loop.
-Planning later uses `readiness.yaml` to decide what each prerequisite needs.
+A finding that changes a suggestion makes the affected items stale and returns discovery to the target-state loop.
+Planning later uses `readiness.yaml` to decide whether each task's work is needed and done.
 
 ## Decisions
 
-A decision is a choice a human must make about a discovered current state.
+A decision item is a choice a human must make about the discovered current state,
+and a Decision holds the items of one decision type.
 The target-state agent may suggest an answer, but the human has the final say.
-Open questions (`open_questions_url`) are different: they are gaps in discovery, not decisions.
+Open questions (`open_questions_url`) are different: they are gaps in discovery, not decision items.
 
-- Decisions are defined in the catalog, [reference/decisions.yaml](../reference/decisions.yaml).
+- Decision types are defined in the catalog, [reference/decisions.yaml](../reference/decisions.yaml).
   The files, statuses, fingerprints, and cascade cap are in [Decisions](data-decisions.md).
-- One decision has one file and one ticket.
-  The Git commit, not the ticket, is the decision.
+- One Decision has one file and at most one ticket.
+  The Git commit, not the ticket, records an answer.
 - `target_state.yaml` is recomputed from the current `../reference` on every run.
   A rule change therefore applies on the next run and may reopen the layers it affects.
   The [phase gate](data-phase-gate.md#gate-scope) tracks completion per layer and environment.
-- Decisions can also arise in planning and transformation, including from readiness results.
+- Decision items can also arise in planning and transformation, including from readiness results.
   They use the same files and mechanism and return discovery to the loop.
   Affected tickets are handled as described in the
   [transformation document](flow-transformation.md#when-the-target-state-changes).

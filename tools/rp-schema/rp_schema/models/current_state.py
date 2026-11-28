@@ -168,7 +168,7 @@ class ConfigBehavior(Model):
         default=None,
         description=(
             "PCF-specific ways the code obtains configuration, which must be replaced on the target platform. "
-            "Each item found should have a matching config item."
+            "Each item found should have a matching config record."
         ),
     )
     bootstrap: Opt[Maybe[str]] = Field(
@@ -198,7 +198,7 @@ class ConfigBehavior(Model):
 
 
 class CodeConsumer(Model):
-    """Code that consumes a config item or provides a capability."""
+    """Code that consumes a config record or provides a capability."""
 
     file: str = Field(
         description="The code that consumes the item or provides or relies on the capability.",
@@ -212,7 +212,7 @@ class CodeConsumer(Model):
 
 
 class Binding(Model):
-    """Details of a service binding. Only for config items of kind `service_binding`."""
+    """Details of a service binding. Only for config records of kind `service_binding`."""
 
     service: str = Field(description="The bound service name.", examples=["tst-orders-db"])
     is_user_provided: bool = Field(
@@ -362,7 +362,7 @@ class LdapLookup(Model):
     )
     config_source: Opt[Maybe[str]] = Field(
         default=None,
-        description="The name of the config item that supplies the connection settings.",
+        description="The name of the config record that supplies the connection settings.",
         examples=["ldap-url"],
     )
     subject: Opt[Maybe[Literal["current_user", "supplied_id", "both"]]] = Field(
@@ -749,7 +749,7 @@ class DeploymentApp(Model):
     config_refs: Opt[list[str]] = Field(
         default=None,
         description=(
-            "Names of the config items that came from this app's `env` and `services`. Values and binding "
+            "Names of the config records that came from this app's `env` and `services`. Values and binding "
             "details stay in `config_items`; this record never copies manifest `env` or `services`."
         ),
         examples=[["log-level", "db-binding"]],

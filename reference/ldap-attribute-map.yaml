@@ -17,7 +17,8 @@ attributes:
   mobile: {graph_property: mobilePhone}
   department: {graph_property: department}
   mailNickname: {graph_property: mailNickname}
-  memberOf: {claim: groups, graph_property: "/users/{id}/memberOf"}
+  # A directory lookup for memberOf is unsupported: use the groups claim or app roles.
+  memberOf: {claim: groups}
 # The token claims the identity crosswalk maps the old directory key to. Feeds authorization.identity_crosswalk.to.
 identity_crosswalk:
   to: [oid, tid]

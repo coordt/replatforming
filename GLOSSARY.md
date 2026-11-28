@@ -33,7 +33,9 @@ _Avoid_: Catalog file, config file
 
 ### Lineage
 
-**Current state**: What discovery finds as it is now, including infrastructure already deployed for the move.
+**Current state**: What discovery finds about the legacy system as it is now.
+Target networks already deployed before the move go in `tla_info.deployed_networks`,
+and values deployed by the migration go in task results (ADR 0021).
 _Avoid_: Before state, source state
 
 **Current environment**: A deployed place named in `current_state.environments`, such as `DEV`, `UAT`, or `PROD`.
@@ -138,9 +140,10 @@ _Avoid_: Gate, readiness gate, validation
 **Gate check**: A prose check in a decision type's `checks:` that the phase gate runs across items and files.
 _Avoid_: Rule, check (alone)
 
-**Readiness check**: An entry in `reference/readiness-checks.yaml`
-that asks about one external prerequisite of the target state, such as the Isolation Zone or a subscription, at a scope,
-and names the task that satisfies it.
+**Readiness check**: An entry in `reference/readiness-checks.yaml` that asks, at a scope,
+whether the work of the one task it names is needed and done,
+such as whether the Isolation Zone exists or a repository builds on Java 17.
+Every task except a decision task is named by at least one (ADR 0023).
 _Avoid_: Check (alone), readiness gate
 
 **Check result**: A readiness check's investigated status for one scope, recorded in `readiness.yaml`.
@@ -181,12 +184,13 @@ _Avoid_: Job
 Each task has a scope, an executor (a skill or a human role), a task trigger, and the task ids it `requires`.
 _Avoid_: Task list, work breakdown
 
-**Task trigger**: A task's rule for whether it gets nodes: always, when a matching decision item is decided,
+**Task trigger**: A task's rule for whether it gets nodes: always,
+when its Decision is `made` and a matching item is not `obsolete`,
 or when a decided capability outcome lists it among its transformations.
 _Avoid_: Trigger (alone)
 
 **Task group**: A display label for related tasks in the task catalog, such as "Onboard to CKP".
-Every task is in exactly one group.
+Every task in the task catalog is in exactly one group; decision tasks have none.
 A group orders and gates nothing; it is not a phase.
 _Avoid_: Phase, stage, section
 
@@ -226,7 +230,8 @@ _Avoid_: External fact, outside evidence
 
 **Task result**: A value that exists only after a ticket is done, such as a generated client ID,
 recorded with the ticket's URL in `task_results/<task_id>.yaml`.
-Only results that are the Origin of a target-state field are recorded.
+A task has a results file only when some result in it is the Origin of a target-state field;
+the file may also hold results that are not Origins.
 _Avoid_: Task output, evidence
 
 ### Planning

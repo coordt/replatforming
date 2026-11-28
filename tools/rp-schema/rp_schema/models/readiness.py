@@ -1,8 +1,8 @@
 """readiness.yaml (docs/data-readiness.md).
 
-Status of the external prerequisites the target state depends on, such as whether the
-Isolation Zone exists or certificates have been requested. Generated from the readiness
-findings in `evidence/`.
+Whether the work each readiness check names is needed and done, such as whether the
+Isolation Zone exists or a repository builds on Java 17. Every task except a decision task
+is named by a readiness check. Generated from the readiness findings in `evidence/`.
 """
 
 from typing import Any, Literal
@@ -17,7 +17,10 @@ class CheckResult(Model):
 
     # `unknown` is the shared sentinel, never a member of this enum (ADR 0019).
     status: Maybe[Literal["not_needed", "not_started", "requested", "done"]] = Field(
-        description="Where the prerequisite stands. The evidence files say why a result is `unknown` or `not_needed`."
+        description=(
+            "Whether the task's work is needed and how far it has got. "
+            "The evidence files say why a result is `unknown` or `not_needed`."
+        )
     )
     # ponytail: detail is free-form here; reference/readiness-checks.yaml owns its allowed values.
     detail: Opt[dict[str, Any]] = Field(

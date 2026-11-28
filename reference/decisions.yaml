@@ -107,7 +107,7 @@ decisions:
       properties:
         business_unit_abbr: {type: string, minLength: 1}
     suggestion: >
-      tla_info.business_unit_abbr. The other values found in the evidence are listed in raised_by.
+      tla_info.business_unit_abbr. The evidence files that hold the other values are listed in raised_by.inputs.
     feeds: [networks]
     checks:
       - applies_when: {target_platform: ckp}

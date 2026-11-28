@@ -48,7 +48,8 @@ A check passes when, if it applies:
 
 1. `readiness.yaml` has a result for the check,
    for each environment in `target_state.environments` if the check is environment-scoped,
-   and for each application repository with `will_migrate` true if it is repository-scoped.
+   for each application repository with `will_migrate` true if it is repository-scoped,
+   and for each such environment and repository pair if it is `environment_repository`-scoped.
 2. No result has status `unknown`.
 3. `detail` satisfies the catalog's allowed values.
    For example, `infrastructure_repo` has a `strategy` from the catalog list.

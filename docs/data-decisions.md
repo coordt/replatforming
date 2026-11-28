@@ -80,9 +80,9 @@ The catalog schemas, which the phase gate runs, enforce which are required for w
 <!-- rumdl-disable MD013 -->
 <a id="decisionitem"></a>
 
-- **raised_by:** Suggestions only: the trigger that fired and the inputs behind it. Optional. See [`RaisedBy`](data-decisions.md#raisedby).
-- **decided_by:** Decisions only: the person who made the decision. A BSC team member records it by committing, so the commit author may be someone else. When it was made comes from Git history. Optional.
-- **fingerprint:** Fingerprint of the suggestion the decision answers. Absent when `added_by_hand` is true. Optional.
+- **raised_by:** Suggestions only: the inputs behind it. Its decision type implies which decision trigger fired. Optional. See [`RaisedBy`](data-decisions.md#raisedby).
+- **decided_by:** Answers only: the person who answered the item. A BSC team member records it by committing, so the commit author may be someone else. When it was answered comes from Git history. Optional.
+- **fingerprint:** Fingerprint of the suggestion that was answered. Absent when `added_by_hand` is true. Optional.
 - **added_by_hand:** `true` for an item a human added, which has no suggestion and no `fingerprint`. Optional.
 - **reason:** Why the choice was made, for example a human `remove`. Optional.
 - **will_migrate:** Whether the repository will be migrated. Optional.

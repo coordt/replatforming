@@ -13,6 +13,7 @@ A **ticket** is one instance of it.
 An environment-scoped task has one ticket per environment.
 
 Only a task whose result is an Origin of some target field has a results file.
+That file may also hold results that are not Origins, such as the `networks` of `infrastructure_deployed`.
 Every other task keeps its validation information on the ticket.
 A value that can be chosen before the task runs is a Decision or a Rule, not a task result:
 the task implements it and verifies it.
@@ -96,6 +97,8 @@ Extraction writes this result from that evidence (see [Deployed values](flow-dis
 
 <!-- rp-schema:example InfrastructureDeployed -->
 ```yaml
+meta:
+  schema_version: 1
 environments:
   DEV:
     networks:
