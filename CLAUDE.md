@@ -15,7 +15,9 @@ See `docs/agents/triage-labels.md`.
 Models, the Lineage map check and the `rp-schema` CLI live in `tools/rp-schema`.
 Run everything through `uv run --project tools/rp-schema`
 (`pytest`, `rp-schema check`, `rp-schema generate`, `ruff format`).
-The spec is `docs/specs/lineage-map-spec.md`; the ADRs in `docs/adr/` win on disagreement.
+The specs are `docs/specs/lineage-map-spec.md`,
+`docs/specs/reference-docs-spec.md` and `docs/specs/schema-versioning-spec.md`;
+the ADRs in `docs/adr/` win on disagreement.
 
 ### Spec checks
 

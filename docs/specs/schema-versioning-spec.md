@@ -107,13 +107,3 @@ and changes in meaning that keep the same shape.
 `../research/schema-migration-tools.md`: no off-the-shelf tool fits;
 plain Python step functions and our own runner are the closest fit.
 The research assumed `ruamel.yaml` round-trip; ADR 0020 drops it because no data file is hand-edited.
-
-## Follow-up work (separate efforts)
-
-1. Build the migration CLI and runner, including the additive-change allowlist in `rp-schema check`.
-2. Write the Pydantic models and commit the first export.
-3. Migrate existing datasets to the first version,
-   and rename `meta.schema_version` to `meta.version` in `../../reference` files (ADR 0019).
-4. Update the data docs: `meta.schema_version` examples and `../data-conventions.md` still show a quoted `"1.0"`,
-   and `../data-readiness.md` still says the readiness catalog is "versioned with the schema".
-5. Add the "Schema bump" section to `.github/pull_request_template.md`.

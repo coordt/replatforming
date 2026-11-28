@@ -52,19 +52,20 @@ class DecisionItem(Model):
 
     # envelope
     raised_by: Opt[RaisedBy] = Field(
-        default=None, description="Suggestions only: the trigger that fired and the inputs behind it."
+        default=None,
+        description="Suggestions only: the inputs behind it. Its decision type implies which decision trigger fired.",
     )
     decided_by: Opt[str] = Field(
         default=None,
         description=(
-            "Decisions only: the person who made the decision. A BSC team member records it by committing, "
-            "so the commit author may be someone else. When it was made comes from Git history."
+            "Answers only: the person who answered the item. A BSC team member records it by committing, "
+            "so the commit author may be someone else. When it was answered comes from Git history."
         ),
         examples=["Alice Smith"],
     )
     fingerprint: Opt[str] = Field(
         default=None,
-        description="Fingerprint of the suggestion the decision answers. Absent when `added_by_hand` is true.",
+        description="Fingerprint of the suggestion that was answered. Absent when `added_by_hand` is true.",
         examples=["9f2c41d7"],
     )
     added_by_hand: Opt[bool] = Field(

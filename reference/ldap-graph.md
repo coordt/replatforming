@@ -19,7 +19,7 @@ Each row with a parity caution is a potential **conflict** with the current beha
 | `mailNickname`, `department` | same names | Not in the default result set; `$select` them. |
 | Entry DN | `onPremisesDistinguishedName` | Synced users only; may be null. Conflict when an exclusion or scope rule depends on it. |
 | Base DN / search scope | none (tenant-wide) | Conflict when the base DN restricts results. |
-| `memberOf` | `/users/{id}/memberOf` | Relationship, separate call and permission. Select only when consumed. |
+| `memberOf` | none (unsupported) | A directory lookup is unsupported. Use the `groups` token claim or app roles. |
 
 LDAP attribute names are case-insensitive; existing mapper code may read them case-sensitively.
 Compare actual returned keys when establishing current behavior.

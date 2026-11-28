@@ -325,7 +325,7 @@ class ContractSetting(Model):
     item: Opt[str] = Field(
         default=None,
         description="The ID of the `new` config item that binds the setting to a concrete name and store.",
-        examples=["config.reponame1.graph-host"],
+        examples=["config.reponame1.graph_host"],
         json_schema_extra={"x-origin": _CONFIG_ITEM_ID},
     )
 

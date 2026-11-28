@@ -729,7 +729,7 @@
     },
     "Binding": {
       "additionalProperties": false,
-      "description": "Details of a service binding. Only for config items of kind `service_binding`.",
+      "description": "Details of a service binding. Only for config records of kind `service_binding`.",
       "properties": {
         "service": {
           "description": "The bound service name.",
@@ -837,7 +837,7 @@
               "$ref": "#/$defs/Unknown"
             }
           ],
-          "description": "Where the prerequisite stands. The evidence files say why a result is `unknown` or `not_needed`.",
+          "description": "Whether the task's work is needed and how far it has got. The evidence files say why a result is `unknown` or `not_needed`.",
           "title": "Status"
         },
         "detail": {
@@ -1004,7 +1004,7 @@
     },
     "CodeConsumer": {
       "additionalProperties": false,
-      "description": "Code that consumes a config item or provides a capability.",
+      "description": "Code that consumes a config record or provides a capability.",
       "properties": {
         "file": {
           "description": "The code that consumes the item or provides or relies on the capability.",
@@ -1051,7 +1051,7 @@
             }
           ],
           "default": null,
-          "description": "PCF-specific ways the code obtains configuration, which must be replaced on the target platform. Each item found should have a matching config item.",
+          "description": "PCF-specific ways the code obtains configuration, which must be replaced on the target platform. Each item found should have a matching config record.",
           "title": "Sources"
         },
         "bootstrap": {
@@ -1477,7 +1477,7 @@
           "default": null,
           "description": "The ID of the `new` config item that binds the setting to a concrete name and store.",
           "examples": [
-            "config.reponame1.graph-host"
+            "config.reponame1.graph_host"
           ],
           "title": "Item",
           "type": "string",
@@ -2065,11 +2065,11 @@
         "raised_by": {
           "$ref": "#/$defs/RaisedBy",
           "default": null,
-          "description": "Suggestions only: the trigger that fired and the inputs behind it."
+          "description": "Suggestions only: the inputs behind it. Its decision type implies which decision trigger fired."
         },
         "decided_by": {
           "default": null,
-          "description": "Decisions only: the person who made the decision. A BSC team member records it by committing, so the commit author may be someone else. When it was made comes from Git history.",
+          "description": "Answers only: the person who answered the item. A BSC team member records it by committing, so the commit author may be someone else. When it was answered comes from Git history.",
           "examples": [
             "Alice Smith"
           ],
@@ -2078,7 +2078,7 @@
         },
         "fingerprint": {
           "default": null,
-          "description": "Fingerprint of the suggestion the decision answers. Absent when `added_by_hand` is true.",
+          "description": "Fingerprint of the suggestion that was answered. Absent when `added_by_hand` is true.",
           "examples": [
             "9f2c41d7"
           ],
@@ -2919,7 +2919,7 @@
         },
         "config_refs": {
           "default": null,
-          "description": "Names of the config items that came from this app's `env` and `services`. Values and binding details stay in `config_items`; this record never copies manifest `env` or `services`.",
+          "description": "Names of the config records that came from this app's `env` and `services`. Values and binding details stay in `config_items`; this record never copies manifest `env` or `services`.",
           "examples": [
             [
               "log-level",
@@ -4045,7 +4045,7 @@
             }
           ],
           "default": null,
-          "description": "The name of the config item that supplies the connection settings.",
+          "description": "The name of the config record that supplies the connection settings.",
           "examples": [
             "ldap-url"
           ],

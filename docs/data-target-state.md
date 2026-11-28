@@ -469,7 +469,7 @@ capabilities:
         purpose: Microsoft Graph endpoint
         sensitivity: not_secret
         required: true
-        item: config.reponame1.graph-host
+        item: config.reponame1.graph_host
   - capability: resilience
     status: retire
     from_mechanisms: [hystrix]
@@ -546,6 +546,8 @@ authorization:
   identity_crosswalk:
     from: employee_id
     to: [oid, tid]
+    method: graph_attribute_match
+    graph_property: employeeId
   external_user_identity:
     subject_claim: sub
 ```

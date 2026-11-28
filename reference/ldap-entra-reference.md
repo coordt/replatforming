@@ -47,7 +47,7 @@ and claims-customization references listed at the end.
 | `telephoneNumber`, `mobile` | Contact or notification details | No general default claim in the supplied references; use an approved directory lookup only if required | Confirm whether the feature needs the data, whether it is populated, and the approved access permissions. Avoid copying unnecessary personal data into tokens. |
 | `department` | Profile display, routing, or business rule | Approved custom claim from the user attribute, if supported and configured; otherwise an approved directory lookup | Not a default claim in the supplied references. If used in a business rule, identify the rule owner and test its behavior; do not silently substitute display text for an entitlement. |
 | `mailNickname` | Legacy alias or external authorization-system key | Approved custom claim or directory lookup if the target still requires the alias; otherwise replace the dependency | Not a stable identity key. If it is used as an OES/FGA subject identifier, map the authorization model deliberately rather than assuming an Entra app role has the same semantics. |
-| `memberOf` | Group-based access or group display | Prefer Entra app roles for application entitlements. If direct group membership is still required, configure and validate the `groups` claim or use an approved Graph lookup | Group claims require application configuration and can be omitted for overage. Handle overage using Microsoft Graph; do not rely on legacy Azure AD Graph URLs in token data. Group membership is not automatically equivalent to OES policy. |
+| `memberOf` | Group-based access or group display | Prefer Entra app roles for application entitlements. If direct group membership is still required, configure and validate the `groups` claim. A Graph lookup for `memberOf` is unsupported | Group claims require application configuration and can be omitted for overage. Overage can't be handled with a Graph lookup, so use app roles where it is possible; do not rely on legacy Azure AD Graph URLs in token data. Group membership is not automatically equivalent to OES policy. |
 | LDAP bind account and search | Read directory records on behalf of the application | Workload identity plus an approved Entra-backed API and least-privilege permissions | A managed identity or app registration is a caller identity, not a drop-in LDAP bind. Confirm delegated versus application permissions, admin consent, data access, throttling, paging, caching, and failure behavior. |
 
 The table gives candidates, not a promise that a claim will be emitted.
@@ -90,7 +90,7 @@ The source binds to LDAP and searches by `sAMAccountName`; it requests `cn`, `sn
 | Name and contact fields | The profile mapper consumes name/contact values. | Use suitable name claims for display when available; confirm which contact fields are actually required. Use an approved directory lookup only for required fields absent from the token. |
 | `department` | Consumed by the profile mapper and used in loan validation. | Confirm the business owner and exact validation semantics. A department claim or Graph value is not an entitlement by itself. |
 | `mailNickname` | Consumed as the OES user identifier. | Resolve the OES-to-Entra authorization mapping. Do not treat this alias as the user's durable key; prefer app roles or an approved alternative for target authorization. |
-| `memberOf` | Requested by LDAP but not consumed by the inspected mapper. | Mark not needed unless another consumer or effective policy is found. Do not add a Graph group lookup solely because LDAP requests it. |
+| `memberOf` | Requested by LDAP but not consumed by the inspected mapper. | Mark not needed unless another consumer or effective policy is found. A Graph group lookup is unsupported; a consumer uses the `groups` claim or app roles. |
 | Name search | Returns directory results; no visible entitlement check was found in the inspected source. | Confirm the intended access boundary and search restrictions with API/security owners before preserving the behavior. |
 
 These are source observations, not proof of deployed LDAP policy, effective bind permissions,
@@ -119,8 +119,6 @@ New lookup-contract evidence belongs in each TLA's `evidence/capability-director
 - [ID token claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference)
 - [Optional claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference)
 - [Claims customization](https://learn.microsoft.com/en-us/entra/identity-platform/reference-claims-customization)
-- [Repository identity and authorization target guidance](docs/agents/replatform-target-state-reference.md#identity-and-authorization)
-- [Repository identity schema](.agents/skills/replatform-discovery/data-model.md#identity-and-authorization-contract)
 
 ---
 

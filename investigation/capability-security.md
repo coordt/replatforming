@@ -26,9 +26,9 @@ Use `docs/data-current-state.md` and `docs/data-target-state.md` for the record 
    authorization decisions, tests, and deployment wiring.
    Inspect generated or external libraries only when source is available; otherwise record the unverified contract.
    Run LDAP lookup-contract discovery independently using `capability-directory-lookup.md`;
-   this phase records only LDAP context needed to understand identity/authentication flows
+   this investigation records only LDAP context needed to understand identity/authentication flows
    and cross-references `capability-directory-lookup.md` evidence when available.
-   Neither phase depends on the other's output.
+   Neither investigation depends on the other's output.
 
 ## Evidence to collect
 
@@ -43,7 +43,8 @@ For application flows, identify:
   and profile-specific effective values when evidenced.
 - LDAP integration wiring only where it affects identity flows
   (for example bind/config references, principal or calling identity, and service dependencies);
-  detailed lookups, requested versus consumed attributes, and lookup behavior belong to the independent LDAP phase.
+  detailed lookups, requested versus consumed attributes,
+  and lookup behavior belong to the independent directory lookup investigation.
 - Identity-provider dependencies, HTTP-validation filters and their distinct controls, configuration/secret references
   (never secret values), and service-to-service credentials.
 - Tests demonstrating allow/deny and bypass behavior, including missing parity coverage.
@@ -143,7 +144,7 @@ In `Target-state comparison`, use a compact table or grouped bullets to cover:
 - Entra JWT issuer and environment audience in the API; tenant, calling-app, and audience checks at APIM.
 - `roles` to `ROLE_`, delegated scopes, and stable object ID mapping.
 - OES resource/action and bypass parity; HTTP-validation controls; relevant test gaps;
-  and LDAP identity dependencies that affect this phase's flows.
+  and LDAP identity dependencies that affect this investigation's flows.
   Refer to `capability-directory-lookup.md` evidence for detailed LDAP attribute needs.
 - For each applicable behavior, the behavior to preserve, provisional target replacement, and specific missing evidence.
   Mark target mappings as provisional, not approved design.
