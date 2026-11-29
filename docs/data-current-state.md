@@ -211,7 +211,7 @@ Example:
 repositories:
   reponame1:
     dependencies:
-      lombok: "1.18.22"
+      org.projectlombok:lombok: "1.18.22"
 ```
 
 A mapping of dependency name to version, showing all dependencies this repo requires.
@@ -646,7 +646,7 @@ Within it, a field accepts `unknown` only where the field lists below say so.
 Example
 ```yaml
 dependency_lifecycles:
-  - name: lombok
+  - name: org.projectlombok:lombok
     version: "1.18.22"
     repositories_affected:
       - reponame1

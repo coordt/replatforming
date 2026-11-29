@@ -51,6 +51,8 @@ A lock file may confirm a declared version but never adds dependencies to the li
    record `unknown` and list the dependency under `Unknowns` with the artifact needed to resolve it.
 3. **One row per name:** if a repository declares the same name with different versions in different modules,
    record one row per version and name each module.
+   The repository's `dependencies` map keeps the highest declared version;
+   every version still gets its own row under `Dependency lifecycles`.
 4. **Citations:** every row cites the declaring file and line, and the file and line that supply a resolved version.
 
 ## Lifecycle research
