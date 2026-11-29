@@ -166,7 +166,7 @@ def _owned(path: str, tid: str) -> bool:
     return bool(owners) and all(t == tid for t in owners)
 
 
-ENVELOPE = {"raised_by", "decided_by", "fingerprint", "added_by_hand"}  # DecisionItem fields no catalog schema owns
+ENVELOPE = {"raised_by", "decided_by", "fingerprint", "added_by_hand"}  # DecisionItem's envelope block; keep in step
 
 
 def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[str, dict]]:
@@ -213,6 +213,8 @@ def _validate_answers(did: str, decided: dict[str, dict], schema: Any) -> None:
         item = {k: v for k, v in decided[iid].items() if k not in ENVELOPE}
         for e in sorted(validator.iter_errors(item), key=lambda e: [str(p) for p in e.absolute_path]):
             path = [str(p) for p in e.absolute_path]
+            # ponytail: jsonschema yields one `required` error per missing field but only names it in the
+            # message, so match on its repr; pinned by the exact-message tests if jsonschema rewords it.
             if e.validator == "required":  # name the missing field, not the object holding it
                 path += [p for p in e.validator_value if p not in e.instance and e.message.startswith(repr(p))]
             lines.append(f"decisions/{did}.json: {iid}: {'.'.join(path) or '$'}: {e.message}")

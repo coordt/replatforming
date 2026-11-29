@@ -864,12 +864,18 @@ def test_every_invalid_item_is_reported():
     ]
 
 
-def test_accepted_suggestion_is_validated_without_its_envelope():
-    """`fingerprint` and `decided_by` aren't item fields; the answer's own fields are still checked."""
+def test_envelope_fields_are_not_validated():
+    """`fingerprint`, `decided_by` and `added_by_hand` aren't item fields, so `additionalProperties` ignores them."""
     sugg = {"disposition": "replace", "mechanism": "m"}
     answer = sugg | {"fingerprint": fingerprint(sugg), "decided_by": "Alice Smith"}
-    good = {"meta": META, "suggestions": {"d.a": sugg}, "answers": {"d.a": answer}}
-    assert node(plan_d(good), "d").status == "complete"
+    accepted = {"meta": META, "suggestions": {"d.a": sugg}, "answers": {"d.a": answer}}
+    by_hand = decided(**{"d.a": sugg | {"decided_by": "Alice Smith"}})
+    assert node(plan_d(accepted), "d").status == "complete"
+    assert node(plan_d(by_hand), "d").status == "complete"
+
+
+def test_accepted_suggestion_is_validated():
+    """An answer copied from its suggestion is checked like one added by hand."""
     bad = {"disposition": "replace"}
     bad_doc = {"meta": META, "suggestions": {"d.a": bad}, "answers": {"d.a": bad | {"fingerprint": fingerprint(bad)}}}
     with pytest.raises(PlanError, match=r"d\.a: mechanism"):
@@ -887,11 +893,15 @@ def test_undecided_answers_and_suggestions_are_not_validated():
     assert node(plan_d(decision), "d").status == "planned"
 
 
-def test_decision_type_without_a_usable_schema_is_not_validated():
+@pytest.mark.parametrize(
+    "dtype",
+    [{"id": "d"}, {"id": "d", "schema": 5}, {"id": "d", "schema": None}],
+    ids=["absent", "scalar", "null"],
+)
+def test_decision_type_without_a_usable_schema_is_not_validated(dtype):
     """No `schema`, or a null or non-mapping one, checks nothing."""
-    for dtype in [{"id": "d"}, {"id": "d", "schema": 5}, {"id": "d", "schema": None}]:
-        p = run({}, dtypes=[dtype], decisions={"d": decided(**{"d.a": {"disposition": "replace"}})})
-        assert node(p, "d").status == "complete"
+    p = run({}, dtypes=[dtype], decisions={"d": decided(**{"d.a": {"disposition": "replace"}})})
+    assert node(p, "d").status == "complete"
 
 
 def test_invalid_catalog_schema_is_a_clear_error():
@@ -900,19 +910,18 @@ def test_invalid_catalog_schema_is_a_clear_error():
         run({}, dtypes=[{"id": "d", "schema": {"type": 5}}], decisions={"d": decided(**{"d.a": {}})})
 
 
-def test_cli_fails_a_tla_with_an_invalid_answer_and_writes_nothing(tmp_path):
+@pytest.mark.parametrize("args", [["plan", "--check"], ["plan"]], ids=["check", "write"])
+def test_cli_fails_a_tla_with_an_invalid_answer_and_writes_nothing(tmp_path, args):
     """`plan --check` and `plan` exit 1 with one line per failure; no plan.yaml is written for the TLA."""
     root = repo(tmp_path)
     answer = {"will_migrate": True, "added_by_hand": True}
     doc = {"meta": META, "suggestions": {}, "answers": {"will_migrate.repo1": answer, "will_migrate.repo2": answer}}
     (root / "data" / "tst" / "decisions" / "will_migrate.json").write_text(json.dumps(doc))
-    runner = CliRunner()
-    for args in (["plan", "--check"], ["plan"]):
-        result = runner.invoke(cli, [*args, "--root", str(root)])
-        assert result.exit_code == 1
-        assert [line for line in result.output.splitlines() if "will_migrate.json" in line] == [
-            f"tst: decisions/will_migrate.json: will_migrate.{r}: mirror_repo_url: "
-            "'mirror_repo_url' is a required property"
-            for r in ("repo1", "repo2")
-        ]
+    result = CliRunner().invoke(cli, [*args, "--root", str(root)])
+    assert result.exit_code == 1
+    assert [line for line in result.output.splitlines() if "will_migrate.json" in line] == [
+        f"tst: decisions/will_migrate.json: will_migrate.{r}: mirror_repo_url: "
+        "'mirror_repo_url' is a required property"
+        for r in ("repo1", "repo2")
+    ]
     assert not (root / "data" / "tst" / "plan.yaml").exists()
