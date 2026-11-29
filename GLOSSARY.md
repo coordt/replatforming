@@ -220,7 +220,6 @@ _Avoid_: Repository investigation, investigation subskill
 _Avoid_: Repository investigation, fact investigation, phase
 
 **Inventory fact**: A finding about a repository that has no disposition, such as its framework or dependency list.
-Nothing produces the dependency list yet.
 _Avoid_: Repository fact, fact
 
 **External evidence source**: Where a discovery answer comes from when it lies outside the repository,

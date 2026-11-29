@@ -144,6 +144,7 @@ Each entry's `question`, `scope` and `discovery` are in `../reference/readiness-
 - `inventory_description`.
 - `inventory_configuration`.
 - `inventory_eol`.
+- `inventory_dependencies`.
 - `capability_security`.
 - `capability_directory_lookup`.
 - `capability_data_access`.

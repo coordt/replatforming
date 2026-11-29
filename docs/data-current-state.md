@@ -215,7 +215,7 @@ repositories:
 ```
 
 A mapping of dependency name to version, showing all dependencies this repo requires.
-Nothing produces this list yet ([not built yet](flow-planning.md#what-is-not-built-yet)).
+The dependency inventory, `investigation/inventory-dependencies.md`, produces it.
 
 ### Repository Data Coupling
 
@@ -656,7 +656,7 @@ dependency_lifecycles:
 ```
 
 An analysis of all the repository dependencies, their current lifecycle state, and current versions.
-It builds on each repository's [dependency list](#repository-dependencies), which nothing produces yet.
+It builds on each repository's [dependency list](#repository-dependencies), and the dependency inventory produces both.
 The analysis includes:
 
 - Aggregating all the repositories that contain the unique dependency names and version combinations.

@@ -108,7 +108,7 @@ CAPABILITIES = ["security", "directory_lookup", "data_access", "edge_routing", "
 CAPABILITIES += ["configuration_loading", "resilience", "application_logging", "health_reporting", "messaging"]
 CAPABILITIES += ["schema_migration"]
 INVESTIGATIONS = [f"capability_{c}" for c in CAPABILITIES] + [
-    f"inventory_{i}" for i in ["description", "configuration", "eol"]
+    f"inventory_{i}" for i in ["description", "configuration", "eol", "dependencies"]
 ]
 READS_CONFIGURATION_INVENTORY = [c for c in CAPABILITIES if c not in ["security", "directory_lookup", "data_access"]]
 

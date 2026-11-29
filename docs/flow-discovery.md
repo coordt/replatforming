@@ -58,7 +58,7 @@ Each writes `data/<tla>/evidence/inventory-<id>.md`.
 Examples:
 
 - a description and summary of the application
-- its dependencies (nothing produces the dependency list yet)
+- its dependencies and their lifecycles
 - configuration keys
 - runtime behavior
 
