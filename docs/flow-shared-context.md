@@ -34,12 +34,7 @@ Because it is a Git repository, people can work on it together as their understa
 | `tools/` | Custom tools that complete some tasks deterministically. |
 | `workspace/` | A directory whose contents Git ignores, meant for temporarily cloning other repositories. |
 
-> **TODO (diagram): annotated repository tree.**
-> Render the table above as a tree (`data/<tla>/` with `evidence/`, `reports/`, `decisions/`, and the YAML files;
-> `docs/`; `reference/`; `investigation/`; `skills/`; `tools/`; `workspace/`).
-> Mark who writes each location (humans, extraction agent, target-state agent, nobody/Git-ignored) and
-> which paths trigger which agent.
-> Lower priority than the agent diagram below, since the table already covers the content.
+![Repository tree: who writes each path and which paths trigger which agent](images/repository-tree.drawio.svg)
 
 ## The shared context agents
 

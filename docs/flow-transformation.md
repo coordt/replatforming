@@ -78,13 +78,7 @@ When those slices change, the planner handles the node by its status
   A complete node whose check regresses gets one too.
 - A node whose transformation is no longer required becomes `withdrawn`.
 
-> **TODO (diagram): node status changes.**
-> A small state diagram of node statuses.
-> Normal path: `waiting_on_inputs` → `planned` (inputs settled; Ariad creates the ticket) → `complete`
-> (every check `done` or `not_needed`).
-> Any status → `withdrawn` when the task trigger goes away.
-> `complete` → a follow-up node with the next `n` when its frozen fingerprints no longer match or its check regresses.
-> A `planned` node whose fingerprints change stays `planned`, and its ticket is rewritten.
+![Node statuses: waiting_on_inputs to planned to complete, any status to withdrawn, and complete to a follow-up node](images/node-status.drawio.svg)
 
 ## Hand-offs between agents and humans
 

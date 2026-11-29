@@ -213,18 +213,7 @@ Anything else must carry an edge condition.
 The selector is exempt, and the cycle check covers every edge it stands for.
 Plan time is the complete check, because whether one `applies_when` implies another cannot be decided in general.
 
-> **TODO (diagram): sample plan DAG.**
-> Draw a small DAG for one application with one repository and two environments (DEV then UAT).
-> Include: `tla_access` ahead of the investigation and the transformations; the repo1 transformation chain,
-> headed by `mirror_repo(repo1)` and followed by two transformations through `same_repository` edges;
-> the `capability_disposition` decision node, made, and the transformation its outcome triggered;
-> `infrastructure_deployed(DEV)` ahead of `app_deploy_ckp(DEV, repo1)`;
-> `app_deploy_ckp(UAT, repo1)` after `app_deploy_ckp(DEV, repo1)` through `environments_in_order`;
-> `migrate_secrets(DEV)` ahead of `app_deploy_ckp(DEV, repo1)` through `consumes_secret`;
-> a `complete` node with no `ticket`, because its check was already `done`;
-> and each verification requiring only its own deployment, besides the previous environment's verification.
-> Label each edge with its kind (`requires`, `environments_in_order`, `same_repository`, `follow_up`) and,
-> for a conditional `requires`, its edge condition.
+![Sample plan DAG for one repository in DEV and UAT: tla_access ahead of the investigation and the repo1 transformation chain, the capability_disposition decision triggering ldap_to_graph, infrastructure and secrets ahead of each deployment, and each verification after its own deployment](images/plan-dag.drawio.svg)
 
 ## Readiness and completion
 

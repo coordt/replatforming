@@ -20,13 +20,7 @@ This document describes who they are, what they need, and how the flow meets tho
 - Humans and agents can both do work in the same flow.
 - Ariad can trigger a workflow when work is available.
 
-> **TODO (diagram): communication channels.**
-> Show the five parties (BSC engineers, BSC delivery owners, Application Team, customer project managers, Ariad) around
-> the two channels.
-> Git repository → Git webhooks → shared context agents → tickets; customer ticketing system
-> (GitHub Issues as fallback)
-> → webhooks → Ariad → workflows; Ariad posting status back to tickets;
-> delivery owners and project managers reading status from the ticketing system.
+![Communication channels: engineers and the Application Team commit to the Git repository, whose webhooks trigger the shared context agents that plan the tickets; ticket webhooks trigger Ariad, which runs workflows and posts status back to the tickets, where delivery owners and project managers read it](images/communication-channels.drawio.svg)
 
 ## The two-pronged approach
 

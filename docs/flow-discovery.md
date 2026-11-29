@@ -22,23 +22,7 @@ Discovery is a loop with four stages:
 Discovery is done when all Decisions are made, the target state has no unknowns, and every open question is closed.
 See [Discovery complete](data-phase-gate.md#discovery-complete).
 
-```mermaid
-flowchart TD
-    SRC["External sources and repo investigations"] --> EV["evidence/"]
-    EV -->|"extraction agent"| CS["tla_info.yaml and current_state.yaml"]
-    CS --> DA["Target-state agent"]
-    REF["reference/: capability catalog and decision catalog"] --> DA
-    DA --> TS["target_state.yaml"]
-    DA --> DEC["decisions/ with suggestions"]
-    DEC -->|"human decides, Git commit"| DA
-    TS --> GATE{"Phase gate: slice settled?"}
-    GATE -->|"no"| DA
-    GATE -->|"yes"| NEXT["Slice available to planning"]
-    NEXT --> RA["Readiness assessment"]
-    EV -->|"extraction agent"| RD["readiness.yaml"]
-    RD --> RA
-    RA -.->|"finding changes a suggestion: decisions go stale"| DA
-```
+![Discovery loop in four stages: evidence is extracted into the current state, the target-state agent evolves the target state and decisions until the phase gate settles a slice, and readiness findings that change a suggestion send decisions back to the agent](images/discovery-loop.drawio.svg)
 
 ### Who does what
 
