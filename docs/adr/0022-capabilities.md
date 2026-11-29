@@ -26,7 +26,6 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   An inventory investigation, `investigation/inventory-<id>.md`, collects inventory facts that have no disposition,
   such as the framework, the dependency list, end-of-life components or the configuration key inventory,
   and writes `data/<tla>/evidence/inventory-<id>.md`.
-  Nothing produces the dependency list yet.
   A finding that would have a disposition belongs to a capability investigation;
   one that would not is an inventory fact.
   A component can appear in both: an inventory records its lifecycle status, a capability records it as a mechanism.

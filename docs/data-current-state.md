@@ -211,11 +211,11 @@ Example:
 repositories:
   reponame1:
     dependencies:
-      lombok: "1.18.22"
+      org.projectlombok:lombok: "1.18.22"
 ```
 
 A mapping of dependency name to version, showing all dependencies this repo requires.
-Nothing produces this list yet ([not built yet](flow-planning.md#what-is-not-built-yet)).
+The dependency inventory, `investigation/inventory-dependencies.md`, produces it.
 
 ### Repository Data Coupling
 
@@ -646,7 +646,7 @@ Within it, a field accepts `unknown` only where the field lists below say so.
 Example
 ```yaml
 dependency_lifecycles:
-  - name: lombok
+  - name: org.projectlombok:lombok
     version: "1.18.22"
     repositories_affected:
       - reponame1
@@ -656,7 +656,7 @@ dependency_lifecycles:
 ```
 
 An analysis of all the repository dependencies, their current lifecycle state, and current versions.
-It builds on each repository's [dependency list](#repository-dependencies), which nothing produces yet.
+It builds on each repository's [dependency list](#repository-dependencies), and the dependency inventory produces both.
 The analysis includes:
 
 - Aggregating all the repositories that contain the unique dependency names and version combinations.
