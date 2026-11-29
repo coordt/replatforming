@@ -230,6 +230,53 @@ def test_decision_task_requires_are_derived_from_when_and_declared():
     assert edges(p, "d") == {("will_migrate", "requires", None), ("t", "requires", None)}
 
 
+def data_condition(*decisions, did="d"):
+    """A decision type whose `when` is one `data:` condition naming `decisions`."""
+    return {"id": did, "trigger": {"when": [{"data": "prose", "decisions": list(decisions)}]}}
+
+
+@pytest.mark.parametrize("other", [proposed("e.tla"), decided(**{"e.tla": {}})], ids=["proposed", "made"])
+def test_decision_task_requires_the_decisions_of_a_data_condition(other):
+    """A `data:` condition's `decisions:` are requires edges while the target Decision isn't obsolete."""
+    p = run({}, dtypes=["e", data_condition("e")], decisions={"e": other})
+    assert edges(p, "d") == {("e", "requires", None)}
+
+
+def test_data_condition_edge_to_an_obsolete_decision_is_skipped():
+    """A `data:` condition can be an "or", so an obsolete target is left out instead of failing."""
+    obsolete = {"meta": META, "suggestions": {}, "answers": {"e.tla": {}}}
+    p = run({}, dtypes=["e", data_condition("e")], decisions={"e": obsolete})
+    assert edges(p, "d") == set()
+
+
+def test_decided_condition_stays_strict_when_data_names_the_same_decision():
+    """An id from both sources keeps the `decided:` behavior: an obsolete target fails the plan."""
+    obsolete = {"meta": META, "suggestions": {}, "answers": {"e.tla": {}}}
+    d = data_condition("e")
+    d["trigger"]["when"].append({"decided": {"item": "e.tla", "field": "x"}})
+    with pytest.raises(PlanError, match="d requires e, whose trigger is false"):
+        run({}, dtypes=["e", d], decisions={"e": obsolete})
+
+
+def test_data_condition_naming_itself_adds_no_edge():
+    """A decision task never requires itself."""
+    assert edges(run({}, dtypes=[data_condition("d")]), "d") == set()
+
+
+@pytest.mark.parametrize("bad", [None, "e", {"e": 1}, [1, None, ["e"]]], ids=["null", "scalar", "mapping", "items"])
+def test_malformed_data_condition_decisions_add_no_edges(bad):
+    """`rp-schema check` reports a malformed `decisions:`; the planner ignores it."""
+    d = {"id": "d", "trigger": {"when": [{"data": "prose", "decisions": bad}]}}
+    assert edges(run({}, dtypes=["e", d]), "d") == set()
+
+
+@pytest.mark.parametrize(("source", "target"), [("graph_access", "ldap_attributes"), ("token_contract", "app_roles")])
+def test_repo_catalog_derives_data_condition_edges(source, target):
+    """The real catalog's `data:` conditions order their decision tasks."""
+    p = run({}, dtypes=[{"id": k} | v for k, v in load_catalogs(REFERENCE).decision_types.items()])
+    assert (target, "requires", None) in edges(p, source)
+
+
 # --- requires edges ---
 
 

@@ -320,6 +320,18 @@ def find_cycles(edges: dict[str, list[str]]) -> list[str]:
     return found
 
 
+def when_requires(dtype: dict) -> tuple[list[str], list[str]]:
+    """The decision type ids a trigger's `when` names, in `decided:` items and in `data:` conditions' `decisions:`.
+
+    A malformed shape names nothing; `_when_problems` reports it.
+    """
+    when = w if isinstance(trig := dtype.get("trigger"), dict) and isinstance(w := trig.get("when"), list) else []
+    conds = [c for c in when if isinstance(c, dict)]
+    items = [d.get("item") for c in conds if isinstance(d := c.get("decided"), dict)]
+    listed = [i for c in conds if "data" in c and isinstance(ids := c.get("decisions"), list) for i in ids]
+    return [i.split(".")[0] for i in items if isinstance(i, str)], [i for i in listed if isinstance(i, str)]
+
+
 def _models(tp: Any) -> list[type[BaseModel]]:
     """Every model reachable from a field type through Opt, unions, list and dict values."""
     tp, _ = strip(tp)
@@ -377,13 +389,32 @@ def _trigger_problems(trigger: Any, ctx: dict) -> list[str]:
     return problems + _when_problems(trigger.get("when", []), ctx)
 
 
+def _data_problems(c: dict, ctx: dict) -> list[str]:
+    """Problems in a `data:` condition: its `decisions:` lists known ids, including every one its prose names."""
+    ids = c.get("decisions", [])
+    if not (isinstance(ids, list) and all(isinstance(i, str) for i in ids)):
+        return [f"trigger.when: decisions must be a list of decision type ids, got {ids!r}"]
+    problems = [f"trigger.when: decisions names unknown decision type {i!r}" for i in ids if i not in ctx["decisions"]]
+    if ctx["id"] in ids:
+        problems.append(f"trigger.when: decisions names its own decision type {ctx['id']!r}")
+    prose = str(c["data"])
+    problems += [
+        f"trigger.when: data names {i!r}, which is missing from decisions"
+        for i in ctx["decisions"]
+        # a segment of a data or file path (`current_state.deployment`) is not a reference
+        if i != ctx["id"] and i not in ids and re.search(rf"(?<![\w./]){re.escape(i)}(?!\w)", prose)
+    ]
+    return problems
+
+
 def _when_problems(when: Any, ctx: dict) -> list[str]:
-    """Problems in a trigger's `when` list: each `decided:` names an existing decision and field."""
+    """Problems in a trigger's `when` list: `decided:` conditions and the `decisions:` of `data:` ones."""
     if not isinstance(when, list):
         return ["trigger.when is not a list"]
     problems = []
     for c in when:
-        if isinstance(c, dict) and "data" in c:  # prose, never checked
+        if isinstance(c, dict) and "data" in c:  # the prose itself is never evaluated
+            problems += _data_problems(c, ctx)
             continue
         d = c.get("decided") if isinstance(c, dict) else None
         item, field = (d.get("item"), d.get("field")) if isinstance(d, dict) else (None, None)
@@ -473,7 +504,7 @@ def check_catalog(
             continue
         if "sections" in d:
             problems.append(f"{did}: sections: renamed to feeds")
-        problems += [f"{did}: {p}" for p in _trigger_problems(d.get("trigger"), ctx)]
+        problems += [f"{did}: {p}" for p in _trigger_problems(d.get("trigger"), ctx | {"id": did})]
         problems += [f"{did}: {p}" for p in _feeds_problems(d.get("feeds"), target)]
         if "resolves_in" in d and (err := rule_problem(reference, d["resolves_in"])):
             problems.append(f"{did}: resolves_in: {err}")
