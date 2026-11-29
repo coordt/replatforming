@@ -343,7 +343,12 @@ def test_repo_catalog_plans_only_the_target_platform_deployment(platform, other)
     """The real catalog plans one platform's deploy and verify nodes, with no missing-node error."""
     cats = load_catalogs(REFERENCE)
     decs = dict.fromkeys(cats.decision_types, EMPTY) | {
-        "target_platform": decided(**{"target_platform.abc": {"target_platform": platform}})
+        "target_platform": decided(
+            **{
+                "target_platform.abc": {"target_platform": platform}
+                | {k: TARGET[k] for k in ("environments", "environment_mapping")}  # the catalog schema requires them
+            }
+        )
     }
     data = TlaData(
         TargetState.model_validate(TARGET | {"target_platform": platform}),
@@ -823,3 +828,100 @@ def test_cli_reports_a_malformed_committed_plan(tmp_path):
 def test_missing_previous_plan_is_none(tmp_path):
     """No committed plan yet: the planner starts fresh."""
     assert load_plan(tmp_path / "plan.yaml") is None
+
+
+# --- decided answers against the catalog schema (#154) ---
+
+SCHEMA = {
+    "type": "object",
+    "required": ["disposition"],
+    "properties": {"disposition": {"enum": ["keep", "replace"]}, "mechanism": {"type": "string"}},
+    "additionalProperties": False,  # so an envelope field left in would fail
+    "allOf": [{"if": {"properties": {"disposition": {"const": "replace"}}}, "then": {"required": ["mechanism"]}}],
+}
+SCHEMA_DTYPE = {"id": "d", "schema": SCHEMA}
+
+
+def plan_d(decision):
+    """Plan decision type `d` (with SCHEMA) holding `decision`."""
+    return run({}, dtypes=[SCHEMA_DTYPE], decisions={"d": decision})
+
+
+def test_decided_answer_violating_the_schema_fails_naming_file_item_and_field():
+    """A required field missing under an if/then: the error names the file, item id, field and message."""
+    with pytest.raises(PlanError) as e:
+        plan_d(decided(**{"d.a": {"disposition": "replace"}}))
+    assert str(e.value) == "decisions/d.json: d.a: mechanism: 'mechanism' is a required property"
+
+
+def test_every_invalid_item_is_reported():
+    """Two invalid items in one Decision: one line each, in item id order."""
+    with pytest.raises(PlanError) as e:
+        plan_d(decided(**{"d.b": {"mechanism": "m"}, "d.a": {"disposition": "replace"}}))
+    assert str(e.value).splitlines() == [
+        "decisions/d.json: d.a: mechanism: 'mechanism' is a required property",
+        "decisions/d.json: d.b: disposition: 'disposition' is a required property",
+    ]
+
+
+def test_envelope_fields_are_not_validated():
+    """`fingerprint`, `decided_by` and `added_by_hand` aren't item fields, so `additionalProperties` ignores them."""
+    sugg = {"disposition": "replace", "mechanism": "m"}
+    answer = sugg | {"fingerprint": fingerprint(sugg), "decided_by": "Alice Smith"}
+    accepted = {"meta": META, "suggestions": {"d.a": sugg}, "answers": {"d.a": answer}}
+    by_hand = decided(**{"d.a": sugg | {"decided_by": "Alice Smith"}})
+    assert node(plan_d(accepted), "d").status == "complete"
+    assert node(plan_d(by_hand), "d").status == "complete"
+
+
+def test_accepted_suggestion_is_validated():
+    """An answer copied from its suggestion is checked like one added by hand."""
+    bad = {"disposition": "replace"}
+    bad_doc = {"meta": META, "suggestions": {"d.a": bad}, "answers": {"d.a": bad | {"fingerprint": fingerprint(bad)}}}
+    with pytest.raises(PlanError, match=r"d\.a: mechanism"):
+        plan_d(bad_doc)
+
+
+def test_undecided_answers_and_suggestions_are_not_validated():
+    """Open, stale and obsolete items, and suggestions, never fail the schema."""
+    invalid = {"disposition": "replace"}
+    decision = {
+        "meta": META,
+        "suggestions": {"d.open": invalid, "d.stale": invalid},
+        "answers": {"d.stale": invalid | {"fingerprint": "00000000"}, "d.obsolete": invalid},
+    }
+    assert node(plan_d(decision), "d").status == "planned"
+
+
+@pytest.mark.parametrize(
+    "dtype",
+    [{"id": "d"}, {"id": "d", "schema": 5}, {"id": "d", "schema": None}],
+    ids=["absent", "scalar", "null"],
+)
+def test_decision_type_without_a_usable_schema_is_not_validated(dtype):
+    """No `schema`, or a null or non-mapping one, checks nothing."""
+    p = run({}, dtypes=[dtype], decisions={"d": decided(**{"d.a": {"disposition": "replace"}})})
+    assert node(p, "d").status == "complete"
+
+
+def test_invalid_catalog_schema_is_a_clear_error():
+    """A schema that isn't valid JSON Schema names the decision type, not a traceback."""
+    with pytest.raises(PlanError, match=r"^decisions\.yaml: d: schema: "):
+        run({}, dtypes=[{"id": "d", "schema": {"type": 5}}], decisions={"d": decided(**{"d.a": {}})})
+
+
+@pytest.mark.parametrize("args", [["plan", "--check"], ["plan"]], ids=["check", "write"])
+def test_cli_fails_a_tla_with_an_invalid_answer_and_writes_nothing(tmp_path, args):
+    """`plan --check` and `plan` exit 1 with one line per failure; no plan.yaml is written for the TLA."""
+    root = repo(tmp_path)
+    answer = {"will_migrate": True, "added_by_hand": True}
+    doc = {"meta": META, "suggestions": {}, "answers": {"will_migrate.repo1": answer, "will_migrate.repo2": answer}}
+    (root / "data" / "tst" / "decisions" / "will_migrate.json").write_text(json.dumps(doc))
+    result = CliRunner().invoke(cli, [*args, "--root", str(root)])
+    assert result.exit_code == 1
+    assert [line for line in result.output.splitlines() if "will_migrate.json" in line] == [
+        f"tst: decisions/will_migrate.json: will_migrate.{r}: mirror_repo_url: "
+        "'mirror_repo_url' is a required property"
+        for r in ("repo1", "repo2")
+    ]
+    assert not (root / "data" / "tst" / "plan.yaml").exists()
