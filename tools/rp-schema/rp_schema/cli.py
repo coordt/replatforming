@@ -132,7 +132,8 @@ def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
         try:
             text = dump(plan(load_tla(data / name, catalogs), catalogs, load_plan(out)))
         except PlanError as e:
-            click.echo(f"{name}: {e}", err=True)
+            for line in str(e).splitlines():
+                click.echo(f"{name}: {line}", err=True)
             failed = True
             continue
         if not check:

@@ -317,8 +317,8 @@ This is the only list of what the docs describe that does not exist yet:
 - the extraction agent and the target-state agent,
   including writing `meta.fingerprints` with the planner's `fingerprint`;
 - the phase gate and the decision tool.
-  Until then, the planner counts a Decision as `made` from its open, stale, and obsolete items alone,
-  without the catalog schema or catalog checks;
+  Until then, the planner counts a Decision as `made` from its items and catalog `schema`, without the catalog `checks`;
+  `rp-schema plan` fails on a decided answer that violates its schema;
 - the orchestrator's ticket sync in Ariad (issue #123);
 - the agent that evaluates the readiness checks;
 - the inventory investigation that produces the repository dependency list (issue #156);

@@ -13,6 +13,8 @@ from itertools import pairwise, product
 from typing import TYPE_CHECKING, Any, NamedTuple, get_args, get_origin
 
 import yaml
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
 from pydantic import BaseModel, ValidationError
 
 from .lineage import extra, holder, strip, under, walk
@@ -164,10 +166,16 @@ def _owned(path: str, tid: str) -> bool:
     return bool(owners) and all(t == tid for t in owners)
 
 
-def decision_status(d: DecisionFile) -> tuple[str, dict[str, dict]]:
+ENVELOPE = {"raised_by", "decided_by", "fingerprint", "added_by_hand"}  # DecisionItem fields no catalog schema owns
+
+
+def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[str, dict]]:
     """The Decision's status (`proposed`, `made`, `obsolete`) and its decided items' fields.
 
-    ponytail: `made` here skips the catalog schema and prose `checks` the phase gate also runs.
+    This is the one definition of "passes" the phase gate extends. Raises PlanError, one line per failure,
+    when a decided answer violates its decision type's catalog `schema` (JSON Schema 2020-12).
+
+    ponytail: `made` here skips only the prose catalog `checks` the phase gate also runs.
     """
     statuses, decided = [], {}
     for iid in d.suggestions.keys() | d.answers.keys():
@@ -185,9 +193,31 @@ def decision_status(d: DecisionFile) -> tuple[str, dict[str, dict]]:
         statuses.append(status)
         if status == "decided":
             decided[iid] = ans.model_dump(mode="json", by_alias=True, exclude_none=True)
+    _validate_answers(did, decided, dtype.get("schema"))
     if {"open", "stale"} & set(statuses):
         return "proposed", decided
     return ("obsolete" if statuses and set(statuses) == {"obsolete"} else "made"), decided
+
+
+def _validate_answers(did: str, decided: dict[str, dict], schema: Any) -> None:
+    """Raise PlanError listing every decided item field that violates `schema`; a non-mapping schema checks nothing."""
+    if not isinstance(schema, dict):
+        return
+    try:
+        Draft202012Validator.check_schema(schema)
+    except SchemaError as e:
+        raise PlanError(f"decisions.yaml: {did}: schema: {e.message}") from None
+    validator = Draft202012Validator(schema)  # format stays an annotation, as 2020-12 defaults
+    lines = []
+    for iid in sorted(decided):
+        item = {k: v for k, v in decided[iid].items() if k not in ENVELOPE}
+        for e in sorted(validator.iter_errors(item), key=lambda e: [str(p) for p in e.absolute_path]):
+            path = [str(p) for p in e.absolute_path]
+            if e.validator == "required":  # name the missing field, not the object holding it
+                path += [p for p in e.validator_value if p not in e.instance and e.message.startswith(repr(p))]
+            lines.append(f"decisions/{did}.json: {iid}: {'.'.join(path) or '$'}: {e.message}")
+    if lines:
+        raise PlanError("\n".join(lines))
 
 
 def _scope_dims(scope: str) -> tuple[bool, bool]:
@@ -218,7 +248,7 @@ class _Planner:
         missing = sorted(self.dtypes.keys() - data.decisions.keys())
         if missing:
             raise PlanError(f"no Decision for decision type(s) {', '.join(missing)}")
-        self.decisions = {did: decision_status(data.decisions[did]) for did in self.dtypes}
+        self.decisions = {did: decision_status(did, data.decisions[did], dt) for did, dt in self.dtypes.items()}
         envs = data.target.environments
         self.envs: list[str] | None = envs if isinstance(envs, list) else None
         repos = data.target.application_repos
