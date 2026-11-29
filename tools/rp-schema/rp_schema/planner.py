@@ -18,6 +18,7 @@ from jsonschema.exceptions import SchemaError
 from pydantic import BaseModel, ValidationError
 
 from .lineage import extra, holder, strip, under, walk
+from .lineage_check import when_requires
 from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetState
 from .models.catalogs import ReadinessCatalog, ReadinessCheck, TaskCatalog, TransformationsRequire
 from .models.plan import Node, NodeKey
@@ -349,7 +350,8 @@ class _Planner:
     def requires(self, tid: str) -> list[tuple[str, str | None, bool]]:
         """(required task, edge condition, selected): declared for a task, derived for a decision task.
 
-        `selected` marks a task a selector stands for, which may have no node.
+        `selected` marks a task that may have no node, which gets no edge: one a selector stands for,
+        or a decision type only `data:` conditions name.
         """
         if tid in self.tasks:
             out = []
@@ -360,12 +362,11 @@ class _Planner:
                     out.append((r, None, False) if isinstance(r, str) else (r.task, r.when, False))
             return out
         d = self.dtypes[tid]
-        when = w if isinstance(trig := d.get("trigger"), dict) and isinstance(w := trig.get("when"), list) else []
-        refs = [dec.get("item") for c in when if isinstance(c, dict) and isinstance(dec := c.get("decided"), dict)]
-        derived = [r.split(".")[0] for r in refs if isinstance(r, str)]
+        decided, listed = when_requires(d)
         reqs = rs if isinstance(rs := d.get("requires"), list) else []
-        declared = [r for r in reqs if isinstance(r, str)]
-        return [(r, None, False) for r in dict.fromkeys(derived + declared) if r != tid]
+        strict = decided + [r for r in reqs if isinstance(r, str)]
+        selected = dict.fromkeys(strict + listed, True) | dict.fromkeys(strict, False)  # strict wins
+        return [(r, None, s) for r, s in selected.items() if r != tid]
 
     def connect(self, a: Key, b: str, when: str | None, selected: bool) -> None:
         """Add a's edges to every node of `b` it needs; mark a waiting, or fail, where one is missing.

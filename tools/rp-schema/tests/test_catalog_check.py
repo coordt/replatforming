@@ -167,6 +167,64 @@ def test_malformed_when_is_reported(tmp_path, when):
     assert run(tmp_path, bad(when=when))
 
 
+def data(prose="some prose", **fields):
+    """`GOOD` whose `when` is one `data:` condition."""
+    return bad(when=[{"data": prose, **fields}])
+
+
+def test_data_condition_listing_the_decisions_its_prose_names_passes(tmp_path):
+    """A known decision type id that `decisions:` lists is fine."""
+    assert run(tmp_path, data("any target_platform item exists", decisions=["target_platform"])) == []
+
+
+@pytest.mark.parametrize(
+    ("decisions", "text"),
+    [
+        (["nope"], "unknown decision type 'nope'"),
+        (["dep"], "names its own decision type"),
+        (None, "list of decision type ids"),
+        ("target_platform", "list of decision type ids"),
+        ({"target_platform": 1}, "list of decision type ids"),
+        (["target_platform", 3], "list of decision type ids"),
+    ],
+    ids=["unknown", "self", "null", "scalar", "mapping", "non-string-item"],
+)
+def test_bad_data_condition_decisions_is_reported(tmp_path, decisions, text):
+    """`decisions:` is a list of other, known decision type ids."""
+    only(run(tmp_path, data(decisions=decisions)), "dep", "decisions", text)
+
+
+@pytest.mark.parametrize(
+    "prose",
+    [
+        "any target_platform item exists",
+        "target_platform.abc is ckp",
+        "(target_platform)",
+        "See target_platform.",
+        "a target_platform-based choice",
+        "a non-target_platform case",
+    ],
+)
+def test_data_prose_naming_an_unlisted_decision_is_reported(tmp_path, prose):
+    """A decision type id named as a whole word must be in `decisions:`, or the plan misses an edge."""
+    only(run(tmp_path, data(prose)), "dep", "'target_platform'", "decisions")
+
+
+@pytest.mark.parametrize(
+    "prose",
+    [
+        "current_state.target_platform is set",
+        "see reference/target_platform.md",
+        "my_target_platform and target_platforms",
+        "a dep item",  # its own id can't be listed
+        5,
+    ],
+)
+def test_data_prose_that_names_no_other_decision_passes(tmp_path, prose):
+    """Path segments, longer words and the condition's own decision type are not references."""
+    assert run(tmp_path, data(prose)) == []
+
+
 @pytest.mark.parametrize("sections", [["authorization.roles"], None, "authorization", {"a": 1}])
 def test_retired_sections_key_is_reported(tmp_path, sections):
     """A decision type still using `sections`, whatever its value, is told to use `feeds`."""

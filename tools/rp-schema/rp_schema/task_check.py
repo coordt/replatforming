@@ -12,7 +12,7 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ValidationError
 
-from .lineage_check import decision_items, find_cycles, task_id_problem
+from .lineage_check import decision_items, find_cycles, task_id_problem, when_requires
 from .models.catalogs import AppliesWhen, CatalogMeta, ReadinessCheck, Task, TransformationsRequire
 
 
@@ -194,8 +194,10 @@ def check_tasks(reference: Path) -> list[str]:
         for r in reqs
         if (e := task_id_problem(r, ids, decisions))
     ]
-    for did, reqs in decision_requires.items():  # a colliding task id keeps its own edges; the collision is reported
-        edges.setdefault(did, reqs)
+    for did, d in decisions.items():  # a colliding task id keeps its own edges; the collision is reported
+        decided, listed = when_requires(d)
+        derived = [r for r in decided + listed if r != did]  # a self-reference is not an edge
+        edges.setdefault(did, list(dict.fromkeys(derived + decision_requires.get(did, []))))
     return problems + [f"tasks.yaml: requires cycle: {c}" for c in find_cycles(edges)]
 
 

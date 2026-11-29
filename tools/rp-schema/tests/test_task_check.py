@@ -392,6 +392,18 @@ def test_requires_cycle_through_a_decision_type(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "condition",
+    [{"decided": {"item": "dec.{tla}", "field": "x"}}, {"data": "prose", "decisions": ["dec"]}],
+    ids=["decided", "decisions"],
+)
+def test_requires_cycle_through_derived_decision_edges(tmp_path, condition):
+    """`dec` and `d2` require each other only through `when`."""
+    first = {**DECISION, "trigger": {**DECISION["trigger"], "when": [{"data": "prose", "decisions": ["d2"]}]}}
+    second = {"id": "d2", "trigger": {"for_each": "tla", "item_id": "d2.{tla}", "when": [condition]}}
+    only(run(tmp_path, {"a": task()}, decisions=[first, second]), "requires cycle", "d2 -> dec -> d2")
+
+
+@pytest.mark.parametrize(
     "entry",
     [
         None,
