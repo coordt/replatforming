@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, get_args, get_origin
 import yaml
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
+from jsonschema.exceptions import ValidationError as SchemaViolation
 from pydantic import BaseModel, ValidationError
 
 from .lineage import extra, holder, strip, under, walk
@@ -193,13 +194,16 @@ def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[s
     """The Decision's status (`proposed`, `made`, `obsolete`) and its decided items' fields.
 
     This is the one definition of "passes" the phase gate extends. Raises PlanError, one line per failure,
-    when a decided answer violates its decision type's catalog `schema` (JSON Schema 2020-12).
+    when a suggestion or a decided answer violates its decision type's catalog `schema` (JSON Schema 2020-12).
+    A suggestion may leave fields absent.
 
     ponytail: `made` here skips only the prose catalog `checks` the phase gate also runs.
     """
-    statuses, decided = [], {}
+    statuses, suggested, decided = [], {}, {}
     for iid in d.suggestions.keys() | d.answers.keys():
         sugg, ans = d.suggestions.get(iid), d.answers.get(iid)
+        if sugg is not None:
+            suggested[iid] = sugg.model_dump(mode="json", by_alias=True, exclude_none=True)
         if ans is None:
             statuses.append("open")
             continue
@@ -213,14 +217,27 @@ def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[s
         statuses.append(status)
         if status == "decided":
             decided[iid] = ans.model_dump(mode="json", by_alias=True, exclude_none=True)
-    _validate_answers(did, decided, dtype.get("schema"))
+    _validate_items(did, suggested, decided, dtype.get("schema"))
     if {"open", "stale"} & set(statuses):
         return "proposed", decided
     return ("obsolete" if statuses and set(statuses) == {"obsolete"} else "made"), decided
 
 
-def _validate_answers(did: str, decided: dict[str, dict], schema: Any) -> None:
-    """Raise PlanError listing every decided item field that violates `schema`; a non-mapping schema checks nothing."""
+def _only_missing(e: SchemaViolation) -> bool:
+    """Whether adding fields alone could clear `e`: a `required`, or an `anyOf`/`oneOf` with such a branch."""
+    if e.validator == "required":
+        return True
+    branches: dict[Any, list[SchemaViolation]] = {}
+    for sub in e.context or ():
+        branches.setdefault(sub.relative_schema_path[0], []).append(sub)
+    return any(all(map(_only_missing, errors)) for errors in branches.values())
+
+
+def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dict], schema: Any) -> None:
+    """Raise PlanError listing every item field that violates `schema`; a non-mapping schema checks nothing.
+
+    Missing fields are violations in `decided` answers only.
+    """
     if not isinstance(schema, dict):
         return
     try:
@@ -229,15 +246,19 @@ def _validate_answers(did: str, decided: dict[str, dict], schema: Any) -> None:
         raise PlanError(f"decisions.yaml: {did}: schema: {e.message}") from None
     validator = Draft202012Validator(schema)  # format stays an annotation, as 2020-12 defaults
     lines = []
-    for iid in sorted(decided):
-        item = {k: v for k, v in decided[iid].items() if k not in ENVELOPE}
+    items = [("suggestions: ", iid, suggested[iid]) for iid in sorted(suggested)]
+    items += [("", iid, decided[iid]) for iid in sorted(decided)]
+    for source, iid, fields in items:
+        item = {k: v for k, v in fields.items() if k not in ENVELOPE}
         for e in sorted(validator.iter_errors(item), key=lambda e: [str(p) for p in e.absolute_path]):
+            if source and _only_missing(e):
+                continue
             path = [str(p) for p in e.absolute_path]
             # ponytail: jsonschema yields one `required` error per missing field but only names it in the
             # message, so match on its repr; pinned by the exact-message tests if jsonschema rewords it.
             if e.validator == "required":  # name the missing field, not the object holding it
                 path += [p for p in e.validator_value if p not in e.instance and e.message.startswith(repr(p))]
-            lines.append(f"decisions/{did}.json: {iid}: {'.'.join(path) or '$'}: {e.message}")
+            lines.append(f"decisions/{did}.json: {source}{iid}: {'.'.join(path) or '$'}: {e.message}")
     if lines:
         raise PlanError("\n".join(lines))
 

@@ -991,8 +991,8 @@ def test_accepted_suggestion_is_validated():
         plan_d(bad_doc)
 
 
-def test_undecided_answers_and_suggestions_are_not_validated():
-    """Open, stale and obsolete items, and suggestions, never fail the schema."""
+def test_undecided_answers_are_not_validated():
+    """Open, stale and obsolete answers never fail the schema."""
     invalid = {"disposition": "replace"}
     decision = {
         "meta": META,
@@ -1086,3 +1086,96 @@ def test_envelope_fields_pass_the_strict_catalog_schema():
     """`decided_by`, `fingerprint` and `added_by_hand` are stripped before validation."""
     item = {"will_migrate": False, "reason": "r", "decided_by": "Alice Smith", "fingerprint": "00000000"}
     assert status_of("will_migrate", item) == "made"
+
+
+# --- suggestions (#176) ---
+
+
+def suggested(did, item, **envelope):
+    """The status of the real catalog's decision type `did` holding one open suggestion."""
+    doc = {"meta": META, "suggestions": {f"{did}.a": item | envelope}, "answers": {}}
+    return decision_status(did, DecisionFile.model_validate(doc), load_catalogs(REFERENCE).decision_types[did])[0]
+
+
+def test_a_suggestion_with_a_foreign_field_fails_naming_the_suggestion():
+    """The error points at the suggestion, not at an answer copied from it."""
+    with pytest.raises(PlanError) as e:
+        suggested("will_migrate", {"mechanism": "m"})
+    assert str(e.value) == (
+        "decisions/will_migrate.json: suggestions: will_migrate.a: $: "
+        "Additional properties are not allowed ('mechanism' was unexpected)"
+    )
+
+
+@pytest.mark.parametrize(
+    ("did", "item", "path"),
+    [
+        ("will_migrate", {"mirror_repo_url": "nope"}, "mirror_repo_url"),
+        ("token_contract", {"allowed_callers": []}, "allowed_callers"),
+        ("deployment", {"workloads": [{"replicas": 2}]}, "workloads.0"),
+        (
+            "deployment",
+            {"workloads": [{"probes": {"liveness": {"type": "exec"}}}]},
+            "workloads.0.probes.liveness.type",
+        ),
+    ],
+    ids=["value", "min-items", "nested-foreign", "nested-value"],
+)
+def test_a_wrong_suggestion_fails(did, item, path):
+    """Only missing fields are forgiven, at any depth."""
+    with pytest.raises(PlanError, match=rf"suggestions: {did}\.a: {re.escape(path)}: "):
+        suggested(did, item)
+
+
+# One suggestion per decision type, as its catalog `suggestion` prose describes. {} is "no suggestion".
+SUGGESTIONS = {
+    "will_migrate": {"mirror_repo_url": "create"},
+    "target_platform": {"target_platform": "ckp", "environments": ["DEV"], "environment_mapping": {"DEV": "DEV"}},
+    "business_unit": {"business_unit_abbr": "TEST"},
+    "ckp_cluster": {"ckp_cluster": "c"},
+    "config": {"is_new": False, "repository": "r", "name": "n", "environments": ["DEV"]},
+    "capability_disposition": {"disposition": "retain"},
+    "ldap_attributes": {"disposition": "token_claim", "target": "department"},
+    "graph_access": {"calling_identity": {"type": "workload_identity"}, "permissions": ["User.Read.All"]},
+    "app_roles": {"disposition": "app_role", "app_role": "MMD.Admin"},
+    "token_contract": {"token_type": "access_token"},
+    "identity_crosswalk": {},
+    "external_user_identity": {},
+    "infrastructure_configurations": {"needed": True, "rationale": "r"},
+    "runtime_profile": {"instances": 1, "cpu": "1 vCPU", "memory": "1 GB", "assumptions": "a"},
+    "deployment": {"workloads": [{"name": "web", "image": "pending_decision", "ports": [8080], "ingress": {}}]},
+    "data_storage": {"disposition": "migrate"},
+    "integrations": {"disposition": "keep", "destinations": {}},
+}
+
+
+@pytest.mark.parametrize("did", sorted(load_catalogs(REFERENCE).decision_types))
+def test_a_partial_suggestion_passes(did):
+    """Absent fields are fine, including `raised_by` alongside and `token_contract`'s either-of pair."""
+    assert suggested(did, SUGGESTIONS[did], raised_by={"inputs": ["x"]}) == "proposed"
+
+
+def test_every_catalog_capability_suggestion_passes():
+    """The literal suggestions in capabilities.yaml pass their decision type's schema."""
+    catalog = yaml.safe_load((REFERENCE / "capabilities.yaml").read_text())["capabilities"]
+    for capability in catalog.values():
+        assert suggested("capability_disposition", capability["suggestion"]) == "proposed"
+
+
+def test_suggestion_and_answer_violations_are_reported_together():
+    """One PlanError, one line per violation."""
+    decision = decided(**{"d.b": {"disposition": "replace"}}) | {"suggestions": {"d.a": {"disposition": "drop"}}}
+    with pytest.raises(PlanError) as e:
+        plan_d(decision)
+    assert str(e.value).splitlines() == [
+        "decisions/d.json: suggestions: d.a: disposition: 'drop' is not one of ['keep', 'replace']",
+        "decisions/d.json: d.b: mechanism: 'mechanism' is a required property",
+    ]
+
+
+@pytest.mark.parametrize("schema", [None, 5, []], ids=["null", "scalar", "list"])
+def test_suggestions_are_not_validated_without_a_usable_schema(schema):
+    """A null or non-mapping `schema` checks nothing."""
+    doc = {"meta": META, "suggestions": {"d.a": {"disposition": "drop"}}, "answers": {}}
+    p = run({}, dtypes=[{"id": "d", "schema": schema}], decisions={"d": doc})
+    assert node(p, "d").status == "planned"

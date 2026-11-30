@@ -76,6 +76,7 @@ An answer has the item's fields plus `decided_by` and `fingerprint`, or `added_b
 The model carries the union of every catalog item property, all optional.
 The catalog schemas, which the phase gate runs, enforce which are required for which decision type,
 and reject fields the decision type doesn't list.
+Suggestions are validated against the same schema, except that any field may be absent.
 
 <!-- rp-schema:fields DecisionItem -->
 <!-- rumdl-disable MD013 -->

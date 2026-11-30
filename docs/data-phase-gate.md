@@ -24,6 +24,7 @@ A layer's result is its completion record: when `reference/` changes, only the l
 
 A Decision passes, and so is `made`, when its file validates against its catalog schema, no item is `open` or `stale`,
 and its catalog `checks` pass.
+Every suggestion must also validate against that schema, with absent fields allowed.
 `obsolete` items are ignored.
 See [Decision status](data-decisions.md#decision-status).
 
