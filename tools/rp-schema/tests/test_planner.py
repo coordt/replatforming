@@ -20,6 +20,7 @@ from rp_schema.planner import (
     Catalogs,
     PlanError,
     TlaData,
+    decision_status,
     dump,
     fingerprint,
     load_catalogs,
@@ -1033,3 +1034,55 @@ def test_cli_fails_a_tla_with_an_invalid_answer_and_writes_nothing(tmp_path, arg
         for r in ("repo1", "repo2")
     ]
     assert not (root / "data" / "tst" / "plan.yaml").exists()
+
+
+# --- fields the decision type doesn't list (#166) ---
+
+WORKLOAD = {"name": "web", "process_type": "web", "image": "pending_decision", "ports": [8080]}
+
+
+def status_of(did, item):
+    """The status of the real catalog's decision type `did` holding one hand-added item."""
+    doc = DecisionFile.model_validate(decided(**{f"{did}.a": item}))
+    return decision_status(did, doc, load_catalogs(REFERENCE).decision_types[did])[0]
+
+
+def test_a_field_from_another_decision_type_fails_with_jsonschema_message():
+    """`mechanism` belongs to `capability_disposition`, so `will_migrate` rejects it."""
+    with pytest.raises(PlanError) as e:
+        status_of("will_migrate", {"will_migrate": True, "mirror_repo_url": "create", "mechanism": "m"})
+    assert str(e.value) == (
+        "decisions/will_migrate.json: will_migrate.a: $: "
+        "Additional properties are not allowed ('mechanism' was unexpected)"
+    )
+
+
+def test_reason_is_accepted_where_the_type_lists_it():
+    """`will_migrate` lists `reason`."""
+    assert status_of("will_migrate", {"will_migrate": False, "reason": "r"}) == "made"
+
+
+def test_reason_is_rejected_where_the_type_does_not_list_it():
+    """`reason` isn't an envelope field: `target_platform` rejects it."""
+    item = {"target_platform": "ckp", "environments": ["DEV"], "environment_mapping": {"DEV": "DEV"}, "reason": "r"}
+    with pytest.raises(PlanError, match=r"\$: Additional properties are not allowed \('reason'"):
+        status_of("target_platform", item)
+
+
+def test_unknown_workload_key_fails():
+    """A workload is a fixed-shape object."""
+    with pytest.raises(PlanError, match=r"workloads\.0: Additional properties are not allowed \('replicas'"):
+        status_of("deployment", {"workloads": [WORKLOAD | {"replicas": 2}]})
+
+
+def test_workload_labels_and_annotations_stay_free_form():
+    """Maps without `properties` accept any key."""
+    ingress = {"host": "h", "service_port": 8080, "annotations": {"any": "v"}}
+    maps = {"labels": {"team": "a"}, "annotations": {"x/y": "z"}, "ingress": ingress}
+    assert status_of("deployment", {"workloads": [WORKLOAD | maps]}) == "made"
+
+
+def test_envelope_fields_pass_the_strict_catalog_schema():
+    """`decided_by`, `fingerprint` and `added_by_hand` are stripped before validation."""
+    item = {"will_migrate": False, "reason": "r", "decided_by": "Alice Smith", "fingerprint": "00000000"}
+    assert status_of("will_migrate", item) == "made"
