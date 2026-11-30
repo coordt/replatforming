@@ -70,6 +70,80 @@ def test_every_object_forbids_additional_properties():
             assert d.get("additionalProperties") is False, name
 
 
+def _mapping(node, key):
+    value = node.get(key)
+    return value if isinstance(value, dict) else {}
+
+
+def _open_objects(node, path, inherited=()):
+    """Paths in a catalog schema that leave an object with `properties` open, or add a property in `then`/`else`.
+
+    `inherited` holds the property names of the object that an `allOf`/`oneOf`/`anyOf` branch applies to.
+    """
+    if not isinstance(node, dict):
+        return
+    if "properties" in node and node.get("additionalProperties") is not False:
+        yield path
+    listed = {*inherited, *_mapping(node, "properties")}
+    for key in ("then", "else"):
+        added = _mapping(_mapping(node, key), "properties")
+        yield from (f"{path}.{key}.{name}" for name in added if name not in listed)
+    for key in ("properties", "$defs"):
+        for name, child in _mapping(node, key).items():
+            yield from _open_objects(child, f"{path}.{name}")
+    for key in ("items", "additionalProperties"):
+        yield from _open_objects(node.get(key), f"{path}.{key}")
+    for key in ("allOf", "oneOf", "anyOf"):
+        for i, child in enumerate(node.get(key, [])):
+            yield from _open_objects(child, f"{path}.{key}.{i}", listed)
+
+
+def _catalog_open_objects(decisions):
+    return [
+        found
+        for did, entry in decisions.items()
+        if isinstance(entry, dict)
+        for found in _open_objects(entry.get("schema"), did)
+    ]
+
+
+def test_every_catalog_object_with_properties_forbids_additional_properties():
+    """A fixed-shape object in `decisions.yaml` rejects fields it doesn't list (#166)."""
+    path = Path(__file__).parents[3] / "reference" / "decisions.yaml"
+    assert not _catalog_open_objects(yaml.safe_load(path.read_text(encoding="utf-8"))["decisions"])
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [None, 5, {}, {"schema": None}, {"schema": 5}, {"schema": []}],
+    ids=["null", "scalar", "no-schema", "null-schema", "scalar-schema", "list-schema"],
+)
+def test_catalog_guard_tolerates_a_malformed_entry(entry):
+    """A missing or non-mapping entry or `schema` has nothing to check."""
+    assert _catalog_open_objects({"d": entry}) == []
+
+
+@pytest.mark.parametrize(
+    ("schema", "found"),
+    [
+        ({"properties": {}}, ["d"]),
+        ({"$defs": {"p": {"properties": {}}}}, ["d.p"]),
+        ({"items": {"additionalProperties": {"properties": {}}}}, ["d.items.additionalProperties"]),
+        ({"anyOf": [{"properties": {}}]}, ["d.anyOf.0"]),
+        ({"allOf": [{"if": {"properties": {"a": {}}}, "then": {"properties": {"b": {}}}}]}, ["d.allOf.0.then.b"]),
+        ({"properties": {"a": {}}, "additionalProperties": False, "else": {"properties": {"a": {}}}}, []),
+        (
+            {"properties": {"a": {}}, "additionalProperties": False, "allOf": [{"then": {"properties": {"a": {}}}}]},
+            [],
+        ),
+    ],
+    ids=["top", "defs", "nested", "branch", "undeclared-then", "refining-else", "refining-then"],
+)
+def test_catalog_guard_finds_open_objects(schema, found):
+    """The guard reaches every nesting keyword, ignores `if`, and flags only unlisted `then`/`else` properties."""
+    assert _catalog_open_objects({"d": {"schema": schema}}) == found
+
+
 def test_all_five_file_types_are_exported():
     """All five file types are exported."""
     assert set(FILES) <= set(_schema()["$defs"])

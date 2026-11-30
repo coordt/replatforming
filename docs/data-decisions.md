@@ -74,7 +74,8 @@ A suggestion has the item's fields plus `raised_by`,
 and may leave the item's fields absent when there is no recommendation.
 An answer has the item's fields plus `decided_by` and `fingerprint`, or `added_by_hand`.
 The model carries the union of every catalog item property, all optional.
-The catalog schemas, which the phase gate runs, enforce which are required for which decision type.
+The catalog schemas, which the phase gate runs, enforce which are required for which decision type,
+and reject fields the decision type doesn't list.
 
 <!-- rp-schema:fields DecisionItem -->
 <!-- rumdl-disable MD013 -->
