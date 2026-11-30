@@ -48,10 +48,10 @@ Capability `transformations`, readiness checks and `task` Origins (ADR 0021) all
 **Decision tasks come from the decision catalog.**
 Each decision type in `reference/decisions.yaml` is a decision task with the decision type's id.
 Its one node is the TLA's Decision, TLA-scoped whatever the type's `for_each` is.
-Its `requires` are derived from two sources: the decision type ids the `decided:` conditions in its `when` reference,
-and the task ids in the decision type's optional `requires`, for prerequisites `when` can't express.
-`data:` conditions add no edges, even when they depend on a Decision.
-That is a known bug ([issue 155](https://github.com/coordt/replatforming/issues/155)).
+Its `requires` are derived from the decision type ids its `when` names,
+in `decided:` conditions and in the `decisions:` list of `data:` conditions,
+plus the task ids in the decision type's optional `requires`, for prerequisites `when` can't express.
+A `data:` condition can be an "or", so an edge only `decisions:` names is skipped when the target Decision is obsolete.
 `rp-schema check` rejects a declared `requires` that could be derived, and a task id that is also a decision type id.
 
 ## Nodes and existence

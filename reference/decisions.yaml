@@ -7,13 +7,14 @@
 #     for_each:    data path whose members each get an item, or `tla` for one item per TLA.
 #     when:        list of conditions, all must hold. `decided: <item id>` with `field` and `equals`
 #                  means that item is decided (not open, not stale) with that value.
-#                  `data:` is a condition over current_state or tla_info. When `when` stops holding,
-#                  the item becomes obsolete.
+#                  `data:` is a prose condition, never evaluated by the planner. Its optional
+#                  `decisions:` lists the decision type ids it depends on, and must name every one the
+#                  prose does. When `when` stops holding, the item becomes obsolete.
 #     item_id:     template for the stable item id. It starts with the decision type id and a `.`.
 #     description: the decision trigger in prose.
 #   requires:   optional. Task ids (not decision type ids) the decision task needs complete first, for
-#               prerequisites `when` cannot express. The decision type ids `decided:` conditions
-#               reference are derived as requires and are not repeated here (ADR 0023).
+#               prerequisites `when` cannot express. The decision type ids in `decided:` conditions
+#               and `decisions:` lists are derived as requires and are not repeated here (ADR 0023).
 #   schema:     JSON Schema (2020-12) for one item's fields. Conditional requirements use if/then.
 #   suggestion: how the target-state agent computes the suggestion. A suggestion may leave fields absent.
 #   feeds:      the target_state field paths the decision type feeds; `*` stands for any map key.
@@ -266,6 +267,7 @@ decisions:
       for_each: tla
       when:
         - data: any ldap_attributes item is decided with disposition approved_directory_lookup
+          decisions: [ldap_attributes]
         - decided: {item: "target_platform.{tla}", field: target_platform}
         - decided: {item: capability_disposition.directory_lookup, field: disposition}
       item_id: graph_access.{tla}
@@ -332,6 +334,7 @@ decisions:
         - data: >
             any app_roles item exists, or some current_state.deployment app record declares an http route (a
             routes entry whose protocol is absent or not tcp, on an app whose no_route is not true)
+          decisions: [app_roles]
       item_id: token_contract.{tla}
       description: >
         One item per TLA. The token version is always 2.0, so it is not decided. issuer, audience, and tenant are

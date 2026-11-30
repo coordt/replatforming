@@ -84,10 +84,13 @@ A task id that is also a decision type id is an error.
 - Its one node is the TLA's Decision, TLA-scoped whatever the decision type's `for_each` is.
   It is in the plan while the Decision is `proposed`, `complete` when the Decision is `made`,
   and `withdrawn` when the Decision is `obsolete`.
-- Its `requires` are derived from the decision type ids the `decided:` conditions in its `when` reference,
-  so `capability_disposition`, with `when: [*repo_migrates]`, requires `will_migrate`.
-  `data:` conditions add no edges, even when they depend on a Decision.
-  That is a known bug ([issue 155](https://github.com/coordt/replatforming/issues/155)).
+- Its `requires` are derived from the decision type ids its `when` names,
+  in `decided:` conditions and in the `decisions:` list of `data:` conditions.
+  So `capability_disposition`, with `when: [*repo_migrates]`, requires `will_migrate`,
+  and `token_contract` requires `app_roles`.
+  A `data:` condition's prose is never evaluated.
+  A `data:` condition can be an "or",
+  so an edge only `decisions:` names is skipped when the target Decision is `obsolete`.
   A prerequisite `when` cannot express, such as the investigation that produces the data `for_each` reads,
   goes in the decision type's optional `requires`.
   `rp-schema check` rejects a declared `requires` that could be derived.
