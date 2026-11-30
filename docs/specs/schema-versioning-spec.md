@@ -53,9 +53,20 @@ Terms are defined in `../../GLOSSARY.md`.
 - `unknown` is allowed only where the data docs say so, and is never a member of a field's own enum.
   `pending_decision` appears only in `target_state`; `create` only on `mirror_repo_url`.
 - A hop never guesses.
-  A field it cannot fill becomes `unknown` (`tla_info`, `current_state`, `readiness`) or an `open` item (`decisions`).
   A real default must be written explicitly in the hop and reviewed.
-- A field introduced as required must accept its sentinel.
+- Without a default, a field a hop cannot fill becomes `unknown`
+  (`tla_info`, `current_state`, `readiness`) or an `open` item (`decisions`).
+- `task_results/*.yaml` and `plan.yaml` have no sentinel.
+  Without a default, the new field is optional and left unset.
+  - `task_results`: extraction fills it from `evidence/tasks/<task_id>/<environment>.yaml`.
+    It stays unset if the evidence lacks it.
+    A hop never removes an environment entry, because an absent entry means "not done yet".
+  - `plan.yaml`: the planner fills the fields it owns on the nodes it recomputes.
+    On nodes it keeps as recorded (`complete`, a follow-up's predecessor,
+    or a task trigger that is false or can't be evaluated), they stay unset.
+    A hop never fills `ticket` or another orchestrator-owned field.
+- In a file with sentinels (`tla_info`, `current_state`, `readiness`, `target_state`),
+  a field introduced as required must accept its sentinel.
 
 ## Agents and the gate (ADR 0020)
 
