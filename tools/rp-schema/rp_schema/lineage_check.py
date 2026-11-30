@@ -408,7 +408,7 @@ def _data_problems(c: dict, ctx: dict) -> list[str]:
 
 
 def _when_problems(when: Any, ctx: dict) -> list[str]:
-    """Problems in a trigger's `when` list: `decided:` conditions and the `decisions:` of `data:` ones."""
+    """Problems in a trigger's `when` list: `decided:` conditions, and `decisions:`, valid only on `data:` ones."""
     if not isinstance(when, list):
         return ["trigger.when is not a list"]
     problems = []
