@@ -408,7 +408,7 @@ def _data_problems(c: dict, ctx: dict) -> list[str]:
 
 
 def _when_problems(when: Any, ctx: dict) -> list[str]:
-    """Problems in a trigger's `when` list: `decided:` conditions and the `decisions:` of `data:` ones."""
+    """Problems in a trigger's `when` list: `decided:` conditions, and `decisions:`, valid only on `data:` ones."""
     if not isinstance(when, list):
         return ["trigger.when is not a list"]
     problems = []
@@ -416,6 +416,8 @@ def _when_problems(when: Any, ctx: dict) -> list[str]:
         if isinstance(c, dict) and "data" in c:  # the prose itself is never evaluated
             problems += _data_problems(c, ctx)
             continue
+        if isinstance(c, dict) and "decisions" in c and len(c) > 1:  # alone, it is reported as malformed below
+            problems.append("trigger.when: decisions is only read on a data: condition")
         d = c.get("decided") if isinstance(c, dict) else None
         item, field = (d.get("item"), d.get("field")) if isinstance(d, dict) else (None, None)
         dec = item.partition(".")[0] if isinstance(item, str) else None
@@ -492,7 +494,7 @@ def _feeds_problems(feeds: Any, target: type[BaseModel]) -> list[str]:
 def check_catalog(
     current: type[BaseModel], tla: type[BaseModel], target: type[BaseModel], reference: Path
 ) -> list[str]:
-    """Check every `decisions.yaml` entry: `trigger`, `feeds`, `resolves_in`, and no retired `sections` key."""
+    """Check every `decisions.yaml` entry: `trigger`, `feeds`, `schema`, `resolves_in`, no retired `sections` key."""
     entries, problem = load_decisions(reference)
     if problem:
         return [problem]
@@ -506,6 +508,8 @@ def check_catalog(
             problems.append(f"{did}: sections: renamed to feeds")
         problems += [f"{did}: {p}" for p in _trigger_problems(d.get("trigger"), ctx | {"id": did})]
         problems += [f"{did}: {p}" for p in _feeds_problems(d.get("feeds"), target)]
+        if not isinstance(d.get("schema"), dict):
+            problems.append(f"{did}: schema: missing or not a mapping")
         if "resolves_in" in d and (err := rule_problem(reference, d["resolves_in"])):
             problems.append(f"{did}: resolves_in: {err}")
     return problems

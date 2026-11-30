@@ -156,7 +156,14 @@ def test_malformed_trigger_is_reported(tmp_path, trigger):
 
 def test_absent_trigger_is_reported(tmp_path):
     """A decision without a trigger is reported."""
-    only(run(tmp_path, {"id": "dep", "feeds": GOOD["feeds"]}), "dep", "trigger")
+    only(run(tmp_path, {"id": "dep", "schema": GOOD["schema"], "feeds": GOOD["feeds"]}), "dep", "trigger")
+
+
+@pytest.mark.parametrize("schema", [..., None, "x", ["a"]], ids=["missing", "null", "scalar", "list"])
+def test_schema_not_a_mapping_is_reported(tmp_path, schema):
+    """A missing, null, scalar or list `schema` is reported once, naming the entry."""
+    d = {k: v for k, v in GOOD.items() if k != "schema"} | ({} if schema is ... else {"schema": schema})
+    only(run(tmp_path, d), "dep: schema: missing or not a mapping")
 
 
 @pytest.mark.parametrize(
@@ -175,6 +182,20 @@ def data(prose="some prose", **fields):
 def test_data_condition_listing_the_decisions_its_prose_names_passes(tmp_path):
     """A known decision type id that `decisions:` lists is fine."""
     assert run(tmp_path, data("any target_platform item exists", decisions=["target_platform"])) == []
+
+
+DECIDED = GOOD["trigger"]["when"][0]
+
+
+@pytest.mark.parametrize("decisions", [["target_platform"], None, "target_platform", [3]])
+def test_decisions_on_a_decided_condition_is_reported(tmp_path, decisions):
+    """`decisions:` is only read on a `data:` condition; elsewhere, whatever its value, it is reported once."""
+    only(run(tmp_path, bad(when=[{**DECIDED, "decisions": decisions}])), "dep: trigger.when: decisions is only read")
+
+
+def test_condition_with_only_decisions_is_only_malformed(tmp_path):
+    """A condition with nothing but `decisions:` keeps its single `malformed condition` report."""
+    only(run(tmp_path, bad(when=[{"decisions": ["target_platform"]}])), "dep: trigger.when: malformed condition")
 
 
 @pytest.mark.parametrize(
