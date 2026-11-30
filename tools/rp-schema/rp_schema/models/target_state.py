@@ -30,7 +30,7 @@ def keyed_by_environment(field: "FieldInfo") -> bool:
 
 
 def _environment_maps(value: Any, path: str) -> "Iterator[tuple[str, dict]]":
-    """(path, map) for every environment-keyed map at or under `value`. `Pending` and absent maps are skipped."""
+    """Yields (path, map) for every environment-keyed map at or under `value`, skipping pending and absent maps."""
     if isinstance(value, BaseModel):
         for name, field in type(value).model_fields.items():
             child, key = getattr(value, name), field.alias or name
@@ -1071,8 +1071,7 @@ class TargetState(Model):
         description=(
             "Map of environment name to the identity that calls the directory and other Azure services. Keys "
             "match `environments`. Always present, with no entries when no attribute is an "
-            "`approved_directory_lookup`. Unknown keys are rejected, and a missing key is unsettled for that "
-            "environment unless the map is empty."
+            f"`approved_directory_lookup`. {_KEY_RULE[:-1]} unless the map is empty."
         ),
         json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )

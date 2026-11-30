@@ -202,7 +202,7 @@ so `entra_onboarding(DEV)` does not wait for its own `client_id`.
 
 Maps keyed by environment name only `environments`: an unknown key fails validation.
 A key may be missing while the flow runs, but the map is then unsettled for that environment,
-the same as if the value under that key were pending.
+the same as if the value under that key were `pending_task_result`.
 An empty `workload_identity` is the exception: it is settled for every environment.
 An absent optional map, such as `deployment` off `ckp`, holds nothing back.
 
@@ -832,7 +832,7 @@ integrations:
 One record per [integration](data-current-state.md#integrations) that is not retired.
 `destinations` is optional, has the same shape as the current state record,
 and its keys match `target_state.environments`.
-An environment with no entry in `destinations` is [unsettled](#slices-and-fingerprints).
+When `destinations` is present, an environment with no entry in it is [unsettled](#slices-and-fingerprints).
 
 <!-- rp-schema:fields Integration -->
 <!-- rumdl-disable MD013 -->

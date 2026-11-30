@@ -132,7 +132,7 @@ def _cut(value: Any, tp: Any, path: str, cut: _Cut) -> Any:
     if model := _model_for(tp, value):
         fields = {f.alias or n: f for n, f in model.model_fields.items()}
         parts = [
-            (k, _fill(k, v, f, cut.env), f.annotation if f else None, f"{prefix}{k}")
+            (k, _pend_missing_env(k, v, f, cut.env), f.annotation if f else None, f"{prefix}{k}")
             for k, v in value.items()
             for f in [fields.get(k)]
         ]
@@ -143,7 +143,7 @@ def _cut(value: Any, tp: Any, path: str, cut: _Cut) -> Any:
     return {k: v for k, v in out.items() if v is not _DROP}
 
 
-def _fill(name: str, value: Any, field: "FieldInfo | None", env: str | None) -> Any:
+def _pend_missing_env(name: str, value: Any, field: "FieldInfo | None", env: str | None) -> Any:
     """An environment-keyed map with no `env` entry gets a pending one, so the slice for `env` is unsettled.
 
     An empty `workload_identity` is settled: no attribute needs an identity.
