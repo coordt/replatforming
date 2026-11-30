@@ -36,13 +36,7 @@ and the orchestrator can create a ticket as soon as every slice it reads is sett
 Decision items can also arise during planning and transformation,
 in which case they send the affected layer back to discovery.
 
-```mermaid
-flowchart LR
-    D["Discovery"] -->|"each slice, once settled"| P["Planning and orchestration"]
-    P -->|"tickets"| T["Transformation"]
-    P -.->|"new decision"| D
-    T -.->|"new evidence or decision"| D
-```
+![Replatforming flow in three phases: Discovery settles the target state slice by slice, and each settled slice's data files go to Planning and orchestration while other slices still have proposed Decisions; Planning builds the task-node DAG in plan.yaml and creates tickets once every slice they read is settled; Transformation carries out the tickets and verifies the target state was reached, ending when every plan.yaml node is complete or withdrawn and every ticket is closed with results; a new decision from Planning, or new evidence or a decision from Transformation, sends the affected layer back to Discovery](images/flow-overview.drawio.svg)
 
 ## What holds it together
 
