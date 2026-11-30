@@ -62,11 +62,15 @@ Terms are defined in `../../GLOSSARY.md`.
     It stays unset if the evidence lacks it.
     A hop never removes an environment entry, because an absent entry means "not done yet".
   - `plan.yaml`: the planner fills the fields it owns on the nodes it recomputes.
-    On nodes it keeps as recorded (`complete`, a follow-up's predecessor,
-    or a task trigger that is false or can't be evaluated), they stay unset.
+    They stay unset on nodes it keeps as recorded: `complete` nodes, follow-ups' predecessors,
+    and nodes the data no longer makes (`withdrawn`, or `waiting_on_inputs` while the planner can't tell).
     A hop never fills `ticket` or another orchestrator-owned field.
+    Such a field is optional and stays unset until the orchestrator sets it, or, for `ticket`,
+    until the planner copies it from a check result.
 - In a file with sentinels (`tla_info`, `current_state`, `readiness`, `target_state`),
   a field introduced as required must accept its sentinel.
+- Every file type under [Scope](#scope) as versioned and migrated is in ADR 0020's runner list and has a rule above.
+  `target_state` has sentinels but is regenerated, so no hop writes to it.
 
 ## Agents and the gate (ADR 0020)
 

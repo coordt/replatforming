@@ -65,8 +65,8 @@ The tool that owns the file fills it later, where it can:
   so the task would run again.
 - **`plan.yaml`:** on its next run, the planner fills the fields it owns on the nodes it recomputes.
   It runs after every data change, and CI fails while the committed plan is out of date (ADR 0023).
-  On a node it keeps as recorded (a `complete` node, a follow-up's predecessor,
-  or a node whose task trigger is false or can't be evaluated), the field stays unset.
+  On a node it keeps as recorded, the field stays unset: a `complete` node, a follow-up's predecessor,
+  or a node the data no longer makes (`withdrawn`, or `waiting_on_inputs` while the planner can't tell).
   A hop never fills `ticket`, or any other field the orchestrator owns.
   Such a field is optional and stays unset until the orchestrator sets it, or, for `ticket`,
   until the planner copies it from a check result (ADR 0023).
