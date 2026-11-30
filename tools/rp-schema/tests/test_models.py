@@ -94,7 +94,8 @@ def _open_objects(node, path, inherited=()):
     for key in ("items", "additionalProperties"):
         yield from _open_objects(node.get(key), f"{path}.{key}")
     for key in ("allOf", "oneOf", "anyOf"):
-        for i, child in enumerate(node.get(key, [])):
+        branches = node.get(key)
+        for i, child in enumerate(branches if isinstance(branches, list) else ()):
             yield from _open_objects(child, f"{path}.{key}.{i}", listed)
 
 
@@ -115,11 +116,11 @@ def test_every_catalog_object_with_properties_forbids_additional_properties():
 
 @pytest.mark.parametrize(
     "entry",
-    [None, 5, {}, {"schema": None}, {"schema": 5}, {"schema": []}],
-    ids=["null", "scalar", "no-schema", "null-schema", "scalar-schema", "list-schema"],
+    [None, 5, {}, {"schema": None}, {"schema": 5}, {"schema": []}, {"schema": {"allOf": None, "anyOf": 5}}],
+    ids=["null", "scalar", "no-schema", "null-schema", "scalar-schema", "list-schema", "non-list-branches"],
 )
-def test_catalog_guard_tolerates_a_malformed_entry(entry):
-    """A missing or non-mapping entry or `schema` has nothing to check."""
+def test_catalog_guard_tolerates_a_malformed_decision_type(entry):
+    """A missing or malformed decision type or `schema` has nothing to check."""
     assert _catalog_open_objects({"d": entry}) == []
 
 
