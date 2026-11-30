@@ -159,7 +159,7 @@ def test_absent_trigger_is_reported(tmp_path):
     only(run(tmp_path, {"id": "dep", "schema": GOOD["schema"], "feeds": GOOD["feeds"]}), "dep", "trigger")
 
 
-@pytest.mark.parametrize("schema", [..., None, "x", ["a"]])
+@pytest.mark.parametrize("schema", [..., None, "x", ["a"]], ids=["missing", "null", "scalar", "list"])
 def test_schema_not_a_mapping_is_reported(tmp_path, schema):
     """A missing, null, scalar or list `schema` is reported once, naming the entry."""
     d = {k: v for k, v in GOOD.items() if k != "schema"} | ({} if schema is ... else {"schema": schema})
