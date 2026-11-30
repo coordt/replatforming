@@ -416,6 +416,8 @@ def _when_problems(when: Any, ctx: dict) -> list[str]:
         if isinstance(c, dict) and "data" in c:  # the prose itself is never evaluated
             problems += _data_problems(c, ctx)
             continue
+        if isinstance(c, dict) and "decisions" in c and len(c) > 1:  # alone, it is reported as malformed below
+            problems.append("trigger.when: decisions is only read on a data: condition")
         d = c.get("decided") if isinstance(c, dict) else None
         item, field = (d.get("item"), d.get("field")) if isinstance(d, dict) else (None, None)
         dec = item.partition(".")[0] if isinstance(item, str) else None

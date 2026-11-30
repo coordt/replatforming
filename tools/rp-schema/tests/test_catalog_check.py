@@ -184,6 +184,20 @@ def test_data_condition_listing_the_decisions_its_prose_names_passes(tmp_path):
     assert run(tmp_path, data("any target_platform item exists", decisions=["target_platform"])) == []
 
 
+DECIDED = GOOD["trigger"]["when"][0]
+
+
+@pytest.mark.parametrize("decisions", [["target_platform"], None, "target_platform", [3]])
+def test_decisions_on_a_decided_condition_is_reported(tmp_path, decisions):
+    """`decisions:` is only read on a `data:` condition; elsewhere, whatever its value, it is reported once."""
+    only(run(tmp_path, bad(when=[{**DECIDED, "decisions": decisions}])), "dep: trigger.when: decisions is only read")
+
+
+def test_condition_with_only_decisions_is_only_malformed(tmp_path):
+    """A condition with nothing but `decisions:` keeps its single `malformed condition` report."""
+    only(run(tmp_path, bad(when=[{"decisions": ["target_platform"]}])), "dep: trigger.when: malformed condition")
+
+
 @pytest.mark.parametrize(
     ("decisions", "text"),
     [

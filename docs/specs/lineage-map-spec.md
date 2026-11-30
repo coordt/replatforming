@@ -130,6 +130,7 @@ A `data:` condition's prose is not evaluated.
 Its optional `decisions:` must be a list of known decision type ids, not including the condition's own,
 and must name every other decision type id the prose mentions as a whole word.
 A segment of a data or file path, preceded by `.` or `/` as in `current_state.deployment`, is not a mention.
+`decisions:` is only read on a `data:` condition; on any other condition it is reported.
 
 ## The human view
 
