@@ -47,11 +47,29 @@ and a single dump format keeps migration diffs down to real changes.
 
 A hop fixes shape.
 It can't supply a value.
-When a hop adds a field it can't fill from the same file, it writes the sentinel: `unknown` in `tla_info`,
-`current_state` and `readiness`.
-In `decisions` it adds an item, or reopens one, with status `open`.
 A hop never guesses.
 A real default is allowed only when the bump PR's author writes it into the hop, where it gets reviewed.
+
+When a hop adds a field it can't fill from the same file, and writes no default, it writes the sentinel:
+`unknown` in `tla_info`, `current_state` and `readiness`.
+In `decisions` it adds an item, or reopens one, with status `open`.
+
+`task_results/*.yaml` and `plan.yaml` have no sentinel, and none is added.
+There the hop writes a real default, or the field is added as optional and left unset.
+The tool that owns the file fills it later, where it can:
+
+- **`task_results/*.yaml`:** extraction re-derives the value from `evidence/tasks/<task_id>/<environment>.yaml`,
+  which migration leaves untouched.
+  If the evidence doesn't hold the value, the field stays unset.
+  A hop never removes an environment entry to stand for missing data: an absent entry means "not done yet",
+  so the task would run again.
+- **`plan.yaml`:** on its next run, the planner fills the fields it owns on the nodes it recomputes.
+  It runs after every data change, and CI fails while the committed plan is out of date (ADR 0023).
+  On a node it keeps as recorded, the field stays unset: a `complete` node, a follow-up's predecessor,
+  or a node the data no longer makes (`withdrawn`, or `waiting_on_inputs` while the planner can't tell).
+  A hop never fills `ticket`, or any other field the orchestrator owns.
+  Such a field is optional and stays unset until the orchestrator sets it, or, for `ticket`,
+  until the planner copies it from a check result (ADR 0023).
 
 ## Bump PR
 

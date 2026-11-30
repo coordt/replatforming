@@ -25,6 +25,7 @@ An environment-scoped task keys its entries by target environment under `environ
 Each entry records the URL of the ticket that produced it.
 The shape of each task id's file is a model in `rp-schema` (`rp_schema/models/task_results.py`),
 and the file is migrated like the other versioned files.
+It has no sentinels ([ADR 0020](adr/0020-migrations.md#missing-data) covers a field a migration can't fill).
 
 <!-- rp-schema:example EntraOnboarding -->
 ```yaml

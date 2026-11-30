@@ -79,7 +79,10 @@ with no custom schema generator.
 - `pending_decision` appears only in `target_state`, and `create` appears only on `mirror_repo_url`.
 - `decisions/*.json` has no value-level sentinel.
   Its equivalent is an item `status` of `open`.
-- A field introduced as required must accept its sentinel.
+- `task_results/*.yaml` and `plan.yaml` have no sentinel.
+  ADR 0020 says what a hop writes there.
+- In a file with sentinels (`tla_info`, `current_state`, `readiness`, `target_state`),
+  a field introduced as required must accept its sentinel.
   The bump PR review checks this.
 - Moving an `unknown` member out of a field's own enum and onto the shared sentinel needs no bump
   when the accepted JSON values don't change.
