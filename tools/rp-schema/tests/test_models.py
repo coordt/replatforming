@@ -1,6 +1,7 @@
 """Seam: the public models package and its JSON Schema export (ADR 0019)."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -513,3 +514,59 @@ def test_runtime_profile_disk_quota_is_optional(extra):
 
     data = {"instances": 1, "cpu": "unknown", "memory": "1 GB", **extra}
     assert RuntimeProfile.model_validate(data).disk_quota == extra.get("disk_quota")
+
+
+DEST = {"ip": "10.0.0.1", "ports": [22]}
+# each environment-keyed map, by error path: the target_state fields holding that map with one key `e`
+ENV_MAPS = {
+    "environment_mapping": lambda e: {"environment_mapping": {e: "new"}},
+    "networks": lambda e: {"networks": {e: []}},
+    "flows": lambda e: {"flows": {e: []}},
+    "workload_identity": lambda e: {"workload_identity": {e: {"type": "t", "permissions": []}}},
+    "runtime_profile": lambda e: {"runtime_profile": {e: {}}},
+    "deployment": lambda e: {"deployment": {e: {}}},
+    "integrations[0].destinations": lambda e: {
+        "integrations": [{"name": "n", "disposition": "keep", "item": "integrations.n", "destinations": {e: DEST}}]
+    },
+    "authorization.token_contract.by_environment": lambda e: {
+        "authorization": {
+            "token_contract": {
+                "token_type": "access_token",
+                "allowed_callers": [],
+                "by_environment": {e: {"issuer": "i", "audience": "a", "tenant": "t"}},
+            }
+        }
+    },
+}
+
+
+def _env_data(**fields):
+    return {**_ts_data("ckp", {}), "environments": ["DEV"], "networks": {}, **fields}
+
+
+@pytest.mark.parametrize("path", ENV_MAPS)
+def test_environment_keyed_maps_reject_unknown_environments(path):
+    """#160: a key outside `environments` fails, naming the map and the key."""
+    from rp_schema.models import TargetState
+
+    TargetState.model_validate(_env_data(**ENV_MAPS[path]("DEV")))
+    with pytest.raises(ValidationError, match=re.escape(f"{path}: 'QA' is not in environments")):
+        TargetState.model_validate(_env_data(**ENV_MAPS[path]("QA")))
+
+
+@pytest.mark.parametrize("pending", ["unknown", "pending_decision"])
+def test_unknown_environment_check_waits_for_environments(pending):
+    """#160: while `environments` isn't a list yet, no key can be unknown."""
+    from rp_schema.models import TargetState
+
+    TargetState.model_validate(_env_data(environments=pending, flows={"QA": []}))
+
+
+@pytest.mark.parametrize("bad", [None, 5, "DEV"], ids=["null", "number", "string"])
+@pytest.mark.parametrize("field", ["flows", "environment_mapping", "deployment"])
+def test_environment_keyed_maps_reject_non_mappings(field, bad):
+    """#160: a scalar or null where a map is expected is a validation error, not a crash."""
+    from rp_schema.models import TargetState
+
+    with pytest.raises(ValidationError):
+        TargetState.model_validate(_env_data(**{field: bad}))

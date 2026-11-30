@@ -5,12 +5,47 @@ decision accept `Pending` (unknown or pending_decision). `create` appears only o
 mirror_repo_url.
 """
 
-from typing import Annotated, Any, Literal, Self
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Self
 
-from pydantic import Field, JsonValue, model_validator
+from pydantic import BaseModel, Field, JsonValue, model_validator
 
 from .base import Create, Maybe, Model, Opt, Pending, PendingTaskResult, TargetMeta
 from .decisions import Autoscaling, Destination  # ruff: ignore[typing-only-first-party-import] -- pydantic needs it at runtime
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from pydantic.fields import FieldInfo
+
+# ---- environment keys ----
+
+_KEY_RULE = "Unknown keys are rejected, and a missing key is unsettled for that environment."
+
+
+def keyed_by_environment(field: "FieldInfo") -> bool:
+    """Is the field a map whose first `x-keys` level is the target environments?"""
+    extra = field.json_schema_extra
+    keys = extra.get("x-keys") if isinstance(extra, dict) else None
+    return isinstance(keys, list) and keys[:1] == [{"derived": "environments"}]
+
+
+def _environment_maps(value: Any, path: str) -> "Iterator[tuple[str, dict]]":
+    """(path, map) for every environment-keyed map at or under `value`. `Pending` and absent maps are skipped."""
+    if isinstance(value, BaseModel):
+        for name, field in type(value).model_fields.items():
+            child, key = getattr(value, name), field.alias or name
+            at = f"{path}.{key}" if path else key
+            if keyed_by_environment(field) and isinstance(child, dict):
+                yield at, child
+            else:
+                yield from _environment_maps(child, at)
+    elif isinstance(value, list):
+        for i, child in enumerate(value):
+            yield from _environment_maps(child, f"{path}[{i}]")
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            yield from _environment_maps(child, f"{path}.{key}")
+
 
 # ---- networks ----
 
@@ -487,7 +522,7 @@ class Integration(Model):
     )
     destinations: Opt[dict[str, Destination]] = Field(
         default=None,
-        description="Per-environment map of `ip` and `ports`. Keys match `environments`.",
+        description=f"Per-environment map of `ip` and `ports`. Keys match `environments`. {_KEY_RULE}",
         json_schema_extra={
             "x-origin": {"decision": "integrations.destinations"},
             "x-keys": [{"derived": "environments"}],
@@ -647,7 +682,7 @@ class TokenContract(Model):
         default=None,
         description=(
             "Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target "
-            "environment."
+            f"environment. {_KEY_RULE}"
         ),
         json_schema_extra={"x-keys": [{"derived": "environments"}]},
         examples=[
@@ -973,7 +1008,7 @@ class TargetState(Model):
     networks: Pending[dict[str, list[Network]]] = Field(
         description=(
             "Map of environment name to a list of network records. Keys must match `environments`, and `name` "
-            "is unique within an environment."
+            f"is unique within an environment. {_KEY_RULE}"
         ),
         json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )
@@ -995,7 +1030,7 @@ class TargetState(Model):
             "Map of each target environment name to the `current_state.environments` name it replaces, or `new`. "
             "Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the "
             "`environments` lists) uses the target names, and the gate fails on a name that matches no target "
-            "environment."
+            f"environment. {_KEY_RULE}"
         ),
         examples=[{"DEV": "DEV", "UAT": "UAT", "PROD": "PROD"}],
         json_schema_extra={
@@ -1028,7 +1063,7 @@ class TargetState(Model):
         description=(
             "Map of environment name to the network flows covering the integrations and data stores that cross "
             "networks. Keys match `environments`. An environment is `pending_task_result` until "
-            "`task_results/infrastructure_deployed.yaml` has an entry for it."
+            f"`task_results/infrastructure_deployed.yaml` has an entry for it. {_KEY_RULE}"
         ),
         json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )
@@ -1036,7 +1071,8 @@ class TargetState(Model):
         description=(
             "Map of environment name to the identity that calls the directory and other Azure services. Keys "
             "match `environments`. Always present, with no entries when no attribute is an "
-            "`approved_directory_lookup`."
+            "`approved_directory_lookup`. Unknown keys are rejected, and a missing key is unsettled for that "
+            "environment unless the map is empty."
         ),
         json_schema_extra={"x-keys": [{"derived": "environments"}]},
     )
@@ -1047,17 +1083,32 @@ class TargetState(Model):
         )
     )
     runtime_profile: Pending[dict[str, dict[str, TargetRuntimeProfile]]] = Field(
-        description=("Map of environment name to a map of repository name to a target runtime profile."),
+        description=(f"Map of environment name to a map of repository name to a target runtime profile. {_KEY_RULE}"),
         json_schema_extra={"x-keys": [{"derived": "environments"}, _MIGRATING_REPOS]},
     )
     deployment: Opt[Pending[dict[str, dict[str, TargetDeployment]]]] = Field(
         default=None,
         description=(
             "Map of environment name to a map of repository name to a deployment record. Present only when "
-            "`target_platform` is `ckp`. Sizing stays in `runtime_profile`."
+            f"`target_platform` is `ckp`. Sizing stays in `runtime_profile`. {_KEY_RULE}"
         ),
         json_schema_extra={"x-keys": [{"derived": "environments"}, _MIGRATING_REPOS]},
     )
+
+    @model_validator(mode="after")
+    def _known_environments(self) -> Self:
+        """Environment-keyed maps name only `environments`. A missing key is allowed: it is unsettled."""
+        if not isinstance(self.environments, list):
+            return self
+        unknown = [
+            f"{path}: {key!r} is not in environments"
+            for path, keyed in _environment_maps(self, "")
+            for key in keyed
+            if key not in self.environments
+        ]
+        if unknown:
+            raise ValueError("; ".join(unknown))
+        return self
 
     @model_validator(mode="after")
     def _one_aca_subnet(self) -> Self:

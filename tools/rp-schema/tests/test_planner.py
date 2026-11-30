@@ -35,7 +35,7 @@ TARGET = {
     "infrastructure_repos": [],
     "isolation_zone_repo": "https://example.com/iz",
     "on_prem_access_required": False,
-    "networks": {},
+    "networks": {"DEV": [], "UAT": []},
     "application_repos": {
         "repo1": {"will_migrate": True, "mirror_repo_url": "create"},
         "repo2": {"will_migrate": False},
@@ -51,10 +51,10 @@ TARGET = {
     "capabilities": [],
     "data_storage": [],
     "integrations": [],
-    "flows": {},
+    "flows": {"DEV": [], "UAT": []},
     "workload_identity": {},
     "authorization": {},
-    "runtime_profile": {},
+    "runtime_profile": {"DEV": {}, "UAT": {}},
 }
 EMPTY = {"meta": META, "suggestions": {}, "answers": {}}
 
@@ -564,6 +564,67 @@ def test_pending_flows_hold_back_only_their_own_environment():
     p = run({"t": task(scope="environment", reads=["application"])}, results=results, flows=flows)
     assert node(p, "t(DEV)").status == "waiting_on_inputs"
     assert node(p, "t(UAT)").status == "planned"
+
+
+# --- missing environment keys (#160) ---
+
+
+def by_env_run(**target):
+    """`t(DEV)` and `t(UAT)`, reading both layers, with nothing but the target to hold them back."""
+    results = {"chk_t": {"DEV": {"status": "not_started"}, "UAT": {"status": "not_started"}}}
+    tasks = {"t": task(scope="environment", reads=["infrastructure", "application"])}
+    return run(tasks, results=results, **target)
+
+
+def integration(destinations):
+    """A kept target integration with these destinations."""
+    return {"name": "n", "disposition": "keep", "item": "integrations.n", "destinations": destinations}
+
+
+UAT_ONLY = {
+    "environment_mapping": {"environment_mapping": {"UAT": "UAT"}},
+    "networks": {"networks": {"UAT": []}},
+    "flows": {"flows": {"UAT": []}},
+    "workload_identity": {"workload_identity": {"UAT": {"type": "t", "permissions": []}}},
+    "runtime_profile": {"runtime_profile": {"UAT": {}}},
+    "deployment": {"deployment": {"UAT": {}}},
+    "destinations": {"integrations": [integration({"UAT": {"ip": "10.0.0.1", "ports": [22]}})]},
+    "empty destinations": {"integrations": [integration({})]},
+    "by_environment": {
+        "authorization": {
+            "token_contract": AUTH["token_contract"]
+            | {"by_environment": {"UAT": AUTH["token_contract"]["by_environment"]["UAT"]}}
+        }
+    },
+}
+
+
+@pytest.mark.parametrize("name", UAT_ONLY)
+def test_missing_environment_key_holds_back_only_that_environment(name):
+    """A map with no DEV entry is unsettled for DEV, not settled on an empty slice."""
+    p = by_env_run(**UAT_ONLY[name])
+    assert node(p, "t(DEV)").status == "waiting_on_inputs"
+    assert node(p, "t(UAT)").status == ("waiting_on_inputs" if name == "empty destinations" else "planned")
+
+
+def test_missing_environment_key_is_the_same_as_a_pending_one():
+    """Status and fingerprints match a map that says the environment is pending."""
+    missing = by_env_run(flows={"UAT": []})
+    pending = by_env_run(flows={"DEV": "pending_task_result", "UAT": []})
+    assert dump(missing) == dump(pending)
+
+
+def test_empty_workload_identity_is_settled_for_every_environment():
+    """No attribute needs an identity, so `{}` is a complete answer."""
+    p = by_env_run(workload_identity={})
+    assert {node(p, n).status for n in ("t(DEV)", "t(UAT)")} == {"planned"}
+
+
+def test_absent_optional_maps_hold_nothing_back():
+    """No `deployment` off `ckp`, and an integration with no `destinations`."""
+    bare = {k: v for k, v in integration({}).items() if k != "destinations"}
+    p = by_env_run(target_platform="aca", integrations=[bare])
+    assert {node(p, n).status for n in ("t(DEV)", "t(UAT)")} == {"planned"}
 
 
 # --- output ---
