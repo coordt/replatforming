@@ -23,10 +23,13 @@ from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetSta
 from .models.catalogs import ReadinessCatalog, ReadinessCheck, TaskCatalog, TransformationsRequire
 from .models.plan import Node, NodeKey
 from .models.readiness import CheckResult
+from .models.target_state import keyed_by_environment
 from .task_check import validate
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from pydantic.fields import FieldInfo
 
 LAYERS = {
     "infrastructure": {
@@ -127,13 +130,29 @@ def _cut(value: Any, tp: Any, path: str, cut: _Cut) -> Any:
         return value
     prefix = f"{path}." if path else ""
     if model := _model_for(tp, value):
-        fields = {f.alias or n: f.annotation for n, f in model.model_fields.items()}
-        parts = [(k, v, fields.get(k), f"{prefix}{k}") for k, v in value.items()]
+        fields = {f.alias or n: f for n, f in model.model_fields.items()}
+        parts = [
+            (k, _pend_missing_env(k, v, f, cut.env), f.annotation if f else None, f"{prefix}{k}")
+            for k, v in value.items()
+            for f in [fields.get(k)]
+        ]
     else:
         val_tp = get_args(tp)[1] if get_origin(tp) is dict else None
         parts = [(k, v, val_tp, f"{prefix}*") for k, v in value.items() if k not in cut.others]
     out = {k: _cut(v, t, p, cut) for k, v, t, p in parts}
     return {k: v for k, v in out.items() if v is not _DROP}
+
+
+def _pend_missing_env(name: str, value: Any, field: "FieldInfo | None", env: str | None) -> Any:
+    """An environment-keyed map with no `env` entry gets a pending one, so the slice for `env` is unsettled.
+
+    An empty `workload_identity` is settled: no attribute needs an identity.
+    """
+    if env is None or field is None or not isinstance(value, dict) or not keyed_by_environment(field):
+        return value
+    if env in value or (name == "workload_identity" and not value):
+        return value
+    return value | {env: "pending_task_result"}
 
 
 def _unsettled(value: Any) -> bool:

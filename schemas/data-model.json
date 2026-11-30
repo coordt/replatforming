@@ -3780,7 +3780,7 @@
             "$ref": "#/$defs/Destination"
           },
           "default": null,
-          "description": "Per-environment map of `ip` and `ports`. Keys match `environments`.",
+          "description": "Per-environment map of `ip` and `ports`. Keys match `environments`. Unknown keys are rejected, and a missing key is unsettled for that environment.",
           "title": "Destinations",
           "type": "object",
           "x-keys": [
@@ -5879,7 +5879,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to a list of network records. Keys must match `environments`, and `name` is unique within an environment.",
+          "description": "Map of environment name to a list of network records. Keys must match `environments`, and `name` is unique within an environment. Unknown keys are rejected, and a missing key is unsettled for that environment.",
           "title": "Networks",
           "x-keys": [
             {
@@ -5965,7 +5965,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment.",
+          "description": "Map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment. Unknown keys are rejected, and a missing key is unsettled for that environment.",
           "examples": [
             {
               "DEV": "DEV",
@@ -6159,7 +6159,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to the network flows covering the integrations and data stores that cross networks. Keys match `environments`. An environment is `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for it.",
+          "description": "Map of environment name to the network flows covering the integrations and data stores that cross networks. Keys match `environments`. An environment is `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for it. Unknown keys are rejected, and a missing key is unsettled for that environment.",
           "title": "Flows",
           "x-keys": [
             {
@@ -6182,7 +6182,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`.",
+          "description": "Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`. Unknown keys are rejected, and a missing key is unsettled for that environment unless the map is empty.",
           "title": "Workload Identity",
           "x-keys": [
             {
@@ -6223,7 +6223,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to a map of repository name to a target runtime profile.",
+          "description": "Map of environment name to a map of repository name to a target runtime profile. Unknown keys are rejected, and a missing key is unsettled for that environment.",
           "title": "Runtime Profile",
           "x-keys": [
             {
@@ -6254,7 +6254,7 @@
             }
           ],
           "default": null,
-          "description": "Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`.",
+          "description": "Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`. Unknown keys are rejected, and a missing key is unsettled for that environment.",
           "title": "Deployment",
           "x-keys": [
             {
@@ -6563,7 +6563,7 @@
             "$ref": "#/$defs/EnvironmentToken"
           },
           "default": null,
-          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target environment.",
+          "description": "Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target environment. Unknown keys are rejected, and a missing key is unsettled for that environment.",
           "examples": [
             {
               "PROD": {

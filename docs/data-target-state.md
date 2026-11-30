@@ -118,11 +118,11 @@ Network, configuration, capability, identity, deployment and infrastructure fiel
 - **infrastructure_repos:** Infrastructure repository URLs. Whether each exists is the `infrastructure_repo` readiness check.
 - **isolation_zone_repo:** The isolation zone repository URL. Whether it exists is the `isolation_zone` readiness check.
 - **on_prem_access_required:** `true` when the target state needs access to the on-prem network, in which case `networks` includes the `on_prem` record. May be `unknown`.
-- **networks:** Map of environment name to a list of network records. Keys must match `environments`, and `name` is unique within an environment. May be `unknown`. See [`AzureNetwork`](data-target-state.md#azurenetwork), [`OnPremNetwork`](data-target-state.md#onpremnetwork), [`CkpClusterNetwork`](data-target-state.md#ckpclusternetwork).
+- **networks:** Map of environment name to a list of network records. Keys must match `environments`, and `name` is unique within an environment. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. See [`AzureNetwork`](data-target-state.md#azurenetwork), [`OnPremNetwork`](data-target-state.md#onpremnetwork), [`CkpClusterNetwork`](data-target-state.md#ckpclusternetwork).
 - **application_repos:** Mapping of application repository name to application repo record. See [`ApplicationRepo`](data-target-state.md#applicationrepo).
 - **target_platform:** The target platform. One of `aca`, `ckp`. May be `unknown`.
 - **environments:** Environments used in the target state. Also the rollout order. May be `unknown`.
-- **environment_mapping:** Map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment. May be `unknown`.
+- **environment_mapping:** Map of each target environment name to the `current_state.environments` name it replaces, or `new`. Every other file (`networks`, `readiness`, `runtime_profile`, `key_vault_secrets`, and the `environments` lists) uses the target names, and the gate fails on a name that matches no target environment. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`.
 - **regions:** Target regions. May be `unknown`.
 - **infrastructure:** Requirements for building the infrastructure. May be `unknown`. See [`Infrastructure`](data-target-state.md#infrastructure).
 - **key_vault_secrets:** The Key Vault secrets the target state needs. May be `unknown`. See [`KeyVaultSecret`](data-target-state.md#keyvaultsecret).
@@ -131,11 +131,11 @@ Network, configuration, capability, identity, deployment and infrastructure fiel
 - **capabilities:** What the code does in the target state, one record per capability. May be `unknown`. See [`TargetCapability`](data-target-state.md#targetcapability).
 - **data_storage:** The target data stores. May be `unknown`. See [`DataStore`](data-target-state.md#datastore).
 - **integrations:** The target integrations. May be `unknown`. See [`Integration`](data-target-state.md#integration).
-- **flows:** Map of environment name to the network flows covering the integrations and data stores that cross networks. Keys match `environments`. An environment is `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for it. May be `unknown`. See [`Flow`](data-target-state.md#flow).
-- **workload_identity:** Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`. May be `unknown`. See [`WorkloadIdentity`](data-target-state.md#workloadidentity).
+- **flows:** Map of environment name to the network flows covering the integrations and data stores that cross networks. Keys match `environments`. An environment is `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for it. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. See [`Flow`](data-target-state.md#flow).
+- **workload_identity:** Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`. Unknown keys are rejected, and a missing key is unsettled for that environment unless the map is empty. May be `unknown`. See [`WorkloadIdentity`](data-target-state.md#workloadidentity).
 - **authorization:** The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity. May be `unknown`. See [`Authorization`](data-target-state.md#authorization).
-- **runtime_profile:** Map of environment name to a map of repository name to a target runtime profile. May be `unknown`. See [`TargetRuntimeProfile`](data-target-state.md#targetruntimeprofile).
-- **deployment:** Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`. May be `unknown`. Optional. See [`TargetDeployment`](data-target-state.md#targetdeployment).
+- **runtime_profile:** Map of environment name to a map of repository name to a target runtime profile. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. See [`TargetRuntimeProfile`](data-target-state.md#targetruntimeprofile).
+- **deployment:** Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. Optional. See [`TargetDeployment`](data-target-state.md#targetdeployment).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -199,6 +199,12 @@ The planner computes these fingerprints itself with the same hash; it does not r
 A slice is **settled** when the [phase gate](data-phase-gate.md#decisions-stage) reports it settled.
 A slice is settled for a node when it is settled once the fields sourced from the node's own task are ignored,
 so `entra_onboarding(DEV)` does not wait for its own `client_id`.
+
+Maps keyed by environment name only `environments`: an unknown key fails validation.
+A key may be missing while the flow runs, but the map is then unsettled for that environment,
+the same as if the value under that key were `pending_task_result`.
+An empty `workload_identity` is the exception: it is settled for every environment.
+An absent optional map, such as `deployment` off `ckp`, holds nothing back.
 
 There is no version pin on `reference/`.
 Every run uses the current `reference/`, so a rule or catalog change applies on the next run.
@@ -593,7 +599,7 @@ The external user identity provider is always Okta, and its `subject_claim` is m
 - **allowed_callers:** Callers allowed to use the token contract.
 - **required_roles:** Roles the token must carry. Optional.
 - **required_scopes:** Scopes the token must carry. Optional.
-- **by_environment:** Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target environment. Optional. See [`EnvironmentToken`](data-target-state.md#environmenttoken).
+- **by_environment:** Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target environment. Unknown keys are rejected, and a missing key is unsettled for that environment. Optional. See [`EnvironmentToken`](data-target-state.md#environmenttoken).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -826,6 +832,7 @@ integrations:
 One record per [integration](data-current-state.md#integrations) that is not retired.
 `destinations` is optional, has the same shape as the current state record,
 and its keys match `target_state.environments`.
+When `destinations` is present, an environment with no entry in it is [unsettled](#slices-and-fingerprints).
 
 <!-- rp-schema:fields Integration -->
 <!-- rumdl-disable MD013 -->
@@ -833,7 +840,7 @@ and its keys match `target_state.environments`.
 
 - **name:** Name of the integration.
 - **disposition:** Whether the connection is kept as is or re-routed. One of `keep`, `reroute`.
-- **destinations:** Per-environment map of `ip` and `ports`. Keys match `environments`. Optional. See [`Destination`](data-decisions.md#destination).
+- **destinations:** Per-environment map of `ip` and `ports`. Keys match `environments`. Unknown keys are rejected, and a missing key is unsettled for that environment. Optional. See [`Destination`](data-decisions.md#destination).
 - **item:** The decision item ID.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
