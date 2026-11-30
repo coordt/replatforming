@@ -90,10 +90,11 @@ decisions:
       ckp unless the evidence rules it out. environments is current_state.environments.
       environment_mapping maps each current environment to itself.
     feeds: [target_platform, environments, environment_mapping, networks]
+    # aca deploys into the subnet delegated to Microsoft.App/environments in tla_info.deployed_networks,
+    # so no further decision is needed.
     checks:
       - check: The keys of environment_mapping are exactly the values of environments.
       - check: Each environment_mapping value is `new` or a name in current_state.environments.
-      - check: aca deploys into the subnet delegated to Microsoft.App/environments in tla_info.deployed_networks, so no further decision is needed.
 
   business_unit:
     question: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
@@ -142,9 +143,9 @@ decisions:
       hostnames and namespace have no suggestion.
     feeds: [networks]
     resolves_in: networks.yaml#ckp_cluster.{business_unit}.{environment}
+    # Regions are checked by the platform_onboarding readiness check, not here.
     checks:
       - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
-      - check: Regions are checked by the platform_onboarding readiness check, not here.
 
   config:
     question: What is this config key, and where does it go on the target platform?
