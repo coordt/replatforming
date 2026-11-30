@@ -492,7 +492,7 @@ def _feeds_problems(feeds: Any, target: type[BaseModel]) -> list[str]:
 def check_catalog(
     current: type[BaseModel], tla: type[BaseModel], target: type[BaseModel], reference: Path
 ) -> list[str]:
-    """Check every `decisions.yaml` entry: `trigger`, `feeds`, `resolves_in`, and no retired `sections` key."""
+    """Check every `decisions.yaml` entry: `trigger`, `feeds`, `schema`, `resolves_in`, no retired `sections` key."""
     entries, problem = load_decisions(reference)
     if problem:
         return [problem]
@@ -506,6 +506,8 @@ def check_catalog(
             problems.append(f"{did}: sections: renamed to feeds")
         problems += [f"{did}: {p}" for p in _trigger_problems(d.get("trigger"), ctx | {"id": did})]
         problems += [f"{did}: {p}" for p in _feeds_problems(d.get("feeds"), target)]
+        if not isinstance(d.get("schema"), dict):
+            problems.append(f"{did}: schema: missing or not a mapping")
         if "resolves_in" in d and (err := rule_problem(reference, d["resolves_in"])):
             problems.append(f"{did}: resolves_in: {err}")
     return problems

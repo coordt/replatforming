@@ -125,6 +125,7 @@ The catalog check does, in the same command: it checks that `trigger.for_each` r
 that each `decided:` condition names a real decision and item field, that `item_id` placeholders are bound,
 that every `feeds` entry (a non-empty list) resolves to a target-state path,
 and that `resolves_in` is a good Rule address.
+Every entry needs a `schema` mapping; one that is missing, null, a scalar or a list is reported.
 A `data:` condition's prose is not evaluated.
 Its optional `decisions:` must be a list of known decision type ids, not including the condition's own,
 and must name every other decision type id the prose mentions as a whole word.
