@@ -317,15 +317,27 @@ and CI runs `rp-schema plan --check`.
 `rp-schema tickets <tla> [--all]` prints ticket specs, and `rp-schema ticket set <tla> <node> <url>` records a ticket.
 This is the only list of what the docs describe that does not exist yet:
 
-- the extraction agent and the target-state agent,
+- the extraction agent ([#182](https://github.com/coordt/replatforming/issues/182))
+  and the target-state agent ([#183](https://github.com/coordt/replatforming/issues/183)),
   including writing `meta.fingerprints` with the planner's `fingerprint`;
-- the phase gate and the decision tool.
+- the phase gate ([#184](https://github.com/coordt/replatforming/issues/184))
+  and the decision tool ([#185](https://github.com/coordt/replatforming/issues/185)).
   Until then, the planner counts a Decision as `made` from its items and catalog `schema`, without the catalog `checks`;
   `rp-schema plan` fails on a decided answer that violates its schema;
-- the orchestrator's ticket sync in Ariad (issue #123);
-- the agent that evaluates the readiness checks;
-- the `transformations` lists in `reference/capabilities.yaml`, which are empty;
-- the transformation skills listed below, which the task catalog names.
+- the orchestrator's ticket sync in Ariad ([#123](https://github.com/coordt/replatforming/issues/123));
+- the agent that evaluates the readiness checks ([#186](https://github.com/coordt/replatforming/issues/186));
+- the agent that watches task tickets
+  and copies their values to `evidence/tasks/` ([#189](https://github.com/coordt/replatforming/issues/189));
+- whatever writes `data/<tla>/reports/`,
+  which is undecided ([#190](https://github.com/coordt/replatforming/issues/190));
+- the instructions for human tasks: every file in `docs/tasks/` is a stub
+  ([#191](https://github.com/coordt/replatforming/issues/191));
+- the worked-example diagram in the [flow overview](flow-overview.md)
+  ([#192](https://github.com/coordt/replatforming/issues/192));
+- the `transformations` lists in `reference/capabilities.yaml`,
+  which are empty ([#187](https://github.com/coordt/replatforming/issues/187));
+- the transformation skills listed below,
+  which the task catalog names ([#188](https://github.com/coordt/replatforming/issues/188)).
 
 ### Transformation skills
 
