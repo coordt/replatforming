@@ -54,6 +54,9 @@ A lock file may confirm a declared version but never adds dependencies to the li
    The repository's `dependencies` map keeps the highest declared version;
    every version still gets its own row under `Dependency lifecycles`.
 4. **Citations:** every row cites the declaring file and line, and the file and line that supply a resolved version.
+5. **BOM owner:** for a BOM-managed version, such as the Spring Boot pin, name the file and line of the BOM, platform,
+   parent or plugin that owns it, and say where an override would go.
+   Use `unknown` when the owner is outside the repository.
 
 ## Lifecycle research
 
