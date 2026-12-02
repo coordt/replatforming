@@ -8,7 +8,7 @@ If the document exists, update existing repository entries as needed
 
 Title the document `<TLA> EOL and end-of-support items`
 
-If possible, use the `cgc-cli` skill (`skills/cgc-cli/SKILL.md` in this repository) for easier discovery.
+If possible, use the `cgc-cli` skill (`../cgc-cli/SKILL.md` in this repository) for easier discovery.
 
 Its purpose is to inventory specific runtime, framework, and platform items that are end of life, out of vendor support,
 or retired enough that they should be upgraded or replaced during Azure migration.

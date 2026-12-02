@@ -40,7 +40,7 @@ Paths under `rp_schema/` are in `tools/rp-schema/`.
 | --- | --- | --- |
 | `data-model` | ADRs 0019–0021, `rp_schema/models/`, `rp_schema/migrate/`, `schemas/` | `docs/data-{overview,conventions,tla-info,current-state,target-state,task-results,deferred}.md`, `docs/specs/` |
 | `planning` | ADR 0023, `reference/tasks.yaml`, `rp_schema/planner.py`, `rp_schema/task_*.py`, `rp_schema/models/plan.py` | `docs/flow-{overview,planning,communication}.md`, `docs/data-plan.md`, `docs/tasks/` |
-| `discovery` | ADR 0022, `reference/capabilities.yaml` | `investigation/`, `docs/flow-{discovery,shared-context}.md`, `docs/adding-a-capability.md` |
+| `discovery` | ADR 0022, `reference/capabilities.yaml` | `skills/investigation`, `docs/flow-{discovery,shared-context}.md`, `docs/adding-a-capability.md` |
 | `decisions-gates` | `reference/{decisions,readiness-checks,infrastructure-configurations}.yaml` and their models | `docs/data-{decisions,readiness,phase-gate}.md`, `docs/flow-transformation.md` |
 | `platform` | every other `reference/*.yaml` | every other `reference/*.md`, and whatever cites a file in `reference/` for these |
 | `tooling` | `rp_schema/cli.py`, `tools/rp-schema/pyproject.toml`, `.github/`, `prek.toml`, `.rumdl.toml` | both READMEs (`docs/`, `tools/rp-schema/`), `CLAUDE.md`, `CODING_STANDARDS.md`, `docs/agents/` |

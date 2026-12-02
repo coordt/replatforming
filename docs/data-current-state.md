@@ -111,7 +111,7 @@ repositories:
       summary: This is an app service.
 ```
 
-A record from the description inventory investigation (`investigation/inventory-description.md`) during discovery.
+A record from the description inventory investigation (`skills/investigation`) during discovery.
 Its purpose is to provide a high-level summary of the repository.
 
 Runtime behavior records logging, probe, shutdown, and local filesystem behavior;
@@ -215,7 +215,7 @@ repositories:
 ```
 
 A mapping of dependency name to version, showing all dependencies this repo requires.
-The dependency inventory, `investigation/inventory-dependencies.md`, produces it.
+The dependency inventory, `skills/investigation`, produces it.
 
 ### Repository Data Coupling
 
@@ -361,7 +361,7 @@ repositories:
 ```
 
 Where runtime configuration and secrets come from today,
-found by the [configuration inventory investigation](../investigation/inventory-configuration.md).
+found by the [configuration inventory investigation](../skills/investigation/inventory-configuration.md).
 A record is identified by the repository and `name`, and it covers every environment and profile where the item is used.
 On the target platform configuration comes only from Helm values, App Config, and Key Vault,
 so a field a service binding exposes is recorded as its own item.
@@ -421,9 +421,8 @@ repositories:
 
 The capabilities present and active in the repository (ADR 0022).
 A capability is what the code does, never the mechanism that does it.
-Each capability investigation (`investigation/capability-<id-with-dashes>.md`) writes
-`data/<tla>/evidence/capability-<id-with-dashes>.md`, and discovery copies an entry here only when that evidence says it
-is `present` and `active`.
+Each capability investigation (`skills/investigation`) writes `data/<tla>/evidence/capability-<id-with-dashes>.md`,
+and discovery copies an entry here only when that evidence says it is `present` and `active`.
 An absent or inactive capability is not listed.
 Each listed capability raises one [`capability_disposition`](../reference/decisions.yaml) item for the TLA.
 

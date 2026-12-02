@@ -10,7 +10,7 @@ and add any newly discovered repositories; avoid duplicating unchanged sections.
 
 Title the document `<TLA> dependency inventory`
 
-If possible, use the `cgc-cli` skill (`skills/cgc-cli/SKILL.md` in this repository) for easier discovery.
+If possible, use the `cgc-cli` skill (`../cgc-cli/SKILL.md` in this repository) for easier discovery.
 
 Its purpose is to list every dependency each repository declares, with its version,
 and to record the lifecycle state of each unique dependency name and version across the TLA.

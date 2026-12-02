@@ -91,7 +91,7 @@ A missing approved target decision remains an explicit open item.
 ## Evidence block
 
 End the report with this fenced YAML block.
-It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`);
+It alone governs whether the capability is listed in `current_state` (`../../docs/flow-discovery.md`);
 the LDAP lookup records may also read the report body.
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.

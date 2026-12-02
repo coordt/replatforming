@@ -5,7 +5,7 @@ It records inventory facts only and never chooses a target (ADR 0022).
 
 If the document exists, only describe repositories that are not already in the document.
 
-If possible, use the `cgc-cli` skill (`skills/cgc-cli/SKILL.md` in this repository) for easier discovery.
+If possible, use the `cgc-cli` skill (`../cgc-cli/SKILL.md` in this repository) for easier discovery.
 
 Title the document `<TLA> repository descriptions`
 

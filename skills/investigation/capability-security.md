@@ -7,7 +7,8 @@ description: "Investigate identity and authorization across a TLA's application 
 
 Produce `data/<tla>/evidence/capability-security.md`.
 This is evidence for discovery, not an approved security design or a change to `tla_info.yaml`.
-Use `docs/data-current-state.md` and `docs/data-target-state.md` for the record shapes and provisional target mappings.
+Use `../../docs/data-current-state.md` and `docs/data-target-state.md` for the record shapes
+and provisional target mappings.
 
 ## Inputs and scope
 
@@ -201,7 +202,7 @@ even when effective policies remain unknown.
 ## Evidence block
 
 End the report with this fenced YAML block.
-It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`);
+It alone governs whether the capability is listed in `current_state` (`../../docs/flow-discovery.md`);
 the authorization records may also read the report body.
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.

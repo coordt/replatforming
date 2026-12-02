@@ -19,7 +19,7 @@ The capability is `schema_migration` in `reference/capabilities.yaml`; its `dete
 `data_storage[].schema_migration` records the same fact as an inventory field.
 This investigation records it as a **mechanism** that feeds the `capability_disposition` item;
 it does not change that field.
-Database migration tasks themselves stay deferred (`docs/data-deferred.md`).
+Database migration tasks themselves stay deferred (`../../docs/data-deferred.md`).
 
 Migrations run outside the repository
 (DBA scripts, another team's tooling) are an external evidence source not a finding of this capability.
@@ -56,7 +56,7 @@ and flag conflicts rather than overwriting either side.
 ## Evidence block
 
 End the report with this fenced YAML block.
-It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`).
+It alone governs whether the capability is listed in `current_state` (`../../docs/flow-discovery.md`).
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.
 A `present` entry has `activation`: `active`, `inactive` or `unknown`.

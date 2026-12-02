@@ -52,7 +52,7 @@ Examples:
 - configuration keys for App Config
 - a vulnerability scan
 
-[Inventory investigations](adr/0022-capabilities.md), `investigation/inventory-<id>.md`,
+[Inventory investigations](adr/0022-capabilities.md), `skills/investigation`,
 are triggered to produce inventory facts the external sources do not contain.
 Each writes `data/<tla>/evidence/inventory-<id>.md`.
 Examples:
@@ -69,8 +69,7 @@ An investigation records what it observed and never chooses a replacement policy
 ### Capability evidence
 
 Each capability in [`reference/capabilities.yaml`](../reference/capabilities.yaml) has one capability investigation,
-`investigation/capability-<id-with-dashes>.md`, which writes `data/<tla>/evidence/capability-<id-with-dashes>.md`
-(ADR 0022).
+`skills/investigation`, which writes `data/<tla>/evidence/capability-<id-with-dashes>.md` (ADR 0022).
 The report ends with a fixed YAML block,
 which alone governs what the extraction agent lists in `current_state` capabilities.
 The LDAP lookup, authorization and data coupling records may also read the report body.
@@ -130,7 +129,7 @@ Each run of the target-state agent:
 
 1. Applies each `capability_disposition` item
    (retain, replace with a mechanism, or retire)
-   and the catalog `../reference/capabilities.yaml` to the current capabilities,
+   and the catalog `reference/capabilities.yaml` to the current capabilities,
    to produce [target capabilities](data-target-state.md#target-capabilities).
    An example is "directory lookup: LDAP → Microsoft Graph".
 2. Collects the configuration contracts of the target mechanisms from `capabilities.yaml#contracts`.

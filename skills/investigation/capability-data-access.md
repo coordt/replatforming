@@ -19,7 +19,7 @@ The capability is `data_access` in `reference/capabilities.yaml`; its `detects` 
 
 ## Evidence to collect
 
-If possible, use the `cgc-cli` skill (`skills/cgc-cli/SKILL.md` in this repository) for easier discovery.
+If possible, use the `cgc-cli` skill (`../cgc-cli/SKILL.md` in this repository) for easier discovery.
 
 For each repository:
 
@@ -111,7 +111,7 @@ For each repository with database findings, describe it using this template:
 ## Evidence block
 
 End the report with this fenced YAML block.
-It alone governs whether the capability is listed in `current_state` (`docs/flow-discovery.md`);
+It alone governs whether the capability is listed in `current_state` (`../../docs/flow-discovery.md`);
 the data coupling records may also read the report body.
 List every in-scope repository.
 `applicability` is `present`, `absent` or `unknown`.
