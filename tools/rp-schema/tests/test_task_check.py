@@ -108,7 +108,7 @@ CAPABILITIES = ["security", "directory_lookup", "data_access", "edge_routing", "
 CAPABILITIES += ["configuration_loading", "resilience", "application_logging", "health_reporting", "messaging"]
 CAPABILITIES += ["schema_migration"]
 INVESTIGATIONS = [f"capability_{c}" for c in CAPABILITIES] + [
-    f"inventory_{i}" for i in ["description", "configuration", "eol", "dependencies"]
+    f"inventory_{i}" for i in ["description", "configuration", "eol", "dependencies", "java"]
 ]
 READS_CONFIGURATION_INVENTORY = [c for c in CAPABILITIES if c not in ["security", "directory_lookup", "data_access"]]
 
@@ -129,7 +129,7 @@ def test_repo_investigation_task_shape():
     for tid, t in investigation_tasks().items():
         kind, _, name = tid.partition("_")
         skill = f"investigation/{kind}-{name.replace('_', '-')}.md"
-        got = (t["scope"], t["trigger"], t["executor"]["skill"], (REFERENCE.parent / skill).exists())
+        got = (t["scope"], t["trigger"], t["executor"]["skill"], (REFERENCE.parent / "skills" / skill).exists())
         if got != ("tla", "always", skill, True):
             wrong[tid] = got
     assert wrong == {}

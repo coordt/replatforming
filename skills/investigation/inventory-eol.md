@@ -27,6 +27,8 @@ At minimum, check for these categories:
 
 - Java runtime versions that are below the Azure target baseline
 - Spring Boot versions that are out of support or materially behind the target baseline
+- Build tool versions, such as the Gradle wrapper, Maven version and the compiler and test plugins,
+  and the JDK vendor and patch where a file states them
 - Spring Cloud Config Server or Config Client usage
 - Netflix OSS retired components such as Zuul 1, Hystrix, Ribbon, and Eureka Server
 - Spring Cloud Connectors / PCF-specific auto-wiring libraries

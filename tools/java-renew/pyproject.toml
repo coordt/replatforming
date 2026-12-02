@@ -1,0 +1,223 @@
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[project]
+name = "java-renew"
+version = "0.1.0"
+description = "Java modernization inventory, CI-evidence checks and dependency lookups"
+authors = [
+    { name = "Corey Oordt", email = "coreyoordt@gmail.com" }
+]
+requires-python = ">=3.14"
+
+dependencies = [
+    "click>=8.5.1",
+]
+
+[project.readme]
+file = "README.md"
+content-type = "text/markdown"
+
+[dependency-groups]
+dev = [
+    "uv",
+    "ruff",
+]
+
+test = [
+    "pytest",
+    "pytest-cov",
+    "coverage",
+]
+
+[project.scripts]
+java-renew = "java_renew.cli:cli"
+
+[tool.uv.build-backend]
+module-name = "java_renew"
+module-root = ""
+
+[tool.uv]
+default-groups = ["dev", "test", ]
+
+[tool.coverage.run]
+branch = true
+omit = ["**/test_*.py", "**/__main__.py"]
+source = ["java_renew"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_lines = [
+    # a more strict default pragma
+    "pragma: no cover",
+    "pragma: no-coverage",
+
+    # allow defensive code
+    "^\\s*raise AssertionError\\b",
+    "^\\s*raise NotImplementedError\\b",
+    "^\\s*return NotImplemented\\b",
+    "^\\s*raise$",
+
+    # typing-related code
+    "^if (False|TYPE_CHECKING):",
+    ": \\.\\.\\.(\\s*#.*)?$",
+    "^ +\\.\\.\\.$",
+    "-> ['\"]?NoReturn['\"]?:",
+]
+
+[tool.pytest.ini_options]
+addopts = [
+    "--cov=java_renew",
+    "--cov-branch",
+    "--cov-report=term",
+    "--cov-report=html",
+]
+norecursedirs = [
+    ".*",
+    "build",
+    "dist",
+    "{arch}",
+    "*.egg",
+    "venv",
+    "requirements*",
+    "lib",
+]
+python_files = [
+    "test_*.py",
+    "*_test.py",
+    "tests.py",
+]
+
+[tool.ty.src]
+exclude = ["tests"]
+
+[tool.ruff]
+exclude = [
+    ".bzr",
+    ".direnv",
+    ".eggs",
+    ".git",
+    ".hg",
+    ".mypy_cache",
+    ".nox",
+    ".pants.d",
+    ".pytype",
+    ".ruff_cache",
+    ".svn",
+    ".tox",
+    ".venv",
+    "__pypackages__",
+    "_build",
+    "buck-out",
+    "build",
+    "dist",
+    "node_modules",
+    "venv",
+]
+
+# Same as Black.
+line-length = 119
+
+[tool.ruff.lint]
+preview = true
+select = [
+    "A", # flake8-builtins
+    "ANN", # flake8-annotations
+    "B", # flake8-bugbear
+    "BLE", # flake8-blind except
+    "C4", # flake8-comprehensions
+    "C90", # McCabe complexity
+    "D", # pydocstyle
+    "E", # pycodestyle errors
+    "EXE", # flake8-executable
+    "F", # pyflakes
+    "I", # isort
+    "N", # PEP8 naming
+    "NPY", # NumPy-specific rules
+    "PD", # Pandas-vet
+    "PERF", # Perflint
+    "PGH", # PyGrep hooks
+    "PLC", # Pylint conventions
+    "PLE", # Pylint errors
+    "PLW", # Pylint warnings
+    "Q", # flake8-quotes
+    "RUF", # Ruff-specific rules
+    "S", # flake8-bandit
+    "SIM", # flake8-simplify
+    "TC", # Flake8 type-checking
+    "W", # pycodestyle warnings
+]
+ignore = [
+    "missing-type-args", # missing-type-args
+    "missing-type-kwargs", # missing-type-kwargs
+    "missing-return-type-special-method", # missing-return-type-special-method
+    "any-type", # any-type
+    "undocumented-magic-method", # undocumented-magic-method
+    "undocumented-public-nested-class", # undocumented-public-nested-class
+    "undocumented-public-init", # undocumented-public-init
+    "unnecessary-multiline-docstring", # fits-on-one-line
+    "multi-line-summary-first-line", # multi-line-summary-first-line
+    "pandas-use-of-dot-values", # pandas-use-of-dot-values
+    "import-outside-top-level", # import-outside-toplevel
+    "unnecessary-lambda", # unnecessary-lambda
+    "eq-without-hash", # eq-without-hash
+    "assert", # assert
+    "hardcoded-bind-all-interfaces", # hardcoded-bind-all-interfaces
+    "suspicious-subprocess-import", # suspicious-subprocess-import
+    "subprocess-popen-with-shell-equals-true", # subprocess-popen-with-shell-equals-true
+]
+
+fixable = ["ALL"]
+unfixable = []
+
+# Allow unused variables when underscore-prefixed.
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+typing-modules = ["typing", "types", "typing_extensions", "mypy", "mypy_extensions"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = [
+    "missing-type-function-argument", # missing-type-function-argument
+    "missing-type-args", # missing-type-args
+    "missing-type-kwargs", # missing-type-kwargs
+    "missing-return-type-public-function", # missing-return-type-undocumented-public-function
+    "missing-return-type-private-function", # missing-return-type-private-function
+    "blanket-type-ignore", # blanket-type-ignore
+    "too-many-branches", # too-many-branches
+    "too-many-arguments", # too-many-arguments
+    "too-many-statements", # too-many-statements
+    "magic-value-comparison", # magic-value-comparison
+    "global-statement", # global-statement
+    "assert", # assert
+    "hardcoded-password-string", # hardcoded-password-string
+    "hardcoded-password-func-arg", # hardcoded-password-func-arg
+    "raise-vanilla-args", # raise-vanilla-args
+    "verbose-raise", # verbose-raise
+    "raise-within-try", # raise-within-try
+    "subprocess-without-shell-equals-true", # fixtures run javac, java and git
+    "start-process-with-partial-path", # git
+    "suspicious-xml-etree-import", # tests catch ParseError
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.isort]
+order-by-type = true
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.pydoclint]
+style = "google"
+exclude = '\.git|tests'
+require-return-section-when-returning-nothing = false
+arg-type-hints-in-docstring = false
+check-return-types = false
+skip-checking-raises = true
+quiet = true
+
+[tool.ty.environment]
+python = ".venv"

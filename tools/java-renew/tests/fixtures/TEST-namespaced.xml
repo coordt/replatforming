@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<t:testsuites xmlns:t="urn:junit" tests="2" failures="0" errors="0" skipped="1">
+  <t:testsuite tests="2" failures="0" errors="0" skipped="1">
+    <t:testcase classname="Fixture" name="passes"/>
+    <t:testcase classname="Fixture" name="skipped"><t:skipped/></t:testcase>
+  </t:testsuite>
+</t:testsuites>

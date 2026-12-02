@@ -76,6 +76,14 @@ tasks:
     reads: []
     requires: [tla_access]
 
+  inventory_java:
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/inventory-java.md}
+    trigger: always
+    reads: []
+    requires: [tla_access]
+
   capability_security:
     scope: tla
     group: discovery

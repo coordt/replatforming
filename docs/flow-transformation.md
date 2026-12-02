@@ -28,7 +28,8 @@ Only a node's readiness checks make it `complete`; closing its ticket completes 
 
 ## The transformation contract
 
-Every transformation follows the same steps.
+Every transformation follows the same steps,
+which the parent skill [`contract.md`](../skills/transformations/contract.md) carries out.
 The transformation skill defines its own change and validation.
 The ticket names the inputs and may add checks specific to its scope.
 
@@ -47,8 +48,6 @@ The ticket names the inputs and may add checks specific to its scope.
 
 A transformation that is interrupted and restarted inspects the actual repository and ticket state to see what remains.
 It keeps no log of attempts.
-
-These shared steps become a parent transformation skill once a second transformation skill exists.
 
 ## Reading configuration
 

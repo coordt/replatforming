@@ -279,6 +279,12 @@ checks:
     task: inventory_dependencies
     discovery: *investigation_discovery
 
+  - id: inventory_java
+    question: Has the Java inventory been written for every in-scope repository?
+    scope: tla
+    task: inventory_java
+    discovery: *investigation_discovery
+
   - id: capability_security
     question: Has the security capability investigation been written for every in-scope repository?
     scope: tla
