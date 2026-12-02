@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # Where citations are read from. Research, proposals, test guides and vendored text cite things outside the repo.
-SOURCES = ["*.md", "docs/**/*.md", "investigation/**/*.md", "reference/**/*.md", "reference/**/*.yaml"]
+SOURCES = ["*.md", "docs/**/*.md", "skills/investigation/**/*.md", "reference/**/*.md", "reference/**/*.yaml"]
 SKIPPED = ("docs/research/", "docs/proposals/", "docs/agents/", "reference/ldap-entra-reference.md")
 # A repo path starts at one of these directories.
 ROOTS = ("docs/", "reference/", "investigation/", "transformations/", "skills/", "schemas/", "tools/", ".github/")
@@ -57,10 +57,12 @@ def _skill_problems(root: Path) -> tuple[list[str], set[str]]:
     problems = [
         f"tasks.yaml: skill {s} does not exist; add it, or list it under '{NOT_BUILT[3:]}' in docs/flow-planning.md"
         for s in sorted(skills - planned)
-        if not (root / s).is_file()
+        if not (root / "skills" / s).is_file()
     ]
     problems += [
-        f"docs/flow-planning.md: {s} is listed as not built but exists" for s in planned if (root / s).exists()
+        f"docs/flow-planning.md: {s} is listed as not built but exists"
+        for s in planned
+        if (root / "skills" / s).exists()
     ]
     problems += [
         f"docs/flow-planning.md: {s} is listed as not built but no task names it" for s in sorted(planned - skills)

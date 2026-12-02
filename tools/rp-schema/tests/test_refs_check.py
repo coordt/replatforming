@@ -55,7 +55,7 @@ def test_dangling_citation_is_reported_with_its_line(tmp_path, text, problem):
     ("files", "problem"),
     [
         ({"docs/flow-planning.md": "# Planning\n"}, "does not exist; add it"),
-        ({"transformations/upgrade.md": "# Skill\n"}, "listed as not built but exists"),
+        ({"skills/transformations/upgrade.md": "# Skill\n"}, "listed as not built but exists"),
         ({"reference/tasks.yaml": "tasks: {}\n"}, "listed as not built but no task names it"),
     ],
 )

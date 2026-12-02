@@ -129,7 +129,7 @@ def test_repo_investigation_task_shape():
     for tid, t in investigation_tasks().items():
         kind, _, name = tid.partition("_")
         skill = f"investigation/{kind}-{name.replace('_', '-')}.md"
-        got = (t["scope"], t["trigger"], t["executor"]["skill"], (REFERENCE.parent / skill).exists())
+        got = (t["scope"], t["trigger"], t["executor"]["skill"], (REFERENCE.parent / "skills" / skill).exists())
         if got != ("tla", "always", skill, True):
             wrong[tid] = got
     assert wrong == {}
