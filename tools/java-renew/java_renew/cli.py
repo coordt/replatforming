@@ -58,8 +58,8 @@ def guarded(action: Any) -> None:
 @checks_group.command("preflight")
 @click.option("--root", type=ROOT, required=True)
 @click.option("--runner", type=FILE, required=True, help="Runner config JSON.")
-@click.option("--baseline-java", default=8, show_default=True, type=int)
-@click.option("--target-java", default=25, show_default=True, type=int)
+@click.option("--baseline-java", required=True, type=int)
+@click.option("--target-java", required=True, type=int)
 @click.option("--output", type=FILE, required=True)
 def preflight_command(root: Path, runner: Path, baseline_java: int, target_java: int, output: Path) -> None:
     """Verify the approved launcher, JDK and workflow, and fingerprint the project."""
@@ -70,8 +70,8 @@ def preflight_command(root: Path, runner: Path, baseline_java: int, target_java:
 @click.option("--root", type=ROOT, required=True)
 @click.option("--preflight", "preflight_file", type=FILE, required=True)
 @click.option("--runner", type=FILE, required=True)
-@click.option("--baseline-java", default=8, show_default=True, type=int)
-@click.option("--target-java", default=25, show_default=True, type=int)
+@click.option("--baseline-java", required=True, type=int)
+@click.option("--target-java", required=True, type=int)
 @click.option("--ci-run", required=True)
 @click.option("--build-log", required=True)
 @click.option("--build-exit", type=int, required=True)

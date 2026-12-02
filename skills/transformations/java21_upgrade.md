@@ -13,7 +13,7 @@ Change nothing else.
 ## Targets
 
 - Java 21 for source release, compiler and test JVM.
-- Spring Boot 3.5.x, the newest patch our policy supports, which brings Spring 6 and Jakarta EE.
+- Spring Boot 3.5.x, the newest patch that supports Java 21, which brings Spring 6 and Jakarta EE.
 - Gradle and Maven: the lowest version that runs Boot 3.5 on the JDK toolchain.
 
 ## Steps
@@ -27,7 +27,7 @@ Change nothing else.
 3. Make the change in this order: build and toolchain, compatible dependencies, source and API fixes, packaging and CI.
    Use type-aware recipes per [builds and recipes](java/build-and-recipes.md).
 4. Validate with [host validation](java/host-validation.md) and [verification](java/verification.md).
-   Fix the EOL and vulnerable components that block 21 and 3.5 per [remediation](java/remediation.md);
+   Fix only the components incompatible with Java 21 and Boot 3.5 per [remediation](java/remediation.md);
    leave the rest to `dependency_upgrade`.
 
 Done when the build is green on JDK 21, the discovered test count is not below the baseline,

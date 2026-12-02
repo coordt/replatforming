@@ -38,6 +38,9 @@ Run `record` once on the baseline (default branch, current JDK) and once on the 
 The CLI validates declared evidence; it does not execute builds or judge production readiness.
 An unavailable or incompatible launcher is a blocker, not a reason to relax the comparison.
 
+The `--output` JSON files go in the build workspace, outside `data/`, and are never committed.
+Only the summary goes to `data/<tla>/evidence/<task_id>/<repo>.md`.
+
 ## Test discovery
 
 Missing or zero-test results block the comparison.

@@ -4,12 +4,12 @@ Research baseline: 2026-10-19.
 Resolve concrete versions during each migration; this file is a decision map, not a global version catalog.
 For every changed platform record the exact version, Java/compiler/runtime ranges, support/EOL status,
 primary URL and access date.
-Organization policy may require paid vendor support or a specific certified distribution.
+A task may require paid vendor support or a specific certified distribution.
 A public support table cannot prove a customer's entitlement.
 
 ## Version selection
 
-Apply [remediation](remediation.md): replace EOL components and implement known vulnerability fixes in scope.
+Apply [remediation](remediation.md): replace components incompatible with the target Java and Spring Boot.
 Take the Java, Spring Boot and Gradle targets from the transformation skill; never change them.
 
 ### Spring Enterprise and Nexus
@@ -42,14 +42,14 @@ Missing metadata is a blocker, not proof that a dependency is current.
 2. Choose a framework/platform that explicitly supports the target Java runtime, then use its managed dependency set.
    Check the intersection with the build launcher and deployment server.
    Honor explicit pins; surface incompatible combinations before changing source.
-3. Distinguish a technical minimum from a maintained secure patch.
+3. Distinguish a technical minimum from a maintained patch.
    Check current advisories and vendor release/support information; do not copy old patch versions from examples.
    Use exact reproducible versions and approved mirrors.
-4. Investigate transitive vulnerability fixes at the owning BOM first.
+4. Fix transitive incompatibilities at the owning BOM first.
    A forced transitive upgrade may break binary compatibility; prove it before retaining it.
    Compare resolved graphs, not just POM edits or version strings.
-5. For a supported line, identify the newest **published, compatible, secure patch** available from the approved
-   artifact source at review time.
+5. For a supported line, identify the newest **published, compatible patch** available from the approved artifact source
+   at review time.
    Compare the selected patch with the latest upstream release and document mirror gaps, compatibility constraints,
    and why any newer patch was not selected.
    The targets in the transformation skill stay fixed; fresh release research never advances them.
@@ -60,8 +60,8 @@ Missing metadata is a blocker, not proof that a dependency is current.
    runtime, test and build graphs.
    Review servlet/container APIs, logging providers, framework modules,
    processors and security components as compatible families.
-   For each override record its owner and reason
-   (including any security fix); remove an obsolete pin or align a justified one, then resolve and test again.
+   For each override record its owner and reason; remove an obsolete pin or align a justified one,
+   then resolve and test again.
    A newer version number or a successful compile alone does not prove family compatibility.
 
 ## Stack map

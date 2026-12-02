@@ -13,7 +13,7 @@ Change nothing else.
 ## Targets
 
 - Java 17 for source release, compiler and test JVM.
-- Spring Boot 2.7.x, the newest patch our policy supports, pinned where the build owns it (parent, BOM or plugin).
+- Spring Boot 2.7.x, the newest patch that supports Java 17, pinned where the build owns it (parent, BOM or plugin).
 - Gradle and Maven: keep the current version unless it cannot run on a JDK that builds Java 17.
 
 ## Steps
@@ -27,7 +27,7 @@ Change nothing else.
 3. Make the change in this order: build and toolchain, compatible dependencies, source and API fixes, packaging and CI.
    Use [builds and recipes](java/build-and-recipes.md).
 4. Validate with [host validation](java/host-validation.md) and [verification](java/verification.md).
-   Fix the EOL and vulnerable components that block 17 and 2.7 per [remediation](java/remediation.md);
+   Fix only the components incompatible with Java 17 and Boot 2.7 per [remediation](java/remediation.md);
    leave the rest to `dependency_upgrade`.
 
 Done when the build is green on JDK 17, the discovered test count is not below the baseline,

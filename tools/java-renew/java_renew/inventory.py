@@ -13,7 +13,7 @@ from typing import IO, TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Generator
 
-HARD_EXCLUDES = {".git", ".hg", ".svn", ".aws", ".ssh", ".codex", ".agents", ".java-modernize"}
+HARD_EXCLUDES = {".git", ".hg", ".svn", ".aws", ".ssh", ".codex", ".agents"}
 DEFAULT_EXCLUDE_DIRS = (
     "target",
     "build",

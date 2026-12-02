@@ -2,8 +2,7 @@
 
 This inventory investigation writes `data/<tla>/evidence/inventory-java.md`.
 It records inventory facts only and never chooses a target (ADR 0022).
-The facts come from the assess stage of the `java-renew` skill
-(`../java-renew/SKILL.md` in this repository); later Java transformations read them instead of re-assessing.
+Later Java transformations read them instead of re-assessing.
 
 If the document exists, update existing repository entries as needed
 (rerun the tool, refresh findings and roles)

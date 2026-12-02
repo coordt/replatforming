@@ -10,6 +10,7 @@ import pytest
 
 from java_renew import checks
 from java_renew.checks import RecordArgs
+from java_renew.cli import checks_group
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -65,8 +66,8 @@ class Env:
         checks.write_result(self.base / "preflight.json", self.preflight())
 
     def create_ci(self, name: str, tests: int = 2, skipped: int = 0, failure: bool = False) -> Path:
-        """Write logs and JUnit reports for one CI run under `.java-modernize/<name>`."""
-        path = self.repo / ".java-modernize" / name
+        """Write logs and JUnit reports for one CI run under `build/ci-evidence/<name>`."""
+        path = self.repo / "build" / "ci-evidence" / name
         path.mkdir(parents=True, exist_ok=True)
         for stem in ("build", "unit", "integration", "dependencies"):
             (path / f"{stem}.log").write_text(f"{stem} result\n", encoding="utf-8")
@@ -88,7 +89,7 @@ class Env:
 
     def record_args(self, directory: Path, ci_run: str) -> RecordArgs:
         """Return record arguments for the run created in `directory`."""
-        rel = f".java-modernize/{directory.name}"
+        rel = f"build/ci-evidence/{directory.name}"
         return RecordArgs(
             preflight=self.base / "preflight.json",
             runner=self.runner,
@@ -338,13 +339,13 @@ def test_comparison_rejects_test_loss_or_changed_artifacts(env):
     assert "no retained JUnit evidence" in " ".join(checks.compare(env.repo, base_path, target_path)["blockers"])
 
     checks.write_result(target_path, target)
-    replaced = env.repo / ".java-modernize/target/unit/TEST-fixture.xml"
+    replaced = env.repo / "build/ci-evidence/target/unit/TEST-fixture.xml"
     replaced.write_text(replaced.read_text().replace('name="case0"', 'name="replacement"'))
-    target = checks.record(env.repo, env.record_args(env.repo / ".java-modernize/target", "ci-target"))
+    target = checks.record(env.repo, env.record_args(env.repo / "build/ci-evidence/target", "ci-target"))
     checks.write_result(target_path, target)
     assert "test identities disappeared" in " ".join(checks.compare(env.repo, base_path, target_path)["blockers"])
 
-    (env.repo / ".java-modernize/base/build.log").write_text("tampered\n")
+    (env.repo / "build/ci-evidence/base/build.log").write_text("tampered\n")
     assert "evidence changed" in " ".join(checks.compare(env.repo, base_path, target_path)["blockers"])
 
 
@@ -433,6 +434,10 @@ def test_cli_reports_errors_with_exit_code_2(env):
             str(env.repo),
             "--runner",
             str(env.base / "nope.json"),
+            "--baseline-java",
+            "21",
+            "--target-java",
+            "21",
             "--output",
             str(env.base / "out.json"),
         ],
@@ -458,3 +463,12 @@ def test_fixture_compiles_and_runs_at_release_21(tmp_path):
     invalid.write_text("class Broken { this is not Java; }\n", encoding="utf-8")
     failed = subprocess.run([javac, "--release", "21", "-d", str(out), str(invalid)], capture_output=True, check=False)
     assert failed.returncode != 0
+
+
+@pytest.mark.parametrize("command", ["preflight", "record"])
+@pytest.mark.parametrize("option", ["baseline_java", "target_java"])
+def test_java_versions_are_required(command, option):
+    """Neither Java major may silently default."""
+    param = next(p for p in checks_group.commands[command].params if p.name == option)
+    assert param.required
+    assert param.default not in (8, 25)
