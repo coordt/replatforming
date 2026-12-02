@@ -62,7 +62,7 @@ This may reopen the affected layers.
 
 ### Infrastructure and registration checks
 
-These checks are in `../reference/readiness-checks.yaml`:
+These checks are in `reference/readiness-checks.yaml`:
 
 <!-- rp-schema:catalog readiness-checks -->
 - `infrastructure_repo`, scope `tla`, with `detail.strategy`.
@@ -92,7 +92,7 @@ They are not subject to the `will_migrate` skip, because the decided environment
 
 ### Identity and authorization checks
 
-These checks are in `../reference/readiness-checks.yaml`.
+These checks are in `reference/readiness-checks.yaml`.
 All are scope `environment`:
 
 <!-- rp-schema:catalog readiness-checks -->
@@ -111,7 +111,7 @@ and `okta_role_assignments`, whose tasks are triggered by the `external_user_ide
 
 ### Connectivity and configuration checks
 
-These checks are in `../reference/readiness-checks.yaml`.
+These checks are in `reference/readiness-checks.yaml`.
 All are scope `environment`:
 
 <!-- rp-schema:catalog readiness-checks -->
@@ -125,7 +125,7 @@ All are scope `environment`:
 ### Other checks
 
 These checks have no notes here beyond the Okta and test-identity notes under the identity checks above.
-Each entry's `question`, `scope` and `discovery` are in `../reference/readiness-checks.yaml`.
+Each entry's `question`, `scope` and `discovery` are in `reference/readiness-checks.yaml`.
 
 <!-- rp-schema:catalog readiness-checks -->
 - `subscription`.
