@@ -19,6 +19,13 @@ The specs are `docs/specs/lineage-map-spec.md`,
 `docs/specs/reference-docs-spec.md` and `docs/specs/schema-versioning-spec.md`;
 the ADRs in `docs/adr/` win on disagreement.
 
+### Java tooling
+
+The `java-renew` CLI in `tools/java-renew` backs the Java inventory investigation and the Java transformations.
+Run everything through `uv run --project tools/java-renew`
+(`pytest`, `java-renew <cmd>`; `java-renew --help` lists the commands).
+How to use it lives in `skills/investigation/inventory-java.md` and `skills/transformations/`.
+
 ### Spec checks
 
 Before finalizing a spec, run its "every X" and "keyed by" claims against the real data.
