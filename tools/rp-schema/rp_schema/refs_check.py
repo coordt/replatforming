@@ -22,8 +22,8 @@ RULE = re.compile(r"[\w-]+\.yaml#(?:\{\w+\}|[\w-]+)(?:\.(?:\{\w+\}|[\w-]+))*")
 ADRS = re.compile(r"\bADRs?[ -]\(?(\d{4}(?:(?:, | and |\u2013)\d{4})*)")
 
 
-def _files(root: Path) -> list[Path]:
-    found = {p for pattern in SOURCES for p in root.glob(pattern)}
+def _files(root: Path, patterns: list[str] = SOURCES) -> list[Path]:
+    found = {p for pattern in patterns for p in root.glob(pattern)}
     return sorted(p for p in found if not p.relative_to(root).as_posix().startswith(SKIPPED))
 
 
@@ -76,7 +76,7 @@ def check_refs(root: Path) -> list[str]:
     problems += [
         f"{pattern} matches no files; fix SOURCES in rp_schema/refs_check.py"
         for pattern in SOURCES
-        if next(root.glob(pattern), None) is None
+        if not _files(root, [pattern])
     ]
     files = _files(root)
     names = {p.name for p in root.rglob("*.md") if ".venv" not in p.parts}

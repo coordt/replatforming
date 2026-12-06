@@ -9,7 +9,7 @@ PLANNED = "## What is not built yet\n\n- `transformations/upgrade.md`\n"
 
 
 def write(root, files):
-    """Write `files` (path to text) under `root`, over a repo whose citations all resolve."""
+    """Write `files` (path to text, or None to leave out) under `root`, over a repo whose citations all resolve."""
     base = {
         "reference/tasks.yaml": TASKS,
         "reference/nets.yaml": "nets: {a: {ip: 1}}\n",
@@ -20,6 +20,8 @@ def write(root, files):
         "reference/notes.md": "# Notes\n",
     }
     for name, text in (base | files).items():
+        if text is None:
+            continue
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
@@ -76,6 +78,12 @@ def test_malformed_task_catalog_does_not_crash(tmp_path, catalog):
 
 def test_source_glob_matching_no_files_is_an_error(tmp_path):
     """A moved directory must fail the check, not silently stop it being read."""
-    write(tmp_path, {})
-    (tmp_path / "skills" / "demo" / "SKILL.md").unlink()
-    assert check_refs(tmp_path) == ["skills/**/*.md matches no files; fix SOURCES in rp_schema/refs_check.py"]
+    assert write(tmp_path, {"skills/demo/SKILL.md": None}) == [
+        "skills/**/*.md matches no files; fix SOURCES in rp_schema/refs_check.py"
+    ]
+
+
+def test_source_glob_matching_only_skipped_files_is_an_error(tmp_path):
+    """A glob whose every match is skipped reads nothing, so it fails like an empty one."""
+    files = {"reference/notes.md": None, "reference/ldap-entra-reference.md": "# Vendored\n"}
+    assert write(tmp_path, files) == ["reference/**/*.md matches no files; fix SOURCES in rp_schema/refs_check.py"]
