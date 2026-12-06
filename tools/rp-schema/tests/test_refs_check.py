@@ -9,14 +9,19 @@ PLANNED = "## What is not built yet\n\n- `transformations/upgrade.md`\n"
 
 
 def write(root, files):
-    """Write `files` (path to text) under `root`, over a repo whose citations all resolve."""
+    """Write `files` (path to text, or None to leave out) under `root`, over a repo whose citations all resolve."""
     base = {
         "reference/tasks.yaml": TASKS,
         "reference/nets.yaml": "nets: {a: {ip: 1}}\n",
         "docs/flow-planning.md": PLANNED,
         "docs/adr/0021-lineage.md": "# Lineage\n",
+        "README.md": "# Repo\n",
+        "skills/demo/SKILL.md": "# Skill\n",
+        "reference/notes.md": "# Notes\n",
     }
     for name, text in (base | files).items():
+        if text is None:
+            continue
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
@@ -36,7 +41,7 @@ def test_resolving_citations_pass(tmp_path):
 @pytest.mark.parametrize(
     ("text", "problem"),
     [
-        ("`skills/`", "`skills/` does not exist"),
+        ("`schemas/`", "`schemas/` does not exist"),
         ("`reference/gone.yaml`", "`reference/gone.yaml` does not exist"),
         ("`transform-ldap.md`", "`transform-ldap.md` does not exist"),
         ("nets.yaml#{unit}.ip", "nets.yaml#{unit}.ip"),
@@ -69,3 +74,16 @@ def test_skill_list_matches_the_catalog_and_the_files(tmp_path, files, problem):
 def test_malformed_task_catalog_does_not_crash(tmp_path, catalog):
     """A broken catalog is `check_tasks`' problem; here it names no skills."""
     assert write(tmp_path, {"reference/tasks.yaml": catalog, "docs/flow-planning.md": ""}) == []
+
+
+def test_source_glob_matching_no_files_is_an_error(tmp_path):
+    """A moved directory must fail the check, not silently stop it being read."""
+    assert write(tmp_path, {"skills/demo/SKILL.md": None}) == [
+        "skills/**/*.md matches no files; fix SOURCES in rp_schema/refs_check.py"
+    ]
+
+
+def test_source_glob_matching_only_skipped_files_is_an_error(tmp_path):
+    """A glob whose every match is skipped reads nothing, so it fails like an empty one."""
+    files = {"reference/notes.md": None, "reference/ldap-entra-reference.md": "# Vendored\n"}
+    assert write(tmp_path, files) == ["reference/**/*.md matches no files; fix SOURCES in rp_schema/refs_check.py"]

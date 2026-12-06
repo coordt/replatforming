@@ -107,9 +107,9 @@ def test_repo_groups_are_contiguous_and_in_groups_order():
 CAPABILITIES = ["security", "directory_lookup", "data_access", "edge_routing", "service_discovery"]
 CAPABILITIES += ["configuration_loading", "resilience", "application_logging", "health_reporting", "messaging"]
 CAPABILITIES += ["schema_migration"]
-INVESTIGATIONS = [f"capability_{c}" for c in CAPABILITIES] + [
-    f"inventory_{i}" for i in ["description", "configuration", "eol", "dependencies", "java"]
-]
+# Each `skills/investigation/inventory-<name>.md` must have an `inventory_<name>` task.
+INVENTORIES = [p.stem.replace("-", "_") for p in (REFERENCE.parent / "skills/investigation").glob("inventory-*.md")]
+INVESTIGATIONS = [f"capability_{c}" for c in CAPABILITIES] + INVENTORIES
 READS_CONFIGURATION_INVENTORY = [c for c in CAPABILITIES if c not in ["security", "directory_lookup", "data_access"]]
 
 

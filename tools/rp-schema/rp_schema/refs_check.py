@@ -11,10 +11,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # Where citations are read from. Research, proposals, test guides and vendored text cite things outside the repo.
-SOURCES = ["*.md", "docs/**/*.md", "skills/investigation/**/*.md", "reference/**/*.md", "reference/**/*.yaml"]
+SOURCES = ["*.md", "docs/**/*.md", "skills/**/*.md", "reference/**/*.md", "reference/**/*.yaml"]
 SKIPPED = ("docs/research/", "docs/proposals/", "docs/agents/", "reference/ldap-entra-reference.md")
 # A repo path starts at one of these directories.
-ROOTS = ("docs/", "reference/", "investigation/", "transformations/", "skills/", "schemas/", "tools/", ".github/")
+ROOTS = ("docs/", "reference/", "skills/", "schemas/", "tools/", ".github/")
 NOT_BUILT = "## What is not built yet"
 
 SPAN = re.compile(r"`([^`\s]*)`")
@@ -22,8 +22,8 @@ RULE = re.compile(r"[\w-]+\.yaml#(?:\{\w+\}|[\w-]+)(?:\.(?:\{\w+\}|[\w-]+))*")
 ADRS = re.compile(r"\bADRs?[ -]\(?(\d{4}(?:(?:, | and |\u2013)\d{4})*)")
 
 
-def _files(root: Path) -> list[Path]:
-    found = {p for pattern in SOURCES for p in root.glob(pattern)}
+def _files(root: Path, patterns: list[str] = SOURCES) -> list[Path]:
+    found = {p for pattern in patterns for p in root.glob(pattern)}
     return sorted(p for p in found if not p.relative_to(root).as_posix().startswith(SKIPPED))
 
 
@@ -73,6 +73,11 @@ def _skill_problems(root: Path) -> tuple[list[str], set[str]]:
 def check_refs(root: Path) -> list[str]:
     """A problem per cited skill, file, Rule address or ADR number that the repo does not have."""
     problems, planned = _skill_problems(root)
+    problems += [
+        f"{pattern} matches no files; fix SOURCES in rp_schema/refs_check.py"
+        for pattern in SOURCES
+        if not _files(root, [pattern])
+    ]
     files = _files(root)
     names = {p.name for p in root.rglob("*.md") if ".venv" not in p.parts}
     adrs = {p.name[:4] for p in (root / "docs" / "adr").glob("*.md")}

@@ -37,3 +37,17 @@ and its capability investigation.
 6. **Run `rp-schema check`:** `uv run --project tools/rp-schema rp-schema check`.
    It fails on a malformed entry, a suggestion mechanism that is not in `mechanisms`,
    or a `contracts` key that names an unknown capability or mechanism.
+
+## Adding an inventory investigation
+
+An inventory investigation `inventory-<name>.md` touches four files.
+`tools/rp-schema/tests/test_task_check.py` needs no edit: it derives its list of inventories from the skills.
+
+1. **Write the skill** `skills/investigation/inventory-<name>.md`.
+2. **Add its task** to `reference/tasks.yaml`: copy an existing `inventory_*` task,
+   place it after the other inventory tasks,
+   and change its id to `inventory_<name>` and its executor skill to the new file.
+3. **Add its readiness check** to `reference/readiness-checks.yaml`: copy an existing `inventory_*` check,
+   and change its `id` and `task` to `inventory_<name>` and its `question` to name the new inventory.
+4. **List the check** in `docs/data-readiness.md` after the other inventory checks.
+5. **Run the checks:** `uv run --project tools/rp-schema pytest` and `uv run --project tools/rp-schema rp-schema check`.
