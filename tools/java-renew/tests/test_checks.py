@@ -1,6 +1,7 @@
 """Fixture and failure-path tests for CI preflight, recording and result comparison."""
 
 import json
+import re
 import shutil
 import subprocess
 from dataclasses import replace
@@ -452,6 +453,11 @@ def test_fixture_compiles_and_runs_at_release_21(tmp_path):
     javac, java = shutil.which("javac"), shutil.which("java")
     if javac is None or java is None:
         pytest.skip("needs a JDK with javac")
+    # `javac 17.0.2` on stdout; JDK 8 prints `javac 1.8.0_x` to stderr, maybe after a `Picked up ...` line.
+    version = subprocess.run([javac, "-version"], capture_output=True, text=True, timeout=10, check=False)
+    match = re.search(r"\bjavac (?:1\.)?(\d+)", version.stdout + version.stderr)
+    if match is None or int(match.group(1)) < 21:
+        pytest.skip(f"needs javac 21 or later for --release 21, found {match and match.group(0)}")
     out = tmp_path / "classes"
     out.mkdir()
     subprocess.run([javac, "--release", "21", "-d", str(out), str(FIXTURES / "Fixture.java")], check=True)
