@@ -37,13 +37,13 @@ rev = "v3.22.0"
 hooks = [{ id = "pyupgrade", args = ["--keep-runtime-typing"] }]
 
 # ty and pydoclint check each Python project, with its own environment and settings.
-# rp-schema-check runs the Lineage map check on any change it reads (#208).
+# rp-schema-check runs on any change to a file it reads, or under a directory a citation can point into.
 [[repos]]
 repo = "local"
 hooks = [
   { id = "ty", name = "ty", language = "system", entry = "uv run --project tools/rp-schema --with ty==0.0.103 ty check --project tools/rp-schema", files = "^tools/rp-schema/.*\\.py$", pass_filenames = false },
   { id = "ty-java-renew", name = "ty (java-renew)", language = "system", entry = "uv run --project tools/java-renew --with ty==0.0.103 ty check --project tools/java-renew", files = "^tools/java-renew/.*\\.py$", pass_filenames = false },
-  { id = "rp-schema-check", name = "rp-schema check", language = "system", entry = "uv run --project tools/rp-schema rp-schema check", files = "^(skills|reference|docs|tools/rp-schema|schemas)/", pass_filenames = false }
+  { id = "rp-schema-check", name = "rp-schema check", language = "system", entry = "uv run --project tools/rp-schema rp-schema check", files = "^([^/]+\\.md$|(skills|reference|docs|tools|schemas|\\.github)/)", pass_filenames = false }
 ]
 
 [[repos]]
