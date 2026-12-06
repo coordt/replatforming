@@ -452,6 +452,11 @@ def test_fixture_compiles_and_runs_at_release_21(tmp_path):
     javac, java = shutil.which("javac"), shutil.which("java")
     if javac is None or java is None:
         pytest.skip("needs a JDK with javac")
+    # `javac 17.0.2` on stdout; JDK 8 prints `javac 1.8.0_x` to stderr, whose major 1 also skips.
+    version = subprocess.run([javac, "-version"], capture_output=True, text=True, check=False)
+    major = (version.stdout + version.stderr).split()[1].split(".")[0]
+    if int(major) < 21:
+        pytest.skip(f"needs javac 21 or later for --release 21, found {major}")
     out = tmp_path / "classes"
     out.mkdir()
     subprocess.run([javac, "--release", "21", "-d", str(out), str(FIXTURES / "Fixture.java")], check=True)
