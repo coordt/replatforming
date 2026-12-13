@@ -14,7 +14,7 @@ from rp_schema.lineage import holder, walk
 from rp_schema.lineage_report import lineage_report
 from rp_schema.models import CurrentState, TargetState, TlaInfo
 from rp_schema.planner import fingerprint, slices
-from rp_schema.target_state_agent import config_removable
+from rp_schema.suggestions import config_removable
 
 from .test_planner import META, TARGET
 
@@ -93,7 +93,7 @@ def target_state(root, *args):
 
 
 def test_writes_target_state_from_answers_and_tla_info(tmp_path):
-    """Answered items and tla_info fill their fields; a field with nothing to build it from is `unknown`."""
+    """Answered items and tla_info fill their fields; open items' fields are `pending_decision`, the rest `unknown`."""
     root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": PLATFORM}))
     result, ts = target_state(root)
     assert result.exit_code == 0, result.output
@@ -103,8 +103,9 @@ def test_writes_target_state_from_answers_and_tla_info(tmp_path):
     assert ts["infrastructure_repos"] == ["https://x/apm1-tst-infrastructure"]
     assert ts["regions"] == ["eastus2"]
     assert ts["on_prem_access_required"] == "unknown"
-    assert ts["application_repos"] == {"repo1": {"will_migrate": "unknown"}, "repo2": {"will_migrate": "unknown"}}
-    assert ts["networks"] == "unknown"
+    pending = {"will_migrate": "pending_decision", "mirror_repo_url": "pending_decision"}
+    assert ts["application_repos"] == {"repo1": pending, "repo2": pending}  # suggested, not yet answered
+    assert ts["networks"] == "pending_decision"  # waits on business_unit
 
 
 def test_open_and_stale_items_make_their_fields_pending_decision(tmp_path):
@@ -195,12 +196,12 @@ def test_meta_fingerprints_hold_each_slice_fingerprint(tmp_path):
 
 
 def test_first_run_creates_decision_files_and_runs_the_planner(tmp_path):
-    """Missing decision files are created empty; plan.yaml is written and matches `rp-schema plan --check`."""
+    """Missing decision files are created with no answers; plan.yaml is written and matches `plan --check`."""
     root = tla_repo(tmp_path)
     result, _ = target_state(root)
     assert result.exit_code == 0, result.output
     tla = root / "data" / "tst"
-    assert json.loads((tla / "decisions" / "will_migrate.json").read_text()) == {
+    assert json.loads((tla / "decisions" / "config.json").read_text()) == {
         "meta": META,
         "suggestions": {},
         "answers": {},

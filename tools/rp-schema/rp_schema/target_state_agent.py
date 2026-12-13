@@ -12,7 +12,7 @@ tickets build them (suggestions #219):
 - a top-level list of records citing one decision's item ID in `item` (one record per live item).
 Target capabilities (steps 1-2) are built by `_Builder.capabilities`, one per live `capability_disposition` item;
 retired configuration (step 3) by `_Builder.retired_config`, one per decided `remove` config item.
-`config_removable` is the consumer rule a `remove` config suggestion needs.
+Suggestions (step 4) are `suggestions.settle`, run before the build; `config_removable` lives there.
 """
 
 import re
@@ -40,6 +40,7 @@ from .planner import (
     plan,
     slices,
 )
+from .suggestions import settle
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -49,8 +50,11 @@ LIVE = {"decided", "open", "stale"}
 _TOKENS = re.compile(r"[^.\[\]]+|\[[^\]]*\]")
 
 
-def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> dict[Path, str]:
-    """Every file the run writes, path -> text, in write order. PlanError names a missing or malformed input."""
+def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, str], list[str]]:
+    """Every file the run writes (path -> text, in write order), and the items still changing at the cascade cap.
+
+    Those items' fields are built as `pending_decision`. PlanError names a missing or malformed input.
+    """
     info = _load(TlaInfo, tla / "tla_info.yaml", "tla_info.yaml")
     current = _load(CurrentState, tla / "current_state.yaml", "current_state.yaml")
     readiness = _load(Readiness, tla / "readiness.yaml", "readiness.yaml")
@@ -62,12 +66,17 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> dict[Path, str]:
             if path.exists()  # first run: an empty Decision; this run never writes `answers`
             else DecisionFile(meta={"schema_version": SCHEMA_VERSION}, suggestions={}, answers={})
         )
-    target = build(info, current, decisions, catalogs, reference)
+    oscillating = settle(info, current, decisions, catalogs.decision_types, reference)
+    held = {
+        did: d.model_copy(update={"answers": {i: a for i, a in d.answers.items() if i not in oscillating}})
+        for did, d in decisions.items()
+    }
+    target = build(info, current, held, catalogs, reference)
     out = {tla / "target_state.yaml": dump(target)}
     out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
     plan_path = tla / "plan.yaml"
     out[plan_path] = dump(plan(TlaData(target, readiness, decisions), catalogs, load_plan(plan_path)))
-    return out
+    return out, oscillating
 
 
 def build(
@@ -288,19 +297,6 @@ class _Builder:
 
 
 _MISSING = object()
-
-
-def config_removable(consumers: Any, retiring: set[str]) -> bool:
-    """The `remove` rule for a config item: at least one consumer, and every consumer's capability retiring.
-
-    `consumers` is a current_state config item's `consumers`; `retiring` the capability ids decided `retire`.
-    A consumer with no capability, and anything that is not a list of mappings, blocks the suggestion.
-    """
-    return (
-        isinstance(consumers, list)
-        and bool(consumers)
-        and all(isinstance(c, dict) and c.get("capability") in retiring for c in consumers)
-    )
 
 
 def _consumers(current: dict, repo: str, name: str) -> list[dict]:

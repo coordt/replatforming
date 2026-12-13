@@ -23,6 +23,7 @@ from rp_schema.planner import (
     decision_status,
     dump,
     fingerprint,
+    item_statuses,
     load_catalogs,
     load_plan,
     load_tla,
@@ -1171,6 +1172,15 @@ def test_suggestion_and_answer_violations_are_reported_together():
         "decisions/d.json: suggestions: d.a: disposition: 'drop' is not one of ['keep', 'replace']",
         "decisions/d.json: d.b: mechanism: 'mechanism' is a required property",
     ]
+
+
+def test_reason_on_a_suggestion_is_envelope():
+    """A suggestion's `reason` passes a schema that does not list it, and does not move its fingerprint (#219)."""
+    assert suggested("target_platform", SUGGESTIONS["target_platform"], reason="evidence rules ckp out") == "proposed"
+    fields = SUGGESTIONS["business_unit"]
+    answer = fields | {"fingerprint": fingerprint(fields), "decided_by": "A"}
+    doc = {"meta": META, "suggestions": {"b.a": fields | {"reason": "r"}}, "answers": {"b.a": answer}}
+    assert item_statuses(DecisionFile.model_validate(doc)) == {"b.a": "decided"}
 
 
 @pytest.mark.parametrize("schema", [None, 5, []], ids=["null", "scalar", "list"])

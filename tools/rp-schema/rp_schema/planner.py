@@ -188,6 +188,7 @@ def _owned(path: str, tid: str) -> bool:
 
 
 ENVELOPE = {"raised_by", "decided_by", "fingerprint", "added_by_hand"}  # DecisionItem's envelope block; keep in step
+SUGGESTION_ENVELOPE = {"raised_by", "reason"}  # a suggestion's `reason` is envelope too (#219)
 
 
 def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[str, dict]]:
@@ -225,7 +226,7 @@ def item_statuses(d: DecisionFile) -> dict[str, str]:
         elif sugg is None:
             out[iid] = "obsolete"
         else:
-            fields = sugg.model_dump(mode="json", by_alias=True, exclude_none=True, exclude={"raised_by"})
+            fields = sugg.model_dump(mode="json", by_alias=True, exclude_none=True, exclude=SUGGESTION_ENVELOPE)
             out[iid] = "decided" if ans.fingerprint == fingerprint(fields) else "stale"
     return out
 
@@ -256,7 +257,7 @@ def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dic
     items = [("suggestions: ", iid, suggested[iid]) for iid in sorted(suggested)]
     items += [("", iid, decided[iid]) for iid in sorted(decided)]
     for source, iid, fields in items:
-        item = {k: v for k, v in fields.items() if k not in ENVELOPE}
+        item = {k: v for k, v in fields.items() if k not in (ENVELOPE | SUGGESTION_ENVELOPE if source else ENVELOPE)}
         for e in sorted(validator.iter_errors(item), key=lambda e: [str(p) for p in e.absolute_path]):
             if source and _only_missing(e):
                 continue

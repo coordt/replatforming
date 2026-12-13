@@ -28,6 +28,7 @@ from .models import (
 )
 from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
 from .refs_check import check_refs
+from .suggestions import ROUNDS
 from .target_state_agent import outputs
 from .task_check import check_tasks
 from .task_report import render_html as task_render_html
@@ -158,7 +159,7 @@ def target_state_cmd(tla: str, check: bool, root: Path) -> None:
     """Write data/<tla>/target_state.yaml and its decision files, then run the planner (docs/flow-discovery.md)."""
     try:
         catalogs = load_catalogs(root / "reference")
-        files = outputs(root / "reference", root / "data" / tla, catalogs)
+        files, oscillating = outputs(root / "reference", root / "data" / tla, catalogs)
     except PlanError as e:
         for line in str(e).splitlines():
             click.echo(f"{tla}: {line}", err=True)
@@ -171,7 +172,13 @@ def target_state_cmd(tla: str, check: bool, root: Path) -> None:
         else:
             path.write_text(files[path], encoding="utf-8")
             click.echo(f"wrote {path}")
-    if check and changed:
+    if oscillating:
+        click.echo(
+            f"{tla}: suggestions still changing after {ROUNDS} rounds, "
+            f"left pending_decision: {', '.join(oscillating)}",
+            err=True,
+        )
+    if (check and changed) or oscillating:
         raise click.exceptions.Exit(1)
 
 
