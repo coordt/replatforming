@@ -6,12 +6,13 @@ so `--check` and a real run share it.
 
 `target_state.yaml` is built from the Lineage map: a field takes its `x-origin` value from `tla_info`, a Rule
 or a decided answer, `pending_decision` while an item it waits on is open or stale, else `unknown`.
-ponytail: only these Origin shapes are built; the rest fall back to `pending_decision`/`unknown` until later
-tickets build them:
+Two Origin shapes are built generically from the Lineage map:
 - a field with no `*` or `[*]` above it, or map keys (`*`) that line up with its decision's item ID placeholders;
 - a top-level list of records citing one decision's item ID in `item` (one record per live item).
-Target capabilities (steps 1-2) are built by `_Builder.capabilities`, one per live `capability_disposition` item;
-retired configuration (step 3) by `_Builder.retired_config`, one per decided `remove` config item.
+The rest have a `_Builder` method each: target capabilities (steps 1-2), one per live `capability_disposition`
+item; retired configuration (step 3), one per decided `remove` config item; `networks`; the config lists
+(`key_vault_secrets`, `app_config_keys`, `helm_values`); `workload_identity` and the derived `authorization` fields;
+`flows`. Task-sourced fields (`audience`, `flows`, `deployed_endpoint`) are `pending_task_result` or absent.
 Suggestions (step 4) come from `suggestions.suggest`; `_cascade` loops suggestions -> target state -> suggestions.
 """
 
@@ -46,7 +47,7 @@ from .workload_suggestions import slug
 if TYPE_CHECKING:
     from pathlib import Path
 
-UNKNOWN, PENDING = "unknown", "pending_decision"
+UNKNOWN, PENDING, PENDING_TASK = "unknown", "pending_decision", "pending_task_result"
 LIVE = {"decided", "open", "stale"}
 _TOKENS = re.compile(r"[^.\[\]]+|\[[^\]]*\]")
 
@@ -127,20 +128,24 @@ def build(
     `report` is the Lineage map report's rows for `reference` (`lineage_report(...)["rows"]`).
     """
     status = {did: decision_status(did, decisions[did], dt)[0] for did, dt in catalogs.decision_types.items()}
-    b = _Builder(info, current, decisions, catalogs, reference)
+    builder = _Builder(info, current, decisions, catalogs, reference)
     rows = {r.path: r for r in walk(TargetState).rows}
     proposed = {did for did, s in status.items() if s == "proposed"}
     waits = {r["path"]: {w["decision"] for w in r["waits"]} & proposed for r in report}
     for r in report:
-        b.row(rows[r["path"]], r["kind"], r["value"])
+        builder.row(rows[r["path"]], r["kind"], r["value"])
     for name in TargetState.model_fields:
         if f"{name}[*].item" in rows:
-            b.records(name, [r for p, r in rows.items() if p.startswith(f"{name}[*].")])
-    b.capabilities(catalogs.capabilities)
-    b.retired_config()
-    _fill_gaps(b.doc, rows, waits, proposed, catalogs, info)
+            builder.records(name, [r for p, r in rows.items() if p.startswith(f"{name}[*].")])
+    builder.capabilities(catalogs.capabilities)
+    builder.retired_config()
+    builder.networks()
+    builder.config_lists()
+    builder.identity()
+    builder.flows()
+    _fill_gaps(builder.doc, rows, waits, proposed, catalogs, info)
     try:
-        target = TargetState.model_validate(b.doc | {"meta": {"schema_version": SCHEMA_VERSION}})
+        target = TargetState.model_validate(builder.doc | {"meta": {"schema_version": SCHEMA_VERSION}})
     except ValidationError as e:
         raise PlanError("\n".join(f"target_state: {loc(x['loc'])}: {x['msg']}" for x in e.errors())) from None
     prints = {name: fingerprint(s) for name, s in sorted(slices(target).items())}
@@ -298,6 +303,135 @@ class _Builder:
                 }
             )
         self.doc["retired_config"] = out
+
+    def networks(self) -> None:
+        """Per target environment: the `azure`, `on_prem` and `ckp_cluster` network records.
+
+        tla_info's `azure` VNets, the catalog `on_prem` record when access is required, and on ckp the decided
+        cluster with its catalog subscription and egress ranges.
+
+        Left to `_fill_gaps` while a Decision feeding it (target_platform, business_unit, ckp_cluster) is open or
+        stale, and while `on_prem_access_required` is unknown, since that decides whether `on_prem` is present.
+        """
+        platform, envs = self.doc.get("target_platform"), self.doc.get("environments")
+        feeding = ("target_platform", "business_unit", "ckp_cluster")
+        if not all(map(self._settled, feeding)) or not isinstance(self.info.get("on_prem_access_required"), bool):
+            return
+        if platform not in ("aca", "ckp") or not isinstance(envs, list):
+            return
+        bu = self._decided("business_unit").get(f"business_unit.{self.info['tla']}", {}).get("business_unit_abbr")
+        clusters = self._decided("ckp_cluster")
+        out = {}
+        for env in envs:
+            azure = dig(self.info, ["deployed_networks", env]) or {}
+            records = [{"name": n, "kind": "azure"} | v for n, v in azure.items()]
+            if self.info.get("on_prem_access_required") is True:
+                records += self._rule("networks.yaml", "on_prem", env) or []
+            if platform == "ckp":
+                answer = clusters.get(f"ckp_cluster.{env}")
+                if bu is None or answer is None:
+                    return
+                listed = self._rule("networks.yaml", "ckp_cluster", bu, env) or []
+                found = next((c for c in listed if isinstance(c, dict) and c.get("name") == answer["ckp_cluster"]), {})
+                records.append(
+                    {"name": answer["ckp_cluster"], "kind": "ckp_cluster"}
+                    | {k: answer[k] for k in ("namespace", "hostnames") if k in answer}
+                    | {k: found[k] for k in ("subscription", "egress_ranges") if k in found}
+                )
+            out[env] = records
+        self.doc["networks"] = out
+
+    def config_lists(self) -> None:
+        """`key_vault_secrets` and `app_config_keys` grouped by target_name, and each repository's `helm_values`.
+
+        All `pending_decision` while any config item is open or stale.
+        ponytail: a secret shared by repositories takes the first item's `delivery`; the catalog check flags a clash.
+        """
+        if not self._settled("config"):
+            for v in self.doc.get("application_repos", {}).values():
+                if isinstance(v, dict) and v.get("will_migrate") is True:
+                    v["helm_values"] = PENDING
+            return
+        grouped: dict[str, dict[str, dict[str, Any]]] = {"key_vault_secret": {}, "app_config": {}}
+        for iid, answer in self._decided("config").items():
+            dest, name, repo = answer.get("destination"), answer.get("target_name"), answer.get("repository")
+            envs = answer.get("environments", [])
+            if dest in grouped:
+                fresh: dict[str, Any] = {"items": [], "environments": [], "consumers": []}
+                rec = grouped[dest].setdefault(str(name), fresh)
+                rec.setdefault("delivery", answer.get("delivery"))
+                rec["items"].append(iid)
+                rec["environments"] += [e for e in envs if e not in rec["environments"]]
+                rec["consumers"] += [] if {"repository": repo} in rec["consumers"] else [{"repository": repo}]
+            elif dest == "helm_value" and isinstance(self.doc.get("application_repos", {}).get(repo), dict):
+                values = self.doc["application_repos"][repo].setdefault("helm_values", [])
+                values.append({"key": name, "item": iid, "environments": envs})
+        self.doc["key_vault_secrets"] = [{"name": n} | r for n, r in grouped["key_vault_secret"].items()]
+        self.doc["app_config_keys"] = [
+            {"key": k} | {f: v for f, v in r.items() if f != "delivery"} for k, r in grouped["app_config"].items()
+        ]
+
+    def identity(self) -> None:
+        """`workload_identity` from graph_access per environment, and the derived authorization fields.
+
+        roles, claims, the APIM policies and each environment's token issuer and tenant; audience waits on the
+        entra_onboarding task.
+        """
+        envs = self.doc.get("environments")
+        if not isinstance(envs, list):
+            return
+        if self._settled("graph_access"):
+            access = next(iter(self._decided("graph_access").values()), None)
+            self.doc["workload_identity"] = (
+                {e: {"type": access["calling_identity"]["type"], "permissions": access["permissions"]} for e in envs}
+                if access
+                else {}
+            )
+        authz = self.doc.get("authorization")
+        if not isinstance(authz, dict):
+            return
+        if self._settled("app_roles") and (roles := self._values("app_roles", "app_role", "app_role")):
+            authz["roles"] = roles
+        if self._settled("ldap_attributes") and (claims := self._values("ldap_attributes", "token_claim", "target")):
+            authz["claims"] = claims
+        contract = authz.get("token_contract")
+        if self._settled("token_contract") and isinstance(contract, dict):
+            tenants = {e: self._rule("entra-tenants.yaml", "tenants", e, "tenant") for e in envs}
+            contract["by_environment"] = {
+                e: {"issuer": f"https://login.microsoftonline.com/{t}/v2.0", "audience": PENDING_TASK, "tenant": t}
+                for e, t in tenants.items()
+                if isinstance(t, str)
+            }
+            policies = ["issuer", "audience", "tenant", "allowed_callers"]
+            authz["apim_policies"] = policies + (["required_roles"] if "required_roles" in contract else [])
+
+    def flows(self) -> None:
+        """Every environment's flows wait on its infrastructure_deployed task result.
+
+        ponytail: the run reads no task results yet, so every environment is `pending_task_result`; computing the
+        flows themselves comes with reading `task_results/infrastructure_deployed.yaml`.
+        """
+        envs = self.doc.get("environments")
+        if isinstance(envs, list):
+            self.doc["flows"] = dict.fromkeys(envs, PENDING_TASK)
+
+    def _settled(self, did: str) -> bool:
+        """Is no item of `did` open or stale?"""
+        return not {"open", "stale"} & set(self.items.get(did, {}).values())
+
+    def _decided(self, did: str) -> dict[str, dict]:
+        """The decided answers of `did`, by item ID, in item ID order."""
+        return {iid: self.answers[did][iid] for iid, s in sorted(self.items.get(did, {}).items()) if s == "decided"}
+
+    def _values(self, did: str, disposition: str, field: str) -> list[str]:
+        """The distinct `field` values of `did`'s answers decided `disposition`, sorted."""
+        found = {a.get(field) for a in self._decided(did).values() if a.get("disposition") == disposition}
+        return sorted(v for v in found if isinstance(v, str))
+
+    def _rule(self, file: str, *keys: str) -> Any:
+        """The value at `keys` in reference file `file`, None when the file or the keys are missing."""
+        doc, _, problem = load_rule_file(self.reference, f"{file}#{'.'.join(keys)}")
+        return None if problem else dig(doc, list(keys))
 
     def _contract(self, iid: str, cap: str, mech: str, catalog: dict) -> list[dict] | None:
         """The `capabilities.yaml#contracts.{cap}.{mech}` settings, None when the mechanism needs none."""

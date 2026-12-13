@@ -326,6 +326,246 @@ def test_every_decision_sourced_leaf_accepts_pending_decision():
     assert sorted(set(refused)) == []
 
 
+# --- a fully decided TLA ---
+
+
+def config_answer(name, destination, target_name, **fields):
+    """A decided answer for discovered config key `name` of repo1 in DEV."""
+    answer = {"is_new": False, "repository": "repo1", "name": name, "environments": ["DEV"]}
+    return {f"config.repo1.{name}": answer | {"destination": destination, "target_name": target_name} | fields}
+
+
+CONFIGURATIONS = ["core", "backup_vault", "recovery_vault", "storage", "postgres", "mssql"]
+CONFIGURATIONS += ["windows_vm", "data_factory", "aks", "aca", "apim"]
+EVERY_DECISION = {
+    "will_migrate": {"will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"}},
+    "target_platform": {
+        "target_platform.TST": {
+            "target_platform": "ckp",
+            "environments": ["DEV"],
+            "environment_mapping": {"DEV": "DEV"},
+        }
+    },
+    "business_unit": {"business_unit.TST": {"business_unit_abbr": "PLACEHOLDER-BU"}},
+    "ckp_cluster": {
+        "ckp_cluster.DEV": {
+            "ckp_cluster": "PLACEHOLDER-ckp-dev-cluster",
+            "hostnames": ["orders.dev.example.com"],
+            "namespace": "orders",
+        }
+    },
+    "config": config_answer("db-password", "key_vault_secret", "tst-db-password", delivery="env_var")
+    | config_answer("feature", "app_config", "orders/feature")
+    | config_answer("port", "helm_value", "app.port"),
+    "capability_disposition": {
+        "capability_disposition.directory_lookup": {"disposition": "retain"},
+        "capability_disposition.security": {"disposition": "replace", "mechanism": "entra_id"},
+    },
+    "ldap_attributes": {
+        "ldap_attributes.repo1.objectGUID": {"disposition": "token_claim", "target": "oid"},
+        "ldap_attributes.repo1.mail": {"disposition": "token_claim", "target": "email"},
+        "ldap_attributes.repo1.department": {"disposition": "approved_directory_lookup", "target": "department"},
+    },
+    "graph_access": {
+        "graph_access.TST": {"calling_identity": {"type": "workload_identity"}, "permissions": ["User.ReadBasic.All"]}
+    },
+    "app_roles": {
+        "app_roles.repo1.mmd-services-admin": {
+            "oes_path": "mmd/services/admin",
+            "disposition": "app_role",
+            "app_role": "MMD.Admin",
+        }
+    },
+    "token_contract": {
+        "token_contract.TST": {
+            "token_type": "access_token",
+            "allowed_callers": ["repo2"],
+            "required_roles": ["MMD.Admin"],
+        }
+    },
+    "identity_crosswalk": {"identity_crosswalk.TST": {"from": "objectGUID", "method": "mapping_table"}},
+    "external_user_identity": {"external_user_identity.TST": {"subject_claim": "sub"}},
+    "infrastructure_configurations": {
+        f"infrastructure_configurations.{c}": {"needed": c in ("core", "aks"), "rationale": "decided"}
+        for c in CONFIGURATIONS
+    },
+    "runtime_profile": {"runtime_profile.DEV.repo1": {"instances": 2, "cpu": "1", "memory": "2Gi", "storage": "1Gi"}},
+    "deployment": {
+        "deployment.DEV.repo1": {
+            "workloads": [{"name": "app", "process_type": "web", "image": "registry/app:1", "ports": [8080]}]
+        }
+    },
+    "data_storage": {
+        "data_storage.orders.DEV": {
+            "disposition": "migrate",
+            "target_service": "Azure Database for PostgreSQL",
+            "target_engine_version": "16",
+            "migration_approach": "dump and restore",
+        }
+    },
+    "integrations": {
+        "integrations.settlement-file": {
+            "disposition": "keep",
+            "destinations": {"DEV": {"ip": "192.0.2.10", "ports": [22]}},
+        }
+    },
+}
+DECIDED_INFO = TLA_INFO | {
+    "business_unit_abbr": "PLACEHOLDER-BU",
+    "application_repos": {"repo1": "https://x/repo1"},
+    "on_prem_access_required": True,
+    "deployed_networks": {"DEV": {"tst-dev-vnet": {"subscription": "sub1", "cidr": "10.1.1.0/25"}}},
+}
+DECIDED_CURRENT = CURRENT | {
+    "environments": ["DEV"],
+    "repositories": {
+        "repo1": {
+            "url": "https://x/repo1",
+            "capabilities": [
+                {"capability": "directory_lookup", "mechanisms": ["ldap"], "consumers": [{"file": "a.java"}]},
+                {"capability": "security", "mechanisms": ["oes"], "consumers": [{"file": "s.java"}]},
+            ],
+            "config_items": [
+                {"name": n, "kind": k, "location": n, "access": "env_var", "is_secret": s, "environments": ["DEV"]}
+                for n, k, s in (
+                    ("db-password", "env_var", True),
+                    ("feature", "config_server", False),
+                    ("port", "env_var", False),
+                )
+            ],
+            "ldap_lookups": [{"name": "find-user", "attributes_consumed": ["objectGUID", "mail", "department"]}],
+            "authorization": {
+                "oes_resource_url_map": [{"path": "/admin/**", "oes_path": "mmd/services/admin"}],
+                "resources": [
+                    {
+                        "resource": "/admin",
+                        "actions": [
+                            {"action": "read", "effect": "allow", "subjects": ["x"], "caller_type": "external_user"}
+                        ],
+                    }
+                ],
+            },
+        }
+    },
+    "data_storage": [
+        {
+            "name": "orders",
+            "category": "relational",
+            "engine": "Oracle",
+            "engine_version": "19",
+            "hosting": {"provider": "on-prem", "location": "dc1", "environment": "DEV"},
+            "purpose": "orders",
+            "owner": "dba",
+            "access": {"repo1": "read_write"},
+            "schema_migration": "none",
+        }
+    ],
+    "integrations": [CURRENT["integrations"][0] | {"name": "Settlement File"}],
+    "runtime_profile": {"DEV": {"repo1": {"instances": 2, "cpu": "1", "memory": "2Gi"}}},
+    "deployment": {"DEV": {"repo1": [{"app_name": "app", "manifest_path": "manifest.yml"}]}},
+}
+
+
+def decided_tla(tmp_path):
+    """Run the agent on a TLA where every Decision is made; returns (result, the target_state.yaml text)."""
+    root = tla_repo(tmp_path, **{did: answered(**items) for did, items in EVERY_DECISION.items()})
+    tla = root / "data" / "tst"
+    (tla / "tla_info.yaml").write_text(yaml.safe_dump(DECIDED_INFO))
+    (tla / "current_state.yaml").write_text(yaml.safe_dump(DECIDED_CURRENT))
+    result, _ = target_state(root)
+    out = tla / "target_state.yaml"
+    return result, out.read_text() if out.is_file() else ""
+
+
+def test_a_fully_decided_tla_leaves_no_field_pending_or_unknown(tmp_path):
+    """Every Decision made, every answer giving its values: nothing is `pending_decision` or `unknown`."""
+    result, text = decided_tla(tmp_path)
+    assert result.exit_code == 0, result.output
+    assert "pending_decision" not in text
+    assert "unknown" not in text
+
+
+def test_every_target_state_field_has_an_origin_in_the_lineage_map():
+    """`rp-schema lineage` lists every field with where it comes from: no gaps for the agent to fill."""
+    rows = lineage_report(TargetState, CurrentState, TlaInfo, REFERENCE)["rows"]
+    assert {r["path"] for r in rows} == {r.path for r in walk(TargetState).rows}
+    assert [r["path"] for r in rows if r["kind"] in (None, "gap")] == []
+
+
+def test_networks_come_from_tla_info_the_network_catalog_and_the_ckp_cluster_answer(tmp_path):
+    """VNets from deployed_networks; on_prem from networks.yaml when access is required; the decided cluster."""
+    _, text = decided_tla(tmp_path)
+    assert yaml.safe_load(text)["networks"] == {
+        "DEV": [
+            {"name": "tst-dev-vnet", "kind": "azure", "subscription": "sub1", "cidr": "10.1.1.0/25"},
+            {"name": "PLACEHOLDER-on-prem-dev", "kind": "on_prem", "ranges": ["192.0.2.0/24"]},
+            {
+                "name": "PLACEHOLDER-ckp-dev-cluster",
+                "kind": "ckp_cluster",
+                "namespace": "orders",
+                "subscription": "PLACEHOLDER-subscription",
+                "hostnames": ["orders.dev.example.com"],
+                "egress_ranges": ["192.0.2.128/25"],
+            },
+        ]
+    }
+
+
+def test_config_answers_give_secrets_keys_and_helm_values_citing_their_items(tmp_path):
+    """Each config destination lands in its list, named by target_name, with its environments and consumers."""
+    _, text = decided_tla(tmp_path)
+    ts = yaml.safe_load(text)
+    consumers = [{"repository": "repo1"}]
+    assert ts["key_vault_secrets"] == [
+        {
+            "name": "tst-db-password",
+            "delivery": "env_var",
+            "items": ["config.repo1.db-password"],
+            "environments": ["DEV"],
+            "consumers": consumers,
+        }
+    ]
+    assert ts["app_config_keys"] == [
+        {"key": "orders/feature", "items": ["config.repo1.feature"], "environments": ["DEV"], "consumers": consumers}
+    ]
+    assert ts["application_repos"]["repo1"]["helm_values"] == [
+        {"key": "app.port", "item": "config.repo1.port", "environments": ["DEV"]}
+    ]
+
+
+def test_identity_answers_give_the_workload_identity_and_authorization(tmp_path):
+    """graph_access per environment; roles, claims, APIM policies and per-environment tokens from the answers."""
+    _, text = decided_tla(tmp_path)
+    ts = yaml.safe_load(text)
+    assert ts["workload_identity"] == {"DEV": {"type": "workload_identity", "permissions": ["User.ReadBasic.All"]}}
+    tenant = "00000000-0000-0000-0000-000000000001"
+    assert ts["authorization"] == {
+        "token_contract": {
+            "token_type": "access_token",
+            "allowed_callers": ["repo2"],
+            "required_roles": ["MMD.Admin"],
+            "by_environment": {
+                "DEV": {
+                    "issuer": f"https://login.microsoftonline.com/{tenant}/v2.0",
+                    "audience": "pending_task_result",
+                    "tenant": tenant,
+                }
+            },
+        },
+        "roles": ["MMD.Admin"],
+        "claims": ["email", "oid"],
+        "apim_policies": ["issuer", "audience", "tenant", "allowed_callers", "required_roles"],
+        "identity_crosswalk": {"from": "objectGUID", "to": ["oid", "tid"], "method": "mapping_table"},
+        "external_user_identity": {"subject_claim": "sub"},
+    }
+
+
+def test_flows_wait_on_the_infrastructure_deployed_task_per_environment(tmp_path):
+    """Every environment's flows are `pending_task_result` until infrastructure_deployed reports it."""
+    _, text = decided_tla(tmp_path)
+    assert yaml.safe_load(text)["flows"] == {"DEV": "pending_task_result"}
+
+
 # --- capabilities (#217) ---
 
 LDAP = {"capability": "directory_lookup", "mechanisms": ["ldap"], "consumers": [{"file": "a.java"}]}
