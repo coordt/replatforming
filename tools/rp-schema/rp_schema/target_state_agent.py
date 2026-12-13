@@ -7,10 +7,12 @@ so `--check` and a real run share it.
 `target_state.yaml` is built from the Lineage map: a field takes its `x-origin` value from `tla_info`, a Rule
 or a decided answer, `pending_decision` while an item it waits on is open or stale, else `unknown`.
 ponytail: only these Origin shapes are built; the rest fall back to `pending_decision`/`unknown` until later
-tickets build them (retired configuration #218, suggestions #219):
+tickets build them (suggestions #219):
 - a field with no `*` or `[*]` above it, or map keys (`*`) that line up with its decision's item ID placeholders;
 - a top-level list of records citing one decision's item ID in `item` (one record per live item).
-Target capabilities (steps 1-2) are built by `_Builder.capabilities`, one per live `capability_disposition` item.
+Target capabilities (steps 1-2) are built by `_Builder.capabilities`, one per live `capability_disposition` item;
+retired configuration (step 3) by `_Builder.retired_config`, one per decided `remove` config item.
+`config_removable` is the consumer rule a `remove` config suggestion needs.
 """
 
 import re
@@ -84,6 +86,7 @@ def build(
         if f"{name}[*].item" in rows:
             b.records(name, [r for p, r in rows.items() if p.startswith(f"{name}[*].")])
     b.capabilities(catalogs.capabilities)
+    b.retired_config()
     _fill_gaps(b.doc, rows, waits, proposed, catalogs, info)
     try:
         target = TargetState.model_validate(b.doc | {"meta": {"schema_version": SCHEMA_VERSION}})
@@ -215,6 +218,27 @@ class _Builder:
             out.append({k: v for k, v in rec.items() if v is not None})
         self.doc["capabilities"] = out
 
+    def retired_config(self) -> None:
+        """One record per decided `remove` config item, from its current consumers and the retiring capabilities.
+
+        Open and stale items give no record: until decided, nothing says the item is removed.
+        ponytail: a consumer with no capability is left out, since `FileConsumer.capability` is required.
+        """
+        retiring = {c["capability"] for c in self.doc.get("capabilities", []) if c["status"] == "retire"}
+        out = []
+        for iid, (repo, name), st in self._items("config"):
+            if st != "decided" or self.answers["config"][iid].get("destination") != "remove":
+                continue
+            consumers = [c for c in _consumers(self.current, repo, name) if c.get("capability")]
+            out.append(
+                {
+                    "item": iid,
+                    "retired_capabilities": sorted({c["capability"] for c in consumers} & retiring),
+                    "consumers": consumers,
+                }
+            )
+        self.doc["retired_config"] = out
+
     def _contract(self, iid: str, cap: str, mech: str, catalog: dict) -> list[dict] | None:
         """The `capabilities.yaml#contracts.{cap}.{mech}` settings, None when the mechanism needs none."""
         mechs = _dig(catalog, [cap, "mechanisms"])
@@ -264,6 +288,26 @@ class _Builder:
 
 
 _MISSING = object()
+
+
+def config_removable(consumers: Any, retiring: set[str]) -> bool:
+    """The `remove` rule for a config item: at least one consumer, and every consumer's capability retiring.
+
+    `consumers` is a current_state config item's `consumers`; `retiring` the capability ids decided `retire`.
+    A consumer with no capability, and anything that is not a list of mappings, blocks the suggestion.
+    """
+    return (
+        isinstance(consumers, list)
+        and bool(consumers)
+        and all(isinstance(c, dict) and c.get("capability") in retiring for c in consumers)
+    )
+
+
+def _consumers(current: dict, repo: str, name: str) -> list[dict]:
+    """The `consumers` of current_state config item `name` of `repo`, `[]` when it has none."""
+    items = _dig(current, ["repositories", repo, "config_items"])
+    item = next((i for i in items if i.get("name") == name), {}) if isinstance(items, list) else {}
+    return item.get("consumers") or []
 
 
 def _placeholders(dtype: Any) -> list[str]:

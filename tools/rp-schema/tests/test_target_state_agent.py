@@ -14,6 +14,7 @@ from rp_schema.lineage import holder, walk
 from rp_schema.lineage_report import lineage_report
 from rp_schema.models import CurrentState, TargetState, TlaInfo
 from rp_schema.planner import fingerprint, slices
+from rp_schema.target_state_agent import config_removable
 
 from .test_planner import META, TARGET
 
@@ -438,3 +439,84 @@ def test_slices_cut_each_layer_by_environment_and_migrating_repository():
 def test_no_slices_while_environments_are_pending():
     """Until environments are decided there is nothing to cut by."""
     assert slices(TargetState.model_validate(TARGET | {"environments": "pending_decision"})) == {}
+
+
+# --- retired configuration (#218) ---
+
+RETIRE_LOOKUP = {"capability_disposition.directory_lookup": {"disposition": "retire", "reason": "unused"}}
+
+
+def remove(name, repository="repo1"):
+    """A decided `remove` config answer for `config.{repository}.{name}`."""
+    return {
+        f"config.{repository}.{name}": {
+            "is_new": False,
+            "repository": repository,
+            "name": name,
+            "environments": ["DEV"],
+            "destination": "remove",
+            "reason": "gone",
+        }
+    }
+
+
+def config_repo(tmp_path, config, consumers, disposition=RETIRE_LOOKUP):
+    """A capability_repo whose repo1 has an `ldap-url` config item with these consumers."""
+    root = capability_repo(tmp_path, answered(**disposition), repo1=[LDAP])
+    path = root / "data" / "tst" / "current_state.yaml"
+    current = yaml.safe_load(path.read_text())
+    item = {"name": "ldap-url", "kind": "env_var", "location": "LDAP_URL", "access": "env_var", "is_secret": False}
+    current["repositories"]["repo1"]["config_items"] = [
+        item | {"environments": ["DEV"]} | ({} if consumers is None else {"consumers": consumers})
+    ]
+    path.write_text(yaml.safe_dump(current))
+    (root / "data" / "tst" / "decisions" / "config.json").write_text(json.dumps(config))
+    return root
+
+
+def test_a_decided_remove_gives_a_retired_config_record(tmp_path):
+    """One record per `remove` answer: its consumers, and the retiring capabilities among theirs."""
+    consumers = [{"file": "a.java", "capability": "directory_lookup"}, {"file": "b.java", "capability": "audit"}]
+    root = config_repo(tmp_path, answered(**remove("ldap-url")), consumers)
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["retired_config"] == [
+        {"item": "config.repo1.ldap-url", "retired_capabilities": ["directory_lookup"], "consumers": consumers}
+    ]
+
+
+def test_only_decided_remove_answers_give_records(tmp_path):
+    """An open item or a decided non-remove gives no record; a consumer with no capability is left out."""
+    keep = remove("kept")["config.repo1.kept"] | {"destination": "helm_value", "target_name": "kept"}
+    config = answered(**{"config.repo1.kept": keep}, **remove("ldap-url"), **remove("new-key"))
+    config["suggestions"]["config.repo1.open"] = {}
+    lookup = {"file": "b.java", "capability": "directory_lookup"}
+    root = config_repo(tmp_path, config, [{"file": "a.java"}, lookup])
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["retired_config"] == [
+        {"item": "config.repo1.ldap-url", "retired_capabilities": ["directory_lookup"], "consumers": [lookup]},
+        {"item": "config.repo1.new-key", "retired_capabilities": [], "consumers": []},  # no current record
+    ]
+
+
+RETIRING = {"directory_lookup", "resilience"}
+
+
+@pytest.mark.parametrize(
+    ("consumers", "removable"),
+    [
+        ([{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": "resilience"}], True),
+        ([], False),  # no consumers: maybe a discovery gap
+        (None, False),
+        ([{"file": "a", "capability": "directory_lookup"}, {"file": "b"}], False),  # no capability blocks
+        ([{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": None}], False),
+        ([{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": "data_access"}], False),
+        ("directory_lookup", False),  # malformed: not a list
+        ({"capability": "directory_lookup"}, False),
+        (["directory_lookup"], False),  # malformed: not a list of mappings
+    ],
+)
+def test_config_removable_needs_consumers_that_all_retire(consumers, removable):
+    """The `remove` rule #219 suggests by: >=1 consumer, each with a retiring capability."""
+    assert config_removable(consumers, RETIRING) is removable
