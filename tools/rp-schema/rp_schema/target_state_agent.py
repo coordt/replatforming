@@ -210,11 +210,11 @@ class _Builder:
                 _put(self.doc, tokens, values[0])
         elif kind == "decision":
             did = value.partition(".")[0]
-            for iid, keys, st in self._items(did):
+            for iid, keys, status in self._items(did):
                 if len(keys) == tokens.count("*"):
                     remaining = iter(keys)
                     at = [next(remaining) if t == "*" else t for t in tokens]
-                    self._answer(row, at, iid, value, st)
+                    self._answer(row, at, iid, value, status)
 
     def records(self, name: str, rows: list[Row]) -> None:
         """A top-level list of records, one per live item of the decision its `item` field cites."""
@@ -268,9 +268,9 @@ class _Builder:
             if dig(self.doc, ["application_repos", r, "will_migrate"]) is True
         }
         out = []
-        for iid, (cap,), st in self._items("capability_disposition"):
+        for iid, (cap,), status in self._items("capability_disposition"):
             uses = {r: c["mechanisms"] for r, cs in migrating.items() for c in cs if c["capability"] == cap}
-            answer = self.answers["capability_disposition"][iid] if st == "decided" else {}
+            answer = self.answers["capability_disposition"][iid] if status == "decided" else {}
             rec: dict[str, Any] = {
                 "capability": cap,
                 "status": answer.get("disposition", PENDING),
@@ -291,8 +291,8 @@ class _Builder:
         """
         retiring = {c["capability"] for c in self.doc.get("capabilities", []) if c["status"] == "retire"}
         out = []
-        for iid, (repo, name), st in self._items("config"):
-            if st != "decided" or self.answers["config"][iid].get("destination") != "remove":
+        for iid, (repo, name), status in self._items("config"):
+            if status != "decided" or self.answers["config"][iid].get("destination") != "remove":
                 continue
             consumers = [c for c in _consumers(self.current, repo, name) if c.get("capability")]
             out.append(
