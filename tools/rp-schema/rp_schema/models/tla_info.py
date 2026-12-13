@@ -64,13 +64,6 @@ class TlaInfo(Model):
     dr_tier: Literal[0, 1, 2, 3, 4] = Field(description="Disaster recovery tier, from 0 to 4.")
     app_owner: str = Field(description="Application owner.", examples=["Alice Smith"])
     app_architect: str = Field(description="Application architect.", examples=["Bob Chambers"])
-    open_questions_url: str = Field(
-        description=(
-            "URL of the ticket whose linked tickets are the questions that must be resolved before the target "
-            "state can be fully populated. The phase gate checks that they are closed."
-        ),
-        examples=["https://github.com/example/replatforming/issues/30"],
-    )
     health_notifications: list[HealthNotification] = Field(
         description="Name and email records for recipients of health notifications."
     )

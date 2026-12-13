@@ -6376,14 +6376,6 @@
           "title": "App Architect",
           "type": "string"
         },
-        "open_questions_url": {
-          "description": "URL of the ticket whose linked tickets are the questions that must be resolved before the target state can be fully populated. The phase gate checks that they are closed.",
-          "examples": [
-            "https://github.com/example/replatforming/issues/30"
-          ],
-          "title": "Open Questions Url",
-          "type": "string"
-        },
         "health_notifications": {
           "description": "Name and email records for recipients of health notifications.",
           "items": {
@@ -6486,7 +6478,6 @@
         "dr_tier",
         "app_owner",
         "app_architect",
-        "open_questions_url",
         "health_notifications",
         "application_repos",
         "infrastructure_repos",

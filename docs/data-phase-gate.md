@@ -69,8 +69,7 @@ Discovery is complete for the TLA when:
 2. `target_state.yaml` has no empty, `unknown`, or `pending_decision` values,
    and every layer has passed in every environment.
    `pending_task_result` values are allowed, because they only exist after migration work.
-3. Every open question linked from `open_questions_url` is closed.
-4. Every capability evidence file `evidence/capability-<id-with-dashes>.md` has an evidence block with no `unknown`
+3. Every capability evidence file `evidence/capability-<id-with-dashes>.md` has an evidence block with no `unknown`
    `applicability` or `activation` (ADR 0022, [Capability evidence](flow-discovery.md#capability-evidence)).
    A missing or malformed block is a gate failure.
 

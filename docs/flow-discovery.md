@@ -19,7 +19,7 @@ Discovery is a loop with four stages:
    As target-state slices settle, readiness evidence is compared against them.
    A finding that changes a suggestion makes the affected items stale and returns discovery to stage 3.
 
-Discovery is done when all Decisions are made, the target state has no unknowns, and every open question is closed.
+Discovery is done when all Decisions are made and neither the target state nor capability evidence has unknowns.
 See [Discovery complete](data-phase-gate.md#discovery-complete).
 
 ![Discovery loop in four stages: evidence is extracted into the current state, the target-state agent evolves the target state and decisions until the phase gate settles a slice, and readiness findings that change a suggestion send decisions back to the agent](images/discovery-loop.drawio.svg)
@@ -168,7 +168,8 @@ Planning later uses `readiness.yaml` to decide whether each task's work is neede
 A decision item is a choice a human must make about the discovered current state,
 and a Decision holds the items of one decision type.
 The target-state agent may suggest an answer, but the human has the final say.
-Open questions (`open_questions_url`) are different: they are gaps in discovery, not decision items.
+A missing fact is different: it is recorded as an `unknown` value, not a decision item,
+and the phase gate fails until evidence fills it.
 
 - Decision types are defined in the catalog, [reference/decisions.yaml](../reference/decisions.yaml).
   The files, statuses, fingerprints, and cascade cap are in [Decisions](data-decisions.md).
