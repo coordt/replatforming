@@ -67,7 +67,11 @@ def test_app_roles_are_named_by_the_naming_function_once_per_oes_path(tmp_path):
 
 @pytest.mark.parametrize(
     ("oes_path", "app_role"),
-    [("mmd/admin", "MMD.Admin"), ("mmd/services/bulk-load", "MMD.BulkLoad"), ("mmd/jobs/run", "MMD.JobsRun")],
+    [
+        pytest.param("mmd/admin", "MMD.Admin", id="prefix-then-name"),
+        pytest.param("mmd/services/bulk-load", "MMD.BulkLoad", id="services-dropped-hyphens-pascal-cased"),
+        pytest.param("mmd/jobs/run", "MMD.JobsRun", id="segments-joined"),
+    ],
 )
 def test_app_role_naming_matches_the_reference_table(tmp_path, oes_path, app_role):
     """The worked examples in reference/app-role-naming.md."""
@@ -86,8 +90,10 @@ def lookup(target):
 @pytest.mark.parametrize(
     ("platform", "targets", "identity", "permission"),
     [
-        ("ckp", ["mail", "displayName"], "workload_identity", "User.ReadBasic.All"),
-        ("aca", ["mail", "department"], "system_assigned", "User.Read.All"),
+        pytest.param(
+            "ckp", ["mail", "displayName"], "workload_identity", "User.ReadBasic.All", id="ckp-basic-properties"
+        ),
+        pytest.param("aca", ["mail", "department"], "system_assigned", "User.Read.All", id="aca-other-property"),
     ],
 )
 def test_graph_access_follows_the_platform_and_the_consumed_properties(
@@ -139,11 +145,11 @@ def app(**fields):
 @pytest.mark.parametrize(
     ("apps", "raised"),
     [
-        ([app(routes=[{"route": "a.example.com"}])], True),
-        ([app(routes=[{"route": "a.example.com", "protocol": "http2"}])], True),
-        ([app(routes=[{"route": "a.example.com", "protocol": "tcp"}])], False),
-        ([app(routes=[{"route": "a.example.com"}], no_route=True)], False),
-        ([app()], False),
+        pytest.param([app(routes=[{"route": "a.example.com"}])], True, id="http-route-raises"),
+        pytest.param([app(routes=[{"route": "a.example.com", "protocol": "http2"}])], True, id="http2-route-raises"),
+        pytest.param([app(routes=[{"route": "a.example.com", "protocol": "tcp"}])], False, id="tcp-route-does-not"),
+        pytest.param([app(routes=[{"route": "a.example.com"}], no_route=True)], False, id="no-route-does-not"),
+        pytest.param([app()], False, id="no-routes-does-not"),
     ],
 )
 def test_token_contract_is_raised_by_an_http_route_with_no_app_roles(tmp_path, apps, raised):
@@ -231,7 +237,14 @@ def test_the_identity_cascade_settles_in_one_run(tmp_path):
 
 @pytest.mark.parametrize(
     "attribute_map",
-    ["5", "[1, 2]", "attributes: 5", "attributes: {mail: 5, department: {claim: 7, graph_property: [x]}}"],
+    [
+        pytest.param("5", id="malformed-scalar"),
+        pytest.param("[1, 2]", id="malformed-list"),
+        pytest.param("attributes: 5", id="malformed-attributes-scalar"),
+        pytest.param(
+            "attributes: {mail: 5, department: {claim: 7, graph_property: [x]}}", id="malformed-attribute-entries"
+        ),
+    ],
 )
 def test_a_malformed_attribute_map_gives_no_suggestion_and_does_not_crash(tmp_path, attribute_map):
     """A wrong-shaped reference/ldap-attribute-map.yaml leaves every ldap_attributes item without a suggestion."""

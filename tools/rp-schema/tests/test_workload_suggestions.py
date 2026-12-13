@@ -189,10 +189,10 @@ def test_metadata_copies_and_needs_decision_and_unsupported_attributes_leave_fie
 @pytest.mark.parametrize(
     "current",
     [
-        {"deployment": {"DEV": {"repo1": 5}}},
-        {"deployment": {"DEV": {"repo1": [{"app_name": "x"}]}}},
-        {"runtime_profile": {"DEV": {"repo1": {"cpu": "1"}}}},
-        {"runtime_profile": {"DEV": "big"}},
+        pytest.param({"deployment": {"DEV": {"repo1": 5}}}, id="malformed-deployment-apps-scalar"),
+        pytest.param({"deployment": {"DEV": {"repo1": [{"app_name": "x"}]}}}, id="invalid-app-missing-manifest"),
+        pytest.param({"runtime_profile": {"DEV": {"repo1": {"cpu": "1"}}}}, id="invalid-sizing-missing-fields"),
+        pytest.param({"runtime_profile": {"DEV": "big"}}, id="malformed-runtime-profile-scalar"),
     ],
 )
 def test_malformed_current_state_fails_cleanly_naming_the_file(tmp_path, current):

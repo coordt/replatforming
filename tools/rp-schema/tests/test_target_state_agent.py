@@ -261,7 +261,14 @@ def test_a_hand_formatted_answer_is_kept_and_rewritten_canonically(tmp_path):
     assert target_state(root, "--check")[0].exit_code == 0
 
 
-@pytest.mark.parametrize("name", ["target_state.yaml", "plan.yaml", "decisions/will_migrate.json"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("target_state.yaml", id="target-state"),
+        pytest.param("plan.yaml", id="plan"),
+        pytest.param("decisions/will_migrate.json", id="decision-file"),
+    ],
+)
 def test_check_writes_nothing_and_fails_on_any_stale_output(tmp_path, name):
     """`--check` passes right after a run, and names the one output that changed since."""
     root = tla_repo(tmp_path)
@@ -285,8 +292,26 @@ def test_check_on_a_first_run_fails_and_writes_nothing(tmp_path):
     assert list((root / "data" / "tst" / "decisions").iterdir()) == []
 
 
-@pytest.mark.parametrize("name", ["tla_info.yaml", "current_state.yaml", "readiness.yaml", "decisions/config.json"])
-@pytest.mark.parametrize("text", [None, "null", "5", "[1, 2]", "{", "{meta: {schema_version: 1}}"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        pytest.param("tla_info.yaml", id="tla-info"),
+        pytest.param("current_state.yaml", id="current-state"),
+        pytest.param("readiness.yaml", id="readiness"),
+        pytest.param("decisions/config.json", id="decision-file"),
+    ],
+)
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(None, id="missing"),
+        pytest.param("null", id="malformed-null"),
+        pytest.param("5", id="malformed-scalar"),
+        pytest.param("[1, 2]", id="malformed-list"),
+        pytest.param("{", id="malformed-unparsable"),
+        pytest.param("{meta: {schema_version: 1}}", id="invalid-model"),
+    ],
+)
 def test_malformed_input_fails_naming_the_file_and_writes_nothing(tmp_path, name, text):
     """A missing, null, scalar, non-mapping, unparsable or invalid input names itself; nothing is written."""
     if text is None and name.startswith("decisions/"):
@@ -672,16 +697,23 @@ def test_an_open_or_stale_disposition_makes_the_status_pending_decision(tmp_path
 @pytest.mark.parametrize(
     ("mechanism", "contracts", "message"),
     [
-        (
+        pytest.param(
             "graph_sdk",
             None,
             "decisions/capability_disposition.json: capability_disposition.directory_lookup: mechanism",
+            id="mechanism-not-in-catalog",
         ),
-        ("microsoft_graph", "5", "capabilities.yaml: contracts.directory_lookup.microsoft_graph: "),
-        (
+        pytest.param(
+            "microsoft_graph",
+            "5",
+            "capabilities.yaml: contracts.directory_lookup.microsoft_graph: ",
+            id="malformed-contract-scalar",
+        ),
+        pytest.param(
             "microsoft_graph",
             "[{setting: x}]",
             "capabilities.yaml: contracts.directory_lookup.microsoft_graph: 0.purpose",
+            id="malformed-contract-setting-missing-purpose",
         ),
     ],
 )
@@ -786,15 +818,29 @@ RETIRING = {"directory_lookup", "resilience"}
 @pytest.mark.parametrize(
     ("consumers", "removable"),
     [
-        ([{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": "resilience"}], True),
-        ([], False),  # no consumers: maybe a discovery gap
-        (None, False),
-        ([{"file": "a", "capability": "directory_lookup"}, {"file": "b"}], False),  # no capability blocks
-        ([{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": None}], False),
-        ([{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": "data_access"}], False),
-        ("directory_lookup", False),  # malformed: not a list
-        ({"capability": "directory_lookup"}, False),
-        (["directory_lookup"], False),  # malformed: not a list of mappings
+        pytest.param(
+            [{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": "resilience"}],
+            True,
+            id="every-consumer-retires",
+        ),
+        pytest.param([], False, id="no-consumers-maybe-a-discovery-gap"),
+        pytest.param(None, False, id="consumers-absent"),
+        pytest.param(
+            [{"file": "a", "capability": "directory_lookup"}, {"file": "b"}], False, id="no-capability-blocks"
+        ),
+        pytest.param(
+            [{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": None}],
+            False,
+            id="null-capability-blocks",
+        ),
+        pytest.param(
+            [{"file": "a", "capability": "directory_lookup"}, {"file": "b", "capability": "data_access"}],
+            False,
+            id="one-consumer-not-retiring",
+        ),
+        pytest.param("directory_lookup", False, id="malformed-not-a-list"),
+        pytest.param({"capability": "directory_lookup"}, False, id="malformed-a-mapping"),
+        pytest.param(["directory_lookup"], False, id="malformed-not-a-list-of-mappings"),
     ],
 )
 def test_config_removable_needs_consumers_that_all_retire(consumers, removable):

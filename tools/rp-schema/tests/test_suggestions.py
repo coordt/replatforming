@@ -550,17 +550,27 @@ def test_suggestions_read_the_target_state_rebuilt_each_round(tmp_path, monkeypa
 @pytest.mark.parametrize(
     ("file", "edit"),
     [
-        ("decisions.yaml", {"for_each": 5}),
-        ("decisions.yaml", {"when": "always"}),
-        ("decisions.yaml", {"when": [5, {"decided": "x"}]}),
-        ("decisions.yaml", {"item_id": None}),
-        ("decisions.yaml", {"item_id": "integrations.{nope}"}),
-        ("infrastructure-configurations.yaml", "5"),
-        ("infrastructure-configurations.yaml", "[1, 2]"),
-        ("infrastructure-configurations.yaml", "configurations: {core: {requires: 5}}"),
-        ("capabilities.yaml", "capabilities: {directory_lookup: {suggestion: 5}}"),
-        ("capabilities.yaml", "capabilities: {directory_lookup: {suggestion: {colour: red}}}"),
-        ("networks.yaml", "ckp_cluster: 5"),
+        pytest.param("decisions.yaml", {"for_each": 5}, id="malformed-for-each-scalar"),
+        pytest.param("decisions.yaml", {"when": "always"}, id="malformed-when-scalar"),
+        pytest.param("decisions.yaml", {"when": [5, {"decided": "x"}]}, id="malformed-when-entries"),
+        pytest.param("decisions.yaml", {"item_id": None}, id="malformed-item-id-null"),
+        pytest.param("decisions.yaml", {"item_id": "integrations.{nope}"}, id="item-id-unbound-placeholder"),
+        pytest.param("infrastructure-configurations.yaml", "5", id="malformed-configurations-file-scalar"),
+        pytest.param("infrastructure-configurations.yaml", "[1, 2]", id="malformed-configurations-file-list"),
+        pytest.param(
+            "infrastructure-configurations.yaml",
+            "configurations: {core: {requires: 5}}",
+            id="malformed-requires-scalar",
+        ),
+        pytest.param(
+            "capabilities.yaml", "capabilities: {directory_lookup: {suggestion: 5}}", id="malformed-suggestion-scalar"
+        ),
+        pytest.param(
+            "capabilities.yaml",
+            "capabilities: {directory_lookup: {suggestion: {colour: red}}}",
+            id="suggestion-field-no-item-has",
+        ),
+        pytest.param("networks.yaml", "ckp_cluster: 5", id="malformed-ckp-cluster-scalar"),
     ],
 )
 def test_a_malformed_trigger_or_reference_file_raises_no_items_and_does_not_crash(tmp_path, file, edit):
