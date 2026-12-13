@@ -21,9 +21,19 @@ MIGRATE = answered(
 DECIDED = {"target_platform": answered(**{"target_platform.TST": PLATFORM}), "will_migrate": MIGRATE}
 
 
-def suggestions(root, did):
-    """The `suggestions` map of `decisions/<did>.json`."""
+def written(root, did):
+    """The `suggestions` map of `decisions/<did>.json`, as written."""
     return json.loads((root / "data" / "tst" / "decisions" / f"{did}.json").read_text())["suggestions"]
+
+
+def suggestions(root, did):
+    """The suggested fields of `decisions/<did>.json`, by item ID, without `raised_by`."""
+    return {i: {k: v for k, v in s.items() if k != "raised_by"} for i, s in written(root, did).items()}
+
+
+def inputs(root, did):
+    """Each suggestion's `raised_by.inputs`, by item ID."""
+    return {i: s["raised_by"]["inputs"] for i, s in written(root, did).items()}
 
 
 def with_current(root, **fields):
@@ -76,10 +86,59 @@ def test_a_judgment_field_keeps_its_value_when_the_suggestion_has_a_reason(tmp_p
         business_unit=suggested(**{"business_unit.TST": {"business_unit_abbr": "OTHER"}}),  # no reason
     )
     run(root)
-    assert suggestions(root, "target_platform") == {
-        "target_platform.TST": judged | {"environments": ["DEV", "PROD"], "environment_mapping": PLATFORM_MAP}
+    assert written(root, "target_platform") == {
+        "target_platform.TST": judged
+        | {
+            "environments": ["DEV", "PROD"],
+            "environment_mapping": PLATFORM_MAP,
+            "raised_by": {"inputs": ["current_state.environments", "evidence/platform.md"]},
+        }
     }
     assert suggestions(root, "business_unit") == {"business_unit.TST": {"business_unit_abbr": "TEST"}}
+
+
+# --- raised_by ---
+
+
+def test_every_suggestion_names_the_inputs_behind_it(tmp_path):
+    """Item IDs it waits on, and the current_state and tla_info fields it reads."""
+    accepted_repo1 = accepted({"will_migrate": True, "mirror_repo_url": "create"}, {"mirror_repo_url": "create"})
+    root = tla_repo(tmp_path, **DECIDED | {"will_migrate": answers(**{"will_migrate.repo1": accepted_repo1})})
+    with_current(root, repositories=repos(repo1={"config_items": [config_item("port")]}))
+    run(root)
+    assert inputs(root, "will_migrate") == {
+        "will_migrate.repo1": ["tla_info.application_repos.repo1"],
+        "will_migrate.repo2": ["tla_info.application_repos.repo2"],
+    }
+    assert inputs(root, "business_unit") == {"business_unit.TST": ["tla_info.business_unit_abbr"]}
+    assert inputs(root, "config") == {
+        "config.repo1.port": [
+            "current_state.repositories.repo1.config_items.port",
+            "target_platform.TST",
+            "will_migrate.repo1",
+        ]
+    }
+    assert inputs(root, "integrations") == {
+        "integrations.settlement": ["current_state.integrations.settlement", "target_platform.TST"]
+    }
+
+
+def test_a_judgment_item_keeps_the_evidence_files_the_skill_listed_even_without_a_reason(tmp_path):
+    """The skill may list evidence without overriding; evidence on any other item is the command's to drop."""
+    evidence = {"raised_by": {"inputs": ["evidence/bu.md"]}}
+    root = tla_repo(
+        tmp_path,
+        business_unit=suggested(**{"business_unit.TST": {"business_unit_abbr": "OTHER"} | evidence}),
+        will_migrate=suggested(**{"will_migrate.repo1": evidence}),
+    )
+    run(root)
+    assert written(root, "business_unit") == {
+        "business_unit.TST": {
+            "business_unit_abbr": "TEST",
+            "raised_by": {"inputs": ["evidence/bu.md", "tla_info.business_unit_abbr"]},
+        }
+    }
+    assert inputs(root, "will_migrate")["will_migrate.repo1"] == ["tla_info.application_repos.repo1"]
 
 
 @pytest.mark.parametrize(
@@ -219,6 +278,7 @@ def test_config_destinations_follow_secrecy_kind_and_retiring_consumers(tmp_path
         "config.repo1.ldap-url": item("ldap-url", destination="remove"),
         "config.repo1.mixed": item("mixed", destination="helm_value"),
     }  # repo2 does not migrate
+    assert "capability_disposition.directory_lookup" in inputs(root, "config")["config.repo1.ldap-url"]
 
 
 def test_a_decided_replace_mechanism_adds_its_required_contract_settings_as_new_items(tmp_path):
@@ -250,6 +310,12 @@ def test_a_decided_replace_mechanism_adds_its_required_contract_settings_as_new_
         }
         for s in ("authority", "graph_host", "scope")  # client_id is not required
     }
+    assert inputs(root, "config")["config.repo1.scope"] == [
+        "capability_disposition.directory_lookup",
+        "current_state.repositories.repo1.capabilities",
+        "ldap_attributes.repo1.department",
+        "target_platform.TST",
+    ]
 
 
 # --- per-item types ---

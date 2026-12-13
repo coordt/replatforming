@@ -2,7 +2,7 @@
 
 import pytest
 
-from .test_suggestions import MIGRATE, repos, run, suggestions, with_current
+from .test_suggestions import MIGRATE, inputs, repos, run, suggestions, with_current
 from .test_target_state_agent import PLATFORM, answered, target_state, tla_repo
 
 ENVS = {"environments": ["DEV", "QA", "PROD"], "environment_mapping": {"DEV": "DEV", "QA": "new", "PROD": "PROD"}}
@@ -42,6 +42,7 @@ def test_runtime_profile_is_sized_from_the_mapped_current_environment(tmp_path):
         },
         "runtime_profile.QA.repo1": {},
     }
+    assert "current_state.runtime_profile.DEV.repo1" in inputs(root, "runtime_profile")["runtime_profile.DEV.repo1"]
 
 
 CKP = {"target_platform": "ckp"}

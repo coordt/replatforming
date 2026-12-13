@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from .models import CurrentState, TlaInfo
 
 ROUNDS = 3
-KEPT = ("reason", "raised_by")  # what the judgment skill writes alongside a kept value
 
 
 class Ctx:
@@ -58,9 +57,15 @@ class Ctx:
         """The decided answer of item `iid`, `{}` when it is not decided."""
         return self.answers.get(iid, {})
 
-    def of_type(self, did: str) -> list[dict]:
-        """The decided answers of decision type `did`."""
-        return [a for i, a in sorted(self.answers.items()) if i.startswith(f"{did}.")]
+    def of_type(self, did: str) -> dict[str, dict]:
+        """The decided answers of decision type `did`, by item ID."""
+        return {i: a for i, a in sorted(self.answers.items()) if i.startswith(f"{did}.")}
+
+    def capabilities(self, disposition: str) -> dict[str, dict]:
+        """The capabilities decided `disposition`, by capability id, with their answers."""
+        prefix = "capability_disposition."
+        decided = self.of_type("capability_disposition")
+        return {i.removeprefix(prefix): a for i, a in decided.items() if a.get("disposition") == disposition}
 
     @property
     def platform(self) -> dict:
@@ -100,7 +105,7 @@ class Hook(NamedTuple):
 
     `suggest` gives one item's fields from its bindings (`{}` is "no suggestion"). `when` holds the type's prose
     conditions (`when: data:`, or a restriction its trigger description states). `more` adds items no `for_each`
-    reaches, by item ID.
+    reaches, by item ID. Fields may carry `raised_by` (see `inputs`) for what the hook read beyond the trigger.
     """
 
     suggest: Callable[[Ctx, Bound], dict]
@@ -116,10 +121,34 @@ def suggest(ctx: Ctx) -> dict[str, dict[str, dict]]:
         if hook is None:  # ponytail: #222 and #223 add these types' hooks
             out[did] = ctx.existing.get(did, {})
             continue
-        items = {i: hook.suggest(ctx, b) for i, b in expand(dtype, ctx, hook).items()}
+        raised = expand(dtype, ctx, hook)
+        items = {i: hook.suggest(ctx, bound) for i, (bound, _) in raised.items()}
         items |= {i: f for i, f in hook.more(ctx).items() if i not in items}
-        out[did] = {i: _keep(ctx, did, i, f) for i, f in sorted(items.items()) if i not in ctx.by_hand}
+        out[did] = {
+            i: _raised_by(ctx, did, i, _keep(ctx, did, i, f), raised[i][1] if i in raised else set())
+            for i, f in sorted(items.items())
+            if i not in ctx.by_hand
+        }
     return out
+
+
+def inputs(*names: str) -> dict:
+    """A hook's `raised_by` for the item IDs and current_state or tla_info fields it read beyond the trigger."""
+    return {"raised_by": {"inputs": list(names)}}
+
+
+def _raised_by(ctx: Ctx, did: str, iid: str, fields: dict, trigger: set[str]) -> dict:
+    """`fields` with `raised_by.inputs`: what the trigger and the hook read.
+
+    A judgment item also keeps the evidence files its existing suggestion lists: the judgment skill may list
+    evidence without overriding.
+    """
+    hook = fields.pop("raised_by", {}).get("inputs", [])
+    listed = _dig(ctx.existing, [did, iid, "raised_by", "inputs"]) if judgment_fields(iid) else None
+    evidence = (
+        [i for i in listed if isinstance(i, str) and i.startswith("evidence/")] if isinstance(listed, list) else []
+    )
+    return fields | {"raised_by": {"inputs": sorted({*trigger, *hook, *evidence})}}
 
 
 def settle(
@@ -169,7 +198,7 @@ def _keep(ctx: Ctx, did: str, iid: str, fields: dict) -> dict:
     old = ctx.existing.get(did, {}).get(iid, {})
     if not keep or "reason" not in old:
         return fields
-    return fields | {k: old[k] for k in (*keep, *KEPT) if k in old}
+    return fields | {k: old[k] for k in (*keep, "reason") if k in old}
 
 
 def _dump(items: dict[str, DecisionItem]) -> dict[str, dict]:
@@ -179,27 +208,52 @@ def _dump(items: dict[str, DecisionItem]) -> dict[str, dict]:
 # --- trigger expander ---
 
 
-def expand(dtype: Any, ctx: Ctx, hook: Hook) -> dict[str, Bound]:
-    """Item ID -> bindings for every item the type's `trigger` raises. A malformed trigger raises none."""
+def expand(dtype: Any, ctx: Ctx, hook: Hook) -> dict[str, tuple[Bound, set[str]]]:
+    """Item ID -> (bindings, inputs) for every item the type's `trigger` raises. A malformed trigger raises none.
+
+    The inputs are the current_state and tla_info members and the decided item IDs the trigger read, over every
+    binding that raises the item (one capability in two repositories is one item).
+    """
     trigger = dtype.get("trigger") if isinstance(dtype, dict) else None
     if not isinstance(trigger, dict) or not isinstance(trigger.get("for_each"), str):
         return {}
     when = trigger.get("when") or []
+    sources = [s.strip() for s in trigger["for_each"].split(" x ")]
     combos: list[Bound] = [{}]
-    for source in trigger["for_each"].split(" x "):
-        combos = [c | b for c in combos for b in _source(source.strip(), ctx)]
-    out: dict[str, Bound] = {}
-    for b in combos:
-        iid = _format(trigger.get("item_id"), b | {"tla": ctx.tla})
+    for source in sources:
+        combos = [c | b for c in combos for b in _source(source, ctx)]
+    out: dict[str, tuple[Bound, set[str]]] = {}
+    for bound in combos:
+        iid = _format(trigger.get("item_id"), bound | {"tla": ctx.tla})
         if (
             iid
-            and iid not in out
             and isinstance(when, list)
-            and all(_holds(w, b, ctx) for w in when)
-            and hook.when(ctx, b)
+            and all(_holds(w, bound, ctx) for w in when)
+            and (iid in out or hook.when(ctx, bound))
         ):
-            out[iid] = b
+            seen = {i for s in sources for i in _read(s, bound, ctx)}
+            seen |= {i for w in when if (i := _waits_on(w, bound, ctx))}
+            out.setdefault(iid, (bound, set()))[1].update(seen)
     return out
+
+
+def _read(source: str, bound: Bound, ctx: Ctx) -> list[str]:
+    """What one `for_each` source read for `bound`.
+
+    Its current_state or tla_info member, or the decided item IDs
+    of a decision type source. Reference files are not inputs.
+    """
+    path, _, name = source.partition(" as ")
+    head = path.split(".")[0]
+    if head in ("current_state", "tla_info"):
+        return [f"{_format(path, bound)}.{bound[name]}"]
+    return [] if source == "tla" or "#" in path else list(ctx.of_type(head))
+
+
+def _waits_on(cond: Any, bound: Bound, ctx: Ctx) -> str | None:
+    """The item ID a `decided:` condition reads, None for a `data:` one."""
+    d = cond.get("decided") if isinstance(cond, dict) else None
+    return _format(d.get("item"), bound | {"tla": ctx.tla}) if isinstance(d, dict) else None
 
 
 def _source(source: str, ctx: Ctx) -> list[Bound]:
@@ -212,7 +266,7 @@ def _source(source: str, ctx: Ctx) -> list[Bound]:
         root, tokens = ctx.file(file), inner.split(".")
     else:
         head, *tokens = path.split(".")
-        root = {"tla_info": ctx.info, "current_state": ctx.current}.get(head, ctx.of_type(head))
+        root = {"tla_info": ctx.info, "current_state": ctx.current}.get(head, list(ctx.of_type(head).values()))
     out = []
     for value, b in _walk(root, tokens, {}):
         if isinstance(value, dict):
@@ -286,13 +340,14 @@ def _holds(cond: Any, b: Bound, ctx: Ctx) -> bool:
 
 def _target_platform(ctx: Ctx, _b: Bound) -> dict:
     envs = [e for e in ctx.current.get("environments") or [] if isinstance(e, str)]
-    out: dict[str, Any] = {"target_platform": "ckp"}
+    out: dict[str, Any] = {"target_platform": "ckp"} | inputs("current_state.environments")
     return out | ({"environments": envs, "environment_mapping": {e: e for e in envs}} if envs else {})
 
 
 def _business_unit(ctx: Ctx, _b: Bound) -> dict:
     abbr = ctx.info.get("business_unit_abbr")
-    return {"business_unit_abbr": abbr} if isinstance(abbr, str) and abbr != "unknown" else {}
+    found = {"business_unit_abbr": abbr} if isinstance(abbr, str) and abbr != "unknown" else {}
+    return found | inputs("tla_info.business_unit_abbr")
 
 
 def _ckp_cluster(ctx: Ctx, b: Bound) -> dict:
@@ -315,13 +370,10 @@ def _config(ctx: Ctx, b: Bound) -> dict:
     out: dict[str, Any] = {"is_new": False, "repository": repo, "name": name}
     if envs := ctx.translate(rec.get("environments")):
         out["environments"] = envs
-    retiring = {
-        i.removeprefix("capability_disposition.")
-        for i, a in ctx.answers.items()
-        if i.startswith("capability_disposition.") and a.get("disposition") == "retire"
-    }
-    if config_removable(rec.get("consumers"), retiring):
-        out["destination"] = "remove"
+    if config_removable(rec.get("consumers"), set(ctx.capabilities("retire"))):
+        out |= {"destination": "remove"} | inputs(
+            *(f"capability_disposition.{c['capability']}" for c in rec["consumers"])
+        )
     elif rec.get("is_secret") is True:
         out["destination"] = "key_vault_secret"
     elif rec.get("is_secret") is False:
@@ -339,10 +391,8 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
     if not envs:
         return {}
     out = {}
-    for iid, answer in sorted(ctx.answers.items()):
-        if not iid.startswith("capability_disposition.") or answer.get("disposition") != "replace":
-            continue
-        cap, mech = iid.removeprefix("capability_disposition."), answer.get("mechanism")
+    for cap, answer in ctx.capabilities("replace").items():
+        mech = answer.get("mechanism")
         settings = _dig(ctx.file("capabilities.yaml"), ["contracts", cap, mech])
         extra = {"client_id"} if cap == "directory_lookup" and identity.user_assigned(ctx) else set()
         names = [
@@ -357,8 +407,11 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
             caps = caps if isinstance(caps, list) else []
             if not any(isinstance(c, dict) and c.get("capability") == cap for c in caps):
                 continue
-            if cap == "directory_lookup" and repo not in identity.lookup_repos(ctx):
+            lookups = identity.lookups(ctx, repo) if cap == "directory_lookup" else []
+            if cap == "directory_lookup" and not lookups:
                 continue
+            read = [f"capability_disposition.{cap}", f"current_state.repositories.{repo}.capabilities", *lookups]
+            read += [f"target_platform.{ctx.tla}"] + ([f"graph_access.{ctx.tla}"] if extra else [])
             for name in names:
                 out[f"config.{repo}.{name}"] = {
                     "is_new": True,
@@ -366,7 +419,7 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
                     "name": name,
                     "environments": envs,
                     "reason": f"required by the {mech} contract of the {cap} capability",
-                }
+                } | inputs(*read)
     return out
 
 
@@ -375,36 +428,38 @@ def _capability_disposition(ctx: Ctx, b: Bound) -> dict:
     return dict(s) if isinstance(s, dict) else {}
 
 
-def _lookups_consume_directory_key(ctx: Ctx, _b: Bound) -> bool:
-    """identity_crosswalk's `data:`: a migrating lookup consumes the old directory key.
+def _directory_key_lookups(ctx: Ctx) -> list[str]:
+    """identity_crosswalk's `data:`, as the migrating repositories' lookups that consume the old directory key.
 
     ponytail: the old directory key is objectGUID (reference/ldap-entra-reference.md).
     """
-    for r in ctx.repos().values():
+    out = []
+    for repo, r in ctx.repos().items():
         lookups = r.get("ldap_lookups")
         for lookup in lookups if isinstance(lookups, list) else []:
             consumed = lookup.get("attributes_consumed") if isinstance(lookup, dict) else None
             if isinstance(consumed, list) and "objectGUID" in consumed:
-                return True
-    return False
+                out.append(f"current_state.repositories.{repo}.ldap_lookups.{lookup.get('name')}")
+    return out
 
 
-def _external_users(ctx: Ctx, _b: Bound) -> bool:
-    """external_user_identity's `data:`: some migrating authorization record has caller_type external_user."""
-    for r in ctx.repos().values():
+def _external_user_resources(ctx: Ctx) -> list[str]:
+    """external_user_identity's `data:`, as the migrating authorization resources with caller_type external_user."""
+    out = []
+    for repo, r in ctx.repos().items():
         resources = _dig(r, ["authorization", "resources"])
         for res in resources if isinstance(resources, list) else []:
             actions = res.get("actions") if isinstance(res, dict) else None
             if any(isinstance(a, dict) and a.get("caller_type") == "external_user" for a in actions or []):
-                return True
-    return False
+                out.append(f"current_state.repositories.{repo}.authorization.resources.{res.get('resource')}")
+    return out
 
 
 def _migrated_targets(ctx: Ctx, *names: str) -> bool:
     """Is some data_storage item decided `migrate` with a target_service naming one of `names`?"""
     return any(
         a.get("disposition") == "migrate" and any(n in str(a.get("target_service", "")).lower() for n in names)
-        for a in ctx.of_type("data_storage")
+        for a in ctx.of_type("data_storage").values()
     )
 
 
@@ -479,8 +534,12 @@ HOOKS: dict[str, Hook] = {
     "ckp_cluster": Hook(_ckp_cluster),
     "config": Hook(_config, more=_contract_settings),
     "capability_disposition": Hook(_capability_disposition),
-    "identity_crosswalk": Hook(lambda _c, _b: {}, when=_lookups_consume_directory_key),
-    "external_user_identity": Hook(lambda _c, _b: {}, when=_external_users),
+    "identity_crosswalk": Hook(
+        lambda c, _b: inputs(*_directory_key_lookups(c)), when=lambda c, _b: bool(_directory_key_lookups(c))
+    ),
+    "external_user_identity": Hook(
+        lambda c, _b: inputs(*_external_user_resources(c)), when=lambda c, _b: bool(_external_user_resources(c))
+    ),
     "infrastructure_configurations": Hook(_infrastructure),
     "data_storage": Hook(lambda _c, _b: {"disposition": "migrate"}, when=_data_store_here),
     "integrations": Hook(_integrations),

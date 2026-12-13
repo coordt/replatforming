@@ -33,7 +33,8 @@ def runtime_profile(ctx: Ctx, b: Bound) -> dict:
             out[k] = rec[k]
     if isinstance(rec.get("assumptions"), str):
         notes.append(rec["assumptions"])
-    return out | {"assumptions": " ".join(notes)}
+    read = {"raised_by": {"inputs": [f"current_state.runtime_profile.{env}.{b['repository']}"]}}
+    return out | {"assumptions": " ".join(notes)} | read
 
 
 PORT = 8080
@@ -45,7 +46,7 @@ def deployment(ctx: Ctx, b: Bound) -> dict:
 
     ponytail: the mapping's rules are prose, so they and its pcf_default values are coded here, not read.
     """
-    _env, apps = _current(ctx, b, "deployment")
+    env, apps = _current(ctx, b, "deployment")
     behavior = _mapping(
         _mapping(_mapping(ctx.current.get("repositories")).get(b["repository"])).get("runtime_behavior")
     )
@@ -62,7 +63,9 @@ def deployment(ctx: Ctx, b: Bound) -> dict:
         for p in _list(a.get("processes") or [{"type": "web"}])
         if isinstance(p, dict) and isinstance(p.get("type"), str)
     ]
-    return {"workloads": out} if out else {}
+    read = [f"current_state.deployment.{env}.{b['repository']}"]
+    read += [f"current_state.repositories.{b['repository']}.runtime_behavior"] if found else []
+    return ({"workloads": out} if out else {}) | {"raised_by": {"inputs": read}}
 
 
 def _workload(app: dict, process: dict, found: dict) -> dict:

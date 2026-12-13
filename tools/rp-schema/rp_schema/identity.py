@@ -37,9 +37,7 @@ def ldap_attribute(ctx: Ctx, b: Bound) -> dict:
 def _lookups(ctx: Ctx) -> dict[str, dict]:
     """The decided approved_directory_lookup answers, by item ID."""
     return {
-        i: a
-        for i, a in ctx.answers.items()
-        if i.startswith("ldap_attributes.") and a.get("disposition") == "approved_directory_lookup"
+        i: a for i, a in ctx.of_type("ldap_attributes").items() if a.get("disposition") == "approved_directory_lookup"
     }
 
 
@@ -48,9 +46,9 @@ def has_lookup(ctx: Ctx, _b: Bound) -> bool:
     return bool(_lookups(ctx))
 
 
-def lookup_repos(ctx: Ctx) -> set[str]:
-    """Repositories with a decided approved_directory_lookup (item IDs: `ldap_attributes.{repository}.{attribute}`)."""
-    return {i.removeprefix("ldap_attributes.").rpartition(".")[0] for i in _lookups(ctx)}
+def lookups(ctx: Ctx, repo: str) -> list[str]:
+    """The item IDs of `repo`'s decided approved_directory_lookups (`ldap_attributes.{repository}.{attribute}`)."""
+    return [i for i in _lookups(ctx) if i.removeprefix("ldap_attributes.").rpartition(".")[0] == repo]
 
 
 def user_assigned(ctx: Ctx) -> bool:
@@ -63,6 +61,7 @@ def graph_access(ctx: Ctx, _b: Bound) -> dict:
     """The calling identity from the platform; the least-privilege permission for the consumed properties."""
     consumed = {a.get("target") for a in _lookups(ctx).values()}
     out: dict[str, Any] = {"permissions": ["User.ReadBasic.All" if consumed <= BASIC_PROPERTIES else "User.Read.All"]}
+    out["raised_by"] = {"inputs": [*_lookups(ctx), f"target_platform.{ctx.tla}"]}
     if identity := CALLING_IDENTITY.get(ctx.platform.get("target_platform")):
         out["calling_identity"] = {"type": identity}
     return out
@@ -78,8 +77,10 @@ def app_role(_ctx: Ctx, b: Bound) -> dict:
 
 def token_contract(ctx: Ctx, _b: Bound) -> dict:
     """access_token, requiring the union of the decided app_role values; allowed_callers has no suggestion."""
-    roles = {a.get("app_role") for a in ctx.of_type("app_roles") if a.get("disposition") == "app_role"}
-    return {"token_type": "access_token", "required_roles": sorted(r for r in roles if isinstance(r, str))}
+    decided = ctx.of_type("app_roles")
+    roles = {a.get("app_role") for a in decided.values() if a.get("disposition") == "app_role"}
+    out = {"token_type": "access_token", "required_roles": sorted(r for r in roles if isinstance(r, str))}
+    return out | {"raised_by": {"inputs": list(decided)}}
 
 
 def serves_api(ctx: Ctx, _b: Bound) -> bool:

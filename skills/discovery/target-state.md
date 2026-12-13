@@ -36,15 +36,18 @@ Each lives in `data/<tla>/decisions/<decision type id>.json` under `suggestions`
 3. **Override**: on that suggestion, set the field's value, set `reason` to one or two sentences naming the evidence,
    and add each evidence file (for example `evidence/capability-data-access.md`) to `raised_by.inputs`.
 4. **Fall back**: delete the suggestion's `reason`; the command rewrites the default.
+   Evidence that supports the default may still be listed: add its files to `raised_by.inputs` without a `reason`.
 5. Run `uv run --project tools/rp-schema rp-schema target-state <tla>`.
 
 Done when every judgment field present in `suggestions` has been weighed against the evidence and the command exits 0.
 
 ## What the command does with an override
 
-A suggestion with `reason` keeps its judgment fields, `reason` and `raised_by`;
+A suggestion with `reason` keeps its judgment fields and `reason`;
 the command recomputes every other field of that item.
 A suggestion without `reason` is rewritten to the default.
+The command writes `raised_by.inputs` on every suggestion: the item IDs and current_state fields it read, plus,
+on these four, every `evidence/` file the suggestion already lists, with or without a `reason`.
 A kept `storage` with `needed: true` also makes everything in its `requires` (`core`, `backup_vault`) needed.
 
 An override changes the suggestion's fingerprint, so an answered item turns `stale` until a human confirms it
