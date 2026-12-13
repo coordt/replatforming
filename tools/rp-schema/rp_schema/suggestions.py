@@ -17,6 +17,7 @@ from pydantic import ValidationError
 
 from .models.decisions import DecisionFile, DecisionItem
 from .planner import PlanError, item_statuses
+from .workload_suggestions import deployment, runtime_profile
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -482,6 +483,8 @@ HOOKS: dict[str, Hook] = {
     "infrastructure_configurations": Hook(_infrastructure),
     "data_storage": Hook(lambda _c, _b: {"disposition": "migrate"}, when=_data_store_here),
     "integrations": Hook(_integrations),
+    "runtime_profile": Hook(runtime_profile),
+    "deployment": Hook(deployment),
 }
 
 
