@@ -7,9 +7,10 @@ so `--check` and a real run share it.
 `target_state.yaml` is built from the Lineage map: a field takes its `x-origin` value from `tla_info`, a Rule
 or a decided answer, `pending_decision` while an item it waits on is open or stale, else `unknown`.
 ponytail: only these Origin shapes are built; the rest fall back to `pending_decision`/`unknown` until later
-tickets build them (capabilities #217, retired configuration #218, suggestions #219):
+tickets build them (retired configuration #218, suggestions #219):
 - a field with no `*` or `[*]` above it, or map keys (`*`) that line up with its decision's item ID placeholders;
 - a top-level list of records citing one decision's item ID in `item` (one record per live item).
+Target capabilities (steps 1-2) are built by `_Builder.capabilities`, one per live `capability_disposition` item.
 """
 
 import re
@@ -21,11 +22,13 @@ from .lineage import Row, holder, strip, walk
 from .lineage_check import _load_rule_file, _rule_values
 from .lineage_report import lineage_report
 from .models import SCHEMA_VERSION, CurrentState, DecisionFile, Readiness, TargetState, TlaInfo
+from .models.target_state import ContractSetting
 from .planner import (
     Catalogs,
     PlanError,
     TlaData,
     _load,
+    _read,
     decision_status,
     dump,
     dump_json,
@@ -80,6 +83,7 @@ def build(
     for name in TargetState.model_fields:
         if f"{name}[*].item" in rows:
             b.records(name, [r for p, r in rows.items() if p.startswith(f"{name}[*].")])
+    b.capabilities(catalogs.capabilities)
     _fill_gaps(b.doc, rows, waits, proposed, catalogs, info)
     try:
         target = TargetState.model_validate(b.doc | {"meta": {"schema_version": SCHEMA_VERSION}})
@@ -183,6 +187,57 @@ class _Builder:
                 continue  # ponytail: an answer with no target record (e.g. `retire`); a later ticket may report it
             out.append(rec)
         self.doc[name] = out
+
+    def capabilities(self, catalog: dict) -> None:
+        """One target capability per live `capability_disposition` item, over the migrating repositories.
+
+        A `replace` carries its mechanism's `capabilities.yaml#contracts` settings. PlanError names a decided
+        mechanism the catalog lacks, or a malformed contract.
+        """
+        migrating = {
+            r: v.get("capabilities", [])
+            for r, v in self.current.get("repositories", {}).items()
+            if _dig(self.doc, ["application_repos", r, "will_migrate"]) is True
+        }
+        out = []
+        for iid, (cap,), st in self._items("capability_disposition"):
+            uses = {r: c["mechanisms"] for r, cs in migrating.items() for c in cs if c["capability"] == cap}
+            answer = self.answers["capability_disposition"][iid] if st == "decided" else {}
+            rec: dict[str, Any] = {
+                "capability": cap,
+                "status": answer.get("disposition", PENDING),
+                "from_mechanisms": sorted({m for ms in uses.values() for m in ms}),
+                "repositories": sorted(uses),
+            }
+            rec |= {k: answer[k] for k in ("mechanism", "reason") if k in answer}
+            if rec["status"] == "replace":
+                rec["contract"] = self._contract(iid, cap, answer["mechanism"], catalog)
+            out.append({k: v for k, v in rec.items() if v is not None})
+        self.doc["capabilities"] = out
+
+    def _contract(self, iid: str, cap: str, mech: str, catalog: dict) -> list[dict] | None:
+        """The `capabilities.yaml#contracts.{cap}.{mech}` settings, None when the mechanism needs none."""
+        mechs = _dig(catalog, [cap, "mechanisms"])
+        if not isinstance(mechs, dict) or mech not in mechs:
+            raise PlanError(
+                f"decisions/capability_disposition.json: {iid}: mechanism: "
+                f"{mech!r} is not a mechanism of {cap} in capabilities.yaml"
+            )
+        path = self.reference / "capabilities.yaml"
+        settings = _dig(_read(path, "capabilities.yaml"), ["contracts", cap, mech]) if path.exists() else _MISSING
+        if settings is _MISSING:
+            return None
+        try:
+            return [
+                s.model_dump(mode="json", exclude_none=True)
+                for s in TypeAdapter(list[ContractSetting]).validate_python(settings)
+            ]
+        except ValidationError as e:
+            raise PlanError(
+                "\n".join(
+                    f"capabilities.yaml: contracts.{cap}.{mech}: {_loc(x['loc'])}: {x['msg']}" for x in e.errors()
+                )
+            ) from None
 
     def _items(self, did: str) -> list[tuple[str, list[str], str]]:
         """(item ID, its placeholder values in template order, status) for every live item of `did`."""

@@ -285,6 +285,141 @@ def test_every_decision_sourced_leaf_accepts_pending_decision():
     assert sorted(set(refused)) == []
 
 
+# --- capabilities (#217) ---
+
+LDAP = {"capability": "directory_lookup", "mechanisms": ["ldap"], "consumers": [{"file": "a.java"}]}
+FLYWAY = {"capability": "schema_migration", "mechanisms": ["flyway"], "consumers": [{"file": "m.java"}]}
+MIGRATING = {
+    "target_platform": answered(**{"target_platform.TST": PLATFORM}),
+    "will_migrate": answered(
+        **{
+            "will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"},
+            "will_migrate.repo2": {"will_migrate": False, "reason": "kept"},
+        }
+    ),
+}
+
+
+def capability_repo(tmp_path, disposition, **repos):
+    """A tla_repo whose current_state repositories have these capabilities, with this capability_disposition."""
+    root = tla_repo(tmp_path, capability_disposition=disposition, **MIGRATING)
+    current = CURRENT | {"repositories": {r: {"url": f"https://x/{r}", "capabilities": c} for r, c in repos.items()}}
+    (root / "data" / "tst" / "current_state.yaml").write_text(yaml.safe_dump(current))
+    return root
+
+
+def test_replace_moves_a_capability_to_its_mechanism_with_the_catalog_contract(tmp_path):
+    """`replace` names the target mechanism and carries its contract settings, never a value."""
+    disposition = answered(
+        **{"capability_disposition.directory_lookup": {"disposition": "replace", "mechanism": "microsoft_graph"}}
+    )
+    root = capability_repo(tmp_path, disposition, repo1=[LDAP], repo2=[LDAP])
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    graph = {"sensitivity": "not_secret", "required": True}
+    assert ts["capabilities"] == [
+        {
+            "capability": "directory_lookup",
+            "status": "replace",
+            "mechanism": "microsoft_graph",
+            "from_mechanisms": ["ldap"],
+            "repositories": ["repo1"],  # repo2 does not migrate
+            "contract": [
+                {"setting": "graph_host", "purpose": "Microsoft Graph endpoint"} | graph,
+                {"setting": "authority", "purpose": "Entra token authority for the Graph call"} | graph,
+                {"setting": "scope", "purpose": "Graph token scope"} | graph,
+                {
+                    "setting": "client_id",
+                    "purpose": "Client ID of a user_assigned calling identity only",
+                    "sensitivity": "not_secret",
+                    "required": False,
+                },
+            ],
+        }
+    ]
+
+
+def test_retain_and_retire_keep_the_current_mechanisms_with_no_contract(tmp_path):
+    """`retain` keeps its mechanisms; `retire` carries its reason; neither has a contract."""
+    disposition = answered(
+        **{
+            "capability_disposition.directory_lookup": {"disposition": "retire", "reason": "lookup is unused"},
+            "capability_disposition.schema_migration": {"disposition": "retain"},
+        }
+    )
+    liquibase = FLYWAY | {"mechanisms": ["liquibase"]}
+    root = capability_repo(tmp_path, disposition, repo1=[LDAP, FLYWAY], repo2=[liquibase])
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["capabilities"] == [
+        {
+            "capability": "directory_lookup",
+            "status": "retire",
+            "from_mechanisms": ["ldap"],
+            "repositories": ["repo1"],
+            "reason": "lookup is unused",
+        },
+        {
+            "capability": "schema_migration",
+            "status": "retain",
+            "from_mechanisms": ["flyway"],
+            "repositories": ["repo1"],
+        },
+    ]
+
+
+def test_an_open_or_stale_disposition_makes_the_status_pending_decision(tmp_path):
+    """Until its item is decided, a capability's status is `pending_decision` and it has no contract."""
+    replace = {"disposition": "replace", "mechanism": "microsoft_graph"}
+    disposition = {
+        "meta": META,
+        "suggestions": {
+            "capability_disposition.directory_lookup": replace,
+            "capability_disposition.schema_migration": {},
+        },
+        "answers": {"capability_disposition.directory_lookup": replace | {"fingerprint": "0"}},
+    }
+    root = capability_repo(tmp_path, disposition, repo1=[LDAP, FLYWAY])
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert [(c["capability"], c["status"], "contract" in c) for c in ts["capabilities"]] == [
+        ("directory_lookup", "pending_decision", False),
+        ("schema_migration", "pending_decision", False),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("mechanism", "contracts", "message"),
+    [
+        (
+            "graph_sdk",
+            None,
+            "decisions/capability_disposition.json: capability_disposition.directory_lookup: mechanism",
+        ),
+        ("microsoft_graph", "5", "capabilities.yaml: contracts.directory_lookup.microsoft_graph: "),
+        (
+            "microsoft_graph",
+            "[{setting: x}]",
+            "capabilities.yaml: contracts.directory_lookup.microsoft_graph: 0.purpose",
+        ),
+    ],
+)
+def test_an_unknown_mechanism_or_malformed_contract_fails_and_writes_nothing(tmp_path, mechanism, contracts, message):
+    """A replace mechanism the catalog lacks, or a contract that is not a list of settings, names itself."""
+    disposition = answered(
+        **{"capability_disposition.directory_lookup": {"disposition": "replace", "mechanism": mechanism}}
+    )
+    root = capability_repo(tmp_path, disposition, repo1=[LDAP])
+    if contracts is not None:
+        caps = root / "reference" / "capabilities.yaml"
+        doc = yaml.safe_load(caps.read_text())
+        doc["contracts"]["directory_lookup"]["microsoft_graph"] = yaml.safe_load(contracts)
+        caps.write_text(yaml.safe_dump(doc))
+    result, ts = target_state(root)
+    assert result.exit_code == 1 and f"tst: {message}" in result.output, result.output
+    assert ts is None
+
+
 # --- slices ---
 
 
