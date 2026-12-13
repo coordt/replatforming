@@ -169,6 +169,25 @@ def test_an_integration_item_id_is_its_name_in_lowercase_kebab_case(tmp_path):
     assert ts["integrations"] == [{"name": "Settlement File", **answer, "item": "integrations.settlement-file"}]
 
 
+def test_a_record_the_target_model_rejects_fails_the_run_naming_the_item(tmp_path):
+    """Only `retire` means absent from the target; any other record that does not validate is an error."""
+    migrate = {
+        "disposition": "migrate",
+        "target_service": "pg",
+        "target_engine_version": "16",
+        "migration_approach": "x",
+    }
+    root = tla_repo(
+        tmp_path,
+        target_platform=answered(**{"target_platform.TST": PLATFORM}),
+        data_storage=answered(**{"data_storage.ghost.DEV": migrate}),  # no current_state record named ghost
+    )
+    result, ts = target_state(root)
+    assert result.exit_code == 1
+    assert "tst: target_state: data_storage: data_storage.ghost.DEV: " in result.output
+    assert ts is None
+
+
 def test_nested_keys_rules_and_unanswered_required_fields(tmp_path):
     """Two-key items land under environment, then repository.
 

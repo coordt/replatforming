@@ -207,6 +207,7 @@ def test_infrastructure_configurations_follow_the_mechanical_clauses_and_require
             }
         ),
     )
+    with_current(root, data_storage=[store("DEV")])
     run(root)
     got = suggestions(root, "infrastructure_configurations")
     assert {i.removeprefix("infrastructure_configurations."): s["needed"] for i, s in got.items()} == {
@@ -230,6 +231,7 @@ def test_infrastructure_configurations_follow_the_mechanical_clauses_and_require
 def test_infrastructure_rationales_state_why_not_the_catalog_prose(tmp_path):
     """windows_vm and data_factory are migration only; a configuration not needed says why."""
     root = tla_repo(tmp_path, **DECIDED, data_storage=answered(**{"data_storage.orders.DEV": POSTGRES}))
+    with_current(root, data_storage=[store("DEV")])
     run(root)
     rationale = {
         i.removeprefix("infrastructure_configurations."): s["rationale"]
@@ -264,6 +266,7 @@ def test_a_configuration_another_needs_is_needed_over_a_kept_judgment(tmp_path):
         data_storage=answered(**{"data_storage.orders.DEV": mssql}),
         infrastructure_configurations=suggested(**{"infrastructure_configurations.storage": judged}),
     )
+    with_current(root, data_storage=[store("DEV")])
     run(root)
     assert suggestions(root, "infrastructure_configurations")["infrastructure_configurations.storage"] == {
         "needed": True,

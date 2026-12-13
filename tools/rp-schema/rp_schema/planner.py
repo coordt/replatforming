@@ -745,7 +745,7 @@ def dump_json(d: DecisionFile) -> str:
 # --- loading ---
 
 
-def _read(path: Path, name: str) -> dict:
+def read_yaml(path: Path, name: str) -> dict:
     """A YAML or JSON mapping; PlanError when it is missing, unreadable, or not a mapping."""
     if not path.is_file():
         raise PlanError(f"{name}: missing")
@@ -758,8 +758,9 @@ def _read(path: Path, name: str) -> dict:
     return doc
 
 
-def _load[M: BaseModel](model: type[M], path: Path, name: str) -> M:
-    value, err = validate(model, _read(path, name))
+def load_model[M: BaseModel](model: type[M], path: Path, name: str) -> M:
+    """`path` read and validated as `model`; PlanError naming `name` when missing, unreadable or invalid."""
+    value, err = validate(model, read_yaml(path, name))
     if value is None:
         raise PlanError(f"{name}: {err}")
     return value
@@ -767,30 +768,30 @@ def _load[M: BaseModel](model: type[M], path: Path, name: str) -> M:
 
 def load_plan(path: Path) -> PlanFile | None:
     """The committed plan to merge into, or None when there is none yet."""
-    return _load(PlanFile, path, "plan.yaml") if path.exists() else None
+    return load_model(PlanFile, path, "plan.yaml") if path.exists() else None
 
 
 def load_catalogs(reference: Path) -> Catalogs:
     """The task, readiness, decision and capability catalogs. capabilities.yaml is optional."""
-    tasks = _load(TaskCatalog, reference / "tasks.yaml", "tasks.yaml")
-    checks = _load(ReadinessCatalog, reference / "readiness-checks.yaml", "readiness-checks.yaml").checks
-    entries = _read(reference / "decisions.yaml", "decisions.yaml").get("decisions")
+    tasks = load_model(TaskCatalog, reference / "tasks.yaml", "tasks.yaml")
+    checks = load_model(ReadinessCatalog, reference / "readiness-checks.yaml", "readiness-checks.yaml").checks
+    entries = read_yaml(reference / "decisions.yaml", "decisions.yaml").get("decisions")
     if not isinstance(entries, dict) or not all(
         isinstance(k, str) and isinstance(d, dict) for k, d in entries.items()
     ):
         raise PlanError("decisions.yaml: decisions is not a mapping from decision type id to a mapping")
     caps_path = reference / "capabilities.yaml"
-    caps = _read(caps_path, "capabilities.yaml").get("capabilities") if caps_path.exists() else {}
+    caps = read_yaml(caps_path, "capabilities.yaml").get("capabilities") if caps_path.exists() else {}
     return Catalogs(tasks, checks, entries, caps if isinstance(caps, dict) else {})
 
 
 def load_tla(tla: Path, catalogs: Catalogs) -> TlaData:
     """`target_state.yaml`, `readiness.yaml` and one decision file per decision type."""
     return TlaData(
-        _load(TargetState, tla / "target_state.yaml", "target_state.yaml"),
-        _load(Readiness, tla / "readiness.yaml", "readiness.yaml"),
+        load_model(TargetState, tla / "target_state.yaml", "target_state.yaml"),
+        load_model(Readiness, tla / "readiness.yaml", "readiness.yaml"),
         {
-            did: _load(DecisionFile, tla / "decisions" / f"{did}.json", f"decisions/{did}.json")
+            did: load_model(DecisionFile, tla / "decisions" / f"{did}.json", f"decisions/{did}.json")
             for did in catalogs.decision_types
         },
     )

@@ -144,7 +144,7 @@ def _raised_by(ctx: Ctx, did: str, iid: str, fields: dict, trigger: set[str]) ->
     evidence without overriding.
     """
     hook = fields.pop("raised_by", {}).get("inputs", [])
-    listed = _dig(ctx.existing, [did, iid, "raised_by", "inputs"]) if judgment_fields(iid) else None
+    listed = dig(ctx.existing, [did, iid, "raised_by", "inputs"]) if judgment_fields(iid) else None
     evidence = (
         [i for i in listed if isinstance(i, str) and i.startswith("evidence/")] if isinstance(listed, list) else []
     )
@@ -176,11 +176,12 @@ def _item(did: str, iid: str, fields: dict) -> DecisionItem:
     try:
         return DecisionItem.model_validate(fields)
     except ValidationError as e:
-        lines = [f"decisions/{did}.json: suggestions: {iid}: {_loc(x['loc'])}: {x['msg']}" for x in e.errors()]
+        lines = [f"decisions/{did}.json: suggestions: {iid}: {loc(x['loc'])}: {x['msg']}" for x in e.errors()]
         raise PlanError("\n".join(lines)) from None
 
 
-def _loc(loc: tuple) -> str:
+def loc(loc: tuple) -> str:
+    """A pydantic error location as a dotted path."""
     return ".".join(map(str, loc))
 
 
@@ -234,13 +235,13 @@ def expand(dtype: Any, ctx: Ctx, hook: Hook) -> dict[str, tuple[Bound, set[str]]
             and all(_holds(w, bound, ctx) for w in when)
             and (iid in out or hook.when(ctx, bound))
         ):
-            seen = {i for s in sources for i in _read(s, bound, ctx)}
+            seen = {i for s in sources for i in _source_inputs(s, bound, ctx)}
             seen |= {i for w in when if (i := _waits_on(w, bound, ctx))}
             out.setdefault(iid, (bound, set()))[1].update(seen)
     return out
 
 
-def _read(source: str, bound: Bound, ctx: Ctx) -> list[str]:
+def _source_inputs(source: str, bound: Bound, ctx: Ctx) -> list[str]:
     """What one `for_each` source read for `bound`.
 
     Its current_state or tla_info member, or the decided item IDs
@@ -356,7 +357,7 @@ def _business_unit(ctx: Ctx, _b: Bound) -> dict:
 def _ckp_cluster(ctx: Ctx, b: Bound) -> dict:
     """The candidate cluster when there is exactly one."""
     bu = ctx.decided(f"business_unit.{ctx.tla}").get("business_unit_abbr")
-    candidates = _dig(ctx.file("networks.yaml"), ["ckp_cluster", bu, b["environment"]])
+    candidates = dig(ctx.file("networks.yaml"), ["ckp_cluster", bu, b["environment"]])
     names = [c.get("name") for c in candidates if isinstance(c, dict)] if isinstance(candidates, list) else []
     return {"ckp_cluster": names[0]} if len(names) == 1 and isinstance(names[0], str) else {}
 
@@ -364,7 +365,7 @@ def _ckp_cluster(ctx: Ctx, b: Bound) -> dict:
 def _config(ctx: Ctx, b: Bound) -> dict:
     """A discovered config key: its destination by secrecy and kind, or `remove` when every consumer retires."""
     repo, name = b["repository"], b["name"]
-    items = _dig(ctx.current, ["repositories", repo, "config_items"])
+    items = dig(ctx.current, ["repositories", repo, "config_items"])
     rec = (
         next((i for i in items if isinstance(i, dict) and i.get("name") == name), {})
         if isinstance(items, list)
@@ -396,7 +397,7 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
     out = {}
     for cap, answer in ctx.capabilities("replace").items():
         mech = answer.get("mechanism")
-        settings = _dig(ctx.file("capabilities.yaml"), ["contracts", cap, mech])
+        settings = dig(ctx.file("capabilities.yaml"), ["contracts", cap, mech])
         extra = {"client_id"} if cap == "directory_lookup" and identity.user_assigned(ctx) else set()
         names = [
             s["setting"]
@@ -427,7 +428,7 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
 
 
 def _capability_disposition(ctx: Ctx, b: Bound) -> dict:
-    s = _dig(ctx.file("capabilities.yaml"), ["capabilities", b["capability"], "suggestion"])
+    s = dig(ctx.file("capabilities.yaml"), ["capabilities", b["capability"], "suggestion"])
     return dict(s) if isinstance(s, dict) else {}
 
 
@@ -450,7 +451,7 @@ def _external_user_resources(ctx: Ctx) -> list[str]:
     """external_user_identity's `data:`, as the migrating authorization resources with caller_type external_user."""
     out = []
     for repo, r in ctx.repos().items():
-        resources = _dig(r, ["authorization", "resources"])
+        resources = dig(r, ["authorization", "resources"])
         for res in resources if isinstance(resources, list) else []:
             actions = res.get("actions") if isinstance(res, dict) else None
             if any(isinstance(a, dict) and a.get("caller_type") == "external_user" for a in actions or []):
@@ -510,11 +511,11 @@ def _infrastructure(ctx: Ctx, b: Bound) -> dict:
 
     A configuration another needed one requires is needed even over a kept judgment of `needed: false`.
     """
-    configs = _dig(ctx.file("infrastructure-configurations.yaml"), ["configurations"])
+    configs = dig(ctx.file("infrastructure-configurations.yaml"), ["configurations"])
     configs = configs if isinstance(configs, dict) else {}
     needed_here = set()
     for name in configs:
-        old = _dig(ctx.existing, ["infrastructure_configurations", f"infrastructure_configurations.{name}"]) or {}
+        old = dig(ctx.existing, ["infrastructure_configurations", f"infrastructure_configurations.{name}"]) or {}
         if judgment_fields(f"infrastructure_configurations.{name}") and "reason" in old:
             needed = old.get("needed") is True
         else:
@@ -525,7 +526,7 @@ def _infrastructure(ctx: Ctx, b: Bound) -> dict:
     todo = list(needed_here)
     while todo:
         name = todo.pop()
-        requires = _dig(configs, [name, "requires"])
+        requires = dig(configs, [name, "requires"])
         for r in requires if isinstance(requires, list) else []:
             if isinstance(r, str):
                 if r not in needed_here and r not in required_by:
@@ -546,7 +547,7 @@ def _data_store_here(ctx: Ctx, b: Bound) -> bool:
     current = (ctx.platform.get("environment_mapping") or {}).get(b["environment"])
     stores = ctx.current.get("data_storage") or []
     return any(
-        isinstance(s, dict) and s.get("name") == b["name"] and _dig(s, ["hosting", "environment"]) == current
+        isinstance(s, dict) and s.get("name") == b["name"] and dig(s, ["hosting", "environment"]) == current
         for s in stores
     )
 
@@ -599,7 +600,8 @@ def config_removable(consumers: Any, retiring: set[str]) -> bool:
     )
 
 
-def _dig(value: Any, keys: list[Any]) -> Any:
+def dig(value: Any, keys: list[Any]) -> Any:
+    """The value at `keys` under nested mappings, None when any key is missing or a parent is not a mapping."""
     for k in keys:
         if not isinstance(value, dict) or k not in value:
             return None

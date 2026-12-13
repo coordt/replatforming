@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, get_args
 from pydantic import TypeAdapter, ValidationError
 
 from .lineage import Row, holder, strip, walk
-from .lineage_check import _load_rule_file, _rule_values
+from .lineage_check import load_rule_file, rule_values
 from .lineage_report import lineage_report
 from .models import SCHEMA_VERSION, CurrentState, DecisionFile, Readiness, TargetState, TlaInfo
 from .models.target_state import ContractSetting
@@ -29,18 +29,18 @@ from .planner import (
     Catalogs,
     PlanError,
     TlaData,
-    _load,
-    _read,
     decision_status,
     dump,
     dump_json,
     fingerprint,
     item_statuses,
+    load_model,
     load_plan,
     plan,
+    read_yaml,
     slices,
 )
-from .suggestions import settle
+from .suggestions import dig, loc, settle
 from .workload_suggestions import slug
 
 if TYPE_CHECKING:
@@ -56,14 +56,14 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
 
     Those items' fields are built as `pending_decision`. PlanError names a missing or malformed input.
     """
-    info = _load(TlaInfo, tla / "tla_info.yaml", "tla_info.yaml")
-    current = _load(CurrentState, tla / "current_state.yaml", "current_state.yaml")
-    readiness = _load(Readiness, tla / "readiness.yaml", "readiness.yaml")
+    info = load_model(TlaInfo, tla / "tla_info.yaml", "tla_info.yaml")
+    current = load_model(CurrentState, tla / "current_state.yaml", "current_state.yaml")
+    readiness = load_model(Readiness, tla / "readiness.yaml", "readiness.yaml")
     decisions = {}
     for did in catalogs.decision_types:
         path = tla / "decisions" / f"{did}.json"
         decisions[did] = (
-            _load(DecisionFile, path, f"decisions/{did}.json")
+            load_model(DecisionFile, path, f"decisions/{did}.json")
             if path.exists()  # first run: an empty Decision; this run never writes `answers`
             else DecisionFile(meta={"schema_version": SCHEMA_VERSION}, suggestions={}, answers={})
         )
@@ -101,7 +101,7 @@ def build(
     try:
         target = TargetState.model_validate(b.doc | {"meta": {"schema_version": SCHEMA_VERSION}})
     except ValidationError as e:
-        raise PlanError("\n".join(f"target_state: {_loc(x['loc'])}: {x['msg']}" for x in e.errors())) from None
+        raise PlanError("\n".join(f"target_state: {loc(x['loc'])}: {x['msg']}" for x in e.errors())) from None
     prints = {name: fingerprint(s) for name, s in sorted(slices(target).items())}
     if prints:
         target.meta.fingerprints = prints
@@ -113,9 +113,9 @@ def _fill_gaps(
 ) -> None:
     """Fill what the answers left unbuilt: `pending_decision` if it waits on an open or stale item, else `unknown`."""
     for path, w in waits.items():
-        loc = _location(rows[path])
-        if w and loc and not _wild(loc):
-            _put(doc, loc, PENDING, overwrite=False)
+        tokens = _location(rows[path])
+        if w and tokens and not _wild(tokens):
+            _put(doc, tokens, PENDING, overwrite=False)
     for repo in info.application_repos:  # ponytail: the one map whose keys come from tla_info (x-keys)
         _put(doc, ["application_repos", repo, "will_migrate"], UNKNOWN, overwrite=False)
     for name, f in TargetState.model_fields.items():
@@ -148,24 +148,26 @@ class _Builder:
 
     def row(self, row: Row, kind: str | None, value: str) -> None:
         """Set the row's holder field from its Origin, when the shape is one this skeleton builds."""
-        loc = _location(row)
-        if loc is None or any(t.startswith("[") for t in loc):
+        tokens = _location(row)
+        if tokens is None or any(t.startswith("[") for t in tokens):
             return
-        if kind == "direct" and value.startswith("tla_info.") and "*" not in value and "*" not in loc:
-            found = _dig(self.info, value.removeprefix("tla_info.").split("."))
-            if found is not _MISSING:
-                _put(self.doc, loc, found)
-        elif kind == "rule" and "{" not in value and "*" not in loc and isinstance(_get(self.doc, loc[:-1]), dict):
-            doc, path, problem = _load_rule_file(self.reference, value)
-            values, problem = _rule_values(doc, path) if problem is None else ([], problem)
+        if kind == "direct" and value.startswith("tla_info.") and "*" not in value and "*" not in tokens:
+            found = dig(self.info, value.removeprefix("tla_info.").split("."))
+            if found is not None:
+                _put(self.doc, tokens, found)
+        elif (
+            kind == "rule" and "{" not in value and "*" not in tokens and isinstance(dig(self.doc, tokens[:-1]), dict)
+        ):
+            doc, path, problem = load_rule_file(self.reference, value)
+            values, problem = rule_values(doc, path) if problem is None else ([], problem)
             if problem is None and len(values) == 1:
-                _put(self.doc, loc, values[0])
+                _put(self.doc, tokens, values[0])
         elif kind == "decision":
             did = value.partition(".")[0]
             for iid, keys, st in self._items(did):
-                if len(keys) == loc.count("*"):
+                if len(keys) == tokens.count("*"):
                     it = iter(keys)
-                    at = [next(it) if t == "*" else t for t in loc]
+                    at = [next(it) if t == "*" else t for t in tokens]
                     self._answer(row, at, iid, value, st)
 
     def records(self, name: str, rows: list[Row]) -> None:
@@ -177,29 +179,36 @@ class _Builder:
             return  # not built from that decision's answers (retired configuration: #218)
         did = cite[1]
         out = []
-        for iid, keys, st in self._items(did):
-            bound = dict(zip(_placeholders(self.dtypes[did]), keys, strict=True))
-            rec: dict[str, Any] = {}
-            for r in rows:
-                loc, origin = _location(r), _origin(rows, r.path)
-                if loc is None or len(loc) != 3:
-                    continue
-                if origin.startswith(f"{did}."):
-                    self._answer(r, loc[2:], iid, origin, st, into=rec)
-                elif origin == f"decisions.yaml#decisions.{did}.trigger.item_id":
-                    rec[loc[2]] = iid
-                elif m := re.fullmatch(r"current_state\.(\w+)\[\*\]\.([\w.]+)", origin):
-                    # ponytail: the current record is the one whose `name` (or its slug) the item ID binds
-                    src = next((x for x in self.current.get(m[1], []) if _binds(x, bound)), None)
-                    found = _dig(src, m[2].split(".")) if src else _MISSING
-                    if found is not _MISSING:
-                        rec[loc[2]] = found
+        for iid, keys, status in self._items(did):
+            if status == "decided" and self.answers[did][iid].get("disposition") == "retire":
+                continue  # retired: absent from the target state
+            rec = self._record(did, iid, dict(zip(_placeholders(self.dtypes[did]), keys, strict=True)), status, rows)
             try:
                 TypeAdapter(record_model).validate_python(rec)
-            except ValidationError:
-                continue  # ponytail: an answer with no target record (e.g. `retire`); a later ticket may report it
+            except ValidationError as e:
+                lines = [f"target_state: {name}: {iid}: {loc(x['loc'])}: {x['msg']}" for x in e.errors()]
+                raise PlanError("\n".join(lines)) from None
             out.append(rec)
         self.doc[name] = out
+
+    def _record(self, did: str, iid: str, bound: dict[str, str], status: str, rows: list[Row]) -> dict[str, Any]:
+        """Item `iid`'s record: its answer's fields, its item ID, and the fields of the current record it names."""
+        rec: dict[str, Any] = {}
+        for r in rows:
+            at, origin = _location(r), _origin(rows, r.path)
+            if at is None or len(at) != 3:
+                continue
+            if origin.startswith(f"{did}."):
+                self._answer(r, at[2:], iid, origin, status, into=rec)
+            elif origin == f"decisions.yaml#decisions.{did}.trigger.item_id":
+                rec[at[2]] = iid
+            elif m := re.fullmatch(r"current_state\.(\w+)\[\*\]\.([\w.]+)", origin):
+                # ponytail: the current record is the one whose `name` (or its slug) the item ID binds
+                src = next((x for x in self.current.get(m[1], []) if _binds(x, bound)), None)
+                found = dig(src, m[2].split("."))
+                if found is not None:
+                    rec[at[2]] = found
+        return rec
 
     def capabilities(self, catalog: dict) -> None:
         """One target capability per live `capability_disposition` item, over the migrating repositories.
@@ -210,7 +219,7 @@ class _Builder:
         migrating = {
             r: v.get("capabilities", [])
             for r, v in self.current.get("repositories", {}).items()
-            if _dig(self.doc, ["application_repos", r, "will_migrate"]) is True
+            if dig(self.doc, ["application_repos", r, "will_migrate"]) is True
         }
         out = []
         for iid, (cap,), st in self._items("capability_disposition"):
@@ -251,15 +260,15 @@ class _Builder:
 
     def _contract(self, iid: str, cap: str, mech: str, catalog: dict) -> list[dict] | None:
         """The `capabilities.yaml#contracts.{cap}.{mech}` settings, None when the mechanism needs none."""
-        mechs = _dig(catalog, [cap, "mechanisms"])
+        mechs = dig(catalog, [cap, "mechanisms"])
         if not isinstance(mechs, dict) or mech not in mechs:
             raise PlanError(
                 f"decisions/capability_disposition.json: {iid}: mechanism: "
                 f"{mech!r} is not a mechanism of {cap} in capabilities.yaml"
             )
         path = self.reference / "capabilities.yaml"
-        settings = _dig(_read(path, "capabilities.yaml"), ["contracts", cap, mech]) if path.exists() else _MISSING
-        if settings is _MISSING:
+        settings = dig(read_yaml(path, "capabilities.yaml"), ["contracts", cap, mech]) if path.exists() else None
+        if settings is None:
             return None
         try:
             return [
@@ -269,7 +278,7 @@ class _Builder:
         except ValidationError as e:
             raise PlanError(
                 "\n".join(
-                    f"capabilities.yaml: contracts.{cap}.{mech}: {_loc(x['loc'])}: {x['msg']}" for x in e.errors()
+                    f"capabilities.yaml: contracts.{cap}.{mech}: {loc(x['loc'])}: {x['msg']}" for x in e.errors()
                 )
             ) from None
 
@@ -277,32 +286,29 @@ class _Builder:
         """(item ID, its placeholder values in template order, status) for every live item of `did`."""
         names = _placeholders(self.dtypes.get(did, {}))
         out = []
-        for iid, st in sorted(self.items.get(did, {}).items()):
+        for iid, status in sorted(self.items.get(did, {}).items()):
             rest = iid.removeprefix(f"{did}.")
             keys = rest.split(".", len(names) - 1) if names else []
-            if st in LIVE and len(keys) == len(names):
-                out.append((iid, keys, st))
+            if status in LIVE and len(keys) == len(names):
+                out.append((iid, keys, status))
         return out
 
-    def _answer(self, row: Row, at: list[str], iid: str, origin: str, st: str, into: dict | None = None) -> None:
+    def _answer(self, row: Row, at: list[str], iid: str, origin: str, status: str, into: dict | None = None) -> None:
         """Put item `iid`'s answer for `origin` (`<did>.<field>`) at `at`.
 
         `pending_decision` while the item is not decided, `unknown` for a required field the answer leaves out.
         """
         did, _, field = origin.partition(".")
         cls, name = holder(row) or row.fields[-1]
-        missing = UNKNOWN if cls.model_fields[name].is_required() else _MISSING
-        v = PENDING if st != "decided" else self.answers[did][iid].get(field, missing)
-        if v is not _MISSING:
-            _put(self.doc if into is None else into, at, v)
-
-
-_MISSING = object()
+        missing = UNKNOWN if cls.model_fields[name].is_required() else None
+        value = PENDING if status != "decided" else self.answers[did][iid].get(field, missing)
+        if value is not None:
+            _put(self.doc if into is None else into, at, value)
 
 
 def _consumers(current: dict, repo: str, name: str) -> list[dict]:
     """The `consumers` of current_state config item `name` of `repo`, `[]` when it has none."""
-    items = _dig(current, ["repositories", repo, "config_items"])
+    items = dig(current, ["repositories", repo, "config_items"])
     item = next((i for i in items if i.get("name") == name), {}) if isinstance(items, list) else {}
     return item.get("consumers") or []
 
@@ -330,10 +336,10 @@ def _feeds(dtype: dict) -> set[str]:
 def _origin(rows: list[Row], path: str) -> str:
     """The `x-origin` value of the row at `path`, `""` when there is none."""
     row = next((r for r in rows if r.path == path), None)
-    h = holder(row) if row else None
-    if h is None:
+    held_by = holder(row) if row else None
+    if held_by is None:
         return ""
-    e = h[0].model_fields[h[1]].json_schema_extra
+    e = held_by[0].model_fields[held_by[1]].json_schema_extra
     origin = e.get("x-origin") if isinstance(e, dict) else None
     return (
         next((v for k, v in origin.items() if k != "note" and isinstance(v, str)), "")
@@ -344,35 +350,24 @@ def _origin(rows: list[Row], path: str) -> str:
 
 def _location(row: Row) -> list[str] | None:
     """The path tokens down to the field holding the row's `x-origin`, that field by its alias. None without one."""
-    h = holder(row)
-    if h is None:
+    held_by = holder(row)
+    if held_by is None:
         return None
-    depth = row.fields.index(h) + 1
+    cls, name = held_by
+    depth = row.fields.index(held_by) + 1
     out, seen = [], 0
     for t in _TOKENS.findall(row.path):
         out.append(t)
         if t != "*" and not t.startswith("["):
             seen += 1
             if seen == depth:
-                out[-1] = h[0].model_fields[h[1]].alias or h[1]
+                out[-1] = cls.model_fields[name].alias or name
                 return out
     return None
 
 
-def _wild(loc: list[str]) -> bool:
-    return any(t == "*" or t.startswith("[") for t in loc)
-
-
-def _dig(value: Any, keys: list[str]) -> Any:
-    for k in keys:
-        if not isinstance(value, dict) or k not in value:
-            return _MISSING
-        value = value[k]
-    return value
-
-
-def _get(doc: dict, keys: list[str]) -> Any:
-    return doc if not keys else _dig(doc, keys)
+def _wild(tokens: list[str]) -> bool:
+    return any(t == "*" or t.startswith("[") for t in tokens)
 
 
 def _put(doc: dict, keys: list[str], value: Any, *, overwrite: bool = True) -> None:
@@ -383,7 +378,3 @@ def _put(doc: dict, keys: list[str], value: Any, *, overwrite: bool = True) -> N
             return
     if overwrite or keys[-1] not in doc:
         doc[keys[-1]] = value
-
-
-def _loc(loc: tuple) -> str:
-    return ".".join(str(x) for x in loc)
