@@ -9,7 +9,7 @@ Decisions are recorded in `decisions/` so they can be tracked, reviewed,
 and used as inputs to the target state and to transformations.
 
 A decision is a choice about something discovered.
-A gap in discovery or investigation is an open question (`open_questions_url`), not a decision.
+A missing fact found in discovery or investigation is recorded as an `unknown` value, not a decision.
 
 The terms:
 

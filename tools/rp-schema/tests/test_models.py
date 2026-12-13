@@ -226,7 +226,6 @@ def test_unknown_accepted_where_docs_say_and_rejected_elsewhere():
         "dr_tier": 4,
         "app_owner": "o",
         "app_architect": "a",
-        "open_questions_url": "https://x",
         "health_notifications": [],
         "application_repos": {},
         "infrastructure_repos": ["https://x/a-tst-infrastructure"],

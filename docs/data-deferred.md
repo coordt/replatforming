@@ -24,5 +24,3 @@ These were considered and intentionally left for a later revision:
   Whatever else a human decides for external users is still open.
 - A parent transformation skill for the [shared steps](flow-transformation.md#the-transformation-contract),
   once a second transformation skill exists ([#197](https://github.com/coordt/replatforming/issues/197)).
-- Open question management, which is experimental
-  and will be addressed in a separate proposal ([#198](https://github.com/coordt/replatforming/issues/198)).

@@ -19,7 +19,6 @@ TLA = {
     "dr_tier": 1,
     "app_owner": "o",
     "app_architect": "a",
-    "open_questions_url": "https://x",
     "health_notifications": [],
     "application_repos": {},
     "infrastructure_repos": ["https://x/apm1-abc-infrastructure"],

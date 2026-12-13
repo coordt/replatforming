@@ -12,7 +12,6 @@ cost_center: 1234
 dr_tier: 4
 app_owner: Alice Smith
 app_architect: Bob Chambers
-open_questions_url: https://github.com/example/replatforming/issues/30
 health_notifications:
   - name: Alice Smith
     email: alicesmith@example.com
@@ -37,7 +36,6 @@ A repository that doesn't exist yet is still recorded by its URL.
 The [readiness checks](data-readiness.md) record whether it exists.
 Both follow the [naming convention](../reference/repository-naming.yaml).
 A human confirms `business_unit_abbr` in the [business unit decision](../reference/decisions.yaml).
-Open question management is still experimental and will be addressed in a separate proposal.
 
 <!-- rp-schema:fields TlaInfo -->
 <!-- rumdl-disable MD013 -->
@@ -52,7 +50,6 @@ Open question management is still experimental and will be addressed in a separa
 - **dr_tier:** Disaster recovery tier, from 0 to 4. One of `0`, `1`, `2`, `3`, `4`.
 - **app_owner:** Application owner.
 - **app_architect:** Application architect.
-- **open_questions_url:** URL of the ticket whose linked tickets are the questions that must be resolved before the target state can be fully populated. The phase gate checks that they are closed.
 - **health_notifications:** Name and email records for recipients of health notifications. See [`HealthNotification`](data-tla-info.md#healthnotification).
 - **application_repos:** Map of repository name to URL. The repository name is used in other sections.
 - **infrastructure_repos:** Infrastructure repository URLs. Always includes the repository named by `reference/repository-naming.yaml`, plus any others the documents name.

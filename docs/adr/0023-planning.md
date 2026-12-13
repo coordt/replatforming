@@ -227,6 +227,11 @@ CI runs the planner and fails when the committed `plan.yaml` is out of date.
 - **Decision task `requires` declared as well as derived from `decided:` conditions:** rejected
   because it states the same dependency twice.
 - **Completion learned from ticket state:** rejected because a closed ticket with a red build isn't done.
+- **Open-question tickets:** rejected because every open question is a missing fact.
+  A missing fact that feeds the target state or capability evidence is already an `unknown` or empty value there,
+  which the phase gate fails on, and one that feeds neither blocks nothing.
+  A tracker of question tickets would only copy that state,
+  and closing one would be completion learned from ticket state.
 - **One check result fanned out to several nodes:** rejected
   because the planner would have to parse free-form `detail` lists.
 - **Phases in the plan:** rejected because the executor already says what kind of work a task is.
