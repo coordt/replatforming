@@ -1,7 +1,8 @@
 """Step 4 of a target-state agent run (docs/flow-discovery.md): rewrite each Decision's `suggestions`.
 
 `suggest` expands each decision type's catalog `trigger` (`for_each`, `when`, `item_id`) into items and asks the
-type's `Hook` for each item's fields. `settle` loops that until nothing changes, for at most `ROUNDS` rounds.
+type's `Hook` for each item's fields; `apply` writes them into the Decisions and `changed` says what moved.
+`target_state_agent` loops suggestions -> target state -> suggestions for at most `ROUNDS` rounds.
 The run never writes `answers`.
 
 Adding a decision type (#222 `runtime_profile`/`deployment`, #223 the identity group) is one `HOOKS` entry:
@@ -24,13 +25,16 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
     from pathlib import Path
 
-    from .models import CurrentState, TlaInfo
+    from .models import CurrentState, TargetState, TlaInfo
 
 ROUNDS = 3
 
 
 class Ctx:
-    """What a suggestion reads: the TLA's inputs, the reference files, and each Decision as it stands."""
+    """What a suggestion reads.
+
+    The TLA's inputs, the reference files, each Decision as it stands, and the target state built from them.
+    """
 
     def __init__(
         self,
@@ -39,10 +43,12 @@ class Ctx:
         decisions: dict[str, DecisionFile],
         dtypes: dict[str, dict],
         reference: Path,
+        target: TargetState,
     ) -> None:
         self.tla = info.tla
         self.info = info.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.current = current.model_dump(mode="json", by_alias=True, exclude_none=True)
+        self.target = target.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.dtypes = dtypes
         self.reference = reference
         self.existing = {did: _dump(d.suggestions) for did, d in decisions.items()}
@@ -69,8 +75,9 @@ class Ctx:
 
     @property
     def platform(self) -> dict:
-        """The decided target_platform answer, `{}` until decided."""
-        return self.decided(f"target_platform.{self.tla}")
+        """The target state's target_platform, environments and environment_mapping, each left out while pending."""
+        fields = ("target_platform", "environments", "environment_mapping")
+        return {k: self.target[k] for k in fields if self.target.get(k) not in (None, "pending_decision", "unknown")}
 
     def translate(self, current_envs: Any) -> list[str]:
         """The target environments that replace any of `current_envs`, in rollout order; `new` ones get none."""
@@ -151,24 +158,12 @@ def _raised_by(ctx: Ctx, did: str, iid: str, fields: dict, trigger: set[str]) ->
     return fields | {"raised_by": {"inputs": sorted({*trigger, *hook, *evidence})}}
 
 
-def settle(
-    info: TlaInfo, current: CurrentState, decisions: dict[str, DecisionFile], dtypes: dict[str, dict], reference: Path
-) -> list[str]:
-    """Rewrite `decisions`' suggestions until they stop changing, for at most `ROUNDS` rounds.
-
-    Returns the item IDs still changing when the cap is hit, `[]` once settled.
-    ponytail: suggestions read the target state only through answers, so a round rebuilds no target_state;
-    the caller builds it once from the settled Decisions.
-    """
-    for _ in range(ROUNDS):
-        new = suggest(Ctx(info, current, decisions, dtypes, reference))
-        if not _changed(decisions, new):
-            return []
-        for did, items in new.items():
-            decisions[did] = decisions[did].model_copy(
-                update={"suggestions": {i: _item(did, i, f) for i, f in items.items()}}
-            )
-    return _changed(decisions, suggest(Ctx(info, current, decisions, dtypes, reference)))
+def apply(decisions: dict[str, DecisionFile], new: dict[str, dict[str, dict]]) -> None:
+    """Replace each Decision's `suggestions` with `new`'s; PlanError names a field no item has."""
+    for did, items in new.items():
+        decisions[did] = decisions[did].model_copy(
+            update={"suggestions": {i: _item(did, i, f) for i, f in items.items()}}
+        )
 
 
 def _item(did: str, iid: str, fields: dict) -> DecisionItem:
@@ -185,7 +180,8 @@ def loc(loc: tuple) -> str:
     return ".".join(map(str, loc))
 
 
-def _changed(decisions: dict[str, DecisionFile], new: dict[str, dict[str, dict]]) -> list[str]:
+def changed(decisions: dict[str, DecisionFile], new: dict[str, dict[str, dict]]) -> list[str]:
+    """The item IDs whose suggestion `new` adds, drops or changes."""
     out = set()
     for did, items in new.items():
         old = _dump(decisions[did].suggestions)

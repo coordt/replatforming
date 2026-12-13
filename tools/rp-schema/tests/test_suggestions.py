@@ -504,13 +504,20 @@ def test_status_rules_hold_and_answers_are_never_written(tmp_path):
     }
 
 
-def test_the_cascade_cap_leaves_oscillating_items_pending_and_fails_naming_them(tmp_path, monkeypatch):
-    """A suggestion that flips each time its answer is decided never settles: 3 rounds, then a non-zero exit."""
+FLAPPING_ANSWER = accepted(SUGGESTED_PLATFORM, {"target_platform": "ckp"})
+
+
+def flapping(tmp_path, monkeypatch):
+    """A TLA whose target_platform suggestion flips each time its answer is decided; returns its root."""
     monkeypatch.setitem(
         HOOKS, "target_platform", Hook(lambda c, _b: {"target_platform": "aca" if c.platform else "ckp"})
     )
-    answer = accepted(SUGGESTED_PLATFORM, {"target_platform": "ckp"})
-    root = tla_repo(tmp_path, target_platform=answers(**{"target_platform.TST": answer}))
+    return tla_repo(tmp_path, target_platform=answers(**{"target_platform.TST": FLAPPING_ANSWER}))
+
+
+def test_the_cascade_cap_leaves_oscillating_items_pending_and_fails_naming_them(tmp_path, monkeypatch):
+    """A suggestion that flips each time its answer is decided never settles: 3 rounds, then a non-zero exit."""
+    root = flapping(tmp_path, monkeypatch)
     result, ts = target_state(root)
     assert result.exit_code == 1
     message = result.output.strip().splitlines()[-1]
@@ -519,7 +526,25 @@ def test_the_cascade_cap_leaves_oscillating_items_pending_and_fails_naming_them(
     assert {"target_platform.TST", "integrations.settlement"} <= set(named)  # and what it gates flaps with it
     assert ts["target_platform"] == ts["environments"] == "pending_decision"
     written = json.loads((root / "data" / "tst" / "decisions" / "target_platform.json").read_text())
-    assert written["answers"] == {"target_platform.TST": answer}
+    assert written["answers"] == {"target_platform.TST": FLAPPING_ANSWER}
+
+
+def test_at_the_cascade_cap_the_plan_agrees_the_held_decision_is_open(tmp_path, monkeypatch):
+    """plan.yaml is planned from the held answers, so it does not count the oscillating Decision as made."""
+    root = flapping(tmp_path, monkeypatch)
+    assert target_state(root)[0].exit_code == 1
+    plan = yaml.safe_load((root / "data" / "tst" / "plan.yaml").read_text())
+    assert next(n for n in plan["nodes"] if n["task_id"] == "target_platform")["status"] == "planned"
+
+
+def test_suggestions_read_the_target_state_rebuilt_each_round(tmp_path, monkeypatch):
+    """Round 1 raises target_platform, which decides the accepted answer; round 2 sees it in the target state."""
+    monkeypatch.setitem(
+        HOOKS, "business_unit", Hook(lambda c, _b: {"business_unit_abbr": str(c.target["target_platform"])})
+    )
+    root = tla_repo(tmp_path, target_platform=answers(**{"target_platform.TST": accepted(SUGGESTED_PLATFORM)}))
+    run(root)
+    assert suggestions(root, "business_unit") == {"business_unit.TST": {"business_unit_abbr": "ckp"}}
 
 
 @pytest.mark.parametrize(

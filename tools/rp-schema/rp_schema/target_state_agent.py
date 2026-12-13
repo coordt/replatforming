@@ -12,7 +12,7 @@ tickets build them:
 - a top-level list of records citing one decision's item ID in `item` (one record per live item).
 Target capabilities (steps 1-2) are built by `_Builder.capabilities`, one per live `capability_disposition` item;
 retired configuration (step 3) by `_Builder.retired_config`, one per decided `remove` config item.
-Suggestions (step 4) are `suggestions.settle`, run before the build; `config_removable` lives there.
+Suggestions (step 4) come from `suggestions.suggest`; `_cascade` loops suggestions -> target state -> suggestions.
 """
 
 import re
@@ -40,7 +40,7 @@ from .planner import (
     read_yaml,
     slices,
 )
-from .suggestions import dig, loc, settle
+from .suggestions import ROUNDS, Ctx, apply, changed, dig, loc, suggest
 from .workload_suggestions import slug
 
 if TYPE_CHECKING:
@@ -67,27 +67,68 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
             if path.exists()  # first run: an empty Decision; this run never writes `answers`
             else DecisionFile(meta={"schema_version": SCHEMA_VERSION}, suggestions={}, answers={})
         )
-    oscillating = settle(info, current, decisions, catalogs.decision_types, reference)
-    held = {
-        did: d.model_copy(update={"answers": {i: a for i, a in d.answers.items() if i not in oscillating}})
-        for did, d in decisions.items()
-    }
-    target = build(info, current, held, catalogs, reference)
+    oscillating, target = _cascade(info, current, decisions, catalogs, reference)
     out = {tla / "target_state.yaml": dump(target)}
     out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
+    without_oscillating = _without_answers(decisions, oscillating)  # plan.yaml agrees with target_state.yaml
     plan_path = tla / "plan.yaml"
-    out[plan_path] = dump(plan(TlaData(target, readiness, decisions), catalogs, load_plan(plan_path)))
+    out[plan_path] = dump(plan(TlaData(target, readiness, without_oscillating), catalogs, load_plan(plan_path)))
     return out, oscillating
 
 
-def build(
+def _cascade(
     info: TlaInfo, current: CurrentState, decisions: dict[str, DecisionFile], catalogs: Catalogs, reference: Path
+) -> tuple[list[str], TargetState]:
+    """Loop suggestions -> target state -> suggestions until nothing changes, for at most `ROUNDS` rounds.
+
+    Rewrites `decisions`' suggestions in place. Returns the item IDs still changing at the cap (`[]` once settled)
+    and the target state, built with those items' answers left out so their fields are `pending_decision`.
+    """
+
+    def round_of(target: TargetState) -> dict[str, dict[str, dict]]:
+        return suggest(Ctx(info, current, decisions, catalogs.decision_types, reference, target))
+
+    report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
+
+    def rebuild(ds: dict[str, DecisionFile]) -> TargetState:
+        return build(info, current, ds, catalogs, reference, report)
+
+    target = rebuild(decisions)
+    for _ in range(ROUNDS):
+        new = round_of(target)
+        if not changed(decisions, new):
+            return [], target
+        apply(decisions, new)
+        target = rebuild(decisions)
+    oscillating = changed(decisions, round_of(target))
+    if not oscillating:
+        return [], target
+    return oscillating, rebuild(_without_answers(decisions, oscillating))
+
+
+def _without_answers(decisions: dict[str, DecisionFile], items: list[str]) -> dict[str, DecisionFile]:
+    """`decisions` with the answers of `items` left out, so those items are open."""
+    return {
+        did: d.model_copy(update={"answers": {i: a for i, a in d.answers.items() if i not in items}})
+        for did, d in decisions.items()
+    }
+
+
+def build(
+    info: TlaInfo,
+    current: CurrentState,
+    decisions: dict[str, DecisionFile],
+    catalogs: Catalogs,
+    reference: Path,
+    report: list[dict],
 ) -> TargetState:
-    """The target state for these inputs, with `meta.fingerprints`. PlanError when the result is invalid."""
+    """The target state for these inputs, with `meta.fingerprints`. PlanError when the result is invalid.
+
+    `report` is the Lineage map report's rows for `reference` (`lineage_report(...)["rows"]`).
+    """
     status = {did: decision_status(did, decisions[did], dt)[0] for did, dt in catalogs.decision_types.items()}
     b = _Builder(info, current, decisions, catalogs, reference)
     rows = {r.path: r for r in walk(TargetState).rows}
-    report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
     proposed = {did for did, s in status.items() if s == "proposed"}
     waits = {r["path"]: {w["decision"] for w in r["waits"]} & proposed for r in report}
     for r in report:
