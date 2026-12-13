@@ -212,8 +212,8 @@ class _Builder:
             did = value.partition(".")[0]
             for iid, keys, st in self._items(did):
                 if len(keys) == tokens.count("*"):
-                    it = iter(keys)
-                    at = [next(it) if t == "*" else t for t in tokens]
+                    remaining = iter(keys)
+                    at = [next(remaining) if t == "*" else t for t in tokens]
                     self._answer(row, at, iid, value, st)
 
     def records(self, name: str, rows: list[Row]) -> None:

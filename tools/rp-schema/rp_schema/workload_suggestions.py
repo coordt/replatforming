@@ -11,24 +11,24 @@ if TYPE_CHECKING:
     from .suggestions import Bound, Ctx
 
 
-def _current(ctx: Ctx, b: Bound, section: str) -> tuple[Any, Any]:
+def _current(ctx: Ctx, bound: Bound, section: str) -> tuple[Any, Any]:
     """(current environment, the `section` record of the item's repository there); the record is None if absent."""
-    env = (ctx.platform.get("environment_mapping") or {}).get(b["environment"])
+    env = (ctx.platform.get("environment_mapping") or {}).get(bound["environment"])
     by_env = ctx.current.get(section)
     by_repo = by_env.get(env) if isinstance(by_env, dict) and isinstance(env, str) else None
-    return env, by_repo.get(b["repository"]) if isinstance(by_repo, dict) else None
+    return env, by_repo.get(bound["repository"]) if isinstance(by_repo, dict) else None
 
 
 SIZING = {"instances": "instances", "cpu": "cpu", "memory": "memory", "storage": "disk_quota"}  # target <- current
 
 
-def runtime_profile(ctx: Ctx, b: Bound) -> dict:
+def runtime_profile(ctx: Ctx, bound: Bound) -> dict:
     """Instances, cpu, memory and disk_quota (as storage) copied from current_state; `unknown` is left out, noted."""
-    env, rec = _current(ctx, b, "runtime_profile")
+    env, rec = _current(ctx, bound, "runtime_profile")
     if not isinstance(rec, dict):
         return {}
     out: dict[str, Any] = {}
-    notes = [f"Sized from current_state.runtime_profile {env}.{b['repository']}."]
+    notes = [f"Sized from current_state.runtime_profile {env}.{bound['repository']}."]
     for k, src in SIZING.items():
         if rec.get(src) == "unknown":
             notes.append(f"{k} is unknown there.")
@@ -36,7 +36,7 @@ def runtime_profile(ctx: Ctx, b: Bound) -> dict:
             out[k] = rec[src]
     if isinstance(rec.get("assumptions"), str):
         notes.append(rec["assumptions"])
-    read = {"raised_by": {"inputs": [f"current_state.runtime_profile.{env}.{b['repository']}"]}}
+    read = {"raised_by": {"inputs": [f"current_state.runtime_profile.{env}.{bound['repository']}"]}}
     return out | {"assumptions": " ".join(notes)} | read
 
 
@@ -44,14 +44,14 @@ PORT = 8080
 CHECK = ("http_endpoint", "invocation_timeout", "interval", "timeout")  # the health check settings a process overrides
 
 
-def deployment(ctx: Ctx, b: Bound) -> dict:
+def deployment(ctx: Ctx, bound: Bound) -> dict:
     """One workload per process of each manifest app, per reference/pcf-to-k8s-mapping.yaml.
 
     ponytail: the mapping's rules are prose, so they and its pcf_default values are coded here, not read.
     """
-    env, apps = _current(ctx, b, "deployment")
+    env, apps = _current(ctx, bound, "deployment")
     behavior = _mapping(
-        _mapping(_mapping(ctx.current.get("repositories")).get(b["repository"])).get("runtime_behavior")
+        _mapping(_mapping(ctx.current.get("repositories")).get(bound["repository"])).get("runtime_behavior")
     )
     found = {  # probes evident in the code: http on the port and path found
         k.removesuffix("_probe"): {"type": "http", "port": v["port"], "path": v["path"]}
@@ -66,8 +66,8 @@ def deployment(ctx: Ctx, b: Bound) -> dict:
         for p in _list(a.get("processes") or [{"type": "web"}])
         if isinstance(p, dict) and isinstance(p.get("type"), str)
     ]
-    read = [f"current_state.deployment.{env}.{b['repository']}"]
-    read += [f"current_state.repositories.{b['repository']}.runtime_behavior"] if found else []
+    read = [f"current_state.deployment.{env}.{bound['repository']}"]
+    read += [f"current_state.repositories.{bound['repository']}.runtime_behavior"] if found else []
     return ({"workloads": out} if out else {}) | {"raised_by": {"inputs": read}}
 
 

@@ -125,7 +125,7 @@ def suggest(ctx: Ctx) -> dict[str, dict[str, dict]]:
     out = {}
     for did, dtype in ctx.dtypes.items():
         hook = HOOKS.get(did)
-        if hook is None:  # ponytail: #222 and #223 add these types' hooks
+        if hook is None:  # a decision type with no hook yet: its suggestions are left as written
             out[did] = ctx.existing.get(did, {})
             continue
         raised = expand(dtype, ctx, hook)
@@ -221,7 +221,7 @@ def expand(dtype: Any, ctx: Ctx, hook: Hook) -> dict[str, tuple[Bound, set[str]]
     sources = [s.strip() for s in trigger["for_each"].split(" x ")]
     combos: list[Bound] = [{}]
     for source in sources:
-        combos = [c | b for c in combos for b in _source(source, ctx)]
+        combos = [c | bound for c in combos for bound in _source(source, ctx)]
     out: dict[str, tuple[Bound, set[str]]] = {}
     for bound in combos:
         iid = _format(trigger.get("item_id"), bound | {"tla": ctx.tla})
@@ -268,41 +268,41 @@ def _source(source: str, ctx: Ctx) -> list[Bound]:
         head, *tokens = path.split(".")
         root = {"tla_info": ctx.info, "current_state": ctx.current}.get(head, list(ctx.of_type(head).values()))
     out = []
-    for value, b in _walk(root, tokens, {}):
+    for value, bound in _walk(root, tokens, {}):
         if isinstance(value, dict):
             members = list(value)
         elif isinstance(value, list):
             members = [m.get(name) if isinstance(m, dict) else m for m in value]
         else:
             members = [value]
-        out += [b | {name: m} for m in members if isinstance(m, str)]
+        out += [bound | {name: m} for m in members if isinstance(m, str)]
     return out
 
 
-def _walk(value: Any, tokens: list[str], b: Bound) -> Iterator[tuple[Any, Bound]]:
+def _walk(value: Any, tokens: list[str], bound: Bound) -> Iterator[tuple[Any, Bound]]:
     """The values at `tokens` under `value`, with their bindings.
 
     `{x}` binds each map key to x, `*` takes every member, and a field name on a list of records reads it from
     each record.
     """
     if not tokens:
-        yield value, b
+        yield value, bound
         return
     t, rest = tokens[0], tokens[1:]
     if t == "*":
         for v in value.values() if isinstance(value, dict) else value if isinstance(value, list) else []:
-            yield from _walk(v, rest, b)
+            yield from _walk(v, rest, bound)
     elif isinstance(value, list):
         for v in value:
-            yield from _walk(v, tokens, b)
+            yield from _walk(v, tokens, bound)
     elif isinstance(value, dict) and t.startswith("{"):
         for k, v in value.items():
-            yield from _walk(v, rest, b | {t[1:-1]: k})
+            yield from _walk(v, rest, bound | {t[1:-1]: k})
     elif isinstance(value, dict) and t in value:
-        yield from _walk(value[t], rest, b)
+        yield from _walk(value[t], rest, bound)
 
 
-def _format(template: Any, b: Bound) -> str | None:
+def _format(template: Any, bound: Bound) -> str | None:
     """Fill an item ID template; None when a placeholder has no value."""
     if not isinstance(template, str):
         return None
@@ -310,7 +310,7 @@ def _format(template: Any, b: Bound) -> str | None:
     def fill(m: re.Match) -> str:
         name = m[1]
         slugged = re.fullmatch(r"slug\((\w+)\)", name)
-        value = b.get(slugged[1] if slugged else name)
+        value = bound.get(slugged[1] if slugged else name)
         if value is None:
             raise KeyError(name)
         return slug(value) if slugged else value
@@ -321,7 +321,7 @@ def _format(template: Any, b: Bound) -> str | None:
         return None
 
 
-def _holds(cond: Any, b: Bound, ctx: Ctx) -> bool:
+def _holds(cond: Any, bound: Bound, ctx: Ctx) -> bool:
     """One `when` condition: `decided:` reads the answers; `data:` is prose, held by the type's `Hook.when`."""
     if not isinstance(cond, dict):
         return False
@@ -330,7 +330,7 @@ def _holds(cond: Any, b: Bound, ctx: Ctx) -> bool:
     d = cond.get("decided")
     if not isinstance(d, dict):
         return False
-    answer = ctx.decided(_format(d.get("item"), b | {"tla": ctx.tla}) or "")
+    answer = ctx.decided(_format(d.get("item"), bound | {"tla": ctx.tla}) or "")
     field = d.get("field")
     return field in answer and ("equals" not in d or answer[field] == d["equals"])
 
@@ -350,17 +350,17 @@ def _business_unit(ctx: Ctx, _b: Bound) -> dict:
     return found | inputs("tla_info.business_unit_abbr")
 
 
-def _ckp_cluster(ctx: Ctx, b: Bound) -> dict:
+def _ckp_cluster(ctx: Ctx, bound: Bound) -> dict:
     """The candidate cluster when there is exactly one."""
     bu = ctx.decided(f"business_unit.{ctx.tla}").get("business_unit_abbr")
-    candidates = dig(ctx.file("networks.yaml"), ["ckp_cluster", bu, b["environment"]])
+    candidates = dig(ctx.file("networks.yaml"), ["ckp_cluster", bu, bound["environment"]])
     names = [c.get("name") for c in candidates if isinstance(c, dict)] if isinstance(candidates, list) else []
     return {"ckp_cluster": names[0]} if len(names) == 1 and isinstance(names[0], str) else {}
 
 
-def _config(ctx: Ctx, b: Bound) -> dict:
+def _config(ctx: Ctx, bound: Bound) -> dict:
     """A discovered config key: its destination by secrecy and kind, or `remove` when every consumer retires."""
-    repo, name = b["repository"], b["name"]
+    repo, name = bound["repository"], bound["name"]
     items = dig(ctx.current, ["repositories", repo, "config_items"])
     rec = (
         next((i for i in items if isinstance(i, dict) and i.get("name") == name), {})
@@ -423,8 +423,8 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
     return out
 
 
-def _capability_disposition(ctx: Ctx, b: Bound) -> dict:
-    s = dig(ctx.file("capabilities.yaml"), ["capabilities", b["capability"], "suggestion"])
+def _capability_disposition(ctx: Ctx, bound: Bound) -> dict:
+    s = dig(ctx.file("capabilities.yaml"), ["capabilities", bound["capability"], "suggestion"])
     return dict(s) if isinstance(s, dict) else {}
 
 
@@ -502,7 +502,7 @@ NOT_NEEDED = {  # the default rationale of the configurations with no mechanical
 REQUIRED = "required by "
 
 
-def _infrastructure(ctx: Ctx, b: Bound) -> dict:
+def _infrastructure(ctx: Ctx, bound: Bound) -> dict:
     """`needed` from the configuration's own clause or a kept judgment, then everything in a needed one's requires.
 
     A configuration another needed one requires is needed even over a kept judgment of `needed: false`.
@@ -528,7 +528,7 @@ def _infrastructure(ctx: Ctx, b: Bound) -> dict:
                 if r not in needed_here and r not in required_by:
                     todo.append(r)
                 required_by.setdefault(r, set()).add(name)
-    name = b["configuration"]
+    name = bound["configuration"]
     read = inputs(*ctx.of_type("data_storage"))
     _, why, why_not = NEEDED_WHEN.get(name, (None, "needed", NOT_NEEDED.get(name, "")))
     if name in needed_here:
@@ -538,20 +538,20 @@ def _infrastructure(ctx: Ctx, b: Bound) -> dict:
     return {"needed": False, "rationale": f"not needed: {why_not or 'no needed configuration requires it'}"} | read
 
 
-def _data_store_here(ctx: Ctx, b: Bound) -> bool:
+def _data_store_here(ctx: Ctx, bound: Bound) -> bool:
     """data_storage's description: an item only where the target environment replaces the store's environment."""
-    current = (ctx.platform.get("environment_mapping") or {}).get(b["environment"])
+    current = (ctx.platform.get("environment_mapping") or {}).get(bound["environment"])
     stores = ctx.current.get("data_storage") or []
     return any(
-        isinstance(s, dict) and s.get("name") == b["name"] and dig(s, ["hosting", "environment"]) == current
+        isinstance(s, dict) and s.get("name") == bound["name"] and dig(s, ["hosting", "environment"]) == current
         for s in stores
     )
 
 
-def _integrations(ctx: Ctx, b: Bound) -> dict:
+def _integrations(ctx: Ctx, bound: Bound) -> dict:
     """keep, with the current destinations copied across environment_mapping."""
     recs = ctx.current.get("integrations") or []
-    rec = next((i for i in recs if isinstance(i, dict) and i.get("name") == b["name"]), {})
+    rec = next((i for i in recs if isinstance(i, dict) and i.get("name") == bound["name"]), {})
     current = rec.get("destinations")
     current = current if isinstance(current, dict) else {}
     mapping = ctx.platform.get("environment_mapping") or {}

@@ -15,7 +15,7 @@ BASIC_PROPERTIES = {"id", "displayName", "givenName", "surname", "mail", "userPr
 CALLING_IDENTITY = {"ckp": "workload_identity", "aca": "system_assigned"}
 
 
-def ldap_attribute(ctx: Ctx, b: Bound) -> dict:
+def ldap_attribute(ctx: Ctx, bound: Bound) -> dict:
     """reference/ldap-attribute-map.yaml: a claim gives token_claim, else a Graph property; unmapped gives none.
 
     LDAP attribute names are case-insensitive (reference/ldap-graph.md).
@@ -25,7 +25,7 @@ def ldap_attribute(ctx: Ctx, b: Bound) -> dict:
     by_name = (
         {k.lower(): v for k, v in attributes.items() if isinstance(k, str)} if isinstance(attributes, dict) else {}
     )
-    target = by_name.get(b["attribute"].lower())
+    target = by_name.get(bound["attribute"].lower())
     target = target if isinstance(target, dict) else {}
     if isinstance(target.get("claim"), str):
         return {"disposition": "token_claim", "target": target["claim"]}
@@ -67,11 +67,11 @@ def graph_access(ctx: Ctx, _b: Bound) -> dict:
     return out
 
 
-def app_role(_ctx: Ctx, b: Bound) -> dict:
+def app_role(_ctx: Ctx, bound: Bound) -> dict:
     """Disposition app_role, named by reference/app-role-naming.md; no app_role when nothing follows the prefix."""
-    prefix, *rest = [s for s in b["oes_path"].split("/") if s] or [""]
+    prefix, *rest = [s for s in bound["oes_path"].split("/") if s] or [""]
     name = "".join(w[:1].upper() + w[1:] for s in rest if s != "services" for w in re.split(r"[-_]", s))
-    out = {"oes_path": b["oes_path"], "disposition": "app_role"}
+    out = {"oes_path": bound["oes_path"], "disposition": "app_role"}
     return out | {"app_role": f"{prefix.upper()}.{name}"} if name else out
 
 
