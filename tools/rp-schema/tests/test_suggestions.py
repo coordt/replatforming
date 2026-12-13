@@ -305,8 +305,9 @@ def test_prose_data_conditions_ignore_repositories_that_do_not_migrate(tmp_path)
     assert suggestions(root, "identity_crosswalk") == {}
 
 
-def test_a_type_with_no_hook_keeps_its_suggestions(tmp_path):
-    """runtime_profile and deployment (#222) and the identity group (#223) are not rewritten yet."""
+def test_a_type_with_no_hook_keeps_its_suggestions(tmp_path, monkeypatch):
+    """A decision type with no `HOOKS` entry is not rewritten."""
+    monkeypatch.delitem(HOOKS, "runtime_profile")
     sizing = {"instances": 2, "cpu": "1", "memory": "2Gi"}
     root = tla_repo(tmp_path, **DECIDED, runtime_profile=suggested(**{"runtime_profile.DEV.repo1": sizing}))
     run(root)

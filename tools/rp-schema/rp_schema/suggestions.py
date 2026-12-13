@@ -18,6 +18,7 @@ from pydantic import ValidationError
 from . import identity
 from .models.decisions import DecisionFile, DecisionItem
 from .planner import PlanError, item_statuses
+from .workload_suggestions import deployment, runtime_profile
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -495,6 +496,8 @@ HOOKS: dict[str, Hook] = {
     "graph_access": Hook(identity.graph_access, when=identity.has_lookup),
     "app_roles": Hook(identity.app_role),
     "token_contract": Hook(identity.token_contract, when=identity.serves_api),
+    "runtime_profile": Hook(runtime_profile),
+    "deployment": Hook(deployment),
 }
 
 
