@@ -141,6 +141,8 @@ Each run of the target-state agent:
    A consumer with no capability blocks the suggestion.
 4. Rewrites the suggestions in each Decision,
    using the decision triggers and suggestion definitions in the decision catalog.
+   The [target-state judgment skill](../skills/discovery/target-state.md) runs first
+   and overrides the suggestions whose catalog clause needs judgment over evidence.
 5. Writes `data/<tla>/target_state.yaml`.
    A value derived from an answer cites its item ID, and the fingerprint of each slice goes in `meta.fingerprints`.
 
