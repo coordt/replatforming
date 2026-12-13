@@ -186,10 +186,12 @@ def test_config_destinations_follow_secrecy_kind_and_retiring_consumers(tmp_path
 
 
 def test_a_decided_replace_mechanism_adds_its_required_contract_settings_as_new_items(tmp_path):
-    """One new item per required setting, per migrating repository with the capability, naming the capability."""
+    """One new item per required setting, per migrating repository with an approved lookup, naming the capability."""
+    lookup = {"disposition": "approved_directory_lookup", "target": "department"}
     root = tla_repo(
         tmp_path,
         **DECIDED,
+        ldap_attributes=answered(**{"ldap_attributes.repo1.department": lookup}),
         capability_disposition=answered(
             **{
                 "capability_disposition.directory_lookup": {

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import yaml
 from pydantic import ValidationError
 
+from . import identity
 from .models.decisions import DecisionFile, DecisionItem
 from .planner import PlanError, item_statuses
 
@@ -338,9 +339,8 @@ def _config(ctx: Ctx, b: Bound) -> dict:
 def _contract_settings(ctx: Ctx) -> dict[str, dict]:
     """New config items for the required settings of each decided `replace` mechanism's contract.
 
-    One per migrating repository that has the capability.
-    ponytail: #223 narrows directory_lookup to repositories with an approved lookup, and adds client_id for a
-    user_assigned calling identity.
+    One per migrating repository that has the capability. The catalog's config suggestion narrows directory_lookup
+    to repositories with a decided approved lookup, and adds client_id for a user_assigned calling identity.
     """
     envs = ctx.platform.get("environments")
     if not envs:
@@ -351,20 +351,29 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
             continue
         cap, mech = iid.removeprefix("capability_disposition."), answer.get("mechanism")
         settings = _dig(ctx.file("capabilities.yaml"), ["contracts", cap, mech])
+        extra = {"client_id"} if cap == "directory_lookup" and identity.user_assigned(ctx) else set()
+        names = [
+            s["setting"]
+            for s in (settings if isinstance(settings, list) else [])
+            if isinstance(s, dict)
+            and isinstance(s.get("setting"), str)
+            and (s.get("required") is True or s["setting"] in extra)
+        ]
         for repo, r in ctx.repos().items():
             caps = r.get("capabilities")
             caps = caps if isinstance(caps, list) else []
             if not any(isinstance(c, dict) and c.get("capability") == cap for c in caps):
                 continue
-            for s in settings if isinstance(settings, list) else []:
-                if isinstance(s, dict) and s.get("required") is True and isinstance(s.get("setting"), str):
-                    out[f"config.{repo}.{s['setting']}"] = {
-                        "is_new": True,
-                        "repository": repo,
-                        "name": s["setting"],
-                        "environments": envs,
-                        "reason": f"required by the {mech} contract of the {cap} capability",
-                    }
+            if cap == "directory_lookup" and repo not in identity.lookup_repos(ctx):
+                continue
+            for name in names:
+                out[f"config.{repo}.{name}"] = {
+                    "is_new": True,
+                    "repository": repo,
+                    "name": name,
+                    "environments": envs,
+                    "reason": f"required by the {mech} contract of the {cap} capability",
+                }
     return out
 
 
@@ -482,6 +491,10 @@ HOOKS: dict[str, Hook] = {
     "infrastructure_configurations": Hook(_infrastructure),
     "data_storage": Hook(lambda _c, _b: {"disposition": "migrate"}, when=_data_store_here),
     "integrations": Hook(_integrations),
+    "ldap_attributes": Hook(identity.ldap_attribute),
+    "graph_access": Hook(identity.graph_access, when=identity.has_lookup),
+    "app_roles": Hook(identity.app_role),
+    "token_contract": Hook(identity.token_contract, when=identity.serves_api),
 }
 
 
