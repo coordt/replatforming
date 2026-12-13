@@ -1,14 +1,273 @@
 """Seams: `rp-schema target-state <tla> [--check]`, `planner.slices`, and the TargetState models (#216)."""
 
+import json
+import shutil
 from pathlib import Path
 
+import pytest
+import yaml
+from click.testing import CliRunner
 from pydantic import TypeAdapter, ValidationError
 
+from rp_schema.cli import cli
 from rp_schema.lineage import holder, walk
 from rp_schema.lineage_report import lineage_report
 from rp_schema.models import CurrentState, TargetState, TlaInfo
+from rp_schema.planner import fingerprint, slices
+
+from .test_planner import META, TARGET
 
 REFERENCE = Path(__file__).parents[3] / "reference"
+TLA_INFO = {
+    "meta": META,
+    "tla": "TST",
+    "apm_id": "apm1",
+    "business_unit": "Testing",
+    "business_unit_abbr": "TEST",
+    "cost_center": 1,
+    "dr_tier": 2,
+    "app_owner": "o",
+    "app_architect": "a",
+    "health_notifications": [],
+    "application_repos": {"repo1": "https://x/repo1", "repo2": "https://x/repo2"},
+    "infrastructure_repos": ["https://x/apm1-tst-infrastructure"],
+    "isolation_zone_repo": "https://x/apm1-tst-isolation-zone",
+    "target_regions": ["eastus2"],
+    "on_prem_access_required": "unknown",
+}
+CURRENT = {
+    "meta": META,
+    "repositories": {},
+    "dependency_lifecycles": [],
+    "data_storage": [],
+    "integrations": [
+        {
+            "name": "settlement",
+            "direction": "outbound",
+            "counterparty": "bank",
+            "protocol": "sftp",
+            "repositories_affected": ["repo1"],
+            "destinations": {"DEV": {"ip": "10.0.0.1", "ports": [22]}},
+        }
+    ],
+    "environments": ["DEV", "PROD"],
+    "runtime_profile": {},
+    "deployment": {},
+}
+PLATFORM = {
+    "target_platform": "aca",
+    "environments": ["DEV", "PROD"],
+    "environment_mapping": {"DEV": "DEV", "PROD": "PROD"},
+}
+
+
+def answered(**items):
+    """A Decision whose items were added by hand with these fields (so they are decided)."""
+    return {"meta": META, "suggestions": {}, "answers": {i: f | {"added_by_hand": True} for i, f in items.items()}}
+
+
+def opened(*items):
+    """A Decision whose items are suggested and unanswered (so they are open)."""
+    return {"meta": META, "suggestions": {i: {} for i in items}, "answers": {}}
+
+
+def tla_repo(tmp_path, **decisions):
+    """A repo root with the real reference/ and data/tst holding fixtures and the given decision files."""
+    shutil.copytree(REFERENCE, tmp_path / "reference")
+    tla = tmp_path / "data" / "tst"
+    (tla / "decisions").mkdir(parents=True)
+    (tla / "tla_info.yaml").write_text(yaml.safe_dump(TLA_INFO))
+    (tla / "current_state.yaml").write_text(yaml.safe_dump(CURRENT))
+    (tla / "readiness.yaml").write_text(yaml.safe_dump({"meta": META, "checks": {}}))
+    for did, d in decisions.items():
+        (tla / "decisions" / f"{did}.json").write_text(json.dumps(d))
+    return tmp_path
+
+
+def target_state(root, *args):
+    """Run `rp-schema target-state tst` and return (result, the target_state.yaml written, or None)."""
+    result = CliRunner().invoke(cli, ["target-state", "tst", *args, "--root", str(root)])
+    out = root / "data" / "tst" / "target_state.yaml"
+    return result, yaml.safe_load(out.read_text()) if out.is_file() else None
+
+
+def test_writes_target_state_from_answers_and_tla_info(tmp_path):
+    """Answered items and tla_info fill their fields; a field with nothing to build it from is `unknown`."""
+    root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": PLATFORM}))
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["target_platform"] == "aca"
+    assert ts["environments"] == ["DEV", "PROD"]
+    assert ts["environment_mapping"] == {"DEV": "DEV", "PROD": "PROD"}
+    assert ts["infrastructure_repos"] == ["https://x/apm1-tst-infrastructure"]
+    assert ts["regions"] == ["eastus2"]
+    assert ts["on_prem_access_required"] == "unknown"
+    assert ts["application_repos"] == {"repo1": {"will_migrate": "unknown"}, "repo2": {"will_migrate": "unknown"}}
+    assert ts["networks"] == "unknown"
+
+
+def test_open_and_stale_items_make_their_fields_pending_decision(tmp_path):
+    """Map-keyed answers land under their item's keys; an open or stale item's fields are `pending_decision`."""
+    stale = {
+        "meta": META,
+        "suggestions": {"will_migrate.repo2": {"mirror_repo_url": "create"}},
+        "answers": {"will_migrate.repo2": {"will_migrate": True, "mirror_repo_url": "create", "fingerprint": "0"}},
+    }
+    stale["answers"] |= answered(**{"will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"}})[
+        "answers"
+    ]
+    root = tla_repo(
+        tmp_path,
+        target_platform=opened("target_platform.TST"),
+        will_migrate=stale,
+    )
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["target_platform"] == ts["environments"] == ts["environment_mapping"] == "pending_decision"
+    assert ts["application_repos"] == {
+        "repo1": {"will_migrate": True, "mirror_repo_url": "create"},
+        "repo2": {"will_migrate": "pending_decision", "mirror_repo_url": "pending_decision"},
+    }
+    assert ts["networks"] == "pending_decision"  # waits on target_platform
+    assert ts["data_storage"] == []  # no live data_storage items
+
+
+def test_records_built_from_answers_cite_their_item_id(tmp_path):
+    """An integration record takes its name from current_state, the rest from its answer, and cites the item."""
+    dest = {"DEV": {"ip": "10.9.9.9", "ports": [22]}}
+    root = tla_repo(
+        tmp_path,
+        target_platform=answered(**{"target_platform.TST": PLATFORM}),
+        integrations=answered(**{"integrations.settlement": {"disposition": "reroute", "destinations": dest}}),
+    )
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["integrations"] == [
+        {"name": "settlement", "disposition": "reroute", "destinations": dest, "item": "integrations.settlement"}
+    ]
+
+
+def test_nested_keys_rules_and_unanswered_required_fields(tmp_path):
+    """Two-key items land under environment, then repository.
+
+    A required field the answer leaves out is
+    `unknown`; a Rule fills a field of a record an answer built; an answer with no target record adds none.
+    """
+    sizing = {"instances": 2, "cpu": "1", "memory": "2Gi"}
+    root = tla_repo(
+        tmp_path,
+        target_platform=answered(**{"target_platform.TST": PLATFORM}),
+        will_migrate=answered(**{"will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"}}),
+        runtime_profile=answered(**{"runtime_profile.DEV.repo1": sizing}),
+        identity_crosswalk=answered(
+            **{"identity_crosswalk.TST": {"from": "sAMAccountName", "method": "mapping_table"}}
+        ),
+        integrations=answered(**{"integrations.settlement": {"disposition": "retire", "reason": "gone"}}),
+    )
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["runtime_profile"] == {"DEV": {"repo1": sizing | {"storage": "unknown"}}}
+    assert ts["authorization"]["identity_crosswalk"] == {
+        "from": "sAMAccountName",
+        "to": ["oid", "tid"],
+        "method": "mapping_table",
+    }
+    assert ts["integrations"] == []
+
+
+def test_meta_fingerprints_hold_each_slice_fingerprint(tmp_path):
+    """`meta.fingerprints` has one entry per slice, each `planner.fingerprint` of that slice."""
+    root = tla_repo(
+        tmp_path,
+        target_platform=answered(**{"target_platform.TST": PLATFORM}),
+        will_migrate=answered(**{"will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"}}),
+    )
+    _, ts = target_state(root)
+    expected = {k: fingerprint(s) for k, s in slices(TargetState.model_validate(ts)).items()}
+    assert sorted(ts["meta"]["fingerprints"]) == [
+        "application.DEV.repo1",
+        "application.PROD.repo1",
+        "infrastructure.DEV",
+        "infrastructure.PROD",
+    ]
+    assert ts["meta"]["fingerprints"] == expected
+
+
+def test_first_run_creates_decision_files_and_runs_the_planner(tmp_path):
+    """Missing decision files are created empty; plan.yaml is written and matches `rp-schema plan --check`."""
+    root = tla_repo(tmp_path)
+    result, _ = target_state(root)
+    assert result.exit_code == 0, result.output
+    tla = root / "data" / "tst"
+    assert json.loads((tla / "decisions" / "will_migrate.json").read_text()) == {
+        "meta": META,
+        "suggestions": {},
+        "answers": {},
+    }
+    assert result.output.strip().splitlines()[-1] == f"wrote {tla / 'plan.yaml'}"
+    assert CliRunner().invoke(cli, ["plan", "tst", "--check", "--root", str(root)]).exit_code == 0
+
+
+def test_a_hand_formatted_answer_is_kept_and_rewritten_canonically(tmp_path):
+    """The run keeps every answer; it only normalises the file's layout."""
+    d = answered(**{"target_platform.TST": PLATFORM})
+    root = tla_repo(tmp_path, target_platform=d)
+    path = root / "data" / "tst" / "decisions" / "target_platform.json"
+    path.write_text(json.dumps(d, indent=4))
+    target_state(root)
+    assert json.loads(path.read_text()) == d
+    assert path.read_text().startswith('{\n  "meta": {\n    "schema_version": 1\n  },\n  "suggestions": {},\n')
+    assert target_state(root, "--check")[0].exit_code == 0
+
+
+@pytest.mark.parametrize("name", ["target_state.yaml", "plan.yaml", "decisions/will_migrate.json"])
+def test_check_writes_nothing_and_fails_on_any_stale_output(tmp_path, name):
+    """`--check` passes right after a run, and names the one output that changed since."""
+    root = tla_repo(tmp_path)
+    assert target_state(root)[0].exit_code == 0
+    assert target_state(root, "--check")[0].exit_code == 0
+    path = root / "data" / "tst" / name
+    edited = path.read_text() + ("\n" if name.endswith(".json") else "# edited\n")
+    path.write_text(edited)
+    result, _ = target_state(root, "--check")
+    assert result.exit_code == 1
+    assert result.output.strip() == f"tst: {name} is stale; run `rp-schema target-state tst`"
+    assert path.read_text() == edited
+
+
+def test_check_on_a_first_run_fails_and_writes_nothing(tmp_path):
+    """Nothing written yet means every output would change; `--check` creates none of them."""
+    root = tla_repo(tmp_path)
+    result, ts = target_state(root, "--check")
+    assert result.exit_code == 1 and ts is None
+    assert not (root / "data" / "tst" / "plan.yaml").exists()
+    assert list((root / "data" / "tst" / "decisions").iterdir()) == []
+
+
+@pytest.mark.parametrize("name", ["tla_info.yaml", "current_state.yaml", "readiness.yaml", "decisions/config.json"])
+@pytest.mark.parametrize("text", [None, "null", "5", "[1, 2]", "{", "{meta: {schema_version: 1}}"])
+def test_malformed_input_fails_naming_the_file_and_writes_nothing(tmp_path, name, text):
+    """A missing, null, scalar, non-mapping, unparsable or invalid input names itself; nothing is written."""
+    if text is None and name.startswith("decisions/"):
+        pytest.skip("a missing decision file is a first run, covered above")
+    root = tla_repo(tmp_path, config=opened())
+    path = root / "data" / "tst" / name
+    if text is None:
+        path.unlink()
+    else:
+        path.write_text(text)
+    result, ts = target_state(root)
+    assert result.exit_code == 1 and f"tst: {name}:" in result.output
+    assert ts is None and not (root / "data" / "tst" / "plan.yaml").exists()
+
+
+def test_an_answer_the_target_state_rejects_fails_the_run(tmp_path):
+    """Answers that build an invalid target state fail with the field named, and nothing is written."""
+    bad = PLATFORM | {"environment_mapping": {"QA": "DEV"}}  # QA is not a target environment
+    root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": bad}))
+    result, ts = target_state(root)
+    assert result.exit_code == 1 and "tst: target_state: " in result.output and "'QA'" in result.output
+    assert ts is None
 
 
 def test_every_decision_sourced_leaf_accepts_pending_decision():
@@ -24,3 +283,23 @@ def test_every_decision_sourced_leaf_accepts_pending_decision():
         except ValidationError:
             refused.append(f"{cls.__name__}.{name}")
     assert sorted(set(refused)) == []
+
+
+# --- slices ---
+
+
+def test_slices_cut_each_layer_by_environment_and_migrating_repository():
+    """One infrastructure slice per environment, one application slice per environment and migrating repo."""
+    target = TargetState.model_validate(
+        TARGET | {"networks": {"DEV": [], "UAT": [{"name": "corp", "kind": "on_prem", "ranges": ["10.0.0.0/8"]}]}}
+    )
+    s = slices(target)
+    assert sorted(s) == ["application.DEV.repo1", "application.UAT.repo1", "infrastructure.DEV", "infrastructure.UAT"]
+    assert s["infrastructure.DEV"]["networks"] == {"DEV": []}
+    assert "application_repos" not in s["infrastructure.DEV"]
+    assert list(s["application.UAT.repo1"]["application_repos"]) == ["repo1"]
+
+
+def test_no_slices_while_environments_are_pending():
+    """Until environments are decided there is nothing to cut by."""
+    assert slices(TargetState.model_validate(TARGET | {"environments": "pending_decision"})) == {}

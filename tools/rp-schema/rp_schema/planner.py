@@ -199,28 +199,35 @@ def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[s
 
     ponytail: `made` here skips only the prose catalog `checks` the phase gate also runs.
     """
-    statuses, suggested, decided = [], {}, {}
+    items = item_statuses(d)
+    suggested = {i: s.model_dump(mode="json", by_alias=True, exclude_none=True) for i, s in d.suggestions.items()}
+    decided = {
+        i: d.answers[i].model_dump(mode="json", by_alias=True, exclude_none=True)
+        for i, s in items.items()
+        if s == "decided"
+    }
+    _validate_items(did, suggested, decided, dtype.get("schema"))
+    statuses = set(items.values())
+    if {"open", "stale"} & statuses:
+        return "proposed", decided
+    return ("obsolete" if statuses == {"obsolete"} else "made"), decided
+
+
+def item_statuses(d: DecisionFile) -> dict[str, str]:
+    """Each item's status: `open` (no answer), `decided`, `stale` (its suggestion moved) or `obsolete` (none left)."""
+    out = {}
     for iid in d.suggestions.keys() | d.answers.keys():
         sugg, ans = d.suggestions.get(iid), d.answers.get(iid)
-        if sugg is not None:
-            suggested[iid] = sugg.model_dump(mode="json", by_alias=True, exclude_none=True)
         if ans is None:
-            statuses.append("open")
-            continue
-        if ans.added_by_hand:
-            status = "decided"
+            out[iid] = "open"
+        elif ans.added_by_hand:
+            out[iid] = "decided"
         elif sugg is None:
-            status = "obsolete"
+            out[iid] = "obsolete"
         else:
             fields = sugg.model_dump(mode="json", by_alias=True, exclude_none=True, exclude={"raised_by"})
-            status = "decided" if ans.fingerprint == fingerprint(fields) else "stale"
-        statuses.append(status)
-        if status == "decided":
-            decided[iid] = ans.model_dump(mode="json", by_alias=True, exclude_none=True)
-    _validate_items(did, suggested, decided, dtype.get("schema"))
-    if {"open", "stale"} & set(statuses):
-        return "proposed", decided
-    return ("obsolete" if statuses and set(statuses) == {"obsolete"} else "made"), decided
+            out[iid] = "decided" if ans.fingerprint == fingerprint(fields) else "stale"
+    return out
 
 
 def _only_missing(e: SchemaViolation) -> bool:
@@ -508,9 +515,7 @@ class _Planner:
                 return None
             repos = ([repo] if repo else self.migrating) if app else [None]
             for e, r in product([env] if env else self.envs or [], repos):
-                others = frozenset((set(self.envs or []) - {e}) | (self.repo_names - {r} if r else set()))
-                fields = {f: self.dump[f] for f in sorted(LAYERS[layer] | COMMON) if f in self.dump}
-                out[".".join(x for x in (layer, e, r) if x)] = _cut(fields, TargetState, "", _Cut(e, others, tid))
+                out[".".join(x for x in (layer, e, r) if x)] = _slice(self.dump, layer, e, r, tid)
         return out
 
     def fingerprints(self, key: Key, recorded: dict[str, str]) -> dict[str, str]:
@@ -537,6 +542,30 @@ class _Planner:
             if fields & named:
                 out.append(did)
         return out
+
+
+def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) -> dict:
+    """`layer` of a dumped target state, cut to `env` (and `repo`), without the fields sourced from `tid`."""
+    envs = e if isinstance(e := dump.get("environments"), list) else []
+    repos = set(dump.get("application_repos") or {})
+    others = frozenset((set(envs) - {env}) | (repos - {repo} if repo else set()))
+    fields = {f: dump[f] for f in sorted(LAYERS[layer] | COMMON) if f in dump}
+    return _cut(fields, TargetState, "", _Cut(env, others, tid))
+
+
+def slices(target: TargetState) -> dict[str, dict]:
+    """Every slice of `target` by name (`infrastructure.<env>`, `application.<env>.<repo>`), for `meta.fingerprints`.
+
+    The application layer has a slice per repository decided `will_migrate` true. None while `environments` is pending.
+    """
+    if not isinstance(target.environments, list):
+        return {}
+    dump = target.model_dump(mode="json", by_alias=True, exclude_none=True)
+    migrating = [r for r, v in target.application_repos.items() if v.will_migrate is True]
+    out = {f"infrastructure.{e}": _slice(dump, "infrastructure", e, None, None) for e in target.environments}
+    for e, r in product(target.environments, migrating):
+        out[f"application.{e}.{r}"] = _slice(dump, "application", e, r, None)
+    return out
 
 
 def _model_for(tp: Any, value: dict) -> type[BaseModel] | None:
@@ -681,10 +710,16 @@ def tickets(data: TlaData, catalogs: Catalogs, p: PlanFile, *, every: bool = Fal
     return out
 
 
-def dump(p: PlanFile) -> str:
-    """Canonical YAML: model field order, defaults left out, so the same plan is the same bytes."""
-    doc = p.model_dump(mode="json", exclude_defaults=True)
+def dump(p: BaseModel) -> str:
+    """Canonical YAML for `plan.yaml` and `target_state.yaml`: model field order, defaults left out, same bytes."""
+    doc = p.model_dump(mode="json", by_alias=True, exclude_defaults=True)
     return yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=1000)
+
+
+def dump_json(d: DecisionFile) -> str:
+    """Canonical JSON for a decision file: model field order, absent fields left out, 2-space indent."""
+    doc = d.model_dump(mode="json", by_alias=True, exclude_none=True)
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 
 # --- loading ---

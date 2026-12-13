@@ -1,0 +1,286 @@
+"""The target-state agent's deterministic run (docs/flow-discovery.md, "What a target-state agent run does", step 5).
+
+`outputs` reads a TLA's inputs and returns every file the run writes, by path, in write order:
+`target_state.yaml`, each `decisions/<did>.json`, then `plan.yaml` (the planner runs last). It writes nothing,
+so `--check` and a real run share it.
+
+`target_state.yaml` is built from the Lineage map: a field takes its `x-origin` value from `tla_info`, a Rule
+or a decided answer, `pending_decision` while an item it waits on is open or stale, else `unknown`.
+ponytail: only these Origin shapes are built; the rest fall back to `pending_decision`/`unknown` until later
+tickets build them (capabilities #217, retired configuration #218, suggestions #219):
+- a field with no `*` or `[*]` above it, or map keys (`*`) that line up with its decision's item ID placeholders;
+- a top-level list of records citing one decision's item ID in `item` (one record per live item).
+"""
+
+import re
+from typing import TYPE_CHECKING, Any, get_args
+
+from pydantic import TypeAdapter, ValidationError
+
+from .lineage import Row, holder, strip, walk
+from .lineage_check import _load_rule_file, _rule_values
+from .lineage_report import lineage_report
+from .models import SCHEMA_VERSION, CurrentState, DecisionFile, Readiness, TargetState, TlaInfo
+from .planner import (
+    Catalogs,
+    PlanError,
+    TlaData,
+    _load,
+    decision_status,
+    dump,
+    dump_json,
+    fingerprint,
+    item_statuses,
+    load_plan,
+    plan,
+    slices,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+UNKNOWN, PENDING = "unknown", "pending_decision"
+LIVE = {"decided", "open", "stale"}
+_TOKENS = re.compile(r"[^.\[\]]+|\[[^\]]*\]")
+
+
+def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> dict[Path, str]:
+    """Every file the run writes, path -> text, in write order. PlanError names a missing or malformed input."""
+    info = _load(TlaInfo, tla / "tla_info.yaml", "tla_info.yaml")
+    current = _load(CurrentState, tla / "current_state.yaml", "current_state.yaml")
+    readiness = _load(Readiness, tla / "readiness.yaml", "readiness.yaml")
+    decisions = {}
+    for did in catalogs.decision_types:
+        path = tla / "decisions" / f"{did}.json"
+        decisions[did] = (
+            _load(DecisionFile, path, f"decisions/{did}.json")
+            if path.exists()  # first run: an empty Decision; this run never writes `answers`
+            else DecisionFile(meta={"schema_version": SCHEMA_VERSION}, suggestions={}, answers={})
+        )
+    target = build(info, current, decisions, catalogs, reference)
+    out = {tla / "target_state.yaml": dump(target)}
+    out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
+    plan_path = tla / "plan.yaml"
+    out[plan_path] = dump(plan(TlaData(target, readiness, decisions), catalogs, load_plan(plan_path)))
+    return out
+
+
+def build(
+    info: TlaInfo, current: CurrentState, decisions: dict[str, DecisionFile], catalogs: Catalogs, reference: Path
+) -> TargetState:
+    """The target state for these inputs, with `meta.fingerprints`. PlanError when the result is invalid."""
+    status = {did: decision_status(did, decisions[did], dt)[0] for did, dt in catalogs.decision_types.items()}
+    b = _Builder(info, current, decisions, catalogs, reference)
+    rows = {r.path: r for r in walk(TargetState).rows}
+    report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
+    proposed = {did for did, s in status.items() if s == "proposed"}
+    waits = {r["path"]: {w["decision"] for w in r["waits"]} & proposed for r in report}
+    for r in report:
+        b.row(rows[r["path"]], r["kind"], r["value"])
+    for name in TargetState.model_fields:
+        if f"{name}[*].item" in rows:
+            b.records(name, [r for p, r in rows.items() if p.startswith(f"{name}[*].")])
+    _fill_gaps(b.doc, rows, waits, proposed, catalogs, info)
+    try:
+        target = TargetState.model_validate(b.doc | {"meta": {"schema_version": SCHEMA_VERSION}})
+    except ValidationError as e:
+        raise PlanError("\n".join(f"target_state: {_loc(x['loc'])}: {x['msg']}" for x in e.errors())) from None
+    prints = {name: fingerprint(s) for name, s in sorted(slices(target).items())}
+    if prints:
+        target.meta.fingerprints = prints
+    return target
+
+
+def _fill_gaps(
+    doc: dict, rows: dict[str, Row], waits: dict[str, set[str]], proposed: set[str], catalogs: Catalogs, info: TlaInfo
+) -> None:
+    """Fill what the answers left unbuilt: `pending_decision` if it waits on an open or stale item, else `unknown`."""
+    for path, w in waits.items():
+        loc = _location(rows[path])
+        if w and loc and not _wild(loc):
+            _put(doc, loc, PENDING, overwrite=False)
+    for repo in info.application_repos:  # ponytail: the one map whose keys come from tla_info (x-keys)
+        _put(doc, ["application_repos", repo, "will_migrate"], UNKNOWN, overwrite=False)
+    for name, f in TargetState.model_fields.items():
+        if name in doc or name == "meta" or not f.is_required():
+            continue
+        feeding = {did for did in proposed if name in _feeds(catalogs.decision_types[did])}
+        waiting = any(w for p, w in waits.items() if _TOKENS.findall(p)[0] == name)
+        doc[name] = PENDING if feeding or waiting else UNKNOWN
+
+
+class _Builder:
+    def __init__(
+        self,
+        info: TlaInfo,
+        current: CurrentState,
+        decisions: dict[str, DecisionFile],
+        catalogs: Catalogs,
+        reference: Path,
+    ) -> None:
+        self.info = info.model_dump(mode="json", by_alias=True, exclude_none=True)
+        self.current = current.model_dump(mode="json", by_alias=True, exclude_none=True)
+        self.dtypes = catalogs.decision_types
+        self.reference = reference
+        self.items = {did: item_statuses(d) for did, d in decisions.items()}
+        self.answers = {
+            did: {i: a.model_dump(mode="json", by_alias=True, exclude_none=True) for i, a in d.answers.items()}
+            for did, d in decisions.items()
+        }
+        self.doc: dict[str, Any] = {}
+
+    def row(self, row: Row, kind: str | None, value: str) -> None:
+        """Set the row's holder field from its Origin, when the shape is one this skeleton builds."""
+        loc = _location(row)
+        if loc is None or any(t.startswith("[") for t in loc):
+            return
+        if kind == "direct" and value.startswith("tla_info.") and "*" not in value and "*" not in loc:
+            found = _dig(self.info, value.removeprefix("tla_info.").split("."))
+            if found is not _MISSING:
+                _put(self.doc, loc, found)
+        elif kind == "rule" and "{" not in value and "*" not in loc and isinstance(_get(self.doc, loc[:-1]), dict):
+            doc, path, problem = _load_rule_file(self.reference, value)
+            values, problem = _rule_values(doc, path) if problem is None else ([], problem)
+            if problem is None and len(values) == 1:
+                _put(self.doc, loc, values[0])
+        elif kind == "decision":
+            did = value.partition(".")[0]
+            for iid, keys, st in self._items(did):
+                if len(keys) == loc.count("*"):
+                    it = iter(keys)
+                    at = [next(it) if t == "*" else t for t in loc]
+                    self._answer(row, at, iid, value, st)
+
+    def records(self, name: str, rows: list[Row]) -> None:
+        """A top-level list of records, one per live item of the decision its `item` field cites."""
+        tp, _ = strip(TargetState.model_fields[name].annotation)
+        record_model = get_args(tp)[0]
+        cite = re.fullmatch(r"decisions\.yaml#decisions\.(\w+)\.trigger\.item_id", _origin(rows, f"{name}[*].item"))
+        if cite is None or not any(_origin(rows, r.path).startswith(f"{cite[1]}.") for r in rows):
+            return  # not built from that decision's answers (retired configuration: #218)
+        did = cite[1]
+        out = []
+        for iid, keys, st in self._items(did):
+            bound = dict(zip(_placeholders(self.dtypes[did]), keys, strict=True))
+            rec: dict[str, Any] = {}
+            for r in rows:
+                loc, origin = _location(r), _origin(rows, r.path)
+                if loc is None or len(loc) != 3:
+                    continue
+                if origin.startswith(f"{did}."):
+                    self._answer(r, loc[2:], iid, origin, st, into=rec)
+                elif origin == f"decisions.yaml#decisions.{did}.trigger.item_id":
+                    rec[loc[2]] = iid
+                elif m := re.fullmatch(r"current_state\.(\w+)\[\*\]\.([\w.]+)", origin):
+                    # ponytail: the current record is the one whose `name` the item ID binds
+                    src = next((x for x in self.current.get(m[1], []) if x.get("name") == bound.get("name")), None)
+                    found = _dig(src, m[2].split(".")) if src else _MISSING
+                    if found is not _MISSING:
+                        rec[loc[2]] = found
+            try:
+                TypeAdapter(record_model).validate_python(rec)
+            except ValidationError:
+                continue  # ponytail: an answer with no target record (e.g. `retire`); a later ticket may report it
+            out.append(rec)
+        self.doc[name] = out
+
+    def _items(self, did: str) -> list[tuple[str, list[str], str]]:
+        """(item ID, its placeholder values in template order, status) for every live item of `did`."""
+        names = _placeholders(self.dtypes.get(did, {}))
+        out = []
+        for iid, st in sorted(self.items.get(did, {}).items()):
+            rest = iid.removeprefix(f"{did}.")
+            keys = rest.split(".", len(names) - 1) if names else []
+            if st in LIVE and len(keys) == len(names):
+                out.append((iid, keys, st))
+        return out
+
+    def _answer(self, row: Row, at: list[str], iid: str, origin: str, st: str, into: dict | None = None) -> None:
+        """Put item `iid`'s answer for `origin` (`<did>.<field>`) at `at`.
+
+        `pending_decision` while the item is not decided, `unknown` for a required field the answer leaves out.
+        """
+        did, _, field = origin.partition(".")
+        cls, name = holder(row) or row.fields[-1]
+        missing = UNKNOWN if cls.model_fields[name].is_required() else _MISSING
+        v = PENDING if st != "decided" else self.answers[did][iid].get(field, missing)
+        if v is not _MISSING:
+            _put(self.doc if into is None else into, at, v)
+
+
+_MISSING = object()
+
+
+def _placeholders(dtype: Any) -> list[str]:
+    """The item ID template's placeholders other than `{tla}`, in order."""
+    trigger = dtype.get("trigger") if isinstance(dtype, dict) else None
+    template = trigger.get("item_id") if isinstance(trigger, dict) else None
+    return [p for p in re.findall(r"\{([^}]*)\}", template) if p != "tla"] if isinstance(template, str) else []
+
+
+def _feeds(dtype: dict) -> set[str]:
+    """The top-level target_state fields a decision type's catalog `feeds` names."""
+    feeds = dtype.get("feeds")
+    return {str(s).split(".")[0] for s in feeds} if isinstance(feeds, list) else set()
+
+
+def _origin(rows: list[Row], path: str) -> str:
+    """The `x-origin` value of the row at `path`, `""` when there is none."""
+    row = next((r for r in rows if r.path == path), None)
+    h = holder(row) if row else None
+    if h is None:
+        return ""
+    e = h[0].model_fields[h[1]].json_schema_extra
+    origin = e.get("x-origin") if isinstance(e, dict) else None
+    return (
+        next((v for k, v in origin.items() if k != "note" and isinstance(v, str)), "")
+        if isinstance(origin, dict)
+        else ""
+    )
+
+
+def _location(row: Row) -> list[str] | None:
+    """The path tokens down to the field holding the row's `x-origin`, that field by its alias. None without one."""
+    h = holder(row)
+    if h is None:
+        return None
+    depth = row.fields.index(h) + 1
+    out, seen = [], 0
+    for t in _TOKENS.findall(row.path):
+        out.append(t)
+        if t != "*" and not t.startswith("["):
+            seen += 1
+            if seen == depth:
+                out[-1] = h[0].model_fields[h[1]].alias or h[1]
+                return out
+    return None
+
+
+def _wild(loc: list[str]) -> bool:
+    return any(t == "*" or t.startswith("[") for t in loc)
+
+
+def _dig(value: Any, keys: list[str]) -> Any:
+    for k in keys:
+        if not isinstance(value, dict) or k not in value:
+            return _MISSING
+        value = value[k]
+    return value
+
+
+def _get(doc: dict, keys: list[str]) -> Any:
+    return doc if not keys else _dig(doc, keys)
+
+
+def _put(doc: dict, keys: list[str], value: Any, *, overwrite: bool = True) -> None:
+    """Set `doc[k0][k1]...`, creating mappings; a parent that holds a sentinel is left alone."""
+    for k in keys[:-1]:
+        doc = doc.setdefault(k, {})
+        if not isinstance(doc, dict):
+            return
+    if overwrite or keys[-1] not in doc:
+        doc[keys[-1]] = value
+
+
+def _loc(loc: tuple) -> str:
+    return ".".join(str(x) for x in loc)
