@@ -195,7 +195,7 @@ class HelmValue(Model):
         examples=["config.reponame1.log-level"],
         json_schema_extra={"x-origin": _CONFIG_ITEM_ID},
     )
-    environments: list[str] = Field(
+    environments: Pending[list[str]] = Field(
         description="Target environments the value applies to.",
         examples=[["DEV", "UAT", "PROD"]],
         json_schema_extra={"x-origin": {"decision": "config.environments"}},
@@ -223,7 +223,7 @@ class KeyVaultSecret(Model):
         examples=["tst-db-password"],
         json_schema_extra={"x-origin": {"decision": "config.target_name"}},
     )
-    delivery: Literal["env_var", "mounted_file", "app_reads_vault"] = Field(
+    delivery: Pending[Literal["env_var", "mounted_file", "app_reads_vault"]] = Field(
         description="How the secret is delivered to the application.",
         json_schema_extra={"x-origin": {"decision": "config.delivery"}},
     )
@@ -234,7 +234,7 @@ class KeyVaultSecret(Model):
             "x-origin": _CONFIG_ITEM_ID | {"note": "The IDs of the config items that share the `target_name`."}
         },
     )
-    environments: list[str] = Field(
+    environments: Pending[list[str]] = Field(
         description="Target environments the secret applies to.",
         examples=[["DEV", "UAT", "PROD"]],
         json_schema_extra={
@@ -271,7 +271,7 @@ class AppConfigKey(Model):
             "x-origin": _CONFIG_ITEM_ID | {"note": "The IDs of the config items that share the `target_name`."}
         },
     )
-    environments: list[str] = Field(
+    environments: Pending[list[str]] = Field(
         description="Target environments the key applies to.",
         examples=[["DEV", "UAT", "PROD"]],
         json_schema_extra={
@@ -373,7 +373,7 @@ class TargetCapability(Model):
         examples=["directory_lookup"],
         json_schema_extra={"x-origin": {"direct": "current_state.repositories.*.capabilities[*].capability"}},
     )
-    status: Literal["retain", "replace", "retire"] = Field(
+    status: Pending[Literal["retain", "replace", "retire"]] = Field(
         description="What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it.",
         json_schema_extra={"x-origin": {"decision": "capability_disposition.disposition"}},
     )
@@ -456,7 +456,7 @@ class DataStore(Model):
             }
         },
     )
-    disposition: Literal["migrate", "keep"] = Field(
+    disposition: Pending[Literal["migrate", "keep"]] = Field(
         description="Whether the data moves or stays where it is.",
         json_schema_extra={"x-origin": {"decision": "data_storage.disposition"}},
     )
@@ -478,7 +478,7 @@ class DataStore(Model):
         examples=["Dump and restore during the cutover window."],
         json_schema_extra={"x-origin": {"decision": "data_storage.migration_approach"}},
     )
-    destination: Opt[Destination] = Field(
+    destination: Opt[Pending[Destination]] = Field(
         default=None,
         description="The endpoint of a kept store. Required when `disposition` is `keep`.",
         json_schema_extra={
@@ -516,11 +516,11 @@ class Integration(Model):
         examples=["Nightly settlement file"],
         json_schema_extra={"x-origin": {"direct": "current_state.integrations[*].name"}},
     )
-    disposition: Literal["keep", "reroute"] = Field(
+    disposition: Pending[Literal["keep", "reroute"]] = Field(
         description="Whether the connection is kept as is or re-routed.",
         json_schema_extra={"x-origin": {"decision": "integrations.disposition"}},
     )
-    destinations: Opt[dict[str, Destination]] = Field(
+    destinations: Opt[Pending[dict[str, Destination]]] = Field(
         default=None,
         description=f"Per-environment map of `ip` and `ports`. Keys match `environments`. {_KEY_RULE}",
         json_schema_extra={
@@ -621,7 +621,7 @@ class WorkloadIdentity(Model):
             }
         },
     )
-    permissions: list[str] = Field(
+    permissions: Pending[list[str]] = Field(
         description="Permissions the identity needs.",
         examples=[["User.ReadBasic.All"]],
         json_schema_extra={"x-origin": {"decision": "graph_access.permissions"}},
@@ -659,21 +659,21 @@ class EnvironmentToken(Model):
 class TokenContract(Model):
     """The token contract."""
 
-    token_type: Literal["access_token", "id_token"] = Field(
+    token_type: Pending[Literal["access_token", "id_token"]] = Field(
         description="Type of token.", json_schema_extra={"x-origin": {"decision": "token_contract.token_type"}}
     )
-    allowed_callers: list[str] = Field(
+    allowed_callers: Pending[list[str]] = Field(
         description="Callers allowed to use the token contract.",
         examples=[["reponame2"]],
         json_schema_extra={"x-origin": {"decision": "token_contract.allowed_callers"}},
     )
-    required_roles: Opt[list[str]] = Field(
+    required_roles: Opt[Pending[list[str]]] = Field(
         default=None,
         description="Roles the token must carry.",
         examples=[["MMD.Admin"]],
         json_schema_extra={"x-origin": {"decision": "token_contract.required_roles"}},
     )
-    required_scopes: Opt[list[str]] = Field(
+    required_scopes: Opt[Pending[list[str]]] = Field(
         default=None,
         description="Scopes the token must carry.",
         json_schema_extra={"x-origin": {"decision": "token_contract.required_scopes"}},
@@ -712,7 +712,7 @@ class IdentityCrosswalk(Model):
         examples=[["oid", "tid"]],
         json_schema_extra={"x-origin": {"rule": "ldap-attribute-map.yaml#identity_crosswalk.to"}},
     )
-    method: Opt[Literal["graph_attribute_match", "mapping_table"]] = Field(
+    method: Opt[Pending[Literal["graph_attribute_match", "mapping_table"]]] = Field(
         default=None,
         description="How the crosswalk is performed.",
         json_schema_extra={"x-origin": {"decision": "identity_crosswalk.method"}},
@@ -822,12 +822,12 @@ class TargetRuntimeProfile(Model):
         examples=["20 GB"],
         json_schema_extra={"x-origin": {"decision": "runtime_profile.storage"}},
     )
-    autoscaling: Opt[Autoscaling] = Field(
+    autoscaling: Opt[Pending[Autoscaling]] = Field(
         default=None,
         description="Instance-count bounds. If absent, `instances` is fixed.",
         json_schema_extra={"x-origin": {"decision": "runtime_profile.autoscaling"}},
     )
-    by_region: Opt[dict[str, RegionProfile]] = Field(
+    by_region: Opt[Pending[dict[str, RegionProfile]]] = Field(
         default=None,
         description=(
             "Map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. "
@@ -946,7 +946,7 @@ class TargetDeployment(Model):
 class InfraConfiguration(Model):
     """Whether one infrastructure configuration is needed, and why."""
 
-    needed: bool = Field(
+    needed: Pending[bool] = Field(
         description="Whether this configuration is required by the infrastructure.",
         json_schema_extra={"x-origin": {"decision": "infrastructure_configurations.needed"}},
     )

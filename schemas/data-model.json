@@ -33,6 +33,20 @@
           }
         },
         "environments": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "description": "Target environments the key applies to.",
           "examples": [
             [
@@ -41,11 +55,7 @@
               "PROD"
             ]
           ],
-          "items": {
-            "type": "string"
-          },
           "title": "Environments",
-          "type": "array",
           "x-origin": {
             "decision": "config.environments",
             "note": "How differing environments merge across items that share a key is not stated."
@@ -1923,13 +1933,23 @@
           }
         },
         "disposition": {
-          "description": "Whether the data moves or stays where it is.",
-          "enum": [
-            "migrate",
-            "keep"
+          "anyOf": [
+            {
+              "enum": [
+                "migrate",
+                "keep"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
           ],
+          "description": "Whether the data moves or stays where it is.",
           "title": "Disposition",
-          "type": "string",
           "x-origin": {
             "decision": "data_storage.disposition"
           }
@@ -1971,9 +1991,20 @@
           }
         },
         "destination": {
-          "$ref": "#/$defs/Destination",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Destination"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "default": null,
           "description": "The endpoint of a kept store. Required when `disposition` is `keep`.",
+          "title": "Destination",
           "x-origin": {
             "decision": "data_storage.destination",
             "note": "Decided only for a kept store. A migrated store's endpoint is `deployed_endpoint`."
@@ -3432,6 +3463,20 @@
           }
         },
         "environments": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "description": "Target environments the value applies to.",
           "examples": [
             [
@@ -3440,11 +3485,7 @@
               "PROD"
             ]
           ],
-          "items": {
-            "type": "string"
-          },
           "title": "Environments",
-          "type": "array",
           "x-origin": {
             "decision": "config.environments"
           }
@@ -3536,14 +3577,24 @@
           }
         },
         "method": {
+          "anyOf": [
+            {
+              "enum": [
+                "graph_attribute_match",
+                "mapping_table"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "default": null,
           "description": "How the crosswalk is performed.",
-          "enum": [
-            "graph_attribute_match",
-            "mapping_table"
-          ],
           "title": "Method",
-          "type": "string",
           "x-origin": {
             "decision": "identity_crosswalk.method"
           }
@@ -3569,9 +3620,19 @@
       "description": "Whether one infrastructure configuration is needed, and why.",
       "properties": {
         "needed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "description": "Whether this configuration is required by the infrastructure.",
           "title": "Needed",
-          "type": "boolean",
           "x-origin": {
             "decision": "infrastructure_configurations.needed"
           }
@@ -3764,25 +3825,45 @@
           }
         },
         "disposition": {
-          "description": "Whether the connection is kept as is or re-routed.",
-          "enum": [
-            "keep",
-            "reroute"
+          "anyOf": [
+            {
+              "enum": [
+                "keep",
+                "reroute"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
           ],
+          "description": "Whether the connection is kept as is or re-routed.",
           "title": "Disposition",
-          "type": "string",
           "x-origin": {
             "decision": "integrations.disposition"
           }
         },
         "destinations": {
-          "additionalProperties": {
-            "$ref": "#/$defs/Destination"
-          },
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/Destination"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "default": null,
           "description": "Per-environment map of `ip` and `ports`. Keys match `environments`. Unknown keys are rejected, and a missing key is unsettled for that environment.",
           "title": "Destinations",
-          "type": "object",
           "x-keys": [
             {
               "derived": "environments"
@@ -3828,14 +3909,24 @@
           }
         },
         "delivery": {
-          "description": "How the secret is delivered to the application.",
-          "enum": [
-            "env_var",
-            "mounted_file",
-            "app_reads_vault"
+          "anyOf": [
+            {
+              "enum": [
+                "env_var",
+                "mounted_file",
+                "app_reads_vault"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
           ],
+          "description": "How the secret is delivered to the application.",
           "title": "Delivery",
-          "type": "string",
           "x-origin": {
             "decision": "config.delivery"
           }
@@ -3858,6 +3949,20 @@
           }
         },
         "environments": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "description": "Target environments the secret applies to.",
           "examples": [
             [
@@ -3866,11 +3971,7 @@
               "PROD"
             ]
           ],
-          "items": {
-            "type": "string"
-          },
           "title": "Environments",
-          "type": "array",
           "x-origin": {
             "decision": "config.environments",
             "note": "How differing environments merge across items that share a secret is not stated."
@@ -5493,14 +5594,24 @@
           }
         },
         "status": {
-          "description": "What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it.",
-          "enum": [
-            "retain",
-            "replace",
-            "retire"
+          "anyOf": [
+            {
+              "enum": [
+                "retain",
+                "replace",
+                "retire"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
           ],
+          "description": "What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it.",
           "title": "Status",
-          "type": "string",
           "x-origin": {
             "decision": "capability_disposition.disposition"
           }
@@ -5736,21 +5847,42 @@
           }
         },
         "autoscaling": {
-          "$ref": "#/$defs/Autoscaling",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Autoscaling"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "default": null,
           "description": "Instance-count bounds. If absent, `instances` is fixed.",
+          "title": "Autoscaling",
           "x-origin": {
             "decision": "runtime_profile.autoscaling"
           }
         },
         "by_region": {
-          "additionalProperties": {
-            "$ref": "#/$defs/RegionProfile"
-          },
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "$ref": "#/$defs/RegionProfile"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "default": null,
           "description": "Map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. If absent, the values apply to each region.",
           "title": "By Region",
-          "type": "object",
           "x-keys": [
             {
               "derived": "regions"
@@ -6493,34 +6625,68 @@
       "description": "The token contract.",
       "properties": {
         "token_type": {
-          "description": "Type of token.",
-          "enum": [
-            "access_token",
-            "id_token"
+          "anyOf": [
+            {
+              "enum": [
+                "access_token",
+                "id_token"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
           ],
+          "description": "Type of token.",
           "title": "Token Type",
-          "type": "string",
           "x-origin": {
             "decision": "token_contract.token_type"
           }
         },
         "allowed_callers": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "description": "Callers allowed to use the token contract.",
           "examples": [
             [
               "reponame2"
             ]
           ],
-          "items": {
-            "type": "string"
-          },
           "title": "Allowed Callers",
-          "type": "array",
           "x-origin": {
             "decision": "token_contract.allowed_callers"
           }
         },
         "required_roles": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "default": null,
           "description": "Roles the token must carry.",
           "examples": [
@@ -6528,23 +6694,29 @@
               "MMD.Admin"
             ]
           ],
-          "items": {
-            "type": "string"
-          },
           "title": "Required Roles",
-          "type": "array",
           "x-origin": {
             "decision": "token_contract.required_roles"
           }
         },
         "required_scopes": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "default": null,
           "description": "Scopes the token must carry.",
-          "items": {
-            "type": "string"
-          },
           "title": "Required Scopes",
-          "type": "array",
           "x-origin": {
             "decision": "token_contract.required_scopes"
           }
@@ -6805,17 +6977,27 @@
           }
         },
         "permissions": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
           "description": "Permissions the identity needs.",
           "examples": [
             [
               "User.ReadBasic.All"
             ]
           ],
-          "items": {
-            "type": "string"
-          },
           "title": "Permissions",
-          "type": "array",
           "x-origin": {
             "decision": "graph_access.permissions"
           }
