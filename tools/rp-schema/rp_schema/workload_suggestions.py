@@ -19,18 +19,21 @@ def _current(ctx: Ctx, b: Bound, section: str) -> tuple[Any, Any]:
     return env, by_repo.get(b["repository"]) if isinstance(by_repo, dict) else None
 
 
+SIZING = {"instances": "instances", "cpu": "cpu", "memory": "memory", "storage": "disk_quota"}  # target <- current
+
+
 def runtime_profile(ctx: Ctx, b: Bound) -> dict:
-    """Instances, cpu and memory copied from current_state; `unknown` values are left out and noted."""
+    """Instances, cpu, memory and disk_quota (as storage) copied from current_state; `unknown` is left out, noted."""
     env, rec = _current(ctx, b, "runtime_profile")
     if not isinstance(rec, dict):
         return {}
     out: dict[str, Any] = {}
     notes = [f"Sized from current_state.runtime_profile {env}.{b['repository']}."]
-    for k in ("instances", "cpu", "memory"):
-        if rec.get(k) == "unknown":
+    for k, src in SIZING.items():
+        if rec.get(src) == "unknown":
             notes.append(f"{k} is unknown there.")
-        elif k in rec:
-            out[k] = rec[k]
+        elif src in rec:
+            out[k] = rec[src]
     if isinstance(rec.get("assumptions"), str):
         notes.append(rec["assumptions"])
     read = {"raised_by": {"inputs": [f"current_state.runtime_profile.{env}.{b['repository']}"]}}

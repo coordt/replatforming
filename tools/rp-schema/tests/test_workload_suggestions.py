@@ -17,14 +17,22 @@ def decided(platform):
 
 
 def test_runtime_profile_is_sized_from_the_mapped_current_environment(tmp_path):
-    """Sizing copies across environment_mapping; `unknown` is left out; `new` gets no suggestion."""
+    """Sizing copies across environment_mapping, disk_quota as storage; `unknown` is left out; `new` gets none."""
     root = tla_repo(tmp_path, **decided({"target_platform": "aca"}))
     with_current(
         root,
         repositories=repos(repo1={}, repo2={}),
         runtime_profile={
-            "DEV": {"repo1": {"instances": 2, "cpu": "2 vCPU", "memory": "4 GB", "assumptions": "Peak not measured."}},
-            "PROD": {"repo1": {"instances": 4, "cpu": "unknown", "memory": "8 GB"}},
+            "DEV": {
+                "repo1": {
+                    "instances": 2,
+                    "cpu": "2 vCPU",
+                    "memory": "4 GB",
+                    "disk_quota": "1 GB",
+                    "assumptions": "Peak.",
+                }
+            },
+            "PROD": {"repo1": {"instances": 4, "cpu": "unknown", "memory": "8 GB", "disk_quota": "unknown"}},
         },
     )
     run(root)
@@ -33,12 +41,14 @@ def test_runtime_profile_is_sized_from_the_mapped_current_environment(tmp_path):
             "instances": 2,
             "cpu": "2 vCPU",
             "memory": "4 GB",
-            "assumptions": "Sized from current_state.runtime_profile DEV.repo1. Peak not measured.",
+            "storage": "1 GB",
+            "assumptions": "Sized from current_state.runtime_profile DEV.repo1. Peak.",
         },
         "runtime_profile.PROD.repo1": {
             "instances": 4,
             "memory": "8 GB",
-            "assumptions": "Sized from current_state.runtime_profile PROD.repo1. cpu is unknown there.",
+            "assumptions": "Sized from current_state.runtime_profile PROD.repo1. cpu is unknown there. "
+            "storage is unknown there.",
         },
         "runtime_profile.QA.repo1": {},
     }
