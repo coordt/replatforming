@@ -227,6 +227,50 @@ def test_infrastructure_configurations_follow_the_mechanical_clauses_and_require
     assert got["infrastructure_configurations.aca"]["rationale"] == "target_platform is aca"
 
 
+def test_infrastructure_rationales_state_why_not_the_catalog_prose(tmp_path):
+    """windows_vm and data_factory are migration only; a configuration not needed says why."""
+    root = tla_repo(tmp_path, **DECIDED, data_storage=answered(**{"data_storage.orders.DEV": POSTGRES}))
+    run(root)
+    rationale = {
+        i.removeprefix("infrastructure_configurations."): s["rationale"]
+        for i, s in suggestions(root, "infrastructure_configurations").items()
+    }
+    assert rationale == {
+        "core": "always needed: holds the Key Vault for key_vault_secrets",
+        "backup_vault": "required by postgres",
+        "recovery_vault": "required by windows_vm",
+        "storage": "not needed: no evidence of blob or file storage",
+        "postgres": "a data_storage item migrates to PostgreSQL",
+        "mssql": "not needed: no data_storage item migrates to SQL Server",
+        "windows_vm": "migration only: the migration method for data stores decided migrate",
+        "data_factory": "migration only: the migration method for data stores decided migrate",
+        "aks": "not needed: target_platform is not ckp",
+        "aca": "target_platform is aca",
+        "apim": "not needed: no evidence calls for a dedicated APIM",
+    }
+    assert inputs(root, "infrastructure_configurations")["infrastructure_configurations.postgres"] == [
+        "data_storage.orders.DEV",
+        "target_platform.TST",
+    ]
+
+
+def test_a_configuration_another_needs_is_needed_over_a_kept_judgment(tmp_path):
+    """An mssql migration requires storage, so a judged `needed: false` storage is needed; the override is dropped."""
+    mssql = POSTGRES | {"target_service": "Azure SQL Database"}
+    judged = {"needed": False, "rationale": "no blob storage", "reason": "evidence/storage.md shows none"}
+    root = tla_repo(
+        tmp_path,
+        **DECIDED,
+        data_storage=answered(**{"data_storage.orders.DEV": mssql}),
+        infrastructure_configurations=suggested(**{"infrastructure_configurations.storage": judged}),
+    )
+    run(root)
+    assert suggestions(root, "infrastructure_configurations")["infrastructure_configurations.storage"] == {
+        "needed": True,
+        "rationale": "required by mssql",
+    }
+
+
 # --- config ---
 
 

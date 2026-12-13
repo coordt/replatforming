@@ -193,10 +193,13 @@ def _changed(decisions: dict[str, DecisionFile], new: dict[str, dict[str, dict]]
 
 
 def _keep(ctx: Ctx, did: str, iid: str, fields: dict) -> dict:
-    """The override rule: a judgment field keeps its existing value when that suggestion has a `reason`."""
+    """The override rule: a judgment field keeps its existing value when that suggestion has a `reason`.
+
+    Not when another needed configuration requires this one: then it is needed, and the override is dropped.
+    """
     keep = judgment_fields(iid)
     old = ctx.existing.get(did, {}).get(iid, {})
-    if not keep or "reason" not in old:
+    if not keep or "reason" not in old or str(fields.get("rationale", "")).startswith(REQUIRED):
         return fields
     return fields | {k: old[k] for k in (*keep, "reason") if k in old}
 
@@ -455,56 +458,87 @@ def _external_user_resources(ctx: Ctx) -> list[str]:
     return out
 
 
-def _migrated_targets(ctx: Ctx, *names: str) -> bool:
+def _migrations(ctx: Ctx) -> list[str]:
+    """The target_service of every data_storage item decided `migrate`, lowercased."""
+    decided = ctx.of_type("data_storage").values()
+    return [str(a.get("target_service", "")).lower() for a in decided if a.get("disposition") == "migrate"]
+
+
+def _migrates_to(ctx: Ctx, *names: str) -> bool:
     """Is some data_storage item decided `migrate` with a target_service naming one of `names`?"""
-    return any(
-        a.get("disposition") == "migrate" and any(n in str(a.get("target_service", "")).lower() for n in names)
-        for a in ctx.of_type("data_storage").values()
-    )
+    return any(n in service for service in _migrations(ctx) for n in names)
 
 
-# The mechanical `suggested_needed_when` clauses in reference/infrastructure-configurations.yaml. A configuration
-# with none (judgment, or "only through requires") is needed only through another's `requires`.
-NEEDED_WHEN: dict[str, Callable[[Ctx], bool]] = {
-    "core": lambda _c: True,
-    "aks": lambda c: c.platform.get("target_platform") == "ckp",
-    "aca": lambda c: c.platform.get("target_platform") == "aca",
-    "postgres": lambda c: _migrated_targets(c, "postgres"),
-    "mssql": lambda c: _migrated_targets(c, "sql server", "mssql", "azure sql"),
-    "windows_vm": lambda c: _migrated_targets(c, ""),  # any migrate: "" is in every target_service
-    "data_factory": lambda c: _migrated_targets(c, ""),
+MIGRATION_ONLY = "migration only: the migration method for data stores decided migrate"
+# The mechanical `suggested_needed_when` clauses in reference/infrastructure-configurations.yaml, with the rationale
+# when the clause holds and when it does not. A configuration with no clause (judgment, or "only through requires")
+# is needed only through another's `requires`, or a kept judgment.
+NEEDED_WHEN: dict[str, tuple[Callable[[Ctx], bool], str, str]] = {
+    "core": (lambda _c: True, "always needed: holds the Key Vault for key_vault_secrets", ""),
+    "aks": (
+        lambda c: c.platform.get("target_platform") == "ckp",
+        "target_platform is ckp",
+        "target_platform is not ckp",
+    ),
+    "aca": (
+        lambda c: c.platform.get("target_platform") == "aca",
+        "target_platform is aca",
+        "target_platform is not aca",
+    ),
+    "postgres": (
+        lambda c: _migrates_to(c, "postgres"),
+        "a data_storage item migrates to PostgreSQL",
+        "no data_storage item migrates to PostgreSQL",
+    ),
+    "mssql": (
+        lambda c: _migrates_to(c, "sql server", "mssql", "azure sql"),
+        "a data_storage item migrates to SQL Server",
+        "no data_storage item migrates to SQL Server",
+    ),
+    "windows_vm": (lambda c: bool(_migrations(c)), MIGRATION_ONLY, "no data_storage item is decided migrate"),
+    "data_factory": (lambda c: bool(_migrations(c)), MIGRATION_ONLY, "no data_storage item is decided migrate"),
 }
+NOT_NEEDED = {  # the default rationale of the configurations with no mechanical clause
+    "storage": "no evidence of blob or file storage",
+    "apim": "no evidence calls for a dedicated APIM",
+}
+REQUIRED = "required by "
 
 
 def _infrastructure(ctx: Ctx, b: Bound) -> dict:
-    """`needed` from the configuration's own clause or a kept judgment, then everything in a needed one's requires."""
+    """`needed` from the configuration's own clause or a kept judgment, then everything in a needed one's requires.
+
+    A configuration another needed one requires is needed even over a kept judgment of `needed: false`.
+    """
     configs = _dig(ctx.file("infrastructure-configurations.yaml"), ["configurations"])
     configs = configs if isinstance(configs, dict) else {}
-    own = set()
+    needed_here = set()
     for name in configs:
-        old = ctx.existing.get("infrastructure_configurations", {}).get(f"infrastructure_configurations.{name}", {})
+        old = _dig(ctx.existing, ["infrastructure_configurations", f"infrastructure_configurations.{name}"]) or {}
         if judgment_fields(f"infrastructure_configurations.{name}") and "reason" in old:
             needed = old.get("needed") is True
         else:
-            needed = name in NEEDED_WHEN and NEEDED_WHEN[name](ctx)
+            needed = name in NEEDED_WHEN and NEEDED_WHEN[name][0](ctx)
         if needed:
-            own.add(name)
-    by: dict[str, set[str]] = {}
-    todo = list(own)
+            needed_here.add(name)
+    required_by: dict[str, set[str]] = {}
+    todo = list(needed_here)
     while todo:
         name = todo.pop()
         requires = _dig(configs, [name, "requires"])
         for r in requires if isinstance(requires, list) else []:
-            if isinstance(r, str) and r not in own and r not in by:
-                todo.append(r)
-            by.setdefault(r, set()).add(name)
+            if isinstance(r, str):
+                if r not in needed_here and r not in required_by:
+                    todo.append(r)
+                required_by.setdefault(r, set()).add(name)
     name = b["configuration"]
-    when = " ".join(str(_dig(configs, [name, "suggested_needed_when"]) or "").split())
-    if name in own:
-        return {"needed": True, "rationale": when or "needed"}
-    if name in by:
-        return {"needed": True, "rationale": f"required by {', '.join(sorted(by[name]))}"}
-    return {"needed": False, "rationale": f"not needed; suggested when: {when}" if when else "not needed"}
+    read = inputs(*ctx.of_type("data_storage"))
+    _, why, why_not = NEEDED_WHEN.get(name, (None, "needed", NOT_NEEDED.get(name, "")))
+    if name in needed_here:
+        return {"needed": True, "rationale": why} | read
+    if name in required_by:
+        return {"needed": True, "rationale": REQUIRED + ", ".join(sorted(required_by[name]))} | read
+    return {"needed": False, "rationale": f"not needed: {why_not or 'no needed configuration requires it'}"} | read
 
 
 def _data_store_here(ctx: Ctx, b: Bound) -> bool:

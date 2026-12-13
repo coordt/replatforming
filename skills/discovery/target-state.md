@@ -49,6 +49,8 @@ A suggestion without `reason` is rewritten to the default.
 The command writes `raised_by.inputs` on every suggestion: the item IDs and current_state fields it read, plus,
 on these four, every `evidence/` file the suggestion already lists, with or without a `reason`.
 A kept `storage` with `needed: true` also makes everything in its `requires` (`core`, `backup_vault`) needed.
+A configuration that another needed configuration requires is needed regardless of a `needed: false` override:
+`mssql` requires `storage`, so with an `mssql` migration the command writes `storage` as needed and drops the override.
 
 An override changes the suggestion's fingerprint, so an answered item turns `stale` until a human confirms it
 ([Item status](../../docs/data-decisions.md#item-status)).
