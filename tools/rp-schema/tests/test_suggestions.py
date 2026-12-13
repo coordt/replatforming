@@ -2,8 +2,13 @@
 
 import json
 
+import pytest
 import yaml
 
+from rp_schema.planner import fingerprint
+from rp_schema.suggestions import HOOKS, Hook
+
+from .test_planner import META
 from .test_target_state_agent import CURRENT, PLATFORM, answered, target_state, tla_repo
 
 MIGRATE = answered(
@@ -50,3 +55,350 @@ def test_a_first_run_suggests_the_tla_wide_items_and_one_item_per_repository(tmp
     assert suggestions(root, "business_unit") == {"business_unit.TST": {"business_unit_abbr": "TEST"}}
     assert suggestions(root, "integrations") == {}  # waits on a decided target_platform
     assert json.loads((root / "data" / "tst" / "decisions" / "will_migrate.json").read_text())["answers"] == {}
+
+
+def suggested(**items):
+    """A Decision holding these suggestions and no answers."""
+    return {"meta": META, "suggestions": items, "answers": {}}
+
+
+# --- the override rule ---
+
+
+def test_a_judgment_field_keeps_its_value_when_the_suggestion_has_a_reason(tmp_path):
+    """target_platform keeps `aca` and its evidence; the mechanical fields are still rewritten."""
+    judged = {"target_platform": "aca", "environments": ["X"], "reason": "the evidence rules ckp out"}
+    judged["raised_by"] = {"inputs": ["evidence/platform.md"]}
+    root = tla_repo(
+        tmp_path,
+        target_platform=suggested(**{"target_platform.TST": judged}),
+        business_unit=suggested(**{"business_unit.TST": {"business_unit_abbr": "OTHER"}}),  # no reason
+    )
+    run(root)
+    assert suggestions(root, "target_platform") == {
+        "target_platform.TST": judged | {"environments": ["DEV", "PROD"], "environment_mapping": PLATFORM_MAP}
+    }
+    assert suggestions(root, "business_unit") == {"business_unit.TST": {"business_unit_abbr": "TEST"}}
+
+
+def test_business_unit_keeps_a_value_with_a_reason(tmp_path):
+    """The evidence-backed abbreviation survives the rerun."""
+    judged = {"business_unit_abbr": "OTHER", "reason": "the CMDB says OTHER"}
+    root = tla_repo(tmp_path, business_unit=suggested(**{"business_unit.TST": judged}))
+    run(root)
+    assert suggestions(root, "business_unit") == {"business_unit.TST": judged}
+
+
+PLATFORM_MAP = {"DEV": "DEV", "PROD": "PROD"}
+POSTGRES = {
+    "disposition": "migrate",
+    "target_service": "Azure Database for PostgreSQL",
+    "target_engine_version": "16",
+    "migration_approach": "dump and restore",
+}
+
+
+def test_infrastructure_configurations_follow_the_mechanical_clauses_and_requires(tmp_path):
+    """Own clauses, then requires; storage keeps a judged `needed`; apim defaults to not needed."""
+    storage = {"needed": True, "rationale": "blob storage in evidence", "reason": "evidence/storage.md"}
+    root = tla_repo(
+        tmp_path,
+        **DECIDED,
+        data_storage=answered(**{"data_storage.orders.DEV": POSTGRES}),
+        infrastructure_configurations=suggested(
+            **{
+                "infrastructure_configurations.storage": storage,
+                "infrastructure_configurations.apim": {"needed": True, "rationale": "no reason, so not kept"},
+            }
+        ),
+    )
+    run(root)
+    got = suggestions(root, "infrastructure_configurations")
+    assert {i.removeprefix("infrastructure_configurations."): s["needed"] for i, s in got.items()} == {
+        "core": True,
+        "backup_vault": True,  # postgres and storage require it
+        "recovery_vault": True,  # windows_vm requires it
+        "storage": True,  # kept
+        "postgres": True,
+        "mssql": False,
+        "windows_vm": True,
+        "data_factory": True,
+        "aks": False,
+        "aca": True,
+        "apim": False,
+    }
+    assert got["infrastructure_configurations.storage"] == storage
+    assert got["infrastructure_configurations.backup_vault"]["rationale"] == "required by postgres, storage"
+    assert got["infrastructure_configurations.aca"]["rationale"] == "target_platform is aca"
+
+
+# --- config ---
+
+
+def config_item(name, **fields):
+    """A current_state config record, a plain non-secret env var in DEV and PROD unless overridden."""
+    base = {"name": name, "kind": "env_var", "location": name.upper(), "access": "env_var", "is_secret": False}
+    return base | {"environments": ["DEV", "PROD"]} | fields
+
+
+LOOKUP = {"capability": "directory_lookup", "mechanisms": ["ldap"], "consumers": [{"file": "a.java"}]}
+
+
+def repos(**repos):
+    """current_state repositories with these fields."""
+    return {r: {"url": f"https://x/{r}"} | f for r, f in repos.items()}
+
+
+def test_config_destinations_follow_secrecy_kind_and_retiring_consumers(tmp_path):
+    """key_vault_secret, app_config, helm_value, none for unknown secrecy, remove when every consumer retires."""
+    retiring = [{"file": "a.java", "capability": "directory_lookup"}]
+    platform = PLATFORM | {"environments": ["DEV", "QA", "PROD"], "environment_mapping": PLATFORM_MAP | {"QA": "new"}}
+    root = tla_repo(
+        tmp_path,
+        target_platform=answered(**{"target_platform.TST": platform}),
+        will_migrate=MIGRATE,
+        capability_disposition=answered(
+            **{"capability_disposition.directory_lookup": {"disposition": "retire", "reason": "unused"}}
+        ),
+    )
+    items = [
+        config_item("db-password", is_secret=True),
+        config_item("feature", kind="config_server", environments=["PROD"]),
+        config_item("port"),
+        config_item("token", is_secret="unknown"),
+        config_item("ldap-url", consumers=retiring),
+        config_item("mixed", consumers=[*retiring, {"file": "b.java"}]),  # a consumer with no capability blocks
+    ]
+    with_current(root, repositories=repos(repo1={"config_items": items}, repo2={"config_items": [items[0]]}))
+    run(root)
+
+    def item(name, **fields):
+        return {"is_new": False, "repository": "repo1", "name": name, "environments": ["DEV", "PROD"]} | fields
+
+    assert suggestions(root, "config") == {
+        "config.repo1.db-password": item("db-password", destination="key_vault_secret"),
+        "config.repo1.feature": item("feature", destination="app_config", environments=["PROD"]),
+        "config.repo1.port": item("port", destination="helm_value"),
+        "config.repo1.token": item("token"),
+        "config.repo1.ldap-url": item("ldap-url", destination="remove"),
+        "config.repo1.mixed": item("mixed", destination="helm_value"),
+    }  # repo2 does not migrate
+
+
+def test_a_decided_replace_mechanism_adds_its_required_contract_settings_as_new_items(tmp_path):
+    """One new item per required setting, per migrating repository with the capability, naming the capability."""
+    root = tla_repo(
+        tmp_path,
+        **DECIDED,
+        capability_disposition=answered(
+            **{
+                "capability_disposition.directory_lookup": {
+                    "disposition": "replace",
+                    "mechanism": "microsoft_graph",
+                }
+            }
+        ),
+    )
+    with_current(root, repositories=repos(repo1={"capabilities": [LOOKUP]}, repo2={"capabilities": [LOOKUP]}))
+    run(root)
+    reason = "required by the microsoft_graph contract of the directory_lookup capability"
+    assert suggestions(root, "config") == {
+        f"config.repo1.{s}": {
+            "is_new": True,
+            "repository": "repo1",
+            "name": s,
+            "environments": ["DEV", "PROD"],
+            "reason": reason,
+        }
+        for s in ("authority", "graph_host", "scope")  # client_id is not required
+    }
+
+
+# --- per-item types ---
+
+
+def test_capability_disposition_takes_the_catalog_suggestion_once_per_capability(tmp_path):
+    """One item per capability across migrating repositories, from capabilities.yaml."""
+    flyway = {"capability": "schema_migration", "mechanisms": ["flyway"], "consumers": [{"file": "m.java"}]}
+    audit = {"capability": "audit", "mechanisms": ["log"], "consumers": [{"file": "z.java"}]}
+    root = tla_repo(tmp_path, **DECIDED)
+    with_current(root, repositories=repos(repo1={"capabilities": [LOOKUP, flyway]}, repo2={"capabilities": [audit]}))
+    run(root)
+    assert suggestions(root, "capability_disposition") == {
+        "capability_disposition.directory_lookup": {"disposition": "replace", "mechanism": "microsoft_graph"},
+        "capability_disposition.schema_migration": {"disposition": "retain"},
+    }
+
+
+def test_ckp_cluster_suggests_the_only_candidate(tmp_path):
+    """Exactly one candidate is suggested; several give no suggestion."""
+    ckp = PLATFORM | {"target_platform": "ckp"}
+    root = tla_repo(
+        tmp_path,
+        target_platform=answered(**{"target_platform.TST": ckp}),
+        business_unit=answered(**{"business_unit.TST": {"business_unit_abbr": "BU"}}),
+    )
+    cluster = {"kind": "ckp_cluster", "subscription": "s", "egress_ranges": ["10.0.0.0/24"]}
+    networks = {
+        "ckp_cluster": {
+            "BU": {
+                "DEV": [cluster | {"name": "dev-1"}],
+                "PROD": [cluster | {"name": "p-1"}, cluster | {"name": "p-2"}],
+            }
+        }
+    }
+    (root / "reference" / "networks.yaml").write_text(yaml.safe_dump(networks))
+    run(root)
+    assert suggestions(root, "ckp_cluster") == {"ckp_cluster.DEV": {"ckp_cluster": "dev-1"}, "ckp_cluster.PROD": {}}
+
+
+def store(environment):
+    """A current_state data store record named orders, hosted in `environment`."""
+    return {
+        "name": "orders",
+        "category": "relational",
+        "engine": "Oracle",
+        "engine_version": "19",
+        "hosting": {"provider": "on-prem", "location": "dc1", "environment": environment},
+        "purpose": "orders",
+        "owner": "dba",
+        "access": {"repo1": "read_write"},
+        "schema_migration": "none",
+    }
+
+
+def test_data_storage_and_integrations_translate_environments(tmp_path):
+    """A store gets an item where a target environment replaces its own; integrations keep their destinations."""
+    platform = PLATFORM | {"environments": ["DEV", "QA", "PROD"], "environment_mapping": PLATFORM_MAP | {"QA": "new"}}
+    root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": platform}))
+    with_current(root, data_storage=[store("DEV"), store("PROD")])
+    run(root)
+    assert suggestions(root, "data_storage") == {
+        "data_storage.orders.DEV": {"disposition": "migrate"},
+        "data_storage.orders.PROD": {"disposition": "migrate"},
+    }
+    assert suggestions(root, "integrations") == {
+        "integrations.settlement": {"disposition": "keep", "destinations": {"DEV": {"ip": "10.0.0.1", "ports": [22]}}}
+    }
+
+
+def test_prose_data_conditions_raise_the_identity_items(tmp_path):
+    """identity_crosswalk when a migrating lookup consumes objectGUID; external_user_identity on an external caller."""
+    lookup = {"name": "find-user", "attributes_consumed": ["objectGUID", "mail"]}
+    external = {"action": "read", "effect": "allow", "subjects": ["anyone"], "caller_type": "external_user"}
+    authz = {"resources": [{"resource": "/orders", "actions": [external]}]}
+    root = tla_repo(tmp_path, **DECIDED)
+    with_current(root, repositories=repos(repo1={"ldap_lookups": [lookup], "authorization": authz}))
+    run(root)
+    assert suggestions(root, "identity_crosswalk") == {"identity_crosswalk.TST": {}}
+    assert suggestions(root, "external_user_identity") == {"external_user_identity.TST": {}}
+
+
+def test_prose_data_conditions_ignore_repositories_that_do_not_migrate(tmp_path):
+    """The same evidence in repo2, which stays, raises nothing."""
+    lookup = {"name": "find-user", "attributes_consumed": ["objectGUID"]}
+    root = tla_repo(tmp_path, **DECIDED)
+    with_current(root, repositories=repos(repo2={"ldap_lookups": [lookup]}))
+    run(root)
+    assert suggestions(root, "identity_crosswalk") == {}
+
+
+def test_a_type_with_no_hook_keeps_its_suggestions(tmp_path):
+    """runtime_profile and deployment (#222) and the identity group (#223) are not rewritten yet."""
+    sizing = {"instances": 2, "cpu": "1", "memory": "2Gi"}
+    root = tla_repo(tmp_path, **DECIDED, runtime_profile=suggested(**{"runtime_profile.DEV.repo1": sizing}))
+    run(root)
+    assert suggestions(root, "runtime_profile") == {"runtime_profile.DEV.repo1": sizing}
+
+
+# --- status rules and the cascade ---
+
+SUGGESTED_PLATFORM = {"target_platform": "ckp", "environments": ["DEV", "PROD"], "environment_mapping": PLATFORM_MAP}
+
+
+def accepted(fields, suggestion=None):
+    """An answer accepted from `suggestion` (default: the same fields), carrying that suggestion's fingerprint."""
+    return fields | {"decided_by": "A", "fingerprint": fingerprint(fields if suggestion is None else suggestion)}
+
+
+def answers(**items):
+    """A Decision holding these answers and no suggestions."""
+    return {"meta": META, "suggestions": {}, "answers": items}
+
+
+def test_a_cascade_settles_and_a_rerun_changes_nothing(tmp_path):
+    """Round 1 suggests target_platform, which decides the accepted answer; round 2 raises the items it gates."""
+    root = tla_repo(tmp_path, target_platform=answers(**{"target_platform.TST": accepted(SUGGESTED_PLATFORM)}))
+    ts = run(root)
+    assert ts["target_platform"] == "ckp"
+    assert list(suggestions(root, "integrations")) == ["integrations.settlement"]
+    assert target_state(root, "--check")[0].exit_code == 0
+
+
+def test_status_rules_hold_and_answers_are_never_written(tmp_path):
+    """A matching fingerprint decides, a moved suggestion makes it stale, an item no longer raised is obsolete."""
+    stale = accepted({"will_migrate": True, "mirror_repo_url": "https://x/m"}, {"mirror_repo_url": "https://x/m"})
+    decided = accepted({"will_migrate": False, "reason": "kept"}, {"mirror_repo_url": "create"})
+    gone = accepted({"will_migrate": True, "mirror_repo_url": "create"}, {"mirror_repo_url": "create"})
+    decision = answers(**{"will_migrate.repo1": stale, "will_migrate.repo2": decided, "will_migrate.gone": gone})
+    root = tla_repo(tmp_path, will_migrate=decision)
+    ts = run(root)
+    written = json.loads((root / "data" / "tst" / "decisions" / "will_migrate.json").read_text())
+    assert written["answers"] == decision["answers"]
+    assert sorted(written["suggestions"]) == ["will_migrate.repo1", "will_migrate.repo2"]
+    assert ts["application_repos"] == {
+        "repo1": {"will_migrate": "pending_decision", "mirror_repo_url": "pending_decision"},
+        "repo2": {"will_migrate": False},
+    }
+
+
+def test_the_cascade_cap_leaves_oscillating_items_pending_and_fails_naming_them(tmp_path, monkeypatch):
+    """A suggestion that flips each time its answer is decided never settles: 3 rounds, then a non-zero exit."""
+    monkeypatch.setitem(
+        HOOKS, "target_platform", Hook(lambda c, _b: {"target_platform": "aca" if c.platform else "ckp"})
+    )
+    answer = accepted(SUGGESTED_PLATFORM, {"target_platform": "ckp"})
+    root = tla_repo(tmp_path, target_platform=answers(**{"target_platform.TST": answer}))
+    result, ts = target_state(root)
+    assert result.exit_code == 1
+    message = result.output.strip().splitlines()[-1]
+    assert message.startswith("tst: suggestions still changing after 3 rounds, left pending_decision: ")
+    named = message.partition("pending_decision: ")[2].split(", ")
+    assert {"target_platform.TST", "integrations.settlement"} <= set(named)  # and what it gates flaps with it
+    assert ts["target_platform"] == ts["environments"] == "pending_decision"
+    written = json.loads((root / "data" / "tst" / "decisions" / "target_platform.json").read_text())
+    assert written["answers"] == {"target_platform.TST": answer}
+
+
+@pytest.mark.parametrize(
+    ("file", "edit"),
+    [
+        ("decisions.yaml", {"for_each": 5}),
+        ("decisions.yaml", {"when": "always"}),
+        ("decisions.yaml", {"when": [5, {"decided": "x"}]}),
+        ("decisions.yaml", {"item_id": None}),
+        ("decisions.yaml", {"item_id": "integrations.{nope}"}),
+        ("infrastructure-configurations.yaml", "5"),
+        ("infrastructure-configurations.yaml", "[1, 2]"),
+        ("infrastructure-configurations.yaml", "configurations: {core: {requires: 5}}"),
+        ("capabilities.yaml", "capabilities: {directory_lookup: {suggestion: 5}}"),
+        ("capabilities.yaml", "capabilities: {directory_lookup: {suggestion: {colour: red}}}"),
+        ("networks.yaml", "ckp_cluster: 5"),
+    ],
+)
+def test_a_malformed_trigger_or_reference_file_raises_no_items_and_does_not_crash(tmp_path, file, edit):
+    """A trigger or reference file of the wrong shape gives no item or no suggested value, never a traceback."""
+    root = tla_repo(tmp_path, **DECIDED)
+    with_current(root, repositories=repos(repo1={"capabilities": [LOOKUP]}))
+    path = root / "reference" / file
+    if isinstance(edit, dict):
+        doc = yaml.safe_load(path.read_text())
+        doc["decisions"]["integrations"]["trigger"] |= edit
+        path.write_text(yaml.safe_dump(doc))
+    else:
+        path.write_text(edit)
+    result, _ = target_state(root)
+    assert result.exception is None or isinstance(result.exception, SystemExit), result.output
+    if isinstance(edit, dict):
+        assert result.exit_code == 0, result.output
+        assert suggestions(root, "integrations") == {}

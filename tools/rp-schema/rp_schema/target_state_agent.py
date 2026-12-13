@@ -7,7 +7,7 @@ so `--check` and a real run share it.
 `target_state.yaml` is built from the Lineage map: a field takes its `x-origin` value from `tla_info`, a Rule
 or a decided answer, `pending_decision` while an item it waits on is open or stale, else `unknown`.
 ponytail: only these Origin shapes are built; the rest fall back to `pending_decision`/`unknown` until later
-tickets build them (suggestions #219):
+tickets build them:
 - a field with no `*` or `[*]` above it, or map keys (`*`) that line up with its decision's item ID placeholders;
 - a top-level list of records citing one decision's item ID in `item` (one record per live item).
 Target capabilities (steps 1-2) are built by `_Builder.capabilities`, one per live `capability_disposition` item;

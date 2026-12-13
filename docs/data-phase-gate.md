@@ -39,7 +39,8 @@ A slice is settled for a node when it is settled once the fields sourced from th
 Planning counts any other `pending_task_result` value as unsettled,
 while [layer results](#gate-scope) and [discovery completion](#discovery-complete) ignore them.
 A run applies cascades for at most 3 rounds.
-If the cap is reached, the run stops and opens a question for a human, so a rerun always terminates.
+If the cap is reached, the run stops, leaves the fields still changing as `pending_decision`,
+and exits non-zero naming the items, so a rerun always terminates and the gate fails on those fields.
 `create` passes.
 Layers of a TLA can move ahead while other Decisions are `proposed`.
 

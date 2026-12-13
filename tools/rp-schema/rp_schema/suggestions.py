@@ -13,9 +13,10 @@ import re
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import yaml
+from pydantic import ValidationError
 
 from .models.decisions import DecisionFile, DecisionItem
-from .planner import item_statuses
+from .planner import PlanError, item_statuses
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -141,9 +142,23 @@ def settle(
         if not _changed(decisions, new):
             return []
         for did, items in new.items():
-            sugg = {i: DecisionItem.model_validate(f) for i, f in items.items()}
-            decisions[did] = decisions[did].model_copy(update={"suggestions": sugg})
+            decisions[did] = decisions[did].model_copy(
+                update={"suggestions": {i: _item(did, i, f) for i, f in items.items()}}
+            )
     return _changed(decisions, suggest(Ctx(info, current, decisions, dtypes, reference)))
+
+
+def _item(did: str, iid: str, fields: dict) -> DecisionItem:
+    """A computed suggestion as a model; PlanError when a catalog value gives it a field no item has."""
+    try:
+        return DecisionItem.model_validate(fields)
+    except ValidationError as e:
+        lines = [f"decisions/{did}.json: suggestions: {iid}: {_loc(x['loc'])}: {x['msg']}" for x in e.errors()]
+        raise PlanError("\n".join(lines)) from None
+
+
+def _loc(loc: tuple) -> str:
+    return ".".join(map(str, loc))
 
 
 def _changed(decisions: dict[str, DecisionFile], new: dict[str, dict[str, dict]]) -> list[str]:
@@ -406,7 +421,7 @@ NEEDED_WHEN: dict[str, Callable[[Ctx], bool]] = {
 
 def _infrastructure(ctx: Ctx, b: Bound) -> dict:
     """`needed` from the configuration's own clause or a kept judgment, then everything in a needed one's requires."""
-    configs = ctx.file("infrastructure-configurations.yaml").get("configurations")
+    configs = _dig(ctx.file("infrastructure-configurations.yaml"), ["configurations"])
     configs = configs if isinstance(configs, dict) else {}
     own = set()
     for name in configs:
