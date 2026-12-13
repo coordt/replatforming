@@ -41,6 +41,7 @@ from .planner import (
     slices,
 )
 from .suggestions import settle
+from .workload_suggestions import slug
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -188,8 +189,8 @@ class _Builder:
                 elif origin == f"decisions.yaml#decisions.{did}.trigger.item_id":
                     rec[loc[2]] = iid
                 elif m := re.fullmatch(r"current_state\.(\w+)\[\*\]\.([\w.]+)", origin):
-                    # ponytail: the current record is the one whose `name` the item ID binds
-                    src = next((x for x in self.current.get(m[1], []) if x.get("name") == bound.get("name")), None)
+                    # ponytail: the current record is the one whose `name` (or its slug) the item ID binds
+                    src = next((x for x in self.current.get(m[1], []) if _binds(x, bound)), None)
                     found = _dig(src, m[2].split(".")) if src else _MISSING
                     if found is not _MISSING:
                         rec[loc[2]] = found
@@ -304,6 +305,13 @@ def _consumers(current: dict, repo: str, name: str) -> list[dict]:
     items = _dig(current, ["repositories", repo, "config_items"])
     item = next((i for i in items if i.get("name") == name), {}) if isinstance(items, list) else {}
     return item.get("consumers") or []
+
+
+def _binds(record: dict, bound: dict[str, str]) -> bool:
+    """Is `record` the current record whose `name` the item ID's `{name}` or `{slug(name)}` binds?"""
+    if "slug(name)" in bound:
+        return isinstance(record.get("name"), str) and slug(record["name"]) == bound["slug(name)"]
+    return record.get("name") == bound.get("name")
 
 
 def _placeholders(dtype: Any) -> list[str]:

@@ -18,7 +18,7 @@ from pydantic import ValidationError
 from . import identity
 from .models.decisions import DecisionFile, DecisionItem
 from .planner import PlanError, item_statuses, judgment_fields
-from .workload_suggestions import deployment, runtime_profile
+from .workload_suggestions import deployment, runtime_profile, slug
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -312,11 +312,11 @@ def _format(template: Any, b: Bound) -> str | None:
 
     def fill(m: re.Match) -> str:
         name = m[1]
-        slug = re.fullmatch(r"slug\((\w+)\)", name)
-        value = b.get(slug[1] if slug else name)
+        slugged = re.fullmatch(r"slug\((\w+)\)", name)
+        value = b.get(slugged[1] if slugged else name)
         if value is None:
             raise KeyError(name)
-        return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-") if slug else value
+        return slug(value) if slugged else value
 
     try:
         return re.sub(r"\{([^}]*)\}", fill, template)

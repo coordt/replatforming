@@ -73,7 +73,7 @@ def deployment(ctx: Ctx, b: Bound) -> dict:
 
 def _workload(app: dict, process: dict, found: dict) -> dict:
     kind = process["type"]
-    name = _kebab(f"{app['app_name']} {kind}" if kind != "web" else app["app_name"])
+    name = slug(f"{app['app_name']} {kind}" if kind != "web" else app["app_name"])
     w: dict[str, Any] = {"name": name, "process_type": kind, "image": "pending_decision"}
     command = process.get("command", app.get("command"))
     if isinstance(command, str):
@@ -148,5 +148,6 @@ def _list(value: Any) -> list:
     return value if isinstance(value, list) else []
 
 
-def _kebab(name: str) -> str:
+def slug(name: str) -> str:
+    """`name` in lowercase kebab case: the item ID and workload name form."""
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")

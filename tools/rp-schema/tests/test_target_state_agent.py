@@ -149,6 +149,26 @@ def test_records_built_from_answers_cite_their_item_id(tmp_path):
     ]
 
 
+def test_an_integration_item_id_is_its_name_in_lowercase_kebab_case(tmp_path):
+    """`Settlement File` is item `integrations.settlement-file`; its record keeps the current name."""
+    root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": PLATFORM}))
+    path = root / "data" / "tst" / "current_state.yaml"
+    path.write_text(
+        yaml.safe_dump(CURRENT | {"integrations": [CURRENT["integrations"][0] | {"name": "Settlement File"}]})
+    )
+    run_ok = target_state(root)[0]
+    assert run_ok.exit_code == 0, run_ok.output
+    suggested = json.loads((root / "data" / "tst" / "decisions" / "integrations.json").read_text())["suggestions"]
+    assert list(suggested) == ["integrations.settlement-file"]
+    answer = {"disposition": "keep", "destinations": {"DEV": {"ip": "10.0.0.1", "ports": [22]}}}
+    (root / "data" / "tst" / "decisions" / "integrations.json").write_text(
+        json.dumps(answered(**{"integrations.settlement-file": answer}))
+    )
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["integrations"] == [{"name": "Settlement File", **answer, "item": "integrations.settlement-file"}]
+
+
 def test_nested_keys_rules_and_unanswered_required_fields(tmp_path):
     """Two-key items land under environment, then repository.
 
