@@ -195,9 +195,11 @@ so it is exempt from the rule that every current-state item needs a suggestion a
 It still follows its catalog entry's `checks`.
 
 A **fingerprint** is a hash of a record's canonical JSON.
-A suggestion's fingerprint covers every field except `raised_by` and `reason`,
+A suggestion's fingerprint covers every field except `raised_by`,
+and except `reason` on the four [judgment items](../skills/discovery/target-state.md#the-judgment-fields),
 so only a change in what is suggested can make an item stale.
-A suggestion's `reason` is envelope: it is not validated against the catalog schema.
+On those four items `reason` is envelope and is not validated against the catalog schema;
+everywhere else it is item content.
 The same mechanism fingerprints `target_state` slices for tickets.
 See [Slices and fingerprints](data-target-state.md#slices-and-fingerprints).
 

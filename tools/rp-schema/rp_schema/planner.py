@@ -188,7 +188,24 @@ def _owned(path: str, tid: str) -> bool:
 
 
 ENVELOPE = {"raised_by", "decided_by", "fingerprint", "added_by_hand"}  # DecisionItem's envelope block; keep in step
-SUGGESTION_ENVELOPE = {"raised_by", "reason"}  # a suggestion's `reason` is envelope too (#219)
+# The catalog clauses that need judgment over evidence (#220), keyed by item ID, else by decision type id, to the
+# fields the judgment skill may override. On these suggestions only, `reason` is envelope (#219).
+JUDGMENT = {
+    "target_platform": {"target_platform"},
+    "business_unit": {"business_unit_abbr"},
+    "infrastructure_configurations.storage": {"needed", "rationale"},
+    "infrastructure_configurations.apim": {"needed", "rationale"},
+}
+
+
+def judgment_fields(iid: str) -> set[str]:
+    """The fields of item `iid` the judgment skill may override, empty for every other item."""
+    return JUDGMENT.get(iid) or JUDGMENT.get(iid.partition(".")[0]) or set()
+
+
+def suggestion_envelope(iid: str) -> set[str]:
+    """A suggestion's envelope fields: `raised_by`, plus `reason` on a judgment item."""
+    return {"raised_by", "reason"} if judgment_fields(iid) else {"raised_by"}
 
 
 def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[str, dict]]:
@@ -226,7 +243,7 @@ def item_statuses(d: DecisionFile) -> dict[str, str]:
         elif sugg is None:
             out[iid] = "obsolete"
         else:
-            fields = sugg.model_dump(mode="json", by_alias=True, exclude_none=True, exclude=SUGGESTION_ENVELOPE)
+            fields = sugg.model_dump(mode="json", by_alias=True, exclude_none=True, exclude=suggestion_envelope(iid))
             out[iid] = "decided" if ans.fingerprint == fingerprint(fields) else "stale"
     return out
 
@@ -257,7 +274,9 @@ def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dic
     items = [("suggestions: ", iid, suggested[iid]) for iid in sorted(suggested)]
     items += [("", iid, decided[iid]) for iid in sorted(decided)]
     for source, iid, fields in items:
-        item = {k: v for k, v in fields.items() if k not in (ENVELOPE | SUGGESTION_ENVELOPE if source else ENVELOPE)}
+        item = {
+            k: v for k, v in fields.items() if k not in (ENVELOPE | suggestion_envelope(iid) if source else ENVELOPE)
+        }
         for e in sorted(validator.iter_errors(item), key=lambda e: [str(p) for p in e.absolute_path]):
             if source and _only_missing(e):
                 continue

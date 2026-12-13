@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from . import identity
 from .models.decisions import DecisionFile, DecisionItem
-from .planner import PlanError, item_statuses
+from .planner import PlanError, item_statuses, judgment_fields
 from .workload_suggestions import deployment, runtime_profile
 
 if TYPE_CHECKING:
@@ -27,14 +27,6 @@ if TYPE_CHECKING:
     from .models import CurrentState, TlaInfo
 
 ROUNDS = 3
-# The catalog clauses that need judgment over evidence (#220). The code writes the default; an existing suggestion
-# with a `reason` keeps its value for these fields. Keyed by item ID, else by decision type id.
-JUDGMENT = {
-    "target_platform": {"target_platform"},
-    "business_unit": {"business_unit_abbr"},
-    "infrastructure_configurations.storage": {"needed", "rationale"},
-    "infrastructure_configurations.apim": {"needed", "rationale"},
-}
 KEPT = ("reason", "raised_by")  # what the judgment skill writes alongside a kept value
 
 
@@ -173,7 +165,7 @@ def _changed(decisions: dict[str, DecisionFile], new: dict[str, dict[str, dict]]
 
 def _keep(ctx: Ctx, did: str, iid: str, fields: dict) -> dict:
     """The override rule: a judgment field keeps its existing value when that suggestion has a `reason`."""
-    keep = JUDGMENT.get(iid) or JUDGMENT.get(did)
+    keep = judgment_fields(iid)
     old = ctx.existing.get(did, {}).get(iid, {})
     if not keep or "reason" not in old:
         return fields
@@ -436,7 +428,7 @@ def _infrastructure(ctx: Ctx, b: Bound) -> dict:
     own = set()
     for name in configs:
         old = ctx.existing.get("infrastructure_configurations", {}).get(f"infrastructure_configurations.{name}", {})
-        if f"infrastructure_configurations.{name}" in JUDGMENT and "reason" in old:
+        if judgment_fields(f"infrastructure_configurations.{name}") and "reason" in old:
             needed = old.get("needed") is True
         else:
             needed = name in NEEDED_WHEN and NEEDED_WHEN[name](ctx)

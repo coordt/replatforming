@@ -1175,12 +1175,16 @@ def test_suggestion_and_answer_violations_are_reported_together():
 
 
 def test_reason_on_a_suggestion_is_envelope():
-    """A suggestion's `reason` passes a schema that does not list it, and does not move its fingerprint (#219)."""
+    """A judgment suggestion's `reason` passes a schema that does not list it, and does not move its fingerprint."""
     assert suggested("target_platform", SUGGESTIONS["target_platform"], reason="evidence rules ckp out") == "proposed"
     fields = SUGGESTIONS["business_unit"]
     answer = fields | {"fingerprint": fingerprint(fields), "decided_by": "A"}
-    doc = {"meta": META, "suggestions": {"b.a": fields | {"reason": "r"}}, "answers": {"b.a": answer}}
-    assert item_statuses(DecisionFile.model_validate(doc)) == {"b.a": "decided"}
+    doc = {
+        "meta": META,
+        "suggestions": {"business_unit.a": fields | {"reason": "r"}},
+        "answers": {"business_unit.a": answer},
+    }
+    assert item_statuses(DecisionFile.model_validate(doc)) == {"business_unit.a": "decided"}
 
 
 @pytest.mark.parametrize("schema", [None, 5, []], ids=["null", "scalar", "list"])

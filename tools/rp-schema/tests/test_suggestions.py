@@ -5,7 +5,8 @@ import json
 import pytest
 import yaml
 
-from rp_schema.planner import fingerprint
+from rp_schema.models import DecisionFile
+from rp_schema.planner import PlanError, decision_status, fingerprint, item_statuses
 from rp_schema.suggestions import HOOKS, Hook
 
 from .test_planner import META
@@ -79,6 +80,41 @@ def test_a_judgment_field_keeps_its_value_when_the_suggestion_has_a_reason(tmp_p
         "target_platform.TST": judged | {"environments": ["DEV", "PROD"], "environment_mapping": PLATFORM_MAP}
     }
     assert suggestions(root, "business_unit") == {"business_unit.TST": {"business_unit_abbr": "TEST"}}
+
+
+@pytest.mark.parametrize(
+    ("iid", "status"),
+    [
+        pytest.param("target_platform.TST", "decided", id="judgment-target-platform-reason-is-envelope"),
+        pytest.param("business_unit.TST", "decided", id="judgment-business-unit-reason-is-envelope"),
+        pytest.param("infrastructure_configurations.storage", "decided", id="judgment-storage-reason-is-envelope"),
+        pytest.param("infrastructure_configurations.apim", "decided", id="judgment-apim-reason-is-envelope"),
+        pytest.param("infrastructure_configurations.core", "stale", id="core-reason-is-content"),
+        pytest.param("config.repo1.port", "stale", id="config-reason-is-content"),
+        pytest.param("capability_disposition.audit", "stale", id="capability-disposition-reason-is-content"),
+    ],
+)
+def test_reason_is_suggestion_envelope_only_on_the_four_judgment_items(iid, status):
+    """An answer fingerprinted without `reason` stays decided only where `reason` is envelope."""
+    fields = {"name": "x"}
+    d = DecisionFile.model_validate(
+        {
+            "meta": META,
+            "suggestions": {iid: fields | {"reason": "because"}},
+            "answers": {iid: fields | {"fingerprint": fingerprint(fields)}},
+        }
+    )
+    assert item_statuses(d)[iid] == status
+
+
+def test_reason_outside_the_judgment_items_is_validated_against_the_catalog_schema():
+    """A config suggestion's empty `reason` breaks the catalog's minLength; a target_platform one is envelope."""
+    schema = {"type": "object", "properties": {"reason": {"type": "string", "minLength": 1}}}
+    bad = {"meta": META, "suggestions": {"config.repo1.port": {"reason": ""}}, "answers": {}}
+    with pytest.raises(PlanError, match=r"config\.repo1\.port: reason: "):
+        decision_status("config", DecisionFile.model_validate(bad), {"schema": schema})
+    judged = {"meta": META, "suggestions": {"target_platform.TST": {"reason": ""}}, "answers": {}}
+    assert decision_status("target_platform", DecisionFile.model_validate(judged), {"schema": schema})[0] == "proposed"
 
 
 def test_business_unit_keeps_a_value_with_a_reason(tmp_path):

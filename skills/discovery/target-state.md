@@ -49,7 +49,7 @@ A kept `storage` with `needed: true` also makes everything in its `requires` (`c
 
 An override changes the suggestion's fingerprint, so an answered item turns `stale` until a human confirms it
 ([Item status](../../docs/data-decisions.md#item-status)).
-`reason` is envelope: the fingerprint and the catalog schema both ignore it.
+On these four suggestions `reason` is envelope: the fingerprint and the catalog schema both ignore it.
 
 ## Scope
 
