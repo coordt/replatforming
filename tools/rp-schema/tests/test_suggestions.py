@@ -418,16 +418,24 @@ def store(environment):
     }
 
 
-def test_data_storage_and_integrations_translate_environments(tmp_path):
-    """A store gets an item where a target environment replaces its own; integrations keep their destinations."""
-    platform = PLATFORM | {"environments": ["DEV", "QA", "PROD"], "environment_mapping": PLATFORM_MAP | {"QA": "new"}}
-    root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": platform}))
+WITH_QA = PLATFORM | {"environments": ["DEV", "QA", "PROD"], "environment_mapping": PLATFORM_MAP | {"QA": "new"}}
+
+
+def test_a_data_store_gets_an_item_where_a_target_environment_replaces_its_own(tmp_path):
+    """Stores in DEV and PROD give DEV and PROD items; QA is `new`, so none."""
+    root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": WITH_QA}))
     with_current(root, data_storage=[store("DEV"), store("PROD")])
     run(root)
     assert suggestions(root, "data_storage") == {
         "data_storage.orders.DEV": {"disposition": "migrate"},
         "data_storage.orders.PROD": {"disposition": "migrate"},
     }
+
+
+def test_an_integration_keeps_its_destinations_across_environment_mapping(tmp_path):
+    """keep, with each mapped environment's current destination; `new` QA gets none."""
+    root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": WITH_QA}))
+    run(root)
     assert suggestions(root, "integrations") == {
         "integrations.settlement": {"disposition": "keep", "destinations": {"DEV": {"ip": "10.0.0.1", "ports": [22]}}}
     }
@@ -487,21 +495,48 @@ def test_a_cascade_settles_and_a_rerun_changes_nothing(tmp_path):
     assert target_state(root, "--check")[0].exit_code == 0
 
 
-def test_status_rules_hold_and_answers_are_never_written(tmp_path):
-    """A matching fingerprint decides, a moved suggestion makes it stale, an item no longer raised is obsolete."""
-    stale = accepted({"will_migrate": True, "mirror_repo_url": "https://x/m"}, {"mirror_repo_url": "https://x/m"})
-    decided = accepted({"will_migrate": False, "reason": "kept"}, {"mirror_repo_url": "create"})
-    gone = accepted({"will_migrate": True, "mirror_repo_url": "create"}, {"mirror_repo_url": "create"})
-    decision = answers(**{"will_migrate.repo1": stale, "will_migrate.repo2": decided, "will_migrate.gone": gone})
-    root = tla_repo(tmp_path, will_migrate=decision)
-    ts = run(root)
-    written = json.loads((root / "data" / "tst" / "decisions" / "will_migrate.json").read_text())
-    assert written["answers"] == decision["answers"]
-    assert sorted(written["suggestions"]) == ["will_migrate.repo1", "will_migrate.repo2"]
-    assert ts["application_repos"] == {
-        "repo1": {"will_migrate": "pending_decision", "mirror_repo_url": "pending_decision"},
-        "repo2": {"will_migrate": False},
+STATUS_ANSWERS = answers(
+    **{
+        "will_migrate.repo1": accepted(
+            {"will_migrate": True, "mirror_repo_url": "https://x/m"}, {"mirror_repo_url": "https://x/m"}
+        ),  # its suggestion is now `create`: stale
+        "will_migrate.repo2": accepted({"will_migrate": False, "reason": "kept"}, {"mirror_repo_url": "create"}),
+        "will_migrate.gone": accepted(
+            {"will_migrate": True, "mirror_repo_url": "create"}, {"mirror_repo_url": "create"}
+        ),
     }
+)
+
+
+def test_answers_are_never_written(tmp_path):
+    """Decided, stale and obsolete answers all come back exactly as they were."""
+    root = tla_repo(tmp_path, will_migrate=STATUS_ANSWERS)
+    run(root)
+    written = json.loads((root / "data" / "tst" / "decisions" / "will_migrate.json").read_text())
+    assert written["answers"] == STATUS_ANSWERS["answers"]
+
+
+def test_a_matching_fingerprint_decides_the_item(tmp_path):
+    """repo2's answer was accepted from today's suggestion, so its field is the answer."""
+    ts = run(tla_repo(tmp_path, will_migrate=STATUS_ANSWERS))
+    assert ts["application_repos"]["repo2"] == {"will_migrate": False}
+
+
+def test_a_moved_suggestion_makes_its_answer_stale(tmp_path):
+    """repo1's answer was accepted from another suggestion, so its fields are `pending_decision`."""
+    ts = run(tla_repo(tmp_path, will_migrate=STATUS_ANSWERS))
+    assert ts["application_repos"]["repo1"] == {
+        "will_migrate": "pending_decision",
+        "mirror_repo_url": "pending_decision",
+    }
+
+
+def test_an_item_no_longer_raised_is_obsolete(tmp_path):
+    """`gone` is not in tla_info, so it gets no suggestion and no target field."""
+    root = tla_repo(tmp_path, will_migrate=STATUS_ANSWERS)
+    ts = run(root)
+    assert sorted(suggestions(root, "will_migrate")) == ["will_migrate.repo1", "will_migrate.repo2"]
+    assert "gone" not in ts["application_repos"]
 
 
 FLAPPING_ANSWER = accepted(SUGGESTED_PLATFORM, {"target_platform": "ckp"})

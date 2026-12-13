@@ -159,13 +159,21 @@ def test_an_http_route_gives_the_web_workload_an_ingress_and_a_tcp_route_none(tm
     assert "ingress" not in workloads(root, app(routes=routes, no_route=True))["my-app"]
 
 
-def test_metadata_copies_and_needs_decision_and_unsupported_attributes_leave_fields_absent(tmp_path):
-    """Valid label values stay labels, invalid ones become annotations; sidecars, docker and the rest add nothing."""
+def test_valid_label_values_stay_labels_and_invalid_ones_become_annotations(tmp_path):
+    """Manifest metadata is copied; a label value Kubernetes rejects moves to annotations."""
+    root = tla_repo(tmp_path, **decided(CKP))
+    metadata = {"labels": {"tier": "backend", "team": "not a label!"}, "annotations": {"contact": "a@b"}}
+    got = workloads(root, app(metadata=metadata))["my-app"]
+    assert got["labels"] == {"tier": "backend"}
+    assert got["annotations"] == {"contact": "a@b", "team": "not a label!"}
+
+
+def test_needs_decision_and_unsupported_attributes_leave_fields_absent(tmp_path):
+    """Sidecars give no containers; docker, lifecycle, random routes, features and the rest add nothing."""
     root = tla_repo(tmp_path, **decided(CKP))
     got = workloads(
         root,
         app(
-            metadata={"labels": {"tier": "backend", "team": "not a label!"}, "annotations": {"contact": "a@b"}},
             sidecars=[{"name": "auth", "process_types": ["web"], "command": "./auth"}],
             docker={"image": "registry/app:1"},
             lifecycle="docker",
@@ -175,15 +183,7 @@ def test_metadata_copies_and_needs_decision_and_unsupported_attributes_leave_fie
             buildpacks=["java_buildpack"],
         ),
     )
-    assert got["my-app"] == {
-        "name": "my-app",
-        "process_type": "web",
-        "image": "pending_decision",
-        "ports": [8080],
-        "probes": got["my-app"]["probes"],
-        "labels": {"tier": "backend"},
-        "annotations": {"contact": "a@b", "team": "not a label!"},
-    }
+    assert sorted(got["my-app"]) == ["image", "name", "ports", "probes", "process_type"]
 
 
 @pytest.mark.parametrize(

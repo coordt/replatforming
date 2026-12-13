@@ -188,31 +188,45 @@ def test_a_record_the_target_model_rejects_fails_the_run_naming_the_item(tmp_pat
     assert ts is None
 
 
-def test_nested_keys_rules_and_unanswered_required_fields(tmp_path):
-    """Two-key items land under environment, then repository.
+SIZING = {"instances": 2, "cpu": "1", "memory": "2Gi"}
 
-    A required field the answer leaves out is
-    `unknown`; a Rule fills a field of a record an answer built; an answer with no target record adds none.
-    """
-    sizing = {"instances": 2, "cpu": "1", "memory": "2Gi"}
+
+def built(tmp_path, **decisions):
+    """Run on a TLA where target_platform is decided aca and repo1 migrates, plus these Decisions."""
     root = tla_repo(
         tmp_path,
         target_platform=answered(**{"target_platform.TST": PLATFORM}),
         will_migrate=answered(**{"will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"}}),
-        runtime_profile=answered(**{"runtime_profile.DEV.repo1": sizing}),
-        identity_crosswalk=answered(
-            **{"identity_crosswalk.TST": {"from": "sAMAccountName", "method": "mapping_table"}}
-        ),
-        integrations=answered(**{"integrations.settlement": {"disposition": "retire", "reason": "gone"}}),
+        **decisions,
     )
     result, ts = target_state(root)
     assert result.exit_code == 0, result.output
-    assert ts["runtime_profile"] == {"DEV": {"repo1": sizing | {"storage": "unknown"}}}
-    assert ts["authorization"]["identity_crosswalk"] == {
-        "from": "sAMAccountName",
-        "to": ["oid", "tid"],
-        "method": "mapping_table",
-    }
+    return ts
+
+
+def test_two_key_items_land_under_environment_then_repository(tmp_path):
+    """`runtime_profile.DEV.repo1` is `runtime_profile.DEV.repo1` in the target state."""
+    ts = built(tmp_path, runtime_profile=answered(**{"runtime_profile.DEV.repo1": SIZING | {"storage": "1Gi"}}))
+    assert ts["runtime_profile"] == {"DEV": {"repo1": SIZING | {"storage": "1Gi"}}}
+
+
+def test_a_required_field_the_answer_leaves_out_is_unknown(tmp_path):
+    """A decided runtime_profile with no storage gives `storage: unknown`."""
+    ts = built(tmp_path, runtime_profile=answered(**{"runtime_profile.DEV.repo1": SIZING}))
+    assert ts["runtime_profile"]["DEV"]["repo1"]["storage"] == "unknown"
+
+
+def test_a_rule_fills_a_field_of_a_record_an_answer_built(tmp_path):
+    """The identity crosswalk's `to` comes from ldap-attribute-map.yaml, the rest from the answer."""
+    crosswalk = {"from": "sAMAccountName", "method": "mapping_table"}
+    ts = built(tmp_path, identity_crosswalk=answered(**{"identity_crosswalk.TST": crosswalk}))
+    assert ts["authorization"]["identity_crosswalk"] == crosswalk | {"to": ["oid", "tid"]}
+
+
+def test_a_retired_answer_adds_no_record(tmp_path):
+    """A `retire` integration is absent from the target state."""
+    retire = {"disposition": "retire", "reason": "gone"}
+    ts = built(tmp_path, integrations=answered(**{"integrations.settlement": retire}))
     assert ts["integrations"] == []
 
 
