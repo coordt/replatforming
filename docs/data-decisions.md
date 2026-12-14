@@ -187,7 +187,8 @@ It is never stored.
 If a decision trigger fires again, the suggestion returns and the same comparison applies.
 A changed answer changes the inputs of downstream suggestions, so revisions cascade the same way.
 A run applies cascades for at most 3 rounds.
-If the cap is reached, it stops and opens a question for a human.
+If the cap is reached, it stops, leaves the fields still changing as `pending_decision`,
+and exits non-zero naming the items that keep changing.
 
 An item with `added_by_hand: true` has no suggestion,
 so it is exempt from the rule that every current-state item needs a suggestion and from the `obsolete` check.
@@ -195,7 +196,10 @@ It still follows its catalog entry's `checks`.
 
 A **fingerprint** is a hash of a record's canonical JSON.
 A suggestion's fingerprint covers every field except `raised_by`,
+and except `reason` on the four [judgment items](../skills/discovery/target-state.md#the-judgment-fields),
 so only a change in what is suggested can make an item stale.
+On those four items `reason` is envelope and is not validated against the catalog schema;
+everywhere else it is item content.
 The same mechanism fingerprints `target_state` slices for tickets.
 See [Slices and fingerprints](data-target-state.md#slices-and-fingerprints).
 

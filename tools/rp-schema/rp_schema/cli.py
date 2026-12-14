@@ -1,4 +1,7 @@
-"""`uv run --project tools/rp-schema rp-schema check|migrate|generate|lineage|plan|tickets|ticket|tasks` (ADR 0020)."""
+"""`rp-schema check|migrate|generate|lineage|plan|target-state|tickets|ticket|tasks` (ADR 0020).
+
+Run through `uv run --project tools/rp-schema`.
+"""
 
 import json
 from pathlib import Path
@@ -25,6 +28,8 @@ from .models import (
 )
 from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
 from .refs_check import check_refs
+from .suggestions import ROUNDS
+from .target_state_agent import outputs
 from .task_check import check_tasks
 from .task_report import render_html as task_render_html
 from .task_report import task_report
@@ -143,6 +148,37 @@ def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
             click.echo(f"{name}: plan.yaml is stale; run `rp-schema plan {name}`", err=True)
             failed = True
     if failed:
+        raise click.exceptions.Exit(1)
+
+
+@cli.command("target-state")
+@click.argument("tla")
+@click.option("--check", is_flag=True, help="Write nothing; fail when the run would change any file.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
+def target_state_cmd(tla: str, check: bool, root: Path) -> None:
+    """Write data/<tla>/target_state.yaml and its decision files, then run the planner (docs/flow-discovery.md)."""
+    try:
+        catalogs = load_catalogs(root / "reference")
+        files, oscillating = outputs(root / "reference", root / "data" / tla, catalogs)
+    except PlanError as e:
+        for line in str(e).splitlines():
+            click.echo(f"{tla}: {line}", err=True)
+        raise click.exceptions.Exit(1) from None
+    changed = [p for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8") != text]
+    for path in changed:
+        name = path.relative_to(root / "data" / tla)
+        if check:
+            click.echo(f"{tla}: {name} is stale; run `rp-schema target-state {tla}`", err=True)
+        else:
+            path.write_text(files[path], encoding="utf-8")
+            click.echo(f"wrote {path}")
+    if oscillating:
+        click.echo(
+            f"{tla}: suggestions still changing after {ROUNDS} rounds, "
+            f"left pending_decision: {', '.join(oscillating)}",
+            err=True,
+        )
+    if (check and changed) or oscillating:
         raise click.exceptions.Exit(1)
 
 

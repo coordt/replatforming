@@ -188,6 +188,24 @@ def _owned(path: str, tid: str) -> bool:
 
 
 ENVELOPE = {"raised_by", "decided_by", "fingerprint", "added_by_hand"}  # DecisionItem's envelope block; keep in step
+# The catalog clauses that need judgment over evidence (#220), keyed by item ID, else by decision type id, to the
+# fields the judgment skill may override. On these suggestions only, `reason` is envelope (#219).
+JUDGMENT = {
+    "target_platform": {"target_platform"},
+    "business_unit": {"business_unit_abbr"},
+    "infrastructure_configurations.storage": {"needed", "rationale"},
+    "infrastructure_configurations.apim": {"needed", "rationale"},
+}
+
+
+def judgment_fields(iid: str) -> set[str]:
+    """The fields of item `iid` the judgment skill may override, empty for every other item."""
+    return JUDGMENT.get(iid) or JUDGMENT.get(iid.partition(".")[0]) or set()
+
+
+def suggestion_envelope(iid: str) -> set[str]:
+    """A suggestion's envelope fields: `raised_by`, plus `reason` on a judgment item."""
+    return {"raised_by", "reason"} if judgment_fields(iid) else {"raised_by"}
 
 
 def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[str, dict]]:
@@ -199,28 +217,35 @@ def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[s
 
     ponytail: `made` here skips only the prose catalog `checks` the phase gate also runs.
     """
-    statuses, suggested, decided = [], {}, {}
+    items = item_statuses(d)
+    suggested = {i: s.model_dump(mode="json", by_alias=True, exclude_none=True) for i, s in d.suggestions.items()}
+    decided = {
+        i: d.answers[i].model_dump(mode="json", by_alias=True, exclude_none=True)
+        for i, s in items.items()
+        if s == "decided"
+    }
+    _validate_items(did, suggested, decided, dtype.get("schema"))
+    statuses = set(items.values())
+    if {"open", "stale"} & statuses:
+        return "proposed", decided
+    return ("obsolete" if statuses == {"obsolete"} else "made"), decided
+
+
+def item_statuses(d: DecisionFile) -> dict[str, str]:
+    """Each item's status: `open` (no answer), `decided`, `stale` (its suggestion moved) or `obsolete` (none left)."""
+    out = {}
     for iid in d.suggestions.keys() | d.answers.keys():
         sugg, ans = d.suggestions.get(iid), d.answers.get(iid)
-        if sugg is not None:
-            suggested[iid] = sugg.model_dump(mode="json", by_alias=True, exclude_none=True)
         if ans is None:
-            statuses.append("open")
-            continue
-        if ans.added_by_hand:
-            status = "decided"
+            out[iid] = "open"
+        elif ans.added_by_hand:
+            out[iid] = "decided"
         elif sugg is None:
-            status = "obsolete"
+            out[iid] = "obsolete"
         else:
-            fields = sugg.model_dump(mode="json", by_alias=True, exclude_none=True, exclude={"raised_by"})
-            status = "decided" if ans.fingerprint == fingerprint(fields) else "stale"
-        statuses.append(status)
-        if status == "decided":
-            decided[iid] = ans.model_dump(mode="json", by_alias=True, exclude_none=True)
-    _validate_items(did, suggested, decided, dtype.get("schema"))
-    if {"open", "stale"} & set(statuses):
-        return "proposed", decided
-    return ("obsolete" if statuses and set(statuses) == {"obsolete"} else "made"), decided
+            fields = sugg.model_dump(mode="json", by_alias=True, exclude_none=True, exclude=suggestion_envelope(iid))
+            out[iid] = "decided" if ans.fingerprint == fingerprint(fields) else "stale"
+    return out
 
 
 def _only_missing(e: SchemaViolation) -> bool:
@@ -249,7 +274,9 @@ def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dic
     items = [("suggestions: ", iid, suggested[iid]) for iid in sorted(suggested)]
     items += [("", iid, decided[iid]) for iid in sorted(decided)]
     for source, iid, fields in items:
-        item = {k: v for k, v in fields.items() if k not in ENVELOPE}
+        item = {
+            k: v for k, v in fields.items() if k not in (ENVELOPE | suggestion_envelope(iid) if source else ENVELOPE)
+        }
         for e in sorted(validator.iter_errors(item), key=lambda e: [str(p) for p in e.absolute_path]):
             if source and _only_missing(e):
                 continue
@@ -508,9 +535,7 @@ class _Planner:
                 return None
             repos = ([repo] if repo else self.migrating) if app else [None]
             for e, r in product([env] if env else self.envs or [], repos):
-                others = frozenset((set(self.envs or []) - {e}) | (self.repo_names - {r} if r else set()))
-                fields = {f: self.dump[f] for f in sorted(LAYERS[layer] | COMMON) if f in self.dump}
-                out[".".join(x for x in (layer, e, r) if x)] = _cut(fields, TargetState, "", _Cut(e, others, tid))
+                out[".".join(x for x in (layer, e, r) if x)] = _slice(self.dump, layer, e, r, tid)
         return out
 
     def fingerprints(self, key: Key, recorded: dict[str, str]) -> dict[str, str]:
@@ -537,6 +562,30 @@ class _Planner:
             if fields & named:
                 out.append(did)
         return out
+
+
+def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) -> dict:
+    """`layer` of a dumped target state, cut to `env` (and `repo`), without the fields sourced from `tid`."""
+    envs = e if isinstance(e := dump.get("environments"), list) else []
+    repos = set(dump.get("application_repos") or {})
+    others = frozenset((set(envs) - {env}) | (repos - {repo} if repo else set()))
+    fields = {f: dump[f] for f in sorted(LAYERS[layer] | COMMON) if f in dump}
+    return _cut(fields, TargetState, "", _Cut(env, others, tid))
+
+
+def slices(target: TargetState) -> dict[str, dict]:
+    """Every slice of `target` by name (`infrastructure.<env>`, `application.<env>.<repo>`), for `meta.fingerprints`.
+
+    The application layer has a slice per repository decided `will_migrate` true. None while `environments` is pending.
+    """
+    if not isinstance(target.environments, list):
+        return {}
+    dump = target.model_dump(mode="json", by_alias=True, exclude_none=True)
+    migrating = [r for r, v in target.application_repos.items() if v.will_migrate is True]
+    out = {f"infrastructure.{e}": _slice(dump, "infrastructure", e, None, None) for e in target.environments}
+    for e, r in product(target.environments, migrating):
+        out[f"application.{e}.{r}"] = _slice(dump, "application", e, r, None)
+    return out
 
 
 def _model_for(tp: Any, value: dict) -> type[BaseModel] | None:
@@ -681,16 +730,22 @@ def tickets(data: TlaData, catalogs: Catalogs, p: PlanFile, *, every: bool = Fal
     return out
 
 
-def dump(p: PlanFile) -> str:
-    """Canonical YAML: model field order, defaults left out, so the same plan is the same bytes."""
-    doc = p.model_dump(mode="json", exclude_defaults=True)
+def dump(p: BaseModel) -> str:
+    """Canonical YAML for `plan.yaml` and `target_state.yaml`: model field order, defaults left out, same bytes."""
+    doc = p.model_dump(mode="json", by_alias=True, exclude_defaults=True)
     return yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=1000)
+
+
+def dump_json(d: DecisionFile) -> str:
+    """Canonical JSON for a decision file: model field order, absent fields left out, 2-space indent."""
+    doc = d.model_dump(mode="json", by_alias=True, exclude_none=True)
+    return json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
 
 
 # --- loading ---
 
 
-def _read(path: Path, name: str) -> dict:
+def read_yaml(path: Path, name: str) -> dict:
     """A YAML or JSON mapping; PlanError when it is missing, unreadable, or not a mapping."""
     if not path.is_file():
         raise PlanError(f"{name}: missing")
@@ -703,8 +758,9 @@ def _read(path: Path, name: str) -> dict:
     return doc
 
 
-def _load[M: BaseModel](model: type[M], path: Path, name: str) -> M:
-    value, err = validate(model, _read(path, name))
+def load_model[M: BaseModel](model: type[M], path: Path, name: str) -> M:
+    """`path` read and validated as `model`; PlanError naming `name` when missing, unreadable or invalid."""
+    value, err = validate(model, read_yaml(path, name))
     if value is None:
         raise PlanError(f"{name}: {err}")
     return value
@@ -712,30 +768,30 @@ def _load[M: BaseModel](model: type[M], path: Path, name: str) -> M:
 
 def load_plan(path: Path) -> PlanFile | None:
     """The committed plan to merge into, or None when there is none yet."""
-    return _load(PlanFile, path, "plan.yaml") if path.exists() else None
+    return load_model(PlanFile, path, "plan.yaml") if path.exists() else None
 
 
 def load_catalogs(reference: Path) -> Catalogs:
     """The task, readiness, decision and capability catalogs. capabilities.yaml is optional."""
-    tasks = _load(TaskCatalog, reference / "tasks.yaml", "tasks.yaml")
-    checks = _load(ReadinessCatalog, reference / "readiness-checks.yaml", "readiness-checks.yaml").checks
-    entries = _read(reference / "decisions.yaml", "decisions.yaml").get("decisions")
+    tasks = load_model(TaskCatalog, reference / "tasks.yaml", "tasks.yaml")
+    checks = load_model(ReadinessCatalog, reference / "readiness-checks.yaml", "readiness-checks.yaml").checks
+    entries = read_yaml(reference / "decisions.yaml", "decisions.yaml").get("decisions")
     if not isinstance(entries, dict) or not all(
         isinstance(k, str) and isinstance(d, dict) for k, d in entries.items()
     ):
         raise PlanError("decisions.yaml: decisions is not a mapping from decision type id to a mapping")
     caps_path = reference / "capabilities.yaml"
-    caps = _read(caps_path, "capabilities.yaml").get("capabilities") if caps_path.exists() else {}
+    caps = read_yaml(caps_path, "capabilities.yaml").get("capabilities") if caps_path.exists() else {}
     return Catalogs(tasks, checks, entries, caps if isinstance(caps, dict) else {})
 
 
 def load_tla(tla: Path, catalogs: Catalogs) -> TlaData:
     """`target_state.yaml`, `readiness.yaml` and one decision file per decision type."""
     return TlaData(
-        _load(TargetState, tla / "target_state.yaml", "target_state.yaml"),
-        _load(Readiness, tla / "readiness.yaml", "readiness.yaml"),
+        load_model(TargetState, tla / "target_state.yaml", "target_state.yaml"),
+        load_model(Readiness, tla / "readiness.yaml", "readiness.yaml"),
         {
-            did: _load(DecisionFile, tla / "decisions" / f"{did}.json", f"decisions/{did}.json")
+            did: load_model(DecisionFile, tla / "decisions" / f"{did}.json", f"decisions/{did}.json")
             for did in catalogs.decision_types
         },
     )

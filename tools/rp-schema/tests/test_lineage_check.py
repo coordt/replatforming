@@ -8,12 +8,12 @@ import pytest
 from pydantic import BaseModel, Field, create_model
 
 from rp_schema.lineage_check import (
-    _load_rule_file,
     _tokens,
     catalog_task_ids,
     check_lineage,
     decision_items,
     load_decisions,
+    load_rule_file,
     rule_problem,
 )
 
@@ -358,7 +358,7 @@ def test_load_rule_file_problems(tmp_path, address, setup, text):
     (tmp_path / "x.yaml").write_text("p: 1")
     if setup is not None:
         (ref / address.partition("#")[0]).write_text(setup)
-    doc, path, problem = _load_rule_file(ref, address)
+    doc, path, problem = load_rule_file(ref, address)
     assert doc is None
     assert not path
     assert problem and text in problem
@@ -367,7 +367,7 @@ def test_load_rule_file_problems(tmp_path, address, setup, text):
 def test_load_rule_file_non_utf8(tmp_path):
     """A non-UTF-8 rule file is reported as a parse problem."""
     (tmp_path / "f.yaml").write_bytes(b"\xff\xfe\x00bad")
-    assert "does not parse" in _load_rule_file(tmp_path, "f.yaml#p")[2]
+    assert "does not parse" in load_rule_file(tmp_path, "f.yaml#p")[2]
 
 
 def test_dict_field_row_is_not_matched_by_sibling_prefix(tmp_path):

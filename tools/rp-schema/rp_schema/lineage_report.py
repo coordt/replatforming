@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 import yaml
 
 from .lineage import Row, extra, holder, under, walk
-from .lineage_check import _rule_values, _tokens, decision_items, entry_shape_problem
+from .lineage_check import _tokens, decision_items, entry_shape_problem, rule_values
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -81,7 +81,7 @@ def _rule_sources(reference: Path) -> dict[str, str]:
             for path, node in _nodes({k: v for k, v in doc.items() if k != "meta"}, ""):
                 addr = f"{f.name}#{path}"
                 # keep only what the check accepts: under `[*]`, the rest must resolve in every entry
-                if addr not in out and _rule_values(doc, path)[1] is None:
+                if addr not in out and rule_values(doc, path)[1] is None:
                     out[addr] = json.dumps(node, default=str)[:80]
     return out
 

@@ -154,8 +154,8 @@ It also has the target-only `storage`, `autoscaling` and `by_region` fields.
 - **cpu:** CPU allocation. May be `unknown`.
 - **memory:** Memory allocation. May be `unknown`.
 - **storage:** Disk or persistent storage required. May be `unknown`.
-- **autoscaling:** Instance-count bounds. If absent, `instances` is fixed. Optional. See [`Autoscaling`](data-decisions.md#autoscaling).
-- **by_region:** Map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. If absent, the values apply to each region. Optional. See [`RegionProfile`](data-target-state.md#regionprofile).
+- **autoscaling:** Instance-count bounds. If absent, `instances` is fixed. May be `unknown`. Optional. See [`Autoscaling`](data-decisions.md#autoscaling).
+- **by_region:** Map of region name to a record with `instances` and `autoscaling`. Keys must match `regions`. If absent, the values apply to each region. May be `unknown`. Optional. See [`RegionProfile`](data-target-state.md#regionprofile).
 - **assumptions:** How the sizing was derived from the current state. Optional.
 - **notes:** Anything else notable about the environment. Optional.
 <!-- rumdl-enable MD013 -->
@@ -368,7 +368,7 @@ and each `helm_values` are `pending_decision`.
 
 - **key:** The decision's `target_name`. May be `unknown`.
 - **item:** The decision item ID.
-- **environments:** Target environments the value applies to.
+- **environments:** Target environments the value applies to. May be `unknown`.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -377,9 +377,9 @@ and each `helm_values` are `pending_decision`.
 <a id="keyvaultsecret"></a>
 
 - **name:** The secret name.
-- **delivery:** How the secret is delivered to the application. One of `env_var`, `mounted_file`, `app_reads_vault`.
+- **delivery:** How the secret is delivered to the application. One of `env_var`, `mounted_file`, `app_reads_vault`. May be `unknown`.
 - **items:** Decision item IDs. More than one when repositories share a secret.
-- **environments:** Target environments the secret applies to.
+- **environments:** Target environments the secret applies to. May be `unknown`.
 - **consumers:** Runtime producer-to-consumer links: the secret is the producer. Planning orders tickets only from these links. Optional. See [`Consumer`](data-target-state.md#consumer).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
@@ -390,7 +390,7 @@ and each `helm_values` are `pending_decision`.
 
 - **key:** The decision's `target_name`.
 - **items:** Decision item IDs. More than one when repositories share a key.
-- **environments:** Target environments the key applies to.
+- **environments:** Target environments the key applies to. May be `unknown`.
 - **consumers:** Runtime producer-to-consumer links: the key is the producer. Planning orders tickets only from these links. Optional. See [`Consumer`](data-target-state.md#consumer).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
@@ -496,7 +496,7 @@ per repository.
 <a id="targetcapability"></a>
 
 - **capability:** The capability id from `reference/capabilities.yaml`.
-- **status:** What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it. One of `retain`, `replace`, `retire`.
+- **status:** What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it. One of `retain`, `replace`, `retire`. May be `unknown`.
 - **mechanism:** For `replace`, the target mechanism, a key of the capability's `mechanisms` in the catalog. Optional.
 - **from_mechanisms:** The mechanisms the code uses today.
 - **repositories:** Repositories that provide or rely on the capability.
@@ -574,7 +574,7 @@ The external user identity provider is always Okta, and its `subject_claim` is m
 <a id="workloadidentity"></a>
 
 - **type:** Kind of identity.
-- **permissions:** Permissions the identity needs.
+- **permissions:** Permissions the identity needs. May be `unknown`.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -595,10 +595,10 @@ The external user identity provider is always Okta, and its `subject_claim` is m
 <!-- rumdl-disable MD013 -->
 <a id="tokencontract"></a>
 
-- **token_type:** Type of token. One of `access_token`, `id_token`.
-- **allowed_callers:** Callers allowed to use the token contract.
-- **required_roles:** Roles the token must carry. Optional.
-- **required_scopes:** Scopes the token must carry. Optional.
+- **token_type:** Type of token. One of `access_token`, `id_token`. May be `unknown`.
+- **allowed_callers:** Callers allowed to use the token contract. May be `unknown`.
+- **required_roles:** Roles the token must carry. May be `unknown`. Optional.
+- **required_scopes:** Scopes the token must carry. May be `unknown`. Optional.
 - **by_environment:** Map of environment name to the `issuer`, `audience`, and `tenant`, with a key for every target environment. Unknown keys are rejected, and a missing key is unsettled for that environment. Optional. See [`EnvironmentToken`](data-target-state.md#environmenttoken).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
@@ -619,7 +619,7 @@ The external user identity provider is always Okta, and its `subject_claim` is m
 
 - **from:** The old directory key.
 - **to:** The target claims it maps to. Optional.
-- **method:** How the crosswalk is performed. One of `graph_attribute_match`, `mapping_table`. Optional.
+- **method:** How the crosswalk is performed. One of `graph_attribute_match`, `mapping_table`. May be `unknown`. Optional.
 - **graph_property:** The Graph property matched against. Optional.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
@@ -770,7 +770,7 @@ Configurations are based on the
 <!-- rumdl-disable MD013 -->
 <a id="infraconfiguration"></a>
 
-- **needed:** Whether this configuration is required by the infrastructure.
+- **needed:** Whether this configuration is required by the infrastructure. May be `unknown`.
 - **rationale:** Any notes on why `needed` is true or false. Optional.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
@@ -804,11 +804,11 @@ and it is `pending_task_result` until the target environment is deployed.
 
 - **name:** Name of the data store.
 - **source_environment:** The environment of the current data store record.
-- **disposition:** Whether the data moves or stays where it is. One of `migrate`, `keep`.
+- **disposition:** Whether the data moves or stays where it is. One of `migrate`, `keep`. May be `unknown`.
 - **target_service:** The service the data moves to. Optional.
 - **target_engine_version:** The engine version in the target service. Optional.
 - **migration_approach:** How the data moves. Optional.
-- **destination:** The endpoint of a kept store. Required when `disposition` is `keep`. Optional. See [`Destination`](data-decisions.md#destination).
+- **destination:** The endpoint of a kept store. Required when `disposition` is `keep`. May be `unknown`. Optional. See [`Destination`](data-decisions.md#destination).
 - **deployed_endpoint:** The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed in the target environment that `source_environment` maps to. Absent for a kept store. Optional. See [`Destination`](data-decisions.md#destination).
 - **item:** The decision item ID.
 <!-- rumdl-enable MD013 -->
@@ -839,8 +839,8 @@ When `destinations` is present, an environment with no entry in it is [unsettled
 <a id="integration"></a>
 
 - **name:** Name of the integration.
-- **disposition:** Whether the connection is kept as is or re-routed. One of `keep`, `reroute`.
-- **destinations:** Per-environment map of `ip` and `ports`. Keys match `environments`. Unknown keys are rejected, and a missing key is unsettled for that environment. Optional. See [`Destination`](data-decisions.md#destination).
+- **disposition:** Whether the connection is kept as is or re-routed. One of `keep`, `reroute`. May be `unknown`.
+- **destinations:** Per-environment map of `ip` and `ports`. Keys match `environments`. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. Optional. See [`Destination`](data-decisions.md#destination).
 - **item:** The decision item ID.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->

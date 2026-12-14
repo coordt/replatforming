@@ -620,7 +620,7 @@ decisions:
       for_each: current_state.integrations as name
       when:
         - decided: {item: "target_platform.{tla}", field: target_platform}
-      item_id: integrations.{name}
+      item_id: integrations.{slug(name)}
       description: One item per integration. name is lowercase kebab case.
     schema:
       type: object

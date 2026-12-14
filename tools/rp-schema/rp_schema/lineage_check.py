@@ -65,7 +65,7 @@ def _step(tp: Any, tok: str) -> Any:
     return None
 
 
-def _rule_values(root: Any, path: str) -> tuple[list[Any], str | None]:
+def rule_values(root: Any, path: str) -> tuple[list[Any], str | None]:
     """Resolve a Rule path under every `{name}`/`[*]` entry. Returns (values, problem)."""
     toks = _tokens(path)
     if toks is None:
@@ -92,7 +92,7 @@ def _rule_values(root: Any, path: str) -> tuple[list[Any], str | None]:
     return nodes, None
 
 
-def _load_rule_file(reference: Path, address: Any) -> tuple[Any, str, str | None]:
+def load_rule_file(reference: Path, address: Any) -> tuple[Any, str, str | None]:
     """Split a Rule address and load its file. Returns (document, path, problem)."""
     if not isinstance(address, str) or address.count("#") > 1:
         return None, "", f"malformed Rule address {address!r}"
@@ -121,10 +121,10 @@ def rule_problem(reference: Path, address: Any, *, mapping: bool = False) -> str
     A literal key must exist. At `{name}` and `[*]` there must be at least one entry and the rest of the
     path must resolve under every entry. With `mapping`, every resolved value must be a mapping.
     """
-    doc, path, problem = _load_rule_file(Path(reference), address)
+    doc, path, problem = load_rule_file(Path(reference), address)
     if problem:
         return problem
-    values, problem = _rule_values(doc, path)
+    values, problem = rule_values(doc, path)
     if problem:
         return f"Rule {address!r}: {problem}"
     if mapping and not all(isinstance(v, dict) for v in values):
