@@ -41,7 +41,7 @@ A human confirms `business_unit_abbr` in the [business unit decision](../referen
 <!-- rumdl-disable MD013 -->
 <a id="tlainfo"></a>
 
-- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **meta:** Standard metadata section: the schema version and the evidence used. See `ExtractedMeta`.
 - **tla:** Three-letter acronym for the application portfolio.
 - **apm_id:** Application portfolio identifier.
 - **business_unit:** Owning business unit.

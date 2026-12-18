@@ -10,6 +10,7 @@ import click
 from pydantic import ValidationError
 
 from .docs import docs_problems
+from .extract import ExtractError, extract
 from .lineage_apply import plan_apply, repo_verify, write_and_verify
 from .lineage_check import check_capabilities, check_catalog, check_lineage
 from .lineage_report import lineage_report, render_html
@@ -117,6 +118,31 @@ def lineage_cmd(ctx: click.Context, root: Path, output: Path | None) -> None:
         render_html(lineage_report(TargetState, CurrentState, TlaInfo, root / "reference")), encoding="utf-8"
     )
     click.echo(f"wrote {output}")
+
+
+@cli.command("extract")
+@click.argument("tla")
+@click.argument("files", nargs=-1)
+@click.option("--all", "every", is_flag=True, help="Ignore the ledger and rebuild every deterministic slice.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
+def extract_cmd(tla: str, files: tuple[str, ...], every: bool, root: Path) -> None:
+    """Extract the deterministic evidence files of data/<tla>; never commits (docs/flow-shared-context.md).
+
+    With FILEs, extract only those. Without, extract the files that are new, changed or deleted.
+    """
+    if every and files:
+        raise click.UsageError("--all and FILE cannot be combined")
+    try:
+        written = extract(root / "data" / tla, root / "reference" / "capabilities.yaml", files, everything=every)
+    except ExtractError as e:
+        for line in e.problems:
+            click.echo(f"{tla}: {line}", err=True)
+        click.echo("nothing written", err=True)
+        raise click.exceptions.Exit(1) from None
+    for path in written:
+        click.echo(f"wrote {path}")
+    if not written:
+        click.echo(f"{tla}: nothing to change")
 
 
 @cli.command("plan")

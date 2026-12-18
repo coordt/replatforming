@@ -64,6 +64,19 @@ class Meta(Model):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+class ExtractedMeta(Meta):
+    """Metadata of a file the extraction agent writes, plus the evidence it used."""
+
+    sources: Opt[dict[str, str]] = Field(
+        default=None,
+        description=(
+            "Map of evidence path, relative to `data/<tla>/`, to the sha256 of the content the extraction used. "
+            "`rp-schema extract` compares it with the evidence on disk to find what is new, changed or deleted."
+        ),
+        examples=[{"evidence/capability-resilience.md": "9f86d081884c7d659a2feaa0c55ad015"}],
+    )
+
+
 class TargetMeta(Meta):
     """
     Stores metadata associated with a target.

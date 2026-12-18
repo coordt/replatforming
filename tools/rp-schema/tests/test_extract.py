@@ -1,0 +1,312 @@
+"""Seam: `rp-schema extract <tla> [FILE...] [--all]` (#182)."""
+
+import hashlib
+from typing import TYPE_CHECKING
+
+import pytest
+import yaml
+from click.testing import CliRunner
+
+from rp_schema.cli import cli
+from rp_schema.models import SCHEMA_VERSION, CurrentState
+
+from .test_target_state_agent import CURRENT, TLA_INFO
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+CATALOG = {"capabilities": {"security": {}, "directory_lookup": {}, "resilience": {}}}
+REPORT = """# Resilience
+
+Body text.
+
+```yaml
+capability: resilience
+repositories:
+  repo1: {applicability: present, activation: active, mechanisms: [hystrix], consumers: [{file: src/Client.java}]}
+  repo2: {applicability: absent}
+  repo3: {applicability: present, activation: inactive, mechanisms: [hystrix], consumers: [{file: src/Old.java}]}
+```
+"""
+CAP = "evidence/capability-resilience.md"
+DIR_CAP = "evidence/capability-directory-lookup.md"
+TASK = "evidence/tasks/entra_onboarding/DEV.yaml"
+TASK_ENV = {"client_id": "11111111-2222-3333-4444-555555555555", "ticket": "https://x/issues/1"}
+
+
+def sha(text: str) -> str:
+    """SHA-256 of the text, as the ledger records it."""
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def put(root: Path, rel: str, text: str) -> None:
+    """Write a file under data/TST."""
+    path = root / "data" / "TST" / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def load(root: Path, rel: str) -> dict:
+    """Read a YAML file under data/TST."""
+    return yaml.safe_load((root / "data" / "TST" / rel).read_text(encoding="utf-8"))
+
+
+def run(root: Path, *args: str):
+    """Invoke `rp-schema extract TST`."""
+    return CliRunner().invoke(cli, ["extract", "TST", *args, "--root", str(root)])
+
+
+def snapshot(root: Path) -> dict[Path, str]:
+    """Every file under root, with its text."""
+    return {p: p.read_text(encoding="utf-8") for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """A repo with a catalog and a TLA holding three repositories."""
+    (tmp_path / "reference").mkdir()
+    (tmp_path / "reference" / "capabilities.yaml").write_text(
+        yaml.safe_dump(CATALOG, sort_keys=False), encoding="utf-8"
+    )
+    state = CURRENT | {"repositories": {f"repo{i}": {"url": f"https://x/repo{i}"} for i in (1, 2, 3)}}
+    put(tmp_path, "current_state.yaml", yaml.safe_dump(state, sort_keys=False))
+    return tmp_path
+
+
+def test_capability_report_copies_only_present_active_entries(root: Path):
+    """Capability report copies only present active entries."""
+    put(root, CAP, REPORT)
+    result = run(root, CAP)
+    assert result.exit_code == 0, result.output
+    repos = load(root, "current_state.yaml")["repositories"]
+    assert repos["repo1"]["capabilities"] == [
+        {"capability": "resilience", "mechanisms": ["hystrix"], "consumers": [{"file": "src/Client.java"}]}
+    ]
+    assert "capabilities" not in repos["repo2"]
+    assert "capabilities" not in repos["repo3"]
+
+
+def test_capability_report_is_recorded_in_sources(root: Path):
+    """Capability report is recorded in sources."""
+    put(root, CAP, REPORT)
+    run(root, CAP)
+    assert load(root, "current_state.yaml")["meta"]["sources"] == {CAP: sha(REPORT)}
+
+
+def test_extracted_current_state_validates(root: Path):
+    """Extracted current state validates."""
+    put(root, CAP, REPORT)
+    run(root, CAP)
+    CurrentState.model_validate(load(root, "current_state.yaml"))
+
+
+def test_capabilities_in_a_repository_follow_catalog_order(root: Path):
+    """Capabilities in a repository follow catalog order."""
+    other = REPORT.replace("resilience", "security").replace("hystrix", "oes")
+    put(root, "evidence/capability-security.md", other)
+    put(root, CAP, REPORT)
+    run(root, CAP)
+    run(root, "evidence/capability-security.md")
+    caps = load(root, "current_state.yaml")["repositories"]["repo1"]["capabilities"]
+    assert [c["capability"] for c in caps] == ["security", "resilience"]
+
+
+def test_report_with_only_absent_entries_is_still_recorded(root: Path):
+    """Report with only absent entries is still recorded."""
+    text = "```yaml\ncapability: resilience\nrepositories:\n  repo1: {applicability: absent}\n```\n"
+    put(root, CAP, text)
+    run(root, CAP)
+    state = load(root, "current_state.yaml")
+    assert state["meta"]["sources"] == {CAP: sha(text)}
+    assert "capabilities" not in state["repositories"]["repo1"]
+
+
+def test_second_run_writes_nothing(root: Path):
+    """Second run writes nothing."""
+    put(root, CAP, REPORT)
+    put(root, TASK, yaml.safe_dump(TASK_ENV))
+    assert run(root).exit_code == 0
+    before = snapshot(root)
+    result = run(root)
+    assert result.exit_code == 0, result.output
+    assert snapshot(root) == before
+
+
+def test_no_argument_run_extracts_a_changed_report(root: Path):
+    """No argument run extracts a changed report."""
+    put(root, CAP, REPORT)
+    run(root)
+    put(root, CAP, REPORT.replace("src/Client.java", "src/Other.java"))
+    run(root)
+    caps = load(root, "current_state.yaml")["repositories"]["repo1"]["capabilities"]
+    assert caps[0]["consumers"] == [{"file": "src/Other.java"}]
+
+
+def test_no_argument_run_removes_the_slices_of_a_deleted_report(root: Path):
+    """No argument run removes the slices of a deleted report."""
+    put(root, CAP, REPORT)
+    run(root)
+    (root / "data" / "TST" / CAP).unlink()
+    assert run(root).exit_code == 0
+    state = load(root, "current_state.yaml")
+    assert "capabilities" not in state["repositories"]["repo1"]
+    assert "sources" not in state["meta"]
+
+
+def test_deleted_report_keeps_other_capabilities(root: Path):
+    """Deleted report keeps other capabilities."""
+    put(root, CAP, REPORT)
+    put(root, "evidence/capability-security.md", REPORT.replace("resilience", "security"))
+    run(root)
+    (root / "data" / "TST" / CAP).unlink()
+    run(root)
+    caps = load(root, "current_state.yaml")["repositories"]["repo1"]["capabilities"]
+    assert [c["capability"] for c in caps] == ["security"]
+
+
+def test_hash_disagreement_between_outputs_triggers_extraction(root: Path):
+    """Hash disagreement between outputs triggers extraction."""
+    put(root, CAP, REPORT)
+    run(root)
+    info = TLA_INFO | {"meta": {"schema_version": SCHEMA_VERSION, "sources": {CAP: "0" * 64}}}
+    put(root, "tla_info.yaml", yaml.safe_dump(info))
+    run(root)
+    assert load(root, "tla_info.yaml")["meta"].get("sources") is None
+    assert load(root, "current_state.yaml")["meta"]["sources"] == {CAP: sha(REPORT)}
+
+
+def test_unrelated_sources_are_left_alone(root: Path):
+    """Unrelated sources are left alone."""
+    put(root, CAP, REPORT)
+    info = TLA_INFO | {"meta": {"schema_version": SCHEMA_VERSION, "sources": {"evidence/sdd.md": "abc"}}}
+    put(root, "tla_info.yaml", yaml.safe_dump(info))
+    run(root)
+    assert load(root, "tla_info.yaml") == info
+
+
+def test_all_rebuilds_slices_the_ledger_says_are_current(root: Path):
+    """All rebuilds slices the ledger says are current."""
+    put(root, CAP, REPORT)
+    run(root)
+    state = load(root, "current_state.yaml")
+    state["repositories"]["repo1"]["capabilities"][0]["mechanisms"] = ["tampered"]
+    put(root, "current_state.yaml", yaml.safe_dump(state, sort_keys=False))
+    run(root)
+    assert load(root, "current_state.yaml")["repositories"]["repo1"]["capabilities"][0]["mechanisms"] == ["tampered"]
+    run(root, "--all")
+    assert load(root, "current_state.yaml")["repositories"]["repo1"]["capabilities"][0]["mechanisms"] == ["hystrix"]
+
+
+def test_task_evidence_creates_task_results(root: Path):
+    """Task evidence creates task results."""
+    text = yaml.safe_dump(TASK_ENV)
+    put(root, TASK, text)
+    result = run(root, TASK)
+    assert result.exit_code == 0, result.output
+    assert load(root, "task_results/entra_onboarding.yaml") == {
+        "meta": {"schema_version": SCHEMA_VERSION, "sources": {TASK: sha(text)}},
+        "environments": {"DEV": TASK_ENV},
+    }
+
+
+def test_task_evidence_keeps_other_environments(root: Path):
+    """Task evidence keeps other environments."""
+    put(root, TASK, yaml.safe_dump(TASK_ENV))
+    put(root, "evidence/tasks/entra_onboarding/UAT.yaml", yaml.safe_dump(TASK_ENV | {"client_id": "uat"}))
+    run(root)
+    (root / "data" / "TST" / TASK).unlink()
+    run(root)
+    results = load(root, "task_results/entra_onboarding.yaml")
+    assert list(results["environments"]) == ["UAT"]
+    assert list(results["meta"]["sources"]) == ["evidence/tasks/entra_onboarding/UAT.yaml"]
+
+
+@pytest.mark.parametrize(
+    ("rel", "text", "message"),
+    [
+        pytest.param("evidence/tasks/nope/DEV.yaml", "a: 1\n", "nope", id="unknown-task-id"),
+        pytest.param(TASK, "client_id: 1\n", "entra_onboarding", id="invalid-task-values"),
+        pytest.param(TASK, "- a\n", "entra_onboarding", id="task-not-a-mapping"),
+        pytest.param(TASK, ":\n  - [", "entra_onboarding", id="task-not-yaml"),
+        pytest.param("evidence/sdd.md", "text", "extraction skill", id="non-deterministic-path"),
+        pytest.param(CAP, "no block", "YAML block", id="no-yaml-block"),
+        pytest.param(CAP, "```yaml\n- a\n```\n", "mapping", id="block-not-a-mapping"),
+        pytest.param(CAP, "```yaml\ncapability: resilience\nrepositories:\n```\n", "repositories", id="repos-null"),
+        pytest.param(
+            CAP, "```yaml\ncapability: resilience\nrepositories: x\n```\n", "repositories", id="repos-scalar"
+        ),
+        pytest.param(
+            CAP, "```yaml\ncapability: resilience\nrepositories: {repo1: x}\n```\n", "repo1", id="entry-scalar"
+        ),
+        pytest.param(
+            CAP,
+            "```yaml\ncapability: resilience\nrepositories: {ghost: {applicability: absent}}\n```\n",
+            "inventory extraction",
+            id="unknown-repository",
+        ),
+        pytest.param(
+            CAP,
+            "```yaml\ncapability: security\nrepositories: {repo1: {applicability: absent}}\n```\n",
+            "capability-security",
+            id="capability-id-differs-from-file-name",
+        ),
+        pytest.param(
+            "evidence/capability-nope.md",
+            "```yaml\ncapability: nope\nrepositories: {}\n```\n",
+            "catalog",
+            id="capability-not-in-catalog",
+        ),
+        pytest.param(
+            CAP,
+            "```yaml\ncapability: resilience\nrepositories: {repo1: {applicability: present, activation: active}}\n```",  # ruff: ignore[line-too-long]
+            "repo1",
+            id="present-without-mechanisms",
+        ),
+    ],
+)
+def test_bad_evidence_fails_and_writes_nothing(root: Path, rel: str, text: str, message: str):
+    """Bad evidence fails and writes nothing."""
+    put(root, DIR_CAP, REPORT.replace("resilience", "directory_lookup"))  # valid, so a partial write would show
+    put(root, rel, text)
+    before = snapshot(root)
+    result = run(root, DIR_CAP, rel)
+    assert result.exit_code == 1
+    assert message in result.output
+    assert snapshot(root) == before
+
+
+def test_no_argument_run_fails_on_bad_evidence_and_writes_nothing(root: Path):
+    """No argument run fails on bad evidence and writes nothing."""
+    put(root, CAP, REPORT)
+    put(root, "evidence/tasks/nope/DEV.yaml", "a: 1\n")
+    before = snapshot(root)
+    assert run(root).exit_code == 1
+    assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("version", [SCHEMA_VERSION - 1, SCHEMA_VERSION + 1], ids=["older", "newer"])
+def test_refuses_a_schema_version_other_than_current(root: Path, version: int):
+    """Refuses a schema version other than current."""
+    state = load(root, "current_state.yaml")
+    state["meta"]["schema_version"] = version
+    put(root, "current_state.yaml", yaml.safe_dump(state, sort_keys=False))
+    put(root, CAP, REPORT)
+    before = snapshot(root)
+    result = run(root, CAP)
+    assert result.exit_code == 1
+    assert ("migrate" if version < SCHEMA_VERSION else "newer") in result.output
+    assert snapshot(root) == before
+
+
+def test_missing_current_state_fails(root: Path):
+    """Missing current state fails."""
+    (root / "data" / "TST" / "current_state.yaml").unlink()
+    put(root, CAP, REPORT)
+    result = run(root, CAP)
+    assert result.exit_code == 1
+    assert "inventory extraction" in result.output
+
+
+def test_all_with_files_is_a_usage_error(root: Path):
+    """All with files is a usage error."""
+    assert run(root, "--all", CAP).exit_code == 2

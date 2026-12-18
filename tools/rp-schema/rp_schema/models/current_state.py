@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from .base import Maybe, Meta, Model, Opt
+from .base import ExtractedMeta, Maybe, Model, Opt
 from .decisions import Destination  # ruff: ignore[typing-only-first-party-import] -- pydantic needs it at runtime
 
 # ---- repositories ----
@@ -759,7 +759,7 @@ class DeploymentApp(Model):
 class CurrentState(Model):
     """What the application looks like today, from discovery and investigation."""
 
-    meta: Meta = Field(description="Standard metadata section carrying the schema version.")
+    meta: ExtractedMeta = Field(description="Standard metadata section: the schema version and the evidence used.")
     repositories: dict[str, Repository] = Field(
         description=(
             "Map of application repository name to repository information from deep investigations. The key "

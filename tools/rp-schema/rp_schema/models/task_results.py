@@ -7,7 +7,7 @@ entries by target environment under `environments`.
 
 from pydantic import Field
 
-from .base import Meta, Model, Opt
+from .base import ExtractedMeta, Model, Opt
 from .decisions import Destination  # ruff: ignore[typing-only-first-party-import] - pydantic resolves field types at runtime
 
 
@@ -28,7 +28,7 @@ class EntraOnboardingEnvironment(Model):
 class EntraOnboarding(Model):
     """task_results/entra_onboarding.yaml: the app registration created per environment."""
 
-    meta: Meta = Field(description="Standard metadata section carrying the schema version.")
+    meta: ExtractedMeta = Field(description="Standard metadata section: the schema version and the evidence used.")
     environments: dict[str, EntraOnboardingEnvironment] = Field(
         description=(
             "Map of target environment name to its result. An environment without an entry is not onboarded yet."
@@ -81,7 +81,7 @@ class InfrastructureDeployedEnvironment(Model):
 class InfrastructureDeployed(Model):
     """task_results/infrastructure_deployed.yaml: the deployed values per environment."""
 
-    meta: Meta = Field(description="Standard metadata section carrying the schema version.")
+    meta: ExtractedMeta = Field(description="Standard metadata section: the schema version and the evidence used.")
     environments: dict[str, InfrastructureDeployedEnvironment] = Field(
         description="Map of target environment name to its result. An environment without an entry is not deployed "
         "yet."

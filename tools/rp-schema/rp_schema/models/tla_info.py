@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from .base import Maybe, Meta, Model, Opt
+from .base import ExtractedMeta, Maybe, Model, Opt
 
 
 class HealthNotification(Model):
@@ -48,7 +48,7 @@ class DeployedNetwork(Model):
 class TlaInfo(Model):
     """Describes the TLA and the work scope, from static documents."""
 
-    meta: Meta = Field(description="Standard metadata section carrying the schema version.")
+    meta: ExtractedMeta = Field(description="Standard metadata section: the schema version and the evidence used.")
     tla: str = Field(description="Three-letter acronym for the application portfolio.", examples=["TST"])
     apm_id: str = Field(description="Application portfolio identifier.", examples=["apm0000001"])
     business_unit: str = Field(description="Owning business unit.", examples=["Testing"])

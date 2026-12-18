@@ -31,7 +31,7 @@ deployment:
 <!-- rumdl-disable MD013 -->
 <a id="currentstate"></a>
 
-- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **meta:** Standard metadata section: the schema version and the evidence used. See `ExtractedMeta`.
 - **repositories:** Map of application repository name to repository information from deep investigations. The key is the name used for all repository lookups. See [`Repository`](data-current-state.md#repository).
 - **dependency_lifecycles:** Analysis of all the repository dependencies, their current lifecycle state, and current versions. See [`DependencyLifecycle`](data-current-state.md#dependencylifecycle).
 - **data_storage:** Data stores used by the application. See [`CurrentDataStore`](data-current-state.md#currentdatastore).

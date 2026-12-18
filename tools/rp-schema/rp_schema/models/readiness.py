@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from .base import Maybe, Meta, Model, Opt
+from .base import ExtractedMeta, Maybe, Model, Opt
 
 
 class CheckResult(Model):
@@ -38,7 +38,7 @@ class CheckResult(Model):
 class Readiness(Model):
     """Readiness results keyed by check id."""
 
-    meta: Meta = Field(description="Standard metadata section carrying the schema version.")
+    meta: ExtractedMeta = Field(description="Standard metadata section: the schema version and the evidence used.")
     # tla-scoped check: one result; environment- or repository-scoped: map of name to result;
     # environment_repository-scoped: environment, then repository.
     checks: dict[str, CheckResult | dict[str, CheckResult | dict[str, CheckResult]]] = Field(

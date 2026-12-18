@@ -1741,8 +1741,8 @@
       "description": "What the application looks like today, from discovery and investigation.",
       "properties": {
         "meta": {
-          "$ref": "#/$defs/Meta",
-          "description": "Standard metadata section carrying the schema version."
+          "$ref": "#/$defs/ExtractedMeta",
+          "description": "Standard metadata section: the schema version and the evidence used."
         },
         "repositories": {
           "additionalProperties": {
@@ -3116,8 +3116,8 @@
       "description": "task_results/entra_onboarding.yaml: the app registration created per environment.",
       "properties": {
         "meta": {
-          "$ref": "#/$defs/Meta",
-          "description": "Standard metadata section carrying the schema version."
+          "$ref": "#/$defs/ExtractedMeta",
+          "description": "Standard metadata section: the schema version and the evidence used."
         },
         "environments": {
           "additionalProperties": {
@@ -3237,6 +3237,39 @@
         "subject_claim"
       ],
       "title": "ExternalUserIdentity",
+      "type": "object"
+    },
+    "ExtractedMeta": {
+      "additionalProperties": false,
+      "description": "Metadata of a file the extraction agent writes, plus the evidence it used.",
+      "properties": {
+        "schema_version": {
+          "description": "Integer version of the schema used to generate the file. A bare integer, not a string.",
+          "examples": [
+            1
+          ],
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sources": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Map of evidence path, relative to `data/<tla>/`, to the sha256 of the content the extraction used. `rp-schema extract` compares it with the evidence on disk to find what is new, changed or deleted.",
+          "examples": [
+            {
+              "evidence/capability-resilience.md": "9f86d081884c7d659a2feaa0c55ad015"
+            }
+          ],
+          "title": "Sources",
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema_version"
+      ],
+      "title": "ExtractedMeta",
       "type": "object"
     },
     "FileConsumer": {
@@ -3695,8 +3728,8 @@
       "description": "task_results/infrastructure_deployed.yaml: the deployed values per environment.",
       "properties": {
         "meta": {
-          "$ref": "#/$defs/Meta",
-          "description": "Standard metadata section carrying the schema version."
+          "$ref": "#/$defs/ExtractedMeta",
+          "description": "Standard metadata section: the schema version and the evidence used."
         },
         "environments": {
           "additionalProperties": {
@@ -5006,8 +5039,8 @@
       "description": "Readiness results keyed by check id.",
       "properties": {
         "meta": {
-          "$ref": "#/$defs/Meta",
-          "description": "Standard metadata section carrying the schema version."
+          "$ref": "#/$defs/ExtractedMeta",
+          "description": "Standard metadata section: the schema version and the evidence used."
         },
         "checks": {
           "additionalProperties": {
@@ -6430,8 +6463,8 @@
       "description": "Describes the TLA and the work scope, from static documents.",
       "properties": {
         "meta": {
-          "$ref": "#/$defs/Meta",
-          "description": "Standard metadata section carrying the schema version."
+          "$ref": "#/$defs/ExtractedMeta",
+          "description": "Standard metadata section: the schema version and the evidence used."
         },
         "tla": {
           "description": "Three-letter acronym for the application portfolio.",

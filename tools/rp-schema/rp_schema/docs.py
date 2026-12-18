@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 OPEN_RE = open_re("fields", r"\w+")
 
 # Shared plumbing with no region of its own.
-SKIP = frozenset({"Meta", "TargetMeta"})
+SKIP = frozenset({"Meta", "TargetMeta", "ExtractedMeta"})
 
 
 def _parts(tp: Any) -> tuple[list[type[BaseModel]], list[Any], bool]:

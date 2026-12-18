@@ -71,7 +71,7 @@ Environments are onboarded in order: DEV, then UAT, then PROD.
 <!-- rumdl-disable MD013 -->
 <a id="entraonboarding"></a>
 
-- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **meta:** Standard metadata section: the schema version and the evidence used. See `ExtractedMeta`.
 - **environments:** Map of target environment name to its result. An environment without an entry is not onboarded yet. See [`EntraOnboardingEnvironment`](data-task-results.md#entraonboardingenvironment).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
@@ -122,7 +122,7 @@ environments:
 <!-- rumdl-disable MD013 -->
 <a id="infrastructuredeployed"></a>
 
-- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **meta:** Standard metadata section: the schema version and the evidence used. See `ExtractedMeta`.
 - **environments:** Map of target environment name to its result. An environment without an entry is not deployed yet. See [`InfrastructureDeployedEnvironment`](data-task-results.md#infrastructuredeployedenvironment).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->

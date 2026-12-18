@@ -21,7 +21,7 @@ so the extraction agent also rewrites `readiness.yaml` when they change
 <!-- rumdl-disable MD013 -->
 <a id="readiness"></a>
 
-- **meta:** Standard metadata section carrying the schema version. See `Meta`.
+- **meta:** Standard metadata section: the schema version and the evidence used. See `ExtractedMeta`.
 - **checks:** Map of check id, from the readiness check catalog, to its result. A `tla`-scoped check has one result. An `environment`-scoped check is a map of environment name to result, with keys matching `target_state.environments`. A `repository`-scoped check is a map of repository name to result, one per application repository with `will_migrate` true. An `environment_repository`-scoped check is a map of environment name to a map of repository name to result. See [`CheckResult`](data-readiness.md#checkresult).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
