@@ -1,0 +1,314 @@
+"""`rp-schema extract`: the deterministic half of the extraction agent (docs/flow-shared-context.md, ADR 0020).
+
+Each evidence path pattern with a fixed format owns one slice of one output file:
+
+- `evidence/capability-<id>.md` owns the `current_state` capabilities entries with that capability id.
+- `evidence/tasks/<task_id>/<env>.yaml` owns `task_results/<task_id>.yaml` `environments[<env>]`.
+
+`meta.sources` (evidence path to sha256) in the outputs is the ledger. Everything is built and validated in memory
+and written only if every file passes. Never commits.
+"""
+
+import copy
+import hashlib
+import re
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, get_args
+
+import yaml
+from pydantic import ValidationError
+
+from .migrate import dataio
+from .migrate.runner import MigrationError, file_version, versioned_files
+from .models import SCHEMA_VERSION, TASK_RESULTS
+from .models.current_state import Capability
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from .models.base import Model
+
+CAPABILITY = re.compile(r"evidence/capability-([a-z0-9-]+)\.md")
+TASK = re.compile(r"evidence/tasks/([^/]+)/([^/]+)\.yaml")
+YAML_BLOCK = re.compile(r"```ya?ml\n(.*?)```", re.DOTALL)
+SKILL_HINT = "it is not a deterministic evidence path; the extraction skill handles it"
+
+
+class ExtractError(Exception):
+    """One or more problems; nothing was written."""
+
+    def __init__(self, problems: list[str]) -> None:
+        super().__init__("\n".join(problems))
+        self.problems = problems
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _matches(rel: str) -> bool:
+    return bool(CAPABILITY.fullmatch(rel) or TASK.fullmatch(rel))
+
+
+def _disk(tla: Path) -> dict[str, str]:
+    """Deterministic evidence files on disk: relative path to sha256."""
+    found = [*tla.glob("evidence/capability-*.md"), *tla.glob("evidence/tasks/*/*.yaml")]
+    rels = {p.relative_to(tla).as_posix() for p in found if p.is_file()}
+    return {rel: _sha(tla / rel) for rel in sorted(rels) if _matches(rel)}
+
+
+def _sources(doc: Any) -> dict[str, str]:
+    meta = doc.get("meta") if isinstance(doc, dict) else None
+    sources = meta.get("sources") if isinstance(meta, dict) else None
+    return sources if isinstance(sources, dict) else {}
+
+
+def _yaml(rel: str, text: str) -> Any:
+    try:
+        return yaml.safe_load(text)
+    except yaml.YAMLError as e:
+        raise ExtractError([f"{rel}: not valid YAML: {e}"]) from e
+
+
+def _capability_report(rel: str, text: str, catalog: list[str]) -> tuple[str, dict[str, dict | None]]:
+    """The capability id and the `present` + `active` entries of the report's trailing YAML block."""
+    blocks = YAML_BLOCK.findall(text)
+    if not blocks:
+        raise ExtractError([f"{rel}: no trailing YAML block"])
+    block = _yaml(rel, blocks[-1])
+    if not isinstance(block, dict):
+        raise ExtractError([f"{rel}: the YAML block is not a mapping"])
+    cap = block.get("capability")
+    expected = rel.removeprefix("evidence/capability-").removesuffix(".md")
+    if cap not in catalog:
+        raise ExtractError([f"{rel}: capability {cap!r} is not in the capability catalog"])
+    if cap != expected.replace("-", "_"):
+        raise ExtractError(
+            [f"{rel}: capability {cap!r} does not match the file name; expected capability-{cap.replace('_', '-')}.md"]
+        )
+    repos = block.get("repositories")
+    if not isinstance(repos, dict):
+        raise ExtractError([f"{rel}: `repositories` is not a mapping"])
+    problems: list[str] = []
+    entries: dict[str, dict | None] = {}
+    for name, entry in repos.items():
+        try:
+            entries[name] = _entry(rel, cap, name, entry)
+        except ExtractError as e:
+            problems.extend(e.problems)
+    if problems:
+        raise ExtractError(problems)
+    return cap, entries
+
+
+def _entry(rel: str, cap: str, name: str, entry: Any) -> dict | None:
+    """The `current_state` capabilities entry for a `present` + `active` repository entry, else None."""
+    if not isinstance(entry, dict):
+        raise ExtractError([f"{rel}: repositories.{name} is not a mapping"])
+    if entry.get("applicability") != "present" or entry.get("activation") != "active":
+        return None
+    consumers = entry.get("consumers")
+    if isinstance(consumers, list):
+        consumers = [{"file": c["file"]} if isinstance(c, dict) and "file" in c else c for c in consumers]
+    try:
+        return Capability.model_validate(
+            {"capability": cap, "mechanisms": entry.get("mechanisms"), "consumers": consumers}
+        ).model_dump(mode="json", exclude_none=True)
+    except ValidationError as e:
+        raise ExtractError([f"{rel}: {name}: {e.errors()[0]['loc']} {e.errors()[0]['msg']}"]) from e
+
+
+def _apply_capability(state: dict, rel: str, cap: str, entries: dict[str, dict | None], catalog: list[str]) -> None:
+    repos = state.get("repositories")
+    repos = repos if isinstance(repos, dict) else {}
+    missing = [n for n in entries if n not in repos]
+    if missing:
+        raise ExtractError(
+            [f"{rel}: {n} is not in current_state repositories; run inventory extraction first" for n in missing]
+        )
+    order = {c: i for i, c in enumerate(catalog)}
+    for name, repo in repos.items():
+        if not isinstance(repo, dict):
+            continue  # the model check rejects it if it matters
+        existing = repo.get("capabilities")
+        existing = existing if isinstance(existing, list) else []
+        kept = [c for c in existing if not (isinstance(c, dict) and c.get("capability") == cap)]
+        new = [*kept, *([entries[name]] if entries.get(name) else [])]
+        if len(new) == len(existing) and not entries.get(name):
+            continue  # nothing of this slice was there and nothing is added
+        new.sort(key=lambda c: order.get(c.get("capability") if isinstance(c, dict) else None, len(order)))
+        if new:
+            repo["capabilities"] = new
+        else:
+            repo.pop("capabilities", None)
+
+
+def _apply_task(doc: dict, rel: str, task_id: str, env: str, text: str | None) -> None:
+    envs = doc.setdefault("environments", {})
+    if text is None:
+        envs.pop(env, None)
+        return
+    model = get_args(TASK_RESULTS[task_id].model_fields["environments"].annotation)[1]
+    raw = _yaml(rel, text)
+    try:
+        envs[env] = model.model_validate(raw).model_dump(mode="json", exclude_none=True)
+    except ValidationError as e:
+        raise ExtractError([f"{rel}: not a {task_id} result: {e.errors()[0]['loc']} {e.errors()[0]['msg']}"]) from e
+
+
+def _targets(
+    tla: Path, files: Sequence[str], everything: bool, disk: dict[str, str], recorded: dict[str, set[str]]
+) -> tuple[list[str], list[str]]:
+    """Split the work into (files to extract, files deleted from disk), as relative paths."""
+    if files:
+        rels, problems = [], []
+        for f in dict.fromkeys(files):
+            path = Path(f) if Path(f).is_absolute() else tla / f
+            if not path.exists() and not Path(f).is_absolute() and (Path.cwd() / f).exists():
+                path = Path.cwd() / f
+            try:
+                rel = path.resolve().relative_to(tla.resolve()).as_posix()
+            except ValueError:
+                problems.append(f"{f}: not under {tla}")
+                continue
+            if not _matches(rel):
+                problems.append(f"{rel}: {SKILL_HINT}")
+            elif rel not in disk and rel not in recorded:
+                problems.append(f"{rel}: not found")
+            else:
+                rels.append(rel)
+        if problems:
+            raise ExtractError(problems)
+        return [r for r in rels if r in disk], [r for r in rels if r not in disk]
+    deleted = sorted(r for r in recorded if r not in disk)
+    if everything:
+        return list(disk), deleted
+    return [r for r, h in disk.items() if recorded.get(r) != {h}], deleted
+
+
+def _load(tla: Path) -> tuple[dict[Path, Any], dict[Path, type[Model]]]:
+    """Every versioned file of the TLA, refusing any whose schema version is not the current one."""
+    docs: dict[Path, Any] = {}
+    models: dict[Path, type[Model]] = {}
+    problems: list[str] = []
+    for path, _, model in versioned_files(tla):
+        name = path.relative_to(tla)
+        try:
+            doc = dataio.read(path)
+            v = file_version(doc)
+        except MigrationError as e:
+            problems.append(f"{name}: {e}")
+            continue
+        if v < SCHEMA_VERSION:
+            problems.append(f"{name}: version {v} is older than {SCHEMA_VERSION}; run `rp-schema migrate` first")
+        elif v > SCHEMA_VERSION:
+            problems.append(f"{name}: schema version {v} is newer than {SCHEMA_VERSION}")
+        docs[path], models[path] = doc, model
+    if problems:
+        raise ExtractError(problems)
+    return docs, models
+
+
+def _recorded(docs: dict[Path, Any]) -> dict[str, set[str]]:
+    """The ledger: each deterministic evidence path recorded in any output, with every hash recorded for it."""
+    recorded: dict[str, set[str]] = {}
+    for doc in docs.values():
+        for rel, h in _sources(doc).items():
+            if isinstance(rel, str) and isinstance(h, str) and _matches(rel):
+                recorded.setdefault(rel, set()).add(h)
+    return recorded
+
+
+def _catalog(catalog_file: Path) -> list[str]:
+    try:
+        caps = yaml.safe_load(catalog_file.read_text(encoding="utf-8"))["capabilities"]
+    except (OSError, yaml.YAMLError, KeyError, TypeError) as e:
+        raise ExtractError([f"cannot read the capability catalog {catalog_file}: {e}"]) from e
+    if not isinstance(caps, dict):
+        raise ExtractError([f"the capability catalog {catalog_file}: `capabilities` is not a mapping"])
+    return list(caps)
+
+
+class _Run:
+    """The outputs being built in memory: `out` starts as a copy of what is on disk."""
+
+    def __init__(self, tla: Path, docs: dict[Path, Any], models: dict[Path, type[Model]], catalog: list[str]) -> None:
+        self.tla, self.models, self.catalog = tla, models, catalog
+        self.out = copy.deepcopy(docs)
+        self.state = tla / "current_state.yaml"
+
+    def owner(self, rel: str) -> Path:
+        """The output file that records `rel` in its `meta.sources`."""
+        m = TASK.fullmatch(rel)
+        return self.tla / "task_results" / f"{m.group(1)}.yaml" if m else self.state
+
+    def record(self, rel: str, digest: str | None) -> None:
+        """Record `rel` only in its owner, and drop it everywhere else (all outputs when deleted)."""
+        for doc in self.out.values():
+            _sources(doc).pop(rel, None)
+        if digest:
+            meta = self.out[self.owner(rel)]["meta"]
+            meta["sources"] = {**_sources(self.out[self.owner(rel)]), rel: digest}
+        for doc in self.out.values():
+            meta = doc["meta"]
+            if not _sources(doc):
+                meta.pop("sources", None)
+            else:
+                meta["sources"] = dict(sorted(meta["sources"].items()))
+
+    def apply(self, rel: str, text: str | None) -> None:
+        """Rebuild the slice `rel` owns from its content, or remove it when `text` is None."""
+        if cap_match := CAPABILITY.fullmatch(rel):
+            if self.state not in self.out:
+                raise ExtractError([f"{rel}: current_state.yaml is missing; run inventory extraction first"])
+            cap, entries = cap_match.group(1).replace("-", "_"), {}
+            if text is not None:
+                cap, entries = _capability_report(rel, text, self.catalog)
+            _apply_capability(self.out[self.state], rel, cap, entries, self.catalog)
+            return
+        task_match = TASK.fullmatch(rel)
+        assert task_match, rel  # callers pass matching paths
+        task_id, env = task_match.groups()
+        if task_id not in TASK_RESULTS:
+            if text is not None:
+                raise ExtractError([f"{rel}: no task result model for task id {task_id!r}"])
+            return
+        path = self.tla / "task_results" / f"{task_id}.yaml"
+        if path not in self.out:
+            if text is None:
+                return  # nothing was extracted, so there is nothing to remove
+            self.out[path] = {"meta": {"schema_version": SCHEMA_VERSION}, "environments": {}}
+            self.models[path] = TASK_RESULTS[task_id]
+        _apply_task(self.out[path], rel, task_id, env, text)
+
+
+def extract(tla: Path, catalog_file: Path, files: Sequence[str] = (), *, everything: bool = False) -> list[Path]:
+    """Extract into `tla` (a `data/<tla>` directory). Returns the files written; raises ExtractError."""
+    docs, models = _load(tla)
+    disk = _disk(tla)
+    todo, gone = _targets(tla, files, everything, disk, _recorded(docs))
+    needs_catalog = any(CAPABILITY.fullmatch(r) for r in [*todo, *gone])
+    run = _Run(tla, docs, models, _catalog(catalog_file) if needs_catalog else [])
+
+    problems: list[str] = []
+    for rel in [*todo, *gone]:
+        text = (tla / rel).read_text(encoding="utf-8") if rel in disk else None
+        try:
+            run.apply(rel, text)
+        except ExtractError as e:
+            problems.extend(e.problems)
+        else:
+            run.record(rel, disk.get(rel))
+
+    changed = [p for p, doc in run.out.items() if docs.get(p) != doc]
+    for path in changed:
+        try:
+            run.models[path].model_validate(run.out[path])
+        except ValidationError as e:
+            problems.append(f"{path.relative_to(tla)}: {e.errors()[0]['loc']} {e.errors()[0]['msg']}")
+    if problems:
+        raise ExtractError(problems)
+    for path in changed:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        dataio.write(path, run.out[path])
+    return changed

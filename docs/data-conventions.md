@@ -62,3 +62,11 @@ Every file has a `meta` section with a **schema_version** field:
 the integer version of the schema used to generate the file, such as `1`.
 It is a bare integer, not a string, in YAML and JSON.
 Git records when a file changed.
+
+The files the extraction agent writes
+(`tla_info`, `current_state`, `readiness` and `task_results/*`)
+may also have `meta.sources`: a map of evidence path, relative to `data/<tla>/`,
+to the sha256 of the content the extraction used.
+`rp-schema extract` reads it as a ledger to find evidence that is new, changed or deleted.
+Hashes are of content, not timestamps, because git does not keep modification times.
+Each source is recorded in the one file that owns its slice.
