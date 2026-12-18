@@ -307,6 +307,38 @@ def test_missing_current_state_fails(root: Path):
     assert "inventory extraction" in result.output
 
 
+@pytest.mark.parametrize("catalog", ["capabilities: abc\n", "capabilities:\n", "- a\n", ":\n  - ["], ids=str)
+def test_malformed_catalog_fails_and_writes_nothing(root: Path, catalog: str):
+    """A catalog whose `capabilities` is not a mapping is refused."""
+    (root / "reference" / "capabilities.yaml").write_text(catalog, encoding="utf-8")
+    put(root, CAP, REPORT)
+    before = snapshot(root)
+    result = run(root, CAP)
+    assert result.exit_code == 1
+    assert "catalog" in result.output
+    assert snapshot(root) == before
+
+
+@pytest.mark.parametrize("sources", ["x", {CAP: ["h"]}, {CAP: None}, [CAP]], ids=str)
+def test_malformed_sources_are_treated_as_unrecorded(root: Path, sources: object):
+    """A `meta.sources` that is not a map of strings does not crash; the evidence is extracted."""
+    state = load(root, "current_state.yaml")
+    state["meta"]["sources"] = sources
+    put(root, "current_state.yaml", yaml.safe_dump(state, sort_keys=False))
+    put(root, CAP, REPORT)
+    assert run(root).exit_code == 0
+    assert load(root, "current_state.yaml")["meta"]["sources"] == {CAP: sha(REPORT)}
+
+
+def test_deleted_task_evidence_without_a_results_file_writes_nothing(root: Path):
+    """Naming deleted task evidence that was never extracted fails; recorded elsewhere it creates no file."""
+    info = TLA_INFO | {"meta": {"schema_version": SCHEMA_VERSION, "sources": {TASK: "0" * 64}}}
+    put(root, "tla_info.yaml", yaml.safe_dump(info))
+    assert run(root).exit_code == 0
+    assert not (root / "data" / "TST" / "task_results").exists()
+    assert "sources" not in load(root, "tla_info.yaml")["meta"]
+
+
 def test_all_with_files_is_a_usage_error(root: Path):
     """All with files is a usage error."""
     assert run(root, "--all", CAP).exit_code == 2

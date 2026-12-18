@@ -128,7 +128,9 @@ def _apply_capability(state: dict, rel: str, cap: str, entries: dict[str, dict |
         )
     order = {c: i for i, c in enumerate(catalog)}
     for name, repo in repos.items():
-        existing = repo.get("capabilities") if isinstance(repo, dict) else None
+        if not isinstance(repo, dict):
+            continue  # the model check rejects it if it matters
+        existing = repo.get("capabilities")
         existing = existing if isinstance(existing, list) else []
         kept = [c for c in existing if not (isinstance(c, dict) and c.get("capability") == cap)]
         new = [*kept, *([entries[name]] if entries.get(name) else [])]
@@ -212,16 +214,19 @@ def _recorded(docs: dict[Path, Any]) -> dict[str, set[str]]:
     recorded: dict[str, set[str]] = {}
     for doc in docs.values():
         for rel, h in _sources(doc).items():
-            if isinstance(rel, str) and _matches(rel):
+            if isinstance(rel, str) and isinstance(h, str) and _matches(rel):
                 recorded.setdefault(rel, set()).add(h)
     return recorded
 
 
 def _catalog(catalog_file: Path) -> list[str]:
     try:
-        return list(yaml.safe_load(catalog_file.read_text(encoding="utf-8"))["capabilities"])
+        caps = yaml.safe_load(catalog_file.read_text(encoding="utf-8"))["capabilities"]
     except (OSError, yaml.YAMLError, KeyError, TypeError) as e:
         raise ExtractError([f"cannot read the capability catalog {catalog_file}: {e}"]) from e
+    if not isinstance(caps, dict):
+        raise ExtractError([f"the capability catalog {catalog_file}: `capabilities` is not a mapping"])
+    return list(caps)
 
 
 class _Run:
@@ -270,6 +275,8 @@ class _Run:
             return
         path = self.tla / "task_results" / f"{task_id}.yaml"
         if path not in self.out:
+            if text is None:
+                return  # nothing was extracted, so there is nothing to remove
             self.out[path] = {"meta": {"schema_version": SCHEMA_VERSION}, "environments": {}}
             self.models[path] = TASK_RESULTS[task_id]
         _apply_task(self.out[path], rel, task_id, env, text)
