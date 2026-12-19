@@ -24,8 +24,7 @@ Every hour spent rediscovering a known issue delays billing.
 
 Keep everything the teams learn in one shared, versioned record,
 and let Ariad coordinate the people and agents who use it.
-Because our understanding is still changing, the point is not a finished playbook.
-The point is one place where what several teams learn is consolidated,
+Because our understanding is still changing, we need one place that consolidates what the teams learn,
 so the whole effort can respond to new information quickly.
 
 How an application moves through it:

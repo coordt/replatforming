@@ -1,12 +1,61 @@
 {
-  "version": 2,
   "skills": {
+    "audience-analyzer": {
+      "commit": "8a7c05fa21144ed3b5a17f366eabdebb08535729",
+      "computedHash": "2adbf49968603e92f2759f8d09d74dd8d3239666e8435504c1064e52aa8ec999",
+      "skillPath": "skills/content-quality/audience-analyzer/SKILL.md",
+      "source": "hackmamba-io/creator-skills",
+      "sourceType": "github"
+    },
+    "code-quality-reviewer": {
+      "commit": "8a7c05fa21144ed3b5a17f366eabdebb08535729",
+      "computedHash": "95e13285ee7b866e1e468f073649c9f202be04271c541ce6fb1a8c2046ecab17",
+      "skillPath": "skills/technical/code-quality-reviewer/SKILL.md",
+      "source": "hackmamba-io/creator-skills",
+      "sourceType": "github"
+    },
+    "deslop-reviewer": {
+      "commit": "8a7c05fa21144ed3b5a17f366eabdebb08535729",
+      "computedHash": "46985ce47d6176b53e346abd68c64d4d1af11e2b4d6cb743d1ffa3cb51b6f41b",
+      "skillPath": "skills/content-quality/deslop-reviewer/SKILL.md",
+      "source": "hackmamba-io/creator-skills",
+      "sourceType": "github"
+    },
+    "diataxis-scaffolder": {
+      "commit": "8a7c05fa21144ed3b5a17f366eabdebb08535729",
+      "computedHash": "6497aa1e564a192b9da32ab10a737d5339cf3c863c0aa96a4000b596be8552f9",
+      "skillPath": "skills/structure/diataxis-scaffolder/SKILL.md",
+      "source": "hackmamba-io/creator-skills",
+      "sourceType": "github"
+    },
+    "drift-detector": {
+      "commit": "8a7c05fa21144ed3b5a17f366eabdebb08535729",
+      "computedHash": "b946cbe0d467f109e6dcd54670ccf3cece4e14b8885d4f34bad1525552f170e7",
+      "skillPath": "skills/technical/drift-detector/SKILL.md",
+      "source": "hackmamba-io/creator-skills",
+      "sourceType": "github"
+    },
+    "ia-auditor": {
+      "commit": "8a7c05fa21144ed3b5a17f366eabdebb08535729",
+      "computedHash": "db459197355a98ef9bb86be1e8f511743c9af6c5bc372d6bd9a2bf4973aa66c8",
+      "skillPath": "skills/structure/ia-auditor/SKILL.md",
+      "source": "hackmamba-io/creator-skills",
+      "sourceType": "github"
+    },
     "ia-test-audit": {
-      "source": "iliaal/whetstone",
       "commit": "a91425f3acdb59cff71f3446e338c4383c2b1b07",
-      "sourceType": "github",
+      "computedHash": "cd3a817c01219ccf45b51ce6196a6f17b9c6a7ad9db4d11a07f0e20ef601b779",
       "skillPath": "plugins/whetstone/skills/ia-test-audit/SKILL.md",
-      "computedHash": "cd3a817c01219ccf45b51ce6196a6f17b9c6a7ad9db4d11a07f0e20ef601b779"
+      "source": "iliaal/whetstone",
+      "sourceType": "github"
+    },
+    "style-guide-enforcer": {
+      "commit": "8a7c05fa21144ed3b5a17f366eabdebb08535729",
+      "computedHash": "c2f2855ab3cf2dfaa3d8f4a94aef0d20703cfd5f75cbd9d5786f05953047eeae",
+      "skillPath": "skills/content-quality/style-guide-enforcer/SKILL.md",
+      "source": "hackmamba-io/creator-skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

@@ -25,7 +25,7 @@ def divide(a: float, b: float) -> float:
     return a / b
 ```
 
-Here is an example
+Each case supplies its own expectation: `pytest.raises` for failures, `does_not_raise` for success:
 
 ```python
 # test_exceptions.py

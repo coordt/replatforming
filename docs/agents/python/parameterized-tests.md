@@ -7,7 +7,7 @@ decorator enables the parametrization of arguments for a test function.
 Each parameter should be within a `param` call, include the arguments,
 and include an `id` keyword argument with a descriptive name for what is being tested.
 
-Here is a typical example of a test function that implements checking that a certain input leads to an expected output:
+A parametrized email-validation test, with a descriptive `id` for each case:
 
 ```python
 # test_validation.py
