@@ -2,7 +2,7 @@
 
 This proposal explains how the approach in the [executive brief](exec-brief.md) would work in practice.
 It is written for the people deciding whether to adopt it.
-Engineers who build and run it will find the detail in the another set of documents available on request.
+Engineers who build and run it will find the detail in another set of documents available on request.
 
 ## The problem
 

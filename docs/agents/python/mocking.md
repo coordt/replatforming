@@ -5,7 +5,7 @@ when a test requires mocking external resources. [patch](https://docs.python.org
 as a context manager undoes itself when the block ends,
 and pytest's `monkeypatch` fixture does the same for simple attribute and environment changes.
 
-Here is a simple API client in `api_client.py`
+The client in `api_client.py` calls an external API, which the test must not hit:
 
 ```python
 # api_client.py
@@ -18,7 +18,7 @@ class APIClient:
         return response.json()
 ```
 
-Here is a test that mocks the external request call:
+Patch the request call so the test runs without network access:
 
 ```python
 # tests/test_api_client.py

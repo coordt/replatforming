@@ -1,7 +1,6 @@
 # Observable communication
 
 A replatforming effort involves several groups that need to see the same status and hand work to one another.
-This document describes who they are, what they need, and how the flow meets those needs.
 
 ## Parties involved
 

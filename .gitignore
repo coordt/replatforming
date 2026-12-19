@@ -220,3 +220,6 @@ cython_debug/
 .venv/
 .ruff_cache/
 scratch/
+node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/

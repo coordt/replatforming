@@ -1,6 +1,6 @@
 # Replatform discovery data model
 
-This document describes the canonical model for replatforming on-prem applications to Azure.
+The canonical model for replatforming on-prem applications to Azure.
 
 ## Evidence-First Architecture
 
