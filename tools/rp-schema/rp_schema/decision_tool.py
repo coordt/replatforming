@@ -7,6 +7,7 @@ Item status and fingerprints come from the planner, so the page cannot disagree 
 import hashlib
 import json
 import re
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -17,7 +18,9 @@ from .models.decisions import DecisionItem
 from .planner import ENVELOPE, PlanError, _validate_items, fingerprint, item_statuses, read_yaml, suggestion_envelope
 
 PAGE = Path(__file__).with_name("decision_tool.html")
-NAME = re.compile(r"[A-Za-z0-9_.-]+")  # a TLA directory or a decision type id; no separators, so no traversal
+NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")  # a TLA directory or a decision type id: no separators, no `..`
+MAX_ID = 200  # longest item id a human may add by hand
+_WRITE = threading.Lock()  # one save at a time: the version check and the replace must not interleave
 
 
 class ToolError(Exception):
@@ -59,19 +62,25 @@ def _read(path: Path) -> tuple[bytes, dict, DecisionFile]:
         raise ToolError(422, f"{path.name}: not a valid decision file: {type(e).__name__}") from None
 
 
-def _fields(model: Any, iid: str, exclude: set[str]) -> dict:
+def _fields(model: DecisionItem, exclude: set[str]) -> dict:
+    """The item's fields in model order, without the `exclude`d ones and without absent fields."""
     return model.model_dump(mode="json", by_alias=True, exclude_none=True, exclude=exclude)
+
+
+def _suggested(sugg: DecisionItem, iid: str) -> dict:
+    """A suggestion's fields without its envelope: what the fingerprint covers and what a human accepts."""
+    return _fields(sugg, suggestion_envelope(iid))
 
 
 def files(root: Path) -> list[dict[str, str]]:
     """Every `data/<tla>/decisions/<decision type id>.json` whose type is in the catalog."""
     types = _catalog(root)
-    found = [
-        {"tla": p.parent.parent.name, "did": p.stem}
+    return [
+        {"tla": tla.name, "did": p.stem}
         for p in sorted((root / "data").glob("*/decisions/*.json"))
-        if p.stem in types and NAME.fullmatch(p.parent.parent.name)
+        for tla in [p.parent.parent]
+        if p.stem in types and NAME.fullmatch(tla.name)
     ]
-    return found
 
 
 def view(root: Path, query: dict[str, list[str]]) -> dict:
@@ -84,8 +93,8 @@ def view(root: Path, query: dict[str, list[str]]) -> dict:
         sugg, ans = d.suggestions.get(iid), d.answers.get(iid)
         items[iid] = {
             "status": statuses[iid],
-            "suggestion": _fields(sugg, iid, suggestion_envelope(iid)) if sugg else None,
-            "answer": _fields(ans, iid, set()) if ans else None,
+            "suggestion": _suggested(sugg, iid) if sugg else None,
+            "answer": _fields(ans, set()) if ans else None,
         }
     return {
         "question": dtype.get("question"),
@@ -103,24 +112,23 @@ def _stamp(d: DecisionFile, iid: str, fields: Any, name: str) -> dict:
     if not isinstance(fields, dict):
         raise ToolError(400, f"{iid}: an answer must be a mapping of item fields")
     fields = {k: v for k, v in fields.items() if k not in ENVELOPE}
-    hand = fields.pop("hand", False) is True  # the page marks a hand-added item with `hand: true`
     sugg, existing = d.suggestions.get(iid), d.answers.get(iid)
+    hand_answer = existing is not None and existing.added_by_hand is True
+    hand = fields.pop("hand", False) is True or hand_answer  # a new hand item is marked `hand: true` by the page
     if hand:
         if sugg is not None:
             raise ToolError(400, f"{iid}: has a suggestion, so it cannot be added by hand")
-        stamped = {**fields, "decided_by": name, "added_by_hand": True}
-    elif sugg is None:
+        if existing is not None and not hand_answer:
+            raise ToolError(400, f"{iid}: obsolete answers stay as a record")
+        if not iid.strip() or len(iid) > MAX_ID:
+            raise ToolError(400, f"an item id must be 1 to {MAX_ID} characters")
+        return {**fields, "decided_by": name, "added_by_hand": True}
+    if sugg is None:
         raise ToolError(400, f"{iid}: has no suggestion to answer; obsolete answers stay as a record")
-    else:
-        fp = fingerprint(_fields(sugg, iid, suggestion_envelope(iid)))
-        stamped = {**fields, "decided_by": name, "fingerprint": fp}
-        if existing is not None and not existing.added_by_hand and existing.fingerprint == fp:
-            kept = _fields(existing, iid, ENVELOPE)
-            if kept == fields:
-                return _fields(existing, iid, set())
-    if existing is not None and existing.added_by_hand is not True and iid not in d.suggestions:
-        raise ToolError(400, f"{iid}: obsolete answers stay as a record")
-    return stamped
+    fp = fingerprint(_suggested(sugg, iid))
+    if existing is not None and existing.fingerprint == fp and _fields(existing, ENVELOPE) == fields:
+        return _fields(existing, set())
+    return {**fields, "decided_by": name, "fingerprint": fp}
 
 
 def save(root: Path, query: dict[str, list[str]], body: Any) -> dict:
@@ -134,29 +142,26 @@ def save(root: Path, query: dict[str, list[str]], body: Any) -> dict:
     if not isinstance(name, str) or not name.strip():
         raise ToolError(400, "decided_by is required: enter your name")
     path, did, dtype = _locate(root, query)
-    raw, doc, d = _read(path)
-    if body.get("version") != hashlib.sha256(raw).hexdigest():
-        raise ToolError(409, "the file changed on disk since it was loaded; reload it")
-    changed = {iid: _stamp(d, iid, fields, name.strip()) for iid, fields in body["answers"].items()}
-    problems = []
-    for iid, answer in changed.items():
+    with _WRITE:
+        raw, doc, d = _read(path)
+        if body.get("version") != hashlib.sha256(raw).hexdigest():
+            raise ToolError(409, "the file changed on disk since it was loaded; reload it")
+        changed = {iid: _stamp(d, iid, fields, name.strip()) for iid, fields in body["answers"].items()}
+        items = {}
+        for iid, answer in changed.items():
+            try:
+                items[iid] = DecisionItem.model_validate(answer)
+            except ValueError as e:
+                raise ToolError(400, f"{iid}: not a valid item: {type(e).__name__}") from None
         try:
-            DecisionItem.model_validate(answer)
-        except ValueError as e:
-            problems.append(f"{iid}: {type(e).__name__}: not a valid item")
-    if problems:
-        raise ToolError(400, "\n".join(problems))
-    try:
-        _validate_items(did, {}, changed, dtype.get("schema"))
-    except PlanError as e:
-        raise ToolError(400, str(e)) from None
-    # answers in model field order, as `dump_json` writes them, so the target-state agent's next run changes nothing
-    merged = {**doc.get("answers", {}), **changed}
-    ordered = {i: _fields(DecisionItem.model_validate(a), i, set()) for i, a in merged.items()}
-    out = {**doc, "answers": ordered}
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(path)
+            _validate_items(did, {}, changed, dtype.get("schema"))
+        except PlanError as e:
+            raise ToolError(400, str(e)) from None
+        # answers in model field order, as `dump_json` writes them: the target-state agent's next run changes nothing
+        ordered = {i: _fields(a, set()) for i, a in {**d.answers, **items}.items()}
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(json.dumps({**doc, "answers": ordered}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(path)
     return view(root, query)
 
 
@@ -166,10 +171,10 @@ class Handler(BaseHTTPRequestHandler):
     root: Path
     port: int  # the port actually bound, which a Host header must name
 
-    def _send(self, status: int, body: Any) -> None:
-        data = json.dumps(body).encode()
+    def _send(self, status: int, body: Any, content_type: str = "application/json") -> None:
+        data = body if isinstance(body, bytes) else json.dumps(body).encode()
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -183,27 +188,19 @@ class Handler(BaseHTTPRequestHandler):
         if origin is not None and origin != f"http://{host}":
             raise ToolError(403, "bad Origin")
 
-    def _run(self, work: Any) -> None:
+    def _run(self, work: Any, content_type: str = "application/json") -> None:
+        """Send `work()` as a 200 after the guard, or its ToolError or PlanError as an error."""
         try:
             self._guard()
-            self._send(200, work())
+            self._send(200, work(), content_type)
         except (ToolError, PlanError) as e:
             self._send(getattr(e, "status", 500), {"error": str(e)})
 
-    def do_GET(self) -> None:  # ruff: ignore[undocumented-public-method]
+    def do_GET(self) -> None:
+        """Serve the page, the file list, or one file's view."""
         url = urlsplit(self.path)
         if url.path == "/":
-            try:
-                self._guard()
-            except ToolError as e:
-                return self._send(e.status, {"error": str(e)})
-            data = PAGE.read_bytes()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return
+            return self._run(PAGE.read_bytes, "text/html; charset=utf-8")
 
         def work() -> Any:
             if url.path == "/api/files":
@@ -212,9 +209,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise ToolError(404, "not found")
             return view(self.root, parse_qs(url.query))
 
-        self._run(work)
+        return self._run(work)
 
-    def do_POST(self) -> None:  # ruff: ignore[undocumented-public-method]
+    def do_POST(self) -> None:
+        """Save answers into one file."""
         url = urlsplit(self.path)
 
         def work() -> Any:
@@ -223,15 +221,19 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
                 raise ToolError(415, "Content-Type must be application/json")  # a plain form post cannot send it
             try:
-                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                length = int(self.headers.get("Content-Length", 0))
+            except ValueError:
+                raise ToolError(400, "bad Content-Length") from None
+            try:
+                body = json.loads(self.rfile.read(length))
             except ValueError:
                 raise ToolError(400, "body is not JSON") from None
             return save(self.root, parse_qs(url.query), body)
 
         self._run(work)
 
-    def log_message(self, format: str, *args: Any) -> None:  # ruff: ignore[builtin-argument-shadowing, undocumented-public-method]
-        pass
+    def log_message(self, format: str, *args: Any) -> None:  # ruff: ignore[builtin-argument-shadowing]
+        """Stay quiet: the command prints the address once."""
 
 
 def make_server(root: Path, port: int) -> ThreadingHTTPServer:

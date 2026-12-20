@@ -223,6 +223,24 @@ def test_only_catalogued_files_under_data_tla_decisions_are_reachable(server, ur
     assert post(server, {}, "x", url=url)[0] in (400, 404)
 
 
+def test_dot_dot_cannot_escape_data(server, root):
+    """`tla=..` would name <root>/decisions/<did>.json; even when that file exists it is refused."""
+    (root / "decisions").mkdir()
+    (root / "decisions" / f"{DID}.json").write_text(text(root), encoding="utf-8")
+    assert server("GET", f"/api/file?tla=..&did={DID}")[0] == 400
+    assert server("GET", f"/api/file?tla=.hidden&did={DID}")[0] == 400
+
+
+def test_a_hand_added_item_can_be_edited_and_its_id_must_be_sane(server, root):
+    """Editing a hand-added answer needs no `hand` flag from the client; an empty or oversized id is refused."""
+    post(server, {"h.one": {"hand": True, "disposition": "drop"}}, version(server))
+    assert post(server, {"h.one": {"disposition": "approved_directory_lookup"}}, version(server))[0] == 200
+    answer = json.loads(text(root))["answers"]["h.one"]
+    assert answer["disposition"] == "approved_directory_lookup" and answer["added_by_hand"] is True
+    for bad in ("", "  ", "x" * 201):
+        assert post(server, {bad: {"hand": True, "disposition": "drop"}}, version(server))[0] == 400
+
+
 def test_requests_not_from_the_tools_own_page_are_refused(server, root):
     """A foreign Host (DNS rebinding), a foreign Origin, or a non-JSON content type (form post) is refused."""
     before = text(root)

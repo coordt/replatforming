@@ -148,8 +148,6 @@ async function load() {
 }
 
 async function start() {
-  $("name").value = localStorage.getItem("decided_by") || "";
-  $("name").addEventListener("input", () => localStorage.setItem("decided_by", $("name").value));
   const files = await api("GET", "/api/files");
   $("file").replaceChildren(...files.map((f) => el("option", { value: f.tla + "/" + f.did }, f.tla + " / " + f.did)));
   $("file").addEventListener("change", load);
