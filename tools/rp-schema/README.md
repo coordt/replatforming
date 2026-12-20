@@ -13,6 +13,7 @@ uv run --project tools/rp-schema rp-schema ticket set TLA NODE URL
 uv run --project tools/rp-schema rp-schema lineage [--output PATH]
 uv run --project tools/rp-schema rp-schema lineage apply PATCH
 uv run --project tools/rp-schema rp-schema tasks [--output PATH]
+uv run --project tools/rp-schema rp-schema decisions [--port N]
 ```
 
 - `check`: CI check for schema drift, breaking changes without a bump, data, catalogs and cited paths.

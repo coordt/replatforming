@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Decision tool</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 1.5rem auto; max-width: 62rem; padding: 0 1rem; }
+  header { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
+  label { display: flex; flex-direction: column; font-size: 12px; gap: 2px; }
+  .item { border: 1px solid #bbb; border-radius: 6px; padding: .6rem .8rem; margin: .6rem 0; }
+  .status { font-weight: 600; padding: 0 .4rem; border-radius: 3px; }
+  .open { background: #fde9a8; } .decided { background: #c9efc9; } .stale { background: #f7c4a8; } .obsolete { background: #ddd; }
+  .fields { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+  .hint { color: #555; font-size: 12px; }
+  #error { color: #a00; white-space: pre-wrap; }
+  button { margin-right: .4rem; }
+</style>
+</head>
+<body>
+<h1>Decision tool</h1>
+<header>
+  <label>Your name <input id="name" autocomplete="name"></label>
+  <label>Decision file <select id="file"></select></label>
+</header>
+<p id="error" role="alert"></p>
+<h2 id="question"></h2>
+<div id="items"></div>
+<h3>Add an item by hand</h3>
+<div id="hand"></div>
+<script>
+"use strict";
+// Everything from the file is untrusted: build the DOM with textContent only.
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+let view = null;
+let current = null; // {tla, did}
+
+const query = () => `?tla=${encodeURIComponent(current.tla)}&did=${encodeURIComponent(current.did)}`;
+const fail = (msg) => { $("error").textContent = msg || ""; };
+
+async function api(method, url, body) {
+  const r = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const out = await r.json();
+  if (!r.ok) throw new Error(out.error || r.statusText);
+  return out;
+}
+
+// A field's schema, or {} when the catalog does not describe it.
+const propOf = (name) => ((view.schema || {}).properties || {})[name] || {};
+
+function control(name, value) {
+  const prop = propOf(name);
+  let input;
+  if (Array.isArray(prop.enum)) {
+    input = el("select", {}, el("option", { value: "" }, "(unset)"),
+      ...prop.enum.map((v) => el("option", { value: JSON.stringify(v) }, String(v))));
+    input.value = value === undefined ? "" : JSON.stringify(value);
+  } else {
+    const text = value === undefined ? "" : prop.type === "string" ? value : JSON.stringify(value);
+    input = el("input", { value: text, size: 28 });
+  }
+  input.dataset.field = name;
+  return el("label", {}, name, input);
+}
+
+function fieldNames(...records) {
+  const names = new Set(Object.keys((view.schema || {}).properties || {}));
+  for (const r of records) for (const k of Object.keys(r || {})) names.add(k);
+  // the server owns the envelope: it stamps decided_by and fingerprint, and the page marks hand-added items itself
+  for (const k of ["decided_by", "fingerprint", "added_by_hand", "raised_by"]) names.delete(k);
+  return [...names];
+}
+
+// The fields typed into `box`, as the answer's item fields; an empty box leaves the field out.
+function readFields(box) {
+  const out = {};
+  for (const input of box.querySelectorAll("[data-field]")) {
+    const name = input.dataset.field;
+    if (input.value === "") continue;
+    const prop = propOf(name);
+    if (input.tagName === "SELECT") out[name] = JSON.parse(input.value);
+    else if (prop.type === "string") out[name] = input.value;
+    else {
+      try { out[name] = JSON.parse(input.value); } catch { out[name] = input.value; }
+    }
+  }
+  return out;
+}
+
+async function save(answers) {
+  const decided_by = $("name").value.trim();
+  if (!decided_by) return fail("Enter your name first.");
+  try {
+    view = await api("POST", "/api/file" + query(), { version: view.version, decided_by, answers });
+    fail("");
+  } catch (e) {
+    fail(e.message);
+    if (/changed on disk/.test(e.message)) return;
+  }
+  render();
+}
+
+function renderItem(iid, item) {
+  const box = el("div", { className: "item" },
+    el("strong", {}, iid + " "), el("span", { className: "status " + item.status }, item.status));
+  if (item.status === "obsolete") {
+    box.append(el("p", { className: "hint" }, "Its suggestion is gone. The answer stays as a record: " + JSON.stringify(item.answer)));
+    return box;
+  }
+  const shown = item.answer || item.suggestion || {};
+  const fields = el("div", { className: "fields" }, ...fieldNames(item.suggestion, item.answer).map((n) => control(n, shown[n])));
+  box.append(fields);
+  if (item.suggestion) box.append(el("p", { className: "hint" }, "Suggestion: " + JSON.stringify(item.suggestion)));
+  const actions = el("div");
+  if (item.suggestion && item.status !== "decided") {
+    actions.append(el("button", { onclick: () => save({ [iid]: item.suggestion }) }, "Accept suggestion"));
+  }
+  const label = item.status === "stale" ? "Confirm answer" : item.status === "decided" ? "Change answer" : "Save answer";
+  actions.append(el("button", { onclick: () => save({ [iid]: readFields(fields) }) }, label));
+  if (item.status === "decided" && item.answer && item.answer.decided_by) {
+    actions.append(el("span", { className: "hint" }, "decided by " + item.answer.decided_by));
+  }
+  box.append(actions);
+  return box;
+}
+
+function render() {
+  $("question").textContent = view.question || "";
+  $("items").replaceChildren(...Object.entries(view.items).map(([iid, it]) => renderItem(iid, it)));
+  const id = el("input", { placeholder: "item id", size: 36 });
+  const fields = el("div", { className: "fields" }, ...fieldNames().map((n) => control(n)));
+  $("hand").replaceChildren(el("label", {}, "Item id", id), fields,
+    el("button", { onclick: () => id.value.trim() ? save({ [id.value.trim()]: { ...readFields(fields), hand: true } }) : fail("Give the new item an id.") }, "Add item"));
+}
+
+async function load() {
+  const [tla, did] = $("file").value.split("/");
+  current = { tla, did };
+  try { view = await api("GET", "/api/file" + query()); fail(""); render(); } catch (e) { fail(e.message); }
+}
+
+async function start() {
+  $("name").value = localStorage.getItem("decided_by") || "";
+  $("name").addEventListener("input", () => localStorage.setItem("decided_by", $("name").value));
+  const files = await api("GET", "/api/files");
+  $("file").replaceChildren(...files.map((f) => el("option", { value: f.tla + "/" + f.did }, f.tla + " / " + f.did)));
+  $("file").addEventListener("change", load);
+  if (files.length) load(); else fail("No decision files under data/<tla>/decisions/.");
+}
+start().catch((e) => fail(e.message));
+</script>
+</body>
+</html>
