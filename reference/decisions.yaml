@@ -21,7 +21,9 @@
 #   resolves_in: optional. A Rule address (<file>#<path>, as in docs/specs/lineage-map-spec.md) for a
 #               mapping whose keys the decided value must be, for example
 #               networks.yaml#ckp_cluster.{business_unit}.{environment}.
-#   checks:     gate checks: cross-item and cross-file checks for the phase gate, as prose `check:` lines.
+#   checks:     gate checks: cross-item and cross-file checks for the phase gate. Each has a stable `id:`
+#               that names its function in tools/rp-schema/rp_schema/gate.py, and its rule as a prose
+#               `check:` line. A check with no function fails the gate as `unimplemented`.
 #
 # Conventions:
 #   {repository}, {environment}, {name} in templates are bound by for_each: `<path> as <name>`, or a
@@ -63,7 +65,8 @@ decisions:
     suggestion: mirror_repo_url is `create`. will_migrate is left absent.
     feeds: [application_repos.*.will_migrate, application_repos.*.mirror_repo_url]
     checks:
-      - check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
+      - id: will_migrate_false_kept
+        check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
 
   target_platform:
     question: To which Azure platform are we migrating, and with which environments?
@@ -95,8 +98,10 @@ decisions:
     # aca deploys into the subnet delegated to Microsoft.App/environments in tla_info.deployed_networks,
     # so no further decision is needed.
     checks:
-      - check: The keys of environment_mapping are exactly the values of environments.
-      - check: Each environment_mapping value is `new` or a name in current_state.environments.
+      - id: target_platform_mapping_keys
+        check: The keys of environment_mapping are exactly the values of environments.
+      - id: target_platform_mapping_values
+        check: Each environment_mapping value is `new` or a name in current_state.environments.
 
   business_unit:
     question: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
@@ -116,6 +121,7 @@ decisions:
     feeds: [networks]
     checks:
       - applies_when: {target_platform: ckp}
+        id: business_unit_in_networks
         check: business_unit_abbr is a key under ckp_cluster in reference/networks.yaml.
 
   ckp_cluster:
@@ -149,7 +155,8 @@ decisions:
     resolves_in: networks.yaml#ckp_cluster.{business_unit}.{environment}
     # Regions are checked by the platform_onboarding readiness check, not here.
     checks:
-      - check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
+      - id: ckp_cluster_candidate
+        check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
 
   config:
     question: What is this config key, and where does it go on the target platform?
@@ -206,10 +213,14 @@ decisions:
       only) is suggested as new items per repository with an approved lookup.
     feeds: [key_vault_secrets, app_config_keys, retired_config, application_repos.*.helm_values]
     checks:
-      - check: A target_name does not appear under both key_vault_secret and app_config. delivery may differ per repository.
-      - check: A discovered item decided remove, with no consumers or any consumer that has no capability, has a reason.
-      - check: Every required setting in the capabilities.yaml#contracts entry of a decided capability mechanism has a config item.
-      - check: Every current_state config record of a migrating repository has an item.
+      - id: config_target_name_unique
+        check: A target_name does not appear under both key_vault_secret and app_config. delivery may differ per repository.
+      - id: config_remove_has_reason
+        check: A discovered item decided remove, with no consumers or any consumer that has no capability, has a reason.
+      - id: config_capability_settings
+        check: Every required setting in the capabilities.yaml#contracts entry of a decided capability mechanism has a config item.
+      - id: config_every_current_record
+        check: Every current_state config record of a migrating repository has an item.
 
   capability_disposition:
     question: What happens to each capability the TLA's code has?
@@ -266,7 +277,8 @@ decisions:
       not_needed is never suggested.
     feeds: [authorization.claims, workload_identity, key_vault_secrets]
     checks:
-      - check: Every attribute in a lookup's attributes_consumed has an item.
+      - id: ldap_attributes_have_items
+        check: Every attribute in a lookup's attributes_consumed has an item.
 
   graph_access:
     question: How do we call Microsoft Graph, and with which permissions?
@@ -300,8 +312,10 @@ decisions:
       permissions is computed from the consumed properties using reference/ldap-graph.md.
     feeds: [workload_identity]
     checks:
-      - check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
-      - check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
+      - id: graph_access_identity_type
+        check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
+      - id: graph_access_user_read_all
+        check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
 
   app_roles:
     question: Which App Role replaces each OES authorization path?
@@ -333,8 +347,10 @@ decisions:
       The human may override app_role.
     feeds: [authorization.roles]
     checks:
-      - check: Two items with different oes_path values do not end with the same app_role.
-      - check: The same oes_path in two repositories has the same app_role.
+      - id: app_roles_distinct_oes_paths
+        check: Two items with different oes_path values do not end with the same app_role.
+      - id: app_roles_same_oes_path
+        check: The same oes_path in two repositories has the same app_role.
 
   token_contract:
     question: What token does this application's API accept?
@@ -369,7 +385,8 @@ decisions:
     suggestion: access_token, required_roles as the union of the app_role values. allowed_callers has no suggestion.
     feeds: [authorization.token_contract, authorization.apim_policies]
     checks:
-      - check: Every required_roles value is an app_role of an app_roles item.
+      - id: token_contract_required_roles
+        check: Every required_roles value is an app_role of an app_roles item.
     notes: APIM enforces only this contract. authorization.apim_policies is computed from it and needs no decision.
 
   identity_crosswalk:
@@ -437,11 +454,14 @@ decisions:
       then add everything in its requires.
     feeds: [infrastructure.configurations]
     checks:
-      - check: Every configuration in reference/infrastructure-configurations.yaml has an item.
-      - check: >
+      - id: infrastructure_every_configuration
+        check: Every configuration in reference/infrastructure-configurations.yaml has an item.
+      - id: infrastructure_requires_closed
+        check: >
           When a configuration is needed true, every configuration in its requires is also needed true
           for the same TLA.
-      - check: aks is needed exactly when target_platform is ckp, and aca exactly when it is aca.
+      - id: infrastructure_platform_cluster
+        check: aks is needed exactly when target_platform is ckp, and aca exactly when it is aca.
 
   runtime_profile:
     question: How do we size each repository in each environment?
@@ -480,8 +500,10 @@ decisions:
       An environment mapped to new gets no suggestion. assumptions explains how the sizing was derived.
     feeds: [runtime_profile]
     checks:
-      - check: autoscaling.min is not greater than autoscaling.max.
-      - check: Every by_region key is in target_state.regions.
+      - id: runtime_profile_autoscaling_order
+        check: autoscaling.min is not greater than autoscaling.max.
+      - id: runtime_profile_regions
+        check: Every by_region key is in target_state.regions.
 
   deployment:
     question: How is each repository's PCF deployment configuration expressed as Kubernetes workloads?
@@ -572,10 +594,14 @@ decisions:
       to new gets no suggestion. Sizing is not part of this item; it comes from the runtime_profile decision.
     feeds: [deployment]
     checks:
-      - check: Every port used by a probe or ingress is in the workload's ports; an ingress service_port is also in ports.
-      - check: A workload with ingress has a service_port.
-      - check: Every sidecar process_types entry in current_state.deployment names a workload in the item.
-      - check: No two workloads in one repository (across the item) share a name.
+      - id: deployment_ports
+        check: Every port used by a probe or ingress is in the workload's ports; an ingress service_port is also in ports.
+      - id: deployment_ingress_service_port
+        check: A workload with ingress has a service_port.
+      - id: deployment_sidecar_process_types
+        check: Every sidecar process_types entry in current_state.deployment names a workload in the item.
+      - id: deployment_unique_workload_names
+        check: No two workloads in one repository (across the item) share a name.
 
   data_storage:
     question: Where does each data store go, and how does its data move?
@@ -649,4 +675,5 @@ decisions:
       are left blank.
     feeds: [integrations, flows]
     checks:
-      - check: Every key of destinations is a target environment.
+      - id: integrations_destination_environments
+        check: Every key of destinations is a target environment.
