@@ -10,12 +10,12 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 from urllib.parse import parse_qs, urlsplit
 
 from .models import DecisionFile
 from .models.decisions import DecisionItem
-from .planner import ENVELOPE, PlanError, _validate_items, fingerprint, item_statuses, read_yaml, suggestion_envelope
+from .planner import ENVELOPE, PlanError, fingerprint, item_statuses, read_yaml, suggestion_envelope, validate_answers
 
 PAGE = Path(__file__).with_name("decision_tool.html")
 NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")  # a TLA directory or a decision type id: no separators, no `..`
@@ -38,7 +38,20 @@ def _catalog(root: Path) -> dict[str, dict]:
     return {k: v for k, v in entries.items() if isinstance(k, str) and isinstance(v, dict)}
 
 
-def _locate(root: Path, query: dict[str, list[str]]) -> tuple[Path, str, dict]:
+class Target(NamedTuple):
+    """The decision file a request names: where it is, its decision type id, and that type's catalog entry."""
+
+    path: Path
+    did: str
+    dtype: dict
+
+
+def _inside_data(root: Path, path: Path) -> bool:
+    """Whether `path` really lies under `<root>/data/`, symlinks followed."""
+    return path.resolve().is_relative_to((root / "data").resolve())
+
+
+def _locate(root: Path, query: dict[str, list[str]]) -> Target:
     """The decision file named by `tla` and `did`, confined to data/<tla>/decisions/, and its catalog entry."""
     tla, did = (query.get(k, [""])[0] for k in ("tla", "did"))
     if not (NAME.fullmatch(tla) and NAME.fullmatch(did)):
@@ -47,9 +60,11 @@ def _locate(root: Path, query: dict[str, list[str]]) -> tuple[Path, str, dict]:
     if dtype is None:
         raise ToolError(404, f"{did}: not a decision type in decisions.yaml")
     path = root / "data" / tla / "decisions" / f"{did}.json"
+    if not _inside_data(root, path):
+        raise ToolError(400, "tla and did must be plain names")
     if not path.is_file():
         raise ToolError(404, f"data/{tla}/decisions/{did}.json: missing")
-    return path, did, dtype
+    return Target(path, did, dtype)
 
 
 def _read(path: Path) -> tuple[bytes, dict, DecisionFile]:
@@ -76,17 +91,17 @@ def files(root: Path) -> list[dict[str, str]]:
     """Every `data/<tla>/decisions/<decision type id>.json` whose type is in the catalog."""
     types = _catalog(root)
     return [
-        {"tla": tla.name, "did": p.stem}
+        {"tla": p.parts[-3], "did": p.stem}
         for p in sorted((root / "data").glob("*/decisions/*.json"))
-        for tla in [p.parent.parent]
-        if p.stem in types and NAME.fullmatch(tla.name)
+        if p.stem in types and NAME.fullmatch(p.parts[-3]) and _inside_data(root, p)
     ]
 
 
 def view(root: Path, query: dict[str, list[str]]) -> dict:
     """What the page shows for one decision file: the question, the schema and every item with its status."""
-    path, _, dtype = _locate(root, query)
-    raw, _, d = _read(path)
+    target = _locate(root, query)
+    dtype = target.dtype
+    raw, _, d = _read(target.path)
     statuses = item_statuses(d)
     items = {}
     for iid in sorted(statuses):
@@ -154,7 +169,7 @@ def save(root: Path, query: dict[str, list[str]], body: Any) -> dict:
             except ValueError as e:
                 raise ToolError(400, f"{iid}: not a valid item: {type(e).__name__}") from None
         try:
-            _validate_items(did, {}, changed, dtype.get("schema"))
+            validate_answers(did, changed, dtype.get("schema"))
         except PlanError as e:
             raise ToolError(400, str(e)) from None
         # answers in model field order, as `dump_json` writes them: the target-state agent's next run changes nothing

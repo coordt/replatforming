@@ -231,6 +231,27 @@ def test_dot_dot_cannot_escape_data(server, root):
     assert server("GET", f"/api/file?tla=.hidden&did={DID}")[0] == 400
 
 
+def test_a_symlinked_tla_pointing_outside_data_is_refused(server, root, tmp_path_factory):
+    """A plain-looking name can still be a symlink out of `data/`; the resolved path must stay inside it."""
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "decisions").mkdir()
+    (outside / "decisions" / f"{DID}.json").write_text(text(root), encoding="utf-8")
+    (root / "data" / "linked").symlink_to(outside, target_is_directory=True)
+    assert server("GET", f"/api/file?tla=linked&did={DID}")[0] == 400
+    assert {"tla": "linked", "did": DID} not in server("GET", "/api/files")[1]
+
+
+def test_a_non_canonical_file_keeps_its_meta_and_suggestions_and_is_normalised(server, root):
+    """A hand-indented file is read fine; its meta and suggestions survive as data and the file becomes canonical."""
+    doc = json.loads(text(root))
+    path(root).write_text(json.dumps(doc, indent=4, sort_keys=True), encoding="utf-8")
+    assert post(server, {"a.one": FIELDS}, version(server))[0] == 200
+    after = json.loads(text(root))
+    assert after["meta"] == doc["meta"] and after["suggestions"] == doc["suggestions"]
+    assert after["answers"]["a.one"]["fingerprint"] == fingerprint(FIELDS)
+    assert text(root).startswith('{\n  "meta"') or text(root).startswith('{\n  "answers"')  # indent 2
+
+
 def test_a_hand_added_item_can_be_edited_and_its_id_must_be_sane(server, root):
     """Editing a hand-added answer needs no `hand` flag from the client; an empty or oversized id is refused."""
     post(server, {"h.one": {"hand": True, "disposition": "drop"}}, version(server))
