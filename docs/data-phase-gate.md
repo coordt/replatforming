@@ -1,6 +1,13 @@
 # Phase gate
 
 One tool in `tools/` runs locally and in CI, and reports each stage below per layer and environment.
+Run it as `rp-schema gate [<tla>...]`: it prints each section as `pass` or `FAIL` with its failures,
+and exits non-zero on any failure.
+It stores nothing: every run recomputes each layer's result.
+Each catalog check has a stable `id:` that names a Python function in `tools/rp-schema/rp_schema/checks.py`.
+`rp-schema check` fails for a function with no catalog check.
+A catalog check with no function yet fails the gate as `unimplemented`,
+but does not hold back a Decision's `made` in the planner.
 It reads the data files, `decisions/`, and the catalogs.
 It does not hold back `target_state.yaml`: the target-state agent writes that file on every run,
 with `pending_decision` for whatever is outstanding, so a target field can never block the decision it depends on.

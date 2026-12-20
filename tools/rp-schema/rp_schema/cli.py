@@ -9,10 +9,12 @@ from pathlib import Path
 import click
 from pydantic import ValidationError
 
+from .checks import check_bindings
 from .docs import docs_problems
 from .extract import ExtractError, extract
+from .gate import gate
 from .lineage_apply import plan_apply, repo_verify, write_and_verify
-from .lineage_check import check_capabilities, check_catalog, check_lineage
+from .lineage_check import check_capabilities, check_catalog, check_lineage, decision_items
 from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
 from .migrate.check import check as run_check
@@ -84,6 +86,8 @@ def check_cmd(base: str, root: Path) -> None:
     if (root / "reference" / "capabilities.yaml").exists():
         problems += check_capabilities(root / "reference")
     problems += check_tasks(root / "reference")
+    if (root / "reference" / "decisions.yaml").exists():
+        problems += check_bindings(decision_items(root / "reference"))
     problems += check_refs(root)
     problems += check_lineage(TargetState, CurrentState, TlaInfo, root / "reference", TASK_RESULTS)
     for p in problems:
@@ -205,6 +209,28 @@ def target_state_cmd(tla: str, check: bool, root: Path) -> None:
             err=True,
         )
     if (check and changed) or oscillating:
+        raise click.exceptions.Exit(1)
+
+
+@cli.command("gate")
+@click.argument("tla", nargs=-1)
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
+def gate_cmd(tla: tuple[str, ...], root: Path) -> None:
+    """Report the phase gate (docs/data-phase-gate.md) for each TLA named, default all; exit 1 if any section fails."""
+    data = root / "data"
+    names = list(tla) or (sorted(p.name for p in data.iterdir() if p.is_dir()) if data.is_dir() else [])
+    try:
+        catalogs = load_catalogs(root / "reference")
+    except PlanError as e:
+        raise click.ClickException(str(e)) from None
+    failed = False
+    for name in names:
+        for section, lines in gate(root, name, catalogs):
+            click.echo(f"{name}: {section}: {'FAIL' if lines else 'pass'}")
+            for line in lines:
+                click.echo(f"    {line}", err=True)
+            failed |= bool(lines)
+    if failed:
         raise click.exceptions.Exit(1)
 
 

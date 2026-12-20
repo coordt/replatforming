@@ -18,6 +18,7 @@ from jsonschema.exceptions import SchemaError
 from jsonschema.exceptions import ValidationError as SchemaViolation
 from pydantic import BaseModel, ValidationError
 
+from .checks import run_checks
 from .lineage import extra, holder, strip, under, walk
 from .lineage_check import when_requires
 from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetState
@@ -208,14 +209,15 @@ def suggestion_envelope(iid: str) -> set[str]:
     return {"raised_by", "reason"} if judgment_fields(iid) else {"raised_by"}
 
 
-def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[str, dict]]:
+def decision_status(did: str, d: DecisionFile, dtype: dict, target: dict | None = None) -> tuple[str, dict[str, dict]]:
     """The Decision's status (`proposed`, `made`, `obsolete`) and its decided items' fields.
 
-    This is the one definition of "passes" the phase gate extends. Raises PlanError, one line per failure,
+    This is the one definition of "passes" the phase gate uses. Raises PlanError, one line per failure,
     when a suggestion or a decided answer violates its decision type's catalog `schema` (JSON Schema 2020-12).
-    A suggestion may leave fields absent.
+    A suggestion may leave fields absent. A failing catalog check (`checks.py`) makes the Decision `proposed`;
+    `target` is the dumped target state those checks read.
 
-    ponytail: `made` here skips only the prose catalog `checks` the phase gate also runs.
+    ponytail: a catalog check with no function yet does not block `made`; the gate reports it as `unimplemented`.
     """
     items = item_statuses(d)
     suggested = {i: s.model_dump(mode="json", by_alias=True, exclude_none=True) for i, s in d.suggestions.items()}
@@ -226,7 +228,7 @@ def decision_status(did: str, d: DecisionFile, dtype: dict) -> tuple[str, dict[s
     }
     _validate_items(did, suggested, decided, dtype.get("schema"))
     statuses = set(items.values())
-    if {"open", "stale"} & statuses:
+    if {"open", "stale"} & statuses or run_checks(dtype, decided, target or {})[0]:
         return "proposed", decided
     return ("obsolete" if statuses == {"obsolete"} else "made"), decided
 
@@ -318,7 +320,9 @@ class _Planner:
         missing = sorted(self.dtypes.keys() - data.decisions.keys())
         if missing:
             raise PlanError(f"no Decision for decision type(s) {', '.join(missing)}")
-        self.decisions = {did: decision_status(did, data.decisions[did], dt) for did, dt in self.dtypes.items()}
+        self.decisions = {
+            did: decision_status(did, data.decisions[did], dt, self.dump) for did, dt in self.dtypes.items()
+        }
         envs = data.target.environments
         self.envs: list[str] | None = envs if isinstance(envs, list) else None
         repos = data.target.application_repos
