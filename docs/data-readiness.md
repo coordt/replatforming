@@ -14,7 +14,7 @@ record the findings in `evidence/`, and then use them in planning.
 Readiness is a loop: list what is still pending, look it up, record the findings, and extract the results.
 
 ```mermaid
-flowchart LR
+flowchart TB
     LIST["rp-schema readiness"] -->|agent checks| AG["Readiness check agent"]
     LIST -->|human checks| P["A person"]
     AG --> F["evidence/readiness/"]
