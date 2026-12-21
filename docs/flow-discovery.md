@@ -105,9 +105,10 @@ which can be retired.
 ## Readiness checks
 
 [Readiness checks](data-readiness.md#readiness-check-catalog) answer the question "what has already been done?"
-They can be investigated at any time;
-the agent that evaluates them is [not built yet](flow-planning.md#what-is-not-built-yet).
-Their findings are evidence, and decision suggestions may cite them.
+They can be investigated at any time,
+by following [the readiness checks skill](../skills/discovery/readiness-checks.md).
+[How readiness is populated](data-readiness.md#how-readiness-is-populated) shows the steps.
+Their [findings](data-readiness.md#readiness-findings) are evidence, and decision suggestions may cite them.
 
 ## Deployed values
 

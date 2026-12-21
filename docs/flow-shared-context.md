@@ -45,8 +45,8 @@ Both use the deterministic tools in `tools/` to validate, merge, and compute.
 **The extraction agent** extracts data from evidence into data files.
 It runs on commits that touch `evidence/` and writes `tla_info.yaml`, `current_state.yaml`, `readiness.yaml`,
 and the [task results](data-task-results.md) in `task_results/`.
-It also runs for `readiness.yaml` when `target_state.environments` changes,
-because environment-scoped results are keyed by environment.
+It also runs for `readiness.yaml` when `target_state.environments` or a repository's `will_migrate` changes,
+because results are keyed by environment and migrating repository.
 Its commits are not marked `[skip agents]`, because they are the target-state agent's input.
 
 The deterministic part of extraction is `rp-schema extract <tla> [FILE...] [--all]`.
@@ -56,13 +56,16 @@ It maps evidence paths with a fixed format to one slice of one output each:
   copied from the report's trailing YAML block (see [Capability evidence](flow-discovery.md#capability-evidence)).
 - `evidence/tasks/<task_id>/<environment>.yaml`: `task_results/<task_id>.yaml` `environments[<environment>]`
   (see [How results are populated](data-task-results.md#how-results-are-populated)).
+- `evidence/readiness/`: the check's result in `readiness.yaml`
+  (see [Readiness findings](data-readiness.md#readiness-findings)).
+  Every run rebuilds this file whole, whichever `FILE` it names, because its results also depend on the target state,
+  the investigation reports and the task results.
 
 Every other evidence file is the extraction skill's.
 With no `FILE`, the command extracts the files that are new, changed or deleted according to the `meta.sources` ledger
 (see [Metadata](data-conventions.md#metadata)); `--all` ignores the ledger.
 It checks everything before writing anything, never commits, and refuses data whose schema version is not current:
 run `rp-schema migrate` first and commit the migration separately ([ADR 0020](adr/0020-migrations.md)).
-Mapping readiness findings waits for the readiness check agent to define their format.
 
 **The target-state agent** suggests answers for decision items and computes the target state.
 It never answers an item: only humans decide.

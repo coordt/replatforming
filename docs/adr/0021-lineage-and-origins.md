@@ -104,6 +104,23 @@ so `aud` is the API's client ID and the App ID URI stays at its default.
 `audience` is `{task: entra_onboarding.{environment}.client_id}`.
 `issuer` is Derived from `tenant` as `https://login.microsoftonline.com/{tenant}/v2.0`.
 
+## Evidence with a fixed format
+
+Evidence is raw, with one exception: a file that `rp-schema extract` copies into a data file has a fixed format,
+so that extraction needs no judgment.
+A readiness finding, `evidence/readiness/<check_id>[/<environment>][/<repository>].yaml`, has its own model,
+`ReadinessFinding`: the check result plus `source`, `observed_at` and `basis`.
+
+- **It stays evidence.**
+  `ReadinessFinding` is not a versioned file type and is not in `schemas/data-model.json`.
+  It has no `meta` section, no Origin and no Lineage map row.
+- **It is never migrated (ADR 0020).**
+  A change that rejects existing findings, in `ReadinessFinding` or in the `CheckResult` it extends,
+  makes extraction fail and name each file until its check is looked up again.
+  Prefer an additive change.
+- **`detail` stays untyped.**
+  The readiness check catalog owns its allowed values, and the phase gate checks them.
+
 ## Lineage map rows
 
 The Lineage map has one row per leaf of a field's **real type**: the type that remains after removing every sentinel
@@ -136,8 +153,11 @@ A sentinel is a state of the field, not a path, so it never makes a row.
 - **Markdown headings as Rule targets:** rejected because nothing can resolve a heading to a value.
 - **Task results in `current_state`:** rejected because the legacy system
   and migration output would be mixed in one file, keyed by two different sets of environment names.
-- **A typed `detail` on the readiness check, or modelling raw `evidence/` files:** rejected.
-  Readiness is a generic status map, and evidence is raw and never migrated.
+- **A typed `detail` on the readiness check:** rejected because readiness is a generic status map.
+- **Modelling every `evidence/` file:** rejected because evidence is raw and never migrated.
+  Only the files in [Evidence with a fixed format](#evidence-with-a-fixed-format) have one.
+- **Free-form readiness findings, such as one Markdown report per run:** rejected
+  because extraction would need judgment, and one file would hold the results of many checks.
 - **Results keyed by ticket, or one `task_results.yaml` file:** rejected.
   Ticket numbers are per instance, while an Origin needs a stable address.
   One file per task id also gives clean diffs and keeps parallel tasks from writing to the same file.

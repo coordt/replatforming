@@ -4,14 +4,19 @@ Each evidence path pattern with a fixed format owns one slice of one output file
 
 - `evidence/capability-<id>.md` owns the `current_state` capabilities entries with that capability id.
 - `evidence/tasks/<task_id>/<env>.yaml` owns `task_results/<task_id>.yaml` `environments[<env>]`.
+- `evidence/readiness/<check_id>[/<env>][/<repo>].yaml` holds one readiness finding.
 
 `meta.sources` (evidence path to sha256) in the outputs is the ledger. Everything is built and validated in memory
 and written only if every file passes. Never commits.
+
+`readiness.yaml` is rebuilt whole on every run, because its results also depend on the target environments,
+the migrating repositories, the investigation reports and the task results (docs/data-readiness.md).
 """
 
 import copy
 import hashlib
 import re
+from itertools import product
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, get_args
 
@@ -21,16 +26,22 @@ from pydantic import ValidationError
 from .migrate import dataio
 from .migrate.runner import MigrationError, file_version, versioned_files
 from .models import SCHEMA_VERSION, TASK_RESULTS
+from .models.catalogs import ReadinessCatalog, TaskCatalog
 from .models.current_state import Capability
+from .models.readiness import Readiness, ReadinessFinding
+from .planner import PlanError, _scope_dims, load_model, read_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from .models.base import Model
+    from .models.catalogs import ReadinessCheck
 
 CAPABILITY = re.compile(r"evidence/capability-([a-z0-9-]+)\.md")
 TASK = re.compile(r"evidence/tasks/([^/]+)/([^/]+)\.yaml")
+FINDINGS = "evidence/readiness/"
 YAML_BLOCK = re.compile(r"```ya?ml\n(.*?)```", re.DOTALL)
+SECTION = re.compile(r"^## +(.+?) *$", re.MULTILINE)
 SKILL_HINT = "it is not a deterministic evidence path; the extraction skill handles it"
 
 
@@ -157,7 +168,12 @@ def _apply_task(doc: dict, rel: str, task_id: str, env: str, text: str | None) -
 
 
 def _targets(
-    tla: Path, files: Sequence[str], everything: bool, disk: dict[str, str], recorded: dict[str, set[str]]
+    tla: Path,
+    files: Sequence[str],
+    everything: bool,
+    disk: dict[str, str],
+    recorded: dict[str, set[str]],
+    readiness_sources: dict[str, str],
 ) -> tuple[list[str], list[str]]:
     """Split the work into (files to extract, files deleted from disk), as relative paths."""
     if files:
@@ -171,14 +187,15 @@ def _targets(
             except ValueError:
                 problems.append(f"{f}: not under {tla}")
                 continue
-            if not _matches(rel):
+            if not (_matches(rel) or rel.startswith(FINDINGS)):
                 problems.append(f"{rel}: {SKILL_HINT}")
-            elif rel not in disk and rel not in recorded:
+            elif not (rel in recorded or rel in readiness_sources or (tla / rel).is_file()):
                 problems.append(f"{rel}: not found")
             else:
                 rels.append(rel)
         if problems:
             raise ExtractError(problems)
+        rels = [r for r in rels if _matches(r)]  # findings need no targeting: every run rebuilds readiness.yaml
         return [r for r in rels if r in disk], [r for r in rels if r not in disk]
     deleted = sorted(r for r in recorded if r not in disk)
     if everything:
@@ -282,13 +299,128 @@ class _Run:
         _apply_task(self.out[path], rel, task_id, env, text)
 
 
+def _finding(rel: str, path: Path, by_id: dict[str, ReadinessCheck]) -> tuple[tuple[str, ...], dict]:
+    """The finding's key (check id, then environment and repository as its scope has them) and its check result."""
+    if path.suffix != ".yaml":
+        raise ExtractError([f"{rel}: a readiness finding's name must end in .yaml"])
+    cid, *dims = rel.removeprefix(FINDINGS).removesuffix(".yaml").split("/")
+    check = by_id.get(cid)
+    if check is None:
+        raise ExtractError([f"{rel}: no readiness check {cid!r} in the catalog"])
+    if len(dims) != sum(_scope_dims(check.scope)):
+        raise ExtractError([f"{rel}: the path does not fit {cid}'s scope {check.scope}"])
+    try:
+        found = ReadinessFinding.model_validate(_yaml(rel, path.read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError) as e:
+        raise ExtractError([f"{rel}: cannot read: {type(e).__name__}"]) from e
+    except ValidationError as e:
+        raise ExtractError([f"{rel}: not a readiness finding: {e.errors()[0]['loc']} {e.errors()[0]['msg']}"]) from e
+    if check.discovery.performer == "extraction" and found.status == "done":
+        raise ExtractError([f"{rel}: {cid} is derived by extraction, so its finding can't be `done`"])
+    result = found.model_dump(mode="json", exclude_none=True, exclude={"source", "observed_at", "basis"})
+    return (cid, *dims), result
+
+
+def _findings(tla: Path, checks: list[ReadinessCheck]) -> tuple[dict[tuple[str, ...], dict], dict[str, str]]:
+    """Every readiness finding by key, and the sources: finding path to sha256."""
+    by_id = {c.id: c for c in checks}
+    results: dict[tuple[str, ...], dict] = {}
+    sources: dict[str, str] = {}
+    problems: list[str] = []
+    for path in sorted(p for p in (tla / FINDINGS).rglob("*") if p.suffix in {".yaml", ".yml"} and p.is_file()):
+        rel = path.relative_to(tla).as_posix()
+        try:
+            key, result = _finding(rel, path, by_id)
+        except ExtractError as e:
+            problems.extend(e.problems)
+            continue
+        results[key] = result
+        sources[rel] = _sha(path)
+    if problems:
+        raise ExtractError(problems)
+    return results, sources
+
+
+def _covered(tla: Path, skill: str, catalog: list[str]) -> set[str]:
+    """The repositories the investigation's evidence file has an entry for; none when it is absent or malformed."""
+    rel = f"evidence/{Path(skill).stem}.md"
+    try:
+        text = (tla / rel).read_text(encoding="utf-8")
+        if CAPABILITY.fullmatch(rel):
+            return set(_capability_report(rel, text, catalog)[1])
+    except OSError, UnicodeDecodeError, ExtractError:
+        return set()
+    return {h.strip("`") for h in SECTION.findall(text)}
+
+
+def _mapping(doc: Any, field: str) -> dict:
+    value = doc.get(field) if isinstance(doc, dict) else None
+    return value if isinstance(value, dict) else {}
+
+
+def _derived(run: _Run, check: ReadinessCheck, tasks: TaskCatalog, env: str | None) -> bool | None:
+    """Whether a `performer: extraction` check is done, or None when the data can't say."""
+    if check.task in TASK_RESULTS:
+        results = run.out.get(run.tla / "task_results" / f"{check.task}.yaml")
+        return env in _mapping(results, "environments")
+    repos = _mapping(run.out.get(run.tla / "tla_info.yaml"), "application_repos")
+    task = tasks.tasks.get(check.task)
+    if not repos or task is None or not task.executor.skill:
+        return None
+    return repos.keys() <= _covered(run.tla, task.executor.skill, run.catalog)
+
+
+def _rebuild_readiness(run: _Run, reference: Path) -> None:
+    """Build `readiness.yaml` from the findings and the derived checks, for the scopes the target state has."""
+    try:
+        checks = load_model(ReadinessCatalog, reference / "readiness-checks.yaml", "readiness-checks.yaml").checks
+        tasks = load_model(TaskCatalog, reference / "tasks.yaml", "tasks.yaml")
+        # Not in run.out: the target-state agent recomputes it, so migrations and extraction leave it alone.
+        state = run.tla / "target_state.yaml"
+        target = read_yaml(state, "target_state.yaml") if state.exists() else {}
+    except PlanError as e:
+        raise ExtractError([str(e)]) from e
+    findings, sources = _findings(run.tla, checks)
+    envs = target.get("environments")
+    envs = [e for e in envs if isinstance(e, str)] if isinstance(envs, list) else []
+    repos = [
+        name
+        for name, repo in _mapping(target, "application_repos").items()
+        if isinstance(repo, dict) and repo.get("will_migrate") is True
+    ]
+    results: dict[str, Any] = {}
+    for check in checks:
+        has_env, has_repo = _scope_dims(check.scope)
+        for dims in product(*([envs] if has_env else []), *([repos] if has_repo else [])):
+            result = findings.get((check.id, *dims))
+            if check.discovery.performer == "extraction":
+                done = _derived(run, check, tasks, dims[0] if has_env else None)
+                if done:
+                    result = {"status": "done"}
+                elif done is False:
+                    result = result or {"status": "not_started"}
+            if result is None:
+                continue  # no result: the planner and the gate treat it as unknown
+            *parents, last = check.id, *dims
+            at = results
+            for k in parents:
+                at = at.setdefault(k, {})
+            at[last] = result
+    path = run.tla / "readiness.yaml"
+    if path not in run.out and not results and not sources:
+        return
+    meta: dict[str, Any] = {"schema_version": SCHEMA_VERSION}
+    run.out[path] = {"meta": meta | ({"sources": sources} if sources else {}), "checks": results}
+    run.models[path] = Readiness
+
+
 def extract(tla: Path, catalog_file: Path, files: Sequence[str] = (), *, everything: bool = False) -> list[Path]:
     """Extract into `tla` (a `data/<tla>` directory). Returns the files written; raises ExtractError."""
     docs, models = _load(tla)
     disk = _disk(tla)
-    todo, gone = _targets(tla, files, everything, disk, _recorded(docs))
-    needs_catalog = any(CAPABILITY.fullmatch(r) for r in [*todo, *gone])
-    run = _Run(tla, docs, models, _catalog(catalog_file) if needs_catalog else [])
+    readiness_sources = _sources(docs.get(tla / "readiness.yaml"))
+    todo, gone = _targets(tla, files, everything, disk, _recorded(docs), readiness_sources)
+    run = _Run(tla, docs, models, _catalog(catalog_file))
 
     problems: list[str] = []
     for rel in [*todo, *gone]:
@@ -299,6 +431,10 @@ def extract(tla: Path, catalog_file: Path, files: Sequence[str] = (), *, everyth
             problems.extend(e.problems)
         else:
             run.record(rel, disk.get(rel))
+    try:
+        _rebuild_readiness(run, catalog_file.parent)
+    except ExtractError as e:
+        problems.extend(e.problems)
 
     changed = [p for p, doc in run.out.items() if docs.get(p) != doc]
     for path in changed:

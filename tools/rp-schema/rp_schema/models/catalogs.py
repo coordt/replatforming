@@ -112,7 +112,8 @@ class TaskCatalog(Model):
 class Discovery(Model):
     """How a readiness check finds its answer."""
 
-    performer: Literal["human", "agent"]
+    # `extraction`: `rp-schema extract` derives the result from files under data/<tla>/, with no lookup.
+    performer: Literal["human", "agent", "extraction"]
     source: str
     lookup: str
 

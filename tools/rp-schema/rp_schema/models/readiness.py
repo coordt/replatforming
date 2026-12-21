@@ -5,6 +5,7 @@ Isolation Zone exists or a repository builds on Java 17. Every task except a dec
 is named by a readiness check. Generated from the readiness findings in `evidence/`.
 """
 
+import datetime  # ruff: ignore[typing-only-standard-library-import] - pydantic resolves field types at runtime
 from typing import Any, Literal
 
 from pydantic import Field
@@ -32,6 +33,23 @@ class CheckResult(Model):
         default=None,
         description="URL of the request tracking the work. Expected when status is `requested`.",
         examples=["https://github.com/example/replatforming/issues/41"],
+    )
+
+
+class ReadinessFinding(CheckResult):
+    """One `evidence/readiness/` file: a check's result at one scope, and what supports it."""
+
+    source: str = Field(
+        min_length=1, description="The system or document that was looked at.", examples=["GitHub", "ArgoCD"]
+    )
+    observed_at: datetime.date = Field(description="The day of the observation.", examples=["2026-12-21"])
+    basis: str = Field(
+        min_length=1,
+        description=(
+            "What was looked at and what it showed, so a reader can repeat the lookup. When sources disagree, "
+            "it cites each side and `status` is `unknown`."
+        ),
+        examples=["Application zzt-api-dev exists in namespace zzt-dev and is synced."],
     )
 
 

@@ -324,7 +324,6 @@ This is the only list of what the docs describe that does not exist yet:
   Until then, the planner counts a Decision as `made` from its items and catalog `schema`, without the catalog `checks`;
   `rp-schema plan` fails on a decided answer that violates its schema;
 - the orchestrator's ticket sync in Ariad ([#123](https://github.com/coordt/replatforming/issues/123));
-- the agent that evaluates the readiness checks ([#186](https://github.com/coordt/replatforming/issues/186));
 - the agent that watches task tickets
   and copies their values to `evidence/tasks/` ([#189](https://github.com/coordt/replatforming/issues/189));
 - whatever writes `data/<tla>/reports/`,
