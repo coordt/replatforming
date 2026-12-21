@@ -2,31 +2,69 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decision tool</title>
+<!-- BeerCSS and its theme builder from jsDelivr, pinned and hash-checked; offline, the page still works unstyled. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.css"
+  integrity="sha384-EqZ6IXmk+4jeYN6dm7SEK3B8T8AMiHLEujTTup/LU1rSEjt1Ce8Vz8uI6NQ8czHg" crossorigin="anonymous">
+<script type="module" src="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.js"
+  integrity="sha384-7xZPd8qp8XUHrLKlKeZKr5yHcqeQ0Juz7GLT0AOsAIMhtHNqKJg5bfFCj782KnFh" crossorigin="anonymous"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/material-dynamic-colors@1.2.0/dist/cdn/material-dynamic-colors.min.js"
+  integrity="sha384-mGFllUpPN/ODsWftV3gmt27Vzx6UvaXGAVu9LHsotaSrezflXTtTOwZ8Ke6NpFbm" crossorigin="anonymous"></script>
 <style>
-  body { font: 14px/1.4 system-ui, sans-serif; margin: 1.5rem auto; max-width: 62rem; padding: 0 1rem; }
-  header { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; margin-bottom: 1rem; }
-  label { display: flex; flex-direction: column; font-size: 12px; gap: 2px; }
-  .item { border: 1px solid #bbb; border-radius: 6px; padding: .6rem .8rem; margin: .6rem 0; }
-  .status { font-weight: 600; padding: 0 .4rem; border-radius: 3px; }
-  .open { background: #fde9a8; } .decided { background: #c9efc9; } .stale { background: #f7c4a8; } .obsolete { background: #ddd; }
-  .fields { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
-  .hint { color: #555; font-size: 12px; }
-  #error { color: #a00; white-space: pre-wrap; }
-  button { margin-right: .4rem; }
+  /* Status colours from the brand's warning / danger / success / neutral sets; dark uses its on-dark-* values. */
+  .status { --s-bg: #fef3e2; --s-fg: #92400e; background: var(--s-bg) !important; color: var(--s-fg) !important; border: 0; font-weight: 600; }
+  .status.decided { --s-bg: #ccfbf1; --s-fg: #0f766e; }
+  .status.stale { --s-bg: #fde8e8; --s-fg: #b91c1c; }
+  .status.obsolete { --s-bg: #e9ecef; --s-fg: #495057; }
+  body.dark .status { --s-bg: #eab3082e; --s-fg: #fef08a; }
+  body.dark .status.decided { --s-bg: #10b9812e; --s-fg: #6ee7b7; }
+  body.dark .status.stale { --s-bg: #dc26262e; --s-fg: #fca5a5; }
+  body.dark .status.obsolete { --s-bg: #4950572e; --s-fg: #adb5bd; }
+  article.item.open { border-left: 4px solid #f59e0b; }
+  article.item.stale { border-left: 4px solid #ef4444; }
+  /* Header: the brand's dark navy bar with the orange accent. */
+  header.brand { background: #0f3e71; color: #fff; height: auto; padding-block: .5rem; }
+  header.brand > nav > i { color: #f8a545; }
+  header.brand h6 { white-space: nowrap; }
+  header .field { margin: 0; min-width: 14rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
+  [hidden] { display: none !important; } /* BeerCSS's article display would otherwise show the empty error box */
+  #error { white-space: pre-wrap; }
+  .by { white-space: nowrap; }
 </style>
 </head>
 <body>
-<h1>Decision tool</h1>
-<header>
-  <label>Your name <input id="name" autocomplete="name"></label>
-  <label>Decision file <select id="file"></select></label>
+<header class="brand">
+  <nav class="wrap">
+    <i>fact_check</i>
+    <h6 class="max">Decision tool</h6>
+    <div class="field label border small">
+      <input id="name" autocomplete="name" placeholder=" ">
+      <label>Your name</label>
+    </div>
+    <div class="field label suffix border small">
+      <select id="file"></select>
+      <label>Decision file</label>
+      <i>arrow_drop_down</i>
+    </div>
+  </nav>
 </header>
-<p id="error" role="alert"></p>
-<h2 id="question"></h2>
-<div id="items"></div>
-<h3>Add an item by hand</h3>
-<div id="hand"></div>
+
+<main class="responsive">
+  <article class="error-container round" role="alert" id="error-box" hidden>
+    <nav><i>error</i><span class="max" id="error"></span></nav>
+  </article>
+
+  <h5 id="question"></h5>
+  <div id="items"></div>
+
+  <article class="small-round border">
+    <h6><i>add_circle</i> Add an item by hand</h6>
+    <div id="hand"></div>
+  </article>
+</main>
+
 <script>
 "use strict";
 // Everything from the file is untrusted: build the DOM with textContent only.
@@ -36,11 +74,12 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids);
   return e;
 };
+const icon = (name) => el("i", {}, name);
 let view = null;
 let current = null; // {tla, did}
 
 const query = () => `?tla=${encodeURIComponent(current.tla)}&did=${encodeURIComponent(current.did)}`;
-const fail = (msg) => { $("error").textContent = msg || ""; };
+const fail = (msg) => { $("error").textContent = msg || ""; $("error-box").hidden = !msg; };
 
 async function api(method, url, body) {
   const r = await fetch(url, {
@@ -58,24 +97,26 @@ const propOf = (name) => ((view.schema || {}).properties || {})[name] || {};
 
 function control(name, value) {
   const prop = propOf(name);
-  let input;
+  let input, wrap;
   if (Array.isArray(prop.enum)) {
     input = el("select", {}, el("option", { value: "" }, "(unset)"),
       ...prop.enum.map((v) => el("option", { value: JSON.stringify(v) }, String(v))));
     input.value = value === undefined ? "" : JSON.stringify(value);
+    wrap = el("div", { className: "field label suffix border" }, input, el("label", {}, name), icon("arrow_drop_down"));
   } else {
     const text = value === undefined ? "" : prop.type === "string" ? value : JSON.stringify(value);
-    input = el("input", { value: text, size: 28 });
+    input = el("input", { value: text, placeholder: " " });
+    wrap = el("div", { className: "field label border" }, input, el("label", {}, name));
   }
   input.dataset.field = name;
-  return el("label", {}, name, input);
+  return el("div", { className: "s12 m6" }, wrap);
 }
 
 function fieldNames(...records) {
   const names = new Set(Object.keys((view.schema || {}).properties || {}));
   for (const r of records) for (const k of Object.keys(r || {})) names.add(k);
   // the server owns the envelope: it stamps decided_by and fingerprint, and the page marks hand-added items itself
-  for (const k of ["decided_by", "fingerprint", "added_by_hand", "raised_by"]) names.delete(k);
+  for (const k of ["decided_by", "fingerprint", "added_by_hand", "raised_by", "hand"]) names.delete(k);
   return [...names];
 }
 
@@ -108,25 +149,31 @@ async function save(answers) {
   render();
 }
 
+const button = (label, name, cls, onclick) => el("button", { className: cls, onclick }, icon(name), el("span", {}, label));
+
 function renderItem(iid, item) {
-  const box = el("div", { className: "item" },
-    el("strong", {}, iid + " "), el("span", { className: "status " + item.status }, item.status));
+  const hand = item.answer && item.answer.added_by_hand === true;
+  const box = el("article", { className: "item small-round border " + item.status },
+    el("nav", {},
+      el("h6", { className: "max" }, el("code", {}, iid)),
+      hand ? el("span", { className: "chip small border" }, icon("back_hand"), el("span", {}, "by hand")) : "",
+      el("span", { className: "chip small status " + item.status }, item.status)));
   if (item.status === "obsolete") {
-    box.append(el("p", { className: "hint" }, "Its suggestion is gone. The answer stays as a record: " + JSON.stringify(item.answer)));
+    box.append(el("p", { className: "small-text" }, icon("history"), " Its suggestion is gone. The answer stays as a record: ",
+      el("code", {}, JSON.stringify(item.answer))));
     return box;
   }
   const shown = item.answer || item.suggestion || {};
-  const fields = el("div", { className: "fields" }, ...fieldNames(item.suggestion, item.answer).map((n) => control(n, shown[n])));
+  const fields = el("div", { className: "grid small-space" }, ...fieldNames(item.suggestion, item.answer).map((n) => control(n, shown[n])));
   box.append(fields);
-  if (item.suggestion) box.append(el("p", { className: "hint" }, "Suggestion: " + JSON.stringify(item.suggestion)));
-  const actions = el("div");
-  if (item.suggestion && item.status !== "decided") {
-    actions.append(el("button", { onclick: () => save({ [iid]: item.suggestion }) }, "Accept suggestion"));
-  }
-  const label = item.status === "stale" ? "Confirm answer" : item.status === "decided" ? "Change answer" : "Save answer";
-  actions.append(el("button", { onclick: () => save({ [iid]: readFields(fields) }) }, label));
-  if (item.status === "decided" && item.answer && item.answer.decided_by) {
-    actions.append(el("span", { className: "hint" }, "decided by " + item.answer.decided_by));
+  if (item.suggestion) box.append(el("p", { className: "small-text" }, icon("lightbulb"), " Suggestion: ", el("code", {}, JSON.stringify(item.suggestion))));
+  const actions = el("nav", { className: "wrap" });
+  const canAccept = item.suggestion && item.status !== "decided";
+  if (canAccept) actions.append(button("Accept suggestion", "check", "", () => save({ [iid]: item.suggestion })));
+  const [label, name] = item.status === "stale" ? ["Confirm answer", "task_alt"] : item.status === "decided" ? ["Change answer", "edit"] : ["Save answer", "save"];
+  actions.append(button(label, name, canAccept ? "border" : "", () => save({ [iid]: readFields(fields) })));
+  if (item.answer && item.answer.decided_by) {
+    actions.append(el("span", { className: "max right-align small-text by" }, icon("person"), " decided by " + item.answer.decided_by));
   }
   box.append(actions);
   return box;
@@ -135,10 +182,13 @@ function renderItem(iid, item) {
 function render() {
   $("question").textContent = view.question || "";
   $("items").replaceChildren(...Object.entries(view.items).map(([iid, it]) => renderItem(iid, it)));
-  const id = el("input", { placeholder: "item id", size: 36 });
-  const fields = el("div", { className: "fields" }, ...fieldNames().map((n) => control(n)));
-  $("hand").replaceChildren(el("label", {}, "Item id", id), fields,
-    el("button", { onclick: () => id.value.trim() ? save({ [id.value.trim()]: { ...readFields(fields), hand: true } }) : fail("Give the new item an id.") }, "Add item"));
+  const id = el("input", { placeholder: " " });
+  const fields = el("div", { className: "grid small-space" },
+    el("div", { className: "s12" }, el("div", { className: "field label border" }, id, el("label", {}, "Item id"))),
+    ...fieldNames().map((n) => control(n)));
+  $("hand").replaceChildren(fields, el("nav", {}, button("Add item", "add", "", () => id.value.trim()
+    ? save({ [id.value.trim()]: { ...readFields(fields), hand: true } })
+    : fail("Give the new item an id."))));
 }
 
 async function load() {
@@ -154,6 +204,28 @@ async function start() {
   if (files.length) load(); else fail("No decision files under data/<tla>/decisions/.");
 }
 start().catch((e) => fail(e.message));
+
+// material-dynamic-colors builds a whole palette from one seed; the brand's own colours then win role by role.
+const brand = {
+  light: {
+    primary: "#1f66aa", onPrimary: "#fafafa", primaryContainer: "#e4eefa", onPrimaryContainer: "#0f3e71",
+    secondary: "#0f3e71", onSecondary: "#ffffff", secondaryContainer: "#e9ecef", onSecondaryContainer: "#194673",
+    tertiary: "#c2410c", onTertiary: "#ffffff", tertiaryContainer: "#fef3e2", onTertiaryContainer: "#92400e",
+    error: "#d32f2f", onError: "#ffffff", errorContainer: "#fef2f2", onErrorContainer: "#991b1b",
+    background: "#ffffff", onBackground: "#0a0a0a", surface: "#ffffff", onSurface: "#0a0a0a",
+    surfaceContainerLowest: "#ffffff", surfaceContainerLow: "#fafafa", surfaceContainer: "#f5f5f5",
+    onSurfaceVariant: "#737373", outline: "#737373", outlineVariant: "#e5e5e5",
+  },
+  // ponytail: the palette has no dark set beyond on-dark-* text; the seed's generated dark tones fill the rest.
+  dark: { tertiary: "#f8a545", error: "#fca5a5", errorContainer: "#dc26262e", onErrorContainer: "#fca5a5" },
+};
+const toCss = (roles) => Object.entries(roles).map(([k, v]) => `--${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}:${v}`).join(";");
+addEventListener("load", async () => {
+  if (typeof ui !== "function" || typeof materialDynamicColors !== "function") return; // CDN unreachable: unstyled is fine
+  const seeded = await materialDynamicColors("#1f66aa");
+  ui("theme", { light: toCss({ ...seeded.light, ...brand.light }), dark: toCss({ ...seeded.dark, ...brand.dark }) });
+  ui("mode", "auto");
+});
 </script>
 </body>
 </html>
