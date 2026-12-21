@@ -308,6 +308,23 @@ def test_undecided_scopes_are_reported(planned: Path):
     assert "will_migrate is not decided" in result.stderr
 
 
+def test_tasks_whose_trigger_is_undecided_are_reported(planned: Path):
+    """A task that may still get a node is named, not silently left out."""
+    put(planned, "target_state.yaml", yaml.safe_dump(TARGET | {"capabilities": "pending_decision"}))
+    assert "off_task" in readiness(planned).stderr
+
+
+def test_a_finding_that_answers_no_live_check_is_reported(planned: Path):
+    """A mistyped environment gives no result, so the list says so."""
+    doc = load(planned, "readiness.yaml")
+    good, typo = (f"evidence/readiness/chk_env_task/{env}.yaml" for env in ("DEV", "Dev"))
+    doc["meta"] = META | {"sources": {good: "0" * 64, typo: "0" * 64}}
+    put(planned, "readiness.yaml", yaml.safe_dump(doc))
+    stderr = readiness(planned).stderr
+    assert typo in stderr
+    assert good not in stderr
+
+
 def test_missing_inputs_fail(planned: Path):
     """Without readiness.yaml the current statuses are unknown."""
     (planned / "data" / "TST" / "readiness.yaml").unlink()

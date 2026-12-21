@@ -17,7 +17,9 @@ Never write a secret or configuration value into a finding; names are enough.
 
 1. Run `uv run --project tools/rp-schema rp-schema extract <tla>`, so the list starts from the current evidence.
 2. Run `uv run --project tools/rp-schema rp-schema readiness <tla>`.
-   It prints the pending checks as JSON, and says on stderr when an undecided scope leaves some out.
+   It prints the pending checks as JSON.
+   On stderr it names what an open decision leaves out, and findings that answer no live check.
+   It needs `target_state.yaml` and `decisions/`, so `rp-schema target-state <tla>` must have run before.
    Add `--all` only when asked to look for regressions: it lists completed checks too.
 3. For each entry with `performer: agent`, do its `lookup` against its `source`
    (see [Where to look](#where-to-look)) and write the file its `finding` names.
@@ -68,5 +70,6 @@ List, each with its check and scope:
 
 - the findings written, with their status;
 - the checks that were not reachable or lacked an input, and why;
+- what `rp-schema readiness` said on stderr;
 - the `performer: human` entries, with their `lookup` and `finding` path.
   A person looks each one up and writes the same kind of file.

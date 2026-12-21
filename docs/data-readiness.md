@@ -78,11 +78,16 @@ Who writes a finding depends on the check's `performer`:
   and a task result is `done` in each environment it has an entry for.
   Until then the result is `not_started`, or what a finding says, such as `requested` with a `ticket`.
   Such a finding can't say `done`.
+  A person writes it when a request is already open, so that no second ticket is created.
+  When the work already exists, such as an app registration older than the plan,
+  record its values in `evidence/tasks/<task_id>/<environment>.yaml` instead
+  (see [How results are populated](data-task-results.md#how-results-are-populated)).
 
 `rp-schema readiness <tla>` prints the checks still to look up as JSON:
 each check whose task has a node and whose result is not `done` or `not_needed`, with its `performer`,
 its lookup and the path of the finding to write.
 `--all` adds the completed ones, to look for regressions.
+On stderr it names what an open decision leaves out, and findings that answer no live check.
 
 `rp-schema extract <tla>` rebuilds `readiness.yaml` from every finding on each run.
 A finding for an environment or repository the target state doesn't have gives no result until it does.
