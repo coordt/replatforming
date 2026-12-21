@@ -9,6 +9,30 @@ and the completion of investigations and transformations, such as a repository b
 These are facts about the world, so they follow the evidence-first principle: investigate them,
 record the findings in `evidence/`, and then use them in planning.
 
+## How readiness is populated
+
+Readiness is a loop: list what is still pending, look it up, record the findings, and extract the results.
+
+```mermaid
+flowchart LR
+    LIST["rp-schema readiness"] -->|agent checks| AG["Readiness check agent"]
+    LIST -->|human checks| P["A person"]
+    AG --> F["evidence/readiness/"]
+    P --> F
+    F --> EX["rp-schema extract"]
+    INV["Investigation reports and task_results/"] -->|derived checks| EX
+    TS["target_state.yaml: environments, will_migrate"] --> EX
+    EX --> R["readiness.yaml"]
+    R -->|current status| LIST
+    TS -->|checks that apply| LIST
+```
+
+1. `rp-schema readiness <tla>` lists the checks that apply and are not complete.
+2. The readiness check agent or a person looks each one up and writes a [finding](#readiness-findings).
+3. `rp-schema extract <tla>` turns the findings into `readiness.yaml`.
+   It derives the results of investigations and task results itself, so those need no lookup.
+4. The next listing starts from the new results, and planning reads them.
+
 ## Readiness file
 
 `readiness.yaml` is in the [file list](data-overview.md#evidence-first-architecture).
