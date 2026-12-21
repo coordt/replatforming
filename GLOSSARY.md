@@ -146,6 +146,11 @@ such as whether the Isolation Zone exists or a repository builds on Java 17.
 Every task except a decision task is named by at least one (ADR 0023).
 _Avoid_: Check (alone), readiness gate
 
+**Readiness finding**: One observation that answers a readiness check at one scope, with its source and basis,
+stored under `evidence/readiness/`.
+Extraction turns it into the check result.
+_Avoid_: Result, evidence (alone)
+
 **Check result**: A readiness check's investigated status for one scope, recorded in `readiness.yaml`.
 _Avoid_: Readiness, check (alone)
 

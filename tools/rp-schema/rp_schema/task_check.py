@@ -13,6 +13,7 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from .lineage_check import decision_items, find_cycles, task_id_problem, when_requires
+from .models import TASK_RESULTS
 from .models.catalogs import AppliesWhen, CatalogMeta, ReadinessCheck, Task, TransformationsRequire
 
 
@@ -201,10 +202,17 @@ def check_tasks(reference: Path) -> list[str]:
     return problems + [f"tasks.yaml: requires cycle: {c}" for c in find_cycles(edges)]
 
 
+def _derivable(tid: str, task: Task) -> bool:
+    """Whether `rp-schema extract` can derive the result of the task's `performer: extraction` checks."""
+    if tid in TASK_RESULTS:
+        return task.scope == "environment"
+    return task.scope == "tla" and (task.executor.skill or "").startswith("investigation/")
+
+
 def _check_task_problems(
     checks: list[ReadinessCheck], tasks: dict[str, Task], ids: set[str], decisions: dict
 ) -> list[str]:
-    """A check's `task` is a catalog task id with the check's scope."""
+    """A check's `task` is a catalog task id with the check's scope, and `extraction` can derive its result."""
     problems = []
     for c in checks:
         if err := task_id_problem(c.task, ids, decisions):
@@ -213,6 +221,11 @@ def _check_task_problems(
             problems.append(
                 f"readiness-checks.yaml: {c.id}: scope {c.scope!r} differs from task {c.task!r} "
                 f"scope {tasks[c.task].scope!r}"
+            )
+        if c.discovery.performer == "extraction" and c.task in tasks and not _derivable(c.task, tasks[c.task]):
+            problems.append(
+                f"readiness-checks.yaml: {c.id}: extraction can't derive the result of task {c.task!r}; "
+                "it needs an environment-scoped task result or a tla-scoped investigation skill"
             )
     return problems
 

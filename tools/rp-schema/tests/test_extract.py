@@ -1,7 +1,8 @@
 """Seam: `rp-schema extract <tla> [FILE...] [--all]` (#182)."""
 
 import hashlib
-from typing import TYPE_CHECKING
+import shutil
+from pathlib import Path
 
 import pytest
 import yaml
@@ -12,9 +13,7 @@ from rp_schema.models import SCHEMA_VERSION, CurrentState
 
 from .test_target_state_agent import CURRENT, TLA_INFO
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
+REFERENCE = Path(__file__).parents[3] / "reference"
 CATALOG = {"capabilities": {"security": {}, "directory_lookup": {}, "resilience": {}}}
 REPORT = """# Resilience
 
@@ -68,6 +67,8 @@ def root(tmp_path: Path) -> Path:
     (tmp_path / "reference" / "capabilities.yaml").write_text(
         yaml.safe_dump(CATALOG, sort_keys=False), encoding="utf-8"
     )
+    for name in ("readiness-checks.yaml", "tasks.yaml"):
+        shutil.copy(REFERENCE / name, tmp_path / "reference")
     state = CURRENT | {"repositories": {f"repo{i}": {"url": f"https://x/repo{i}"} for i in (1, 2, 3)}}
     put(tmp_path, "current_state.yaml", yaml.safe_dump(state, sort_keys=False))
     return tmp_path

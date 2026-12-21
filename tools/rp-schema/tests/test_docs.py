@@ -8,7 +8,7 @@ from pydantic import Field
 
 from rp_schema.cli import cli, repo_root
 from rp_schema.docs import SKIP, docs_problems, reachable
-from rp_schema.models import FILE_MODELS, Maybe, Opt
+from rp_schema.models import DOC_MODELS, Maybe, Opt
 from rp_schema.models.base import Model
 
 if TYPE_CHECKING:
@@ -197,14 +197,14 @@ def test_only_top_level_docs_are_scanned(tmp_path: Path):
 
 def test_model_class_names_are_unique():
     """Regions are keyed by class name, so no two reachable classes may share one."""
-    names = [c.__name__ for c in reachable(FILE_MODELS)]
+    names = [c.__name__ for c in reachable(DOC_MODELS)]
     assert len(names) == len(set(names))
 
 
 def test_cli_docs_check_fails_on_stale_pages(tmp_path: Path):
     """`rp-schema docs --check` exits 1 when regions are stale."""
     (tmp_path / "docs").mkdir()
-    names = sorted({c.__name__ for c in reachable(FILE_MODELS)} - SKIP)
+    names = sorted({c.__name__ for c in reachable(DOC_MODELS)} - SKIP)
     (tmp_path / "docs" / "all.md").write_text("".join(f"{OPEN.format(n)}\n{CLOSE}\n" for n in names), encoding="utf-8")
     assert CliRunner().invoke(cli, ["docs", "--check", "--root", str(tmp_path)]).exit_code == 1
 
@@ -212,7 +212,7 @@ def test_cli_docs_check_fails_on_stale_pages(tmp_path: Path):
 def test_cli_docs_write_then_check_passes(tmp_path: Path):
     """`rp-schema docs` writes the regions so `--check` then exits 0."""
     (tmp_path / "docs").mkdir()
-    names = sorted({c.__name__ for c in reachable(FILE_MODELS)} - SKIP)
+    names = sorted({c.__name__ for c in reachable(DOC_MODELS)} - SKIP)
     (tmp_path / "docs" / "all.md").write_text("".join(f"{OPEN.format(n)}\n{CLOSE}\n" for n in names), encoding="utf-8")
     r = CliRunner()
     assert r.invoke(cli, ["docs", "--root", str(tmp_path)]).exit_code == 0

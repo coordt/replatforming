@@ -699,3 +699,29 @@ def test_the_same_edge_with_a_when_condition_passes(tmp_path):
     """See the name."""
     tasks = {"a": task(requires=[{"task": "b", "when": "consumes_secret"}]), "b": when()}
     assert run(tmp_path, tasks) == []
+
+
+INVESTIGATION = {"skill": "investigation/inventory-eol.md"}
+
+
+@pytest.mark.parametrize(
+    ("tid", "fields", "ok"),
+    [
+        ("inv", {"executor": INVESTIGATION}, True),
+        ("inv", {"executor": INVESTIGATION, "scope": "environment"}, False),
+        ("entra_onboarding", {"executor": HUMAN, "scope": "environment"}, True),
+        ("entra_onboarding", {"executor": HUMAN}, False),
+        ("other", {}, False),
+        ("other", {"executor": HUMAN}, False),
+    ],
+)
+def test_extraction_performs_only_the_checks_it_can_derive(tmp_path, tid, fields, ok):
+    """An investigation's evidence file or a task result answers the check; nothing else is derivable."""
+    tasks = {tid: task(**fields)}
+    discovery = {"performer": "extraction", "source": "x", "lookup": "y"}
+    checks = [c | {"discovery": discovery} for c in covering(tasks)]
+    problems = run(tmp_path, tasks, checks)
+    if ok:
+        assert problems == []
+    else:
+        only(problems, f"chk_{tid}", "extraction can't derive")

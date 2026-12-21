@@ -1,4 +1,4 @@
-"""`rp-schema check|migrate|generate|lineage|plan|target-state|tickets|ticket|tasks|decisions` (ADR 0020).
+"""`rp-schema check|migrate|generate|lineage|plan|target-state|readiness|tickets|ticket|tasks|decisions` (ADR 0020).
 
 Run through `uv run --project tools/rp-schema`.
 """
@@ -21,7 +21,7 @@ from .migrate.check import base_from_git
 from .migrate.check import check as run_check
 from .migrate.runner import MigrationError, migrate_dataset
 from .models import (
-    FILE_MODELS,
+    DOC_MODELS,
     SCHEMA_VERSION,
     TASK_RESULTS,
     CurrentState,
@@ -31,6 +31,7 @@ from .models import (
     export_schema,
 )
 from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
+from .readiness import pending
 from .refs_check import check_refs
 from .suggestions import ROUNDS
 from .target_state_agent import outputs
@@ -250,6 +251,22 @@ def gate_cmd(tla: tuple[str, ...], root: Path) -> None:
         raise click.exceptions.Exit(1)
 
 
+@cli.command("readiness")
+@click.argument("tla")
+@click.option("--all", "every", is_flag=True, help="Also list checks that are already done or not needed.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
+def readiness_cmd(tla: str, every: bool, root: Path) -> None:
+    """Print the readiness checks of data/<tla> still to look up as JSON; write nothing (docs/data-readiness.md)."""
+    try:
+        catalogs = load_catalogs(root / "reference")
+        entries, notes = pending(load_tla(root / "data" / tla, catalogs), catalogs, every=every)
+    except PlanError as e:
+        raise click.ClickException(f"{tla}: {e}") from None
+    for note in notes:
+        click.echo(f"{tla}: {note}", err=True)
+    click.echo(json.dumps(entries, indent=2, ensure_ascii=False))
+
+
 def _fresh_plan(root: Path, name: str) -> tuple[TlaData, Catalogs, PlanFile]:
     """The TLA's inputs and committed plan, failing as `plan --check` would when the plan is missing or stale."""
     out = root / "data" / name / "plan.yaml"
@@ -321,7 +338,7 @@ def ticket_set_cmd(tla: str, node: str, url: str, root: Path) -> None:
 @click.option("--root", type=ROOT, default=repo_root, help="Repo root holding docs/.")
 def docs_cmd(check: bool, root: Path) -> None:
     """Rewrite the generated field regions in docs/*.md from the models (docs/specs/reference-docs-spec.md)."""
-    problems = docs_problems(root / "docs", FILE_MODELS, write=not check)
+    problems = docs_problems(root / "docs", DOC_MODELS, write=not check)
     for p in problems:
         click.echo(p, err=True)
     if problems:

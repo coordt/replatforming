@@ -17,7 +17,7 @@ from .base import (
 from .current_state import CurrentState
 from .decisions import DecisionFile
 from .plan import PlanFile
-from .readiness import Readiness
+from .readiness import Readiness, ReadinessFinding
 from .target_state import TargetState
 from .task_results import TASK_RESULTS
 from .tla_info import TlaInfo
@@ -27,8 +27,11 @@ from .tla_info import TlaInfo
 SCHEMA_VERSION = 1
 
 FILE_MODELS = [TlaInfo, CurrentState, TargetState, DecisionFile, Readiness, PlanFile, *TASK_RESULTS.values()]
+# What `rp-schema docs` documents: a readiness finding is evidence, not a data file, but has a fixed format too.
+DOC_MODELS = [*FILE_MODELS, ReadinessFinding]
 
 __all__ = [
+    "DOC_MODELS",
     "FILE_MODELS",
     "SCHEMA_VERSION",
     "TASK_RESULTS",

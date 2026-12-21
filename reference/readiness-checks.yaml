@@ -84,12 +84,11 @@ checks:
     scope: environment
     task: entra_onboarding
     discovery:
-      performer: agent
-      source: Entra ID
+      performer: extraction
+      source: task_results/entra_onboarding.yaml
       lookup: >
-        Look up the registration in Entra ID by application name. The entra_onboarding ticket records its
-        client_id, which extraction writes to task_results/entra_onboarding.yaml. The check passes when that file
-        has an entry for the environment.
+        The entra_onboarding ticket records the registration's client_id, which extraction writes to
+        task_results/entra_onboarding.yaml. The check passes when that file has an entry for the environment.
 
   - id: workload_identity
     question: Does the workload identity that calls the directory exist and is it federated to the workload?
@@ -255,7 +254,7 @@ checks:
     scope: tla
     task: inventory_description
     discovery: &investigation_discovery
-      performer: agent
+      performer: extraction
       source: data/<tla>/evidence/
       lookup: >
         Confirm the task's evidence file (the executor skill's name under evidence/) exists and has an
@@ -388,7 +387,7 @@ checks:
     scope: environment
     task: infrastructure_deployed
     discovery:
-      performer: agent
+      performer: extraction
       source: task_results/infrastructure_deployed.yaml
       lookup: The check passes when task_results/infrastructure_deployed.yaml has an entry for the environment.
 

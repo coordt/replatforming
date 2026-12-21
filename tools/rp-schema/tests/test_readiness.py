@@ -1,0 +1,316 @@
+"""Seams: `rp-schema extract` writing readiness.yaml, and `rp-schema readiness <tla> [--all]` (#186)."""
+
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+from click.testing import CliRunner
+
+from rp_schema.cli import cli
+from rp_schema.models import SCHEMA_VERSION, Readiness
+
+from .test_extract import CAP, REPORT, TASK, TASK_ENV, load, put, run, sha, snapshot
+from .test_planner import META, TARGET
+from .test_target_state_agent import CURRENT, TLA_INFO
+from .test_tickets import write_reference
+
+REFERENCE = Path(__file__).parents[3] / "reference"
+FINDING = {"status": "done", "source": "GitHub", "observed_at": "2026-12-21", "basis": "The repository exists."}
+REPOS = {"repo1": "https://x/repo1", "repo2": "https://x/repo2", "repo3": "https://x/repo3"}
+EOL = "evidence/inventory-eol.md"
+
+
+def finding(**fields: object) -> str:
+    """A finding file's text."""
+    return yaml.safe_dump(FINDING | fields)
+
+
+def target(root: Path, **fields: object) -> None:
+    """Write the parts of target_state.yaml that key readiness results."""
+    doc = {
+        "meta": {"schema_version": SCHEMA_VERSION},
+        "environments": ["DEV", "UAT"],
+        "application_repos": {"repo1": {"will_migrate": True}, "repo2": {"will_migrate": False}},
+    }
+    put(root, "target_state.yaml", yaml.safe_dump(doc | fields))
+
+
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """A repo with the real catalogs and a TLA with two environments and three repositories, one migrating."""
+    (tmp_path / "reference").symlink_to(REFERENCE)
+    state = CURRENT | {"repositories": {name: {"url": url} for name, url in REPOS.items()}}
+    put(tmp_path, "current_state.yaml", yaml.safe_dump(state))
+    put(tmp_path, "tla_info.yaml", yaml.safe_dump(TLA_INFO | {"application_repos": REPOS}))
+    target(tmp_path)
+    return tmp_path
+
+
+def checks(root: Path) -> dict:
+    """The extracted results, after checking the file against its model."""
+    doc = load(root, "readiness.yaml")
+    Readiness.model_validate(doc)
+    return doc["checks"]
+
+
+# --- findings ---
+
+
+@pytest.mark.parametrize(
+    ("rel", "check", "expected"),
+    [
+        ("policy_exceptions.yaml", "policy_exceptions", {"status": "done"}),
+        ("argocd_onboarding/DEV.yaml", "argocd_onboarding", {"DEV": {"status": "done"}}),
+        ("mirror_repo/repo1.yaml", "mirror_repo", {"repo1": {"status": "done"}}),
+        ("app_deployed_ckp/UAT/repo1.yaml", "app_deployed_ckp", {"UAT": {"repo1": {"status": "done"}}}),
+    ],
+)
+def test_a_finding_becomes_the_result_at_its_scope(root: Path, rel: str, check: str, expected: dict):
+    """The path under evidence/readiness/ keys the result; provenance stays in the evidence."""
+    put(root, f"evidence/readiness/{rel}", finding())
+    result = run(root)
+    assert result.exit_code == 0, result.output
+    assert checks(root)[check] == expected
+    assert load(root, "readiness.yaml")["meta"]["sources"] == {f"evidence/readiness/{rel}": sha(finding())}
+
+
+def test_a_finding_keeps_its_detail_and_ticket(root: Path):
+    """`detail` and `ticket` are copied."""
+    fields = {"status": "requested", "detail": {"strategy": "brownfield"}, "ticket": "https://x/issues/9"}
+    put(root, "evidence/readiness/infrastructure_repo.yaml", finding(**fields))
+    run(root)
+    assert checks(root)["infrastructure_repo"] == fields
+
+
+def test_a_changed_or_deleted_finding_updates_the_result(root: Path):
+    """readiness.yaml follows the findings on disk."""
+    rel = "evidence/readiness/policy_exceptions.yaml"
+    put(root, rel, finding())
+    run(root)
+    put(root, rel, finding(status="not_started"))
+    run(root, rel)
+    assert checks(root)["policy_exceptions"] == {"status": "not_started"}
+    (root / "data" / "TST" / rel).unlink()
+    assert run(root, rel).exit_code == 0
+    assert "policy_exceptions" not in checks(root)
+    assert "sources" not in load(root, "readiness.yaml")["meta"]
+
+
+def test_results_follow_the_target_environments_and_migrating_repositories(root: Path):
+    """A finding outside the target state has no result until the target state names it."""
+    put(root, "evidence/readiness/argocd_onboarding/PROD.yaml", finding())
+    put(root, "evidence/readiness/mirror_repo/repo2.yaml", finding())
+    run(root)
+    assert not {"argocd_onboarding", "mirror_repo"} & checks(root).keys()
+    target(root, environments=["PROD"], application_repos={"repo2": {"will_migrate": True}})
+    run(root)
+    assert checks(root)["argocd_onboarding"] == {"PROD": {"status": "done"}}
+    assert checks(root)["mirror_repo"] == {"repo2": {"status": "done"}}
+
+
+@pytest.mark.parametrize("environments", ["pending_decision", None, 5])
+def test_undecided_environments_have_no_environment_results(root: Path, environments: object):
+    """Environment results wait for the environments; a malformed target state doesn't crash the run."""
+    target(root, environments=environments, application_repos=None)
+    put(root, "evidence/readiness/argocd_onboarding/DEV.yaml", finding())
+    assert run(root).exit_code == 0
+    assert not {"argocd_onboarding", "app_registration"} & checks(root).keys()
+
+
+@pytest.mark.parametrize("text", ["a: [", "- a", ""])
+def test_an_unreadable_target_state_fails_and_writes_nothing(root: Path, text: str):
+    """Losing the environments must not silently drop every environment result."""
+    put(root, "target_state.yaml", text)
+    before = snapshot(root / "data")
+    result = run(root)
+    assert result.exit_code == 1
+    assert "target_state.yaml" in result.output
+    assert snapshot(root / "data") == before
+
+
+def test_a_second_run_writes_nothing(root: Path):
+    """An unchanged tree stays clean."""
+    put(root, "evidence/readiness/policy_exceptions.yaml", finding())
+    run(root)
+    before = snapshot(root / "data")
+    assert "nothing to change" in run(root).output
+    assert snapshot(root / "data") == before
+
+
+@pytest.mark.parametrize(
+    ("rel", "text", "message"),
+    [
+        ("policy_exceptions.yaml", "a: [", "not valid YAML"),
+        ("policy_exceptions.yaml", "", "not a readiness finding"),
+        ("policy_exceptions.yaml", "- done", "not a readiness finding"),
+        ("policy_exceptions.yaml", finding(status="finished"), "not a readiness finding"),
+        ("policy_exceptions.yaml", finding(status=None), "not a readiness finding"),
+        ("policy_exceptions.yaml", "status: done\n", "not a readiness finding"),
+        ("policy_exceptions.yaml", finding(basis=""), "not a readiness finding"),
+        ("nope.yaml", finding(), "no readiness check 'nope'"),
+        ("policy_exceptions/DEV.yaml", finding(), "scope tla"),
+        ("argocd_onboarding.yaml", finding(), "scope environment"),
+        ("policy_exceptions.yml", finding(), "must end in .yaml"),
+        ("inventory_eol.yaml", finding(), "can't be `done`"),
+    ],
+)
+def test_a_bad_finding_fails_and_writes_nothing(root: Path, rel: str, text: str, message: str):
+    """Every malformed finding is named, and no output changes."""
+    put(root, f"evidence/readiness/{rel}", text)
+    before = snapshot(root / "data")
+    result = run(root)
+    assert result.exit_code == 1
+    assert f"evidence/readiness/{rel}: " in result.output
+    assert message in result.output
+    assert snapshot(root / "data") == before
+
+
+def test_naming_a_finding_that_does_not_exist_fails(root: Path):
+    """A mistyped path is not a silent no-op."""
+    result = run(root, "evidence/readiness/policy_exceptions.yaml")
+    assert result.exit_code == 1
+    assert "not found" in result.output
+
+
+# --- derived checks ---
+
+
+def headings(*repos: str) -> str:
+    """An inventory report with a section per repository."""
+    return "# TST\n\n" + "".join(f"## {r}\n\nText.\n\n" for r in repos)
+
+
+@pytest.mark.parametrize(
+    ("text", "status"),
+    [
+        (headings("repo1", "repo2", "repo3"), "done"),
+        (headings("`repo1`", "repo2", "repo3"), "done"),
+        (headings("repo1", "repo2"), "not_started"),
+        ("repo1 repo2 repo3", "not_started"),
+        (None, "not_started"),
+    ],
+)
+def test_an_inventory_is_done_when_every_repository_has_a_section(root: Path, text: str | None, status: str):
+    """tla_info.yaml's repositories are the scope, not only the migrating ones."""
+    if text is not None:
+        put(root, EOL, text)
+    run(root)
+    assert checks(root)["inventory_eol"] == {"status": status}
+
+
+def test_a_capability_investigation_is_done_when_its_yaml_block_covers_every_repository(root: Path):
+    """The block is what extraction reads, so a prose section alone doesn't count."""
+    put(root, CAP, REPORT)
+    run(root)
+    assert checks(root)["capability_resilience"] == {"status": "done"}
+    put(root, CAP, headings("repo2") + REPORT.replace("  repo2: {applicability: absent}\n", ""))
+    run(root)
+    assert checks(root)["capability_resilience"] == {"status": "not_started"}
+
+
+def test_task_results_complete_their_checks_per_environment(root: Path):
+    """app_registration passes where its task result exists, in the run that extracts it."""
+    put(root, TASK, yaml.safe_dump(TASK_ENV))
+    run(root, TASK)
+    assert checks(root)["app_registration"] == {"DEV": {"status": "done"}, "UAT": {"status": "not_started"}}
+
+
+def test_a_finding_answers_a_derived_check_only_while_it_is_not_done(root: Path):
+    """An outstanding request shows until the task result lands."""
+    ticket = {"status": "requested", "ticket": "https://x/issues/9"}
+    for env in ("DEV", "UAT"):
+        put(root, f"evidence/readiness/app_registration/{env}.yaml", finding(**ticket))
+    put(root, TASK, yaml.safe_dump(TASK_ENV))
+    run(root)
+    assert checks(root)["app_registration"] == {"DEV": {"status": "done"}, "UAT": ticket}
+
+
+@pytest.mark.parametrize("repos", [None, ["repo1"], "repo1"])
+def test_investigations_have_no_result_without_a_repository_scope(root: Path, repos: object):
+    """Nothing says what a complete investigation covers."""
+    put(root, "tla_info.yaml", yaml.safe_dump(TLA_INFO | {"application_repos": repos}))
+    put(root, EOL, headings("repo1"))
+    assert run(root).exit_code == 0
+    assert "inventory_eol" not in checks(root)
+
+
+# --- pending checks ---
+
+
+SKILL = {"skill": "transformations/x.md"}
+
+
+@pytest.fixture
+def planned(tmp_path: Path) -> Path:
+    """A repo whose three tasks have a node per environment, per repository and per TLA."""
+    tasks = {
+        "env_task": {"scope": "environment", "executor": SKILL},
+        "repo_task": {"scope": "repository", "executor": SKILL},
+        "tla_task": {"scope": "tla", "executor": SKILL},
+        "off_task": {"scope": "tla", "executor": SKILL, "trigger": "capability_outcome"},
+    }
+    write_reference(tmp_path, tasks)
+    results = {"chk_env_task": {"DEV": {"status": "done"}, "UAT": {"status": "requested"}}}
+    put(tmp_path, "target_state.yaml", yaml.safe_dump(TARGET | {"environments": ["DEV", "UAT"], "capabilities": []}))
+    put(tmp_path, "readiness.yaml", yaml.safe_dump({"meta": META, "checks": results}))
+    return tmp_path
+
+
+def readiness(root: Path, *args: str):
+    """Invoke `rp-schema readiness TST`."""
+    return CliRunner().invoke(cli, ["readiness", "TST", *args, "--root", str(root)])
+
+
+def pending(root: Path, *args: str) -> dict[str, str]:
+    """Each listed finding path under evidence/readiness/, with the check's current status."""
+    result = readiness(root, *args)
+    assert result.exit_code == 0, result.output
+    return {c["finding"].removeprefix("evidence/readiness/"): c["status"] for c in json.loads(result.stdout)}
+
+
+def test_pending_lists_live_checks_that_are_not_complete(planned: Path):
+    """`requested` and missing results are pending; `done` isn't, and a task without a node has no check."""
+    listed = pending(planned)
+    assert listed.pop("chk_env_task/UAT.yaml") == "requested"
+    assert listed.pop("chk_tla_task.yaml") == "unknown"
+    assert listed == {"chk_repo_task/repo1.yaml": "unknown"}  # repo2 does not migrate
+
+
+def test_all_also_lists_completed_checks(planned: Path):
+    """A completed check can be looked up again, which is how a regression is found."""
+    assert pending(planned, "--all").items() - pending(planned).items() == {("chk_env_task/DEV.yaml", "done")}
+
+
+def test_a_pending_check_says_who_looks_where(planned: Path):
+    """An entry is enough to do the lookup without opening the catalog."""
+    entry = next(c for c in json.loads(readiness(planned).stdout) if c["check"] == "chk_env_task")
+    assert entry == {
+        "check": "chk_env_task",
+        "environment": "UAT",
+        "performer": "agent",
+        "question": "?",
+        "source": "s",
+        "lookup": "l",
+        "status": "requested",
+        "finding": "evidence/readiness/chk_env_task/UAT.yaml",
+    }
+
+
+def test_undecided_scopes_are_reported(planned: Path):
+    """The list says when it is incomplete, on stderr so stdout stays JSON."""
+    repos = {"repo1": TARGET["application_repos"]["repo1"] | {"will_migrate": "pending_decision"}}
+    doc = TARGET | {"environments": "pending_decision", "application_repos": repos, "capabilities": []}
+    put(planned, "target_state.yaml", yaml.safe_dump(doc))
+    result = readiness(planned)
+    assert [c["check"] for c in json.loads(result.stdout)] == ["chk_tla_task"]
+    assert "environments are not decided" in result.stderr
+    assert "will_migrate is not decided" in result.stderr
+
+
+def test_missing_inputs_fail(planned: Path):
+    """Without readiness.yaml the current statuses are unknown."""
+    (planned / "data" / "TST" / "readiness.yaml").unlink()
+    result = readiness(planned)
+    assert result.exit_code == 1
+    assert "readiness.yaml: missing" in result.output
