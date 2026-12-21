@@ -260,6 +260,11 @@ def _only_missing(e: SchemaViolation) -> bool:
     return any(all(map(_only_missing, errors)) for errors in branches.values())
 
 
+def validate_answers(did: str, answers: dict[str, dict], schema: Any) -> None:
+    """Raise PlanError listing every answer field that violates the decision type's catalog `schema`."""
+    _validate_items(did, {}, answers, schema)
+
+
 def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dict], schema: Any) -> None:
     """Raise PlanError listing every item field that violates `schema`; a non-mapping schema checks nothing.
 

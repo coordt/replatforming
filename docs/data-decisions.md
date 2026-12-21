@@ -28,7 +28,7 @@ The terms:
 There is one Decision per file and at most one ticket per Decision:
 the ticket says the Decision must be made and points to the file where it is made.
 A Decision may hold many items, such as one item per config key.
-JSON lets a browser-based decision tool read and write the files natively.
+JSON lets the browser-based decision tool read the files natively.
 Each decision type's item fields are defined by the [catalog](#decision-catalog) in `reference/`.
 
 Each file has the standard `meta` section and two maps keyed by item ID.
@@ -260,9 +260,17 @@ The crosswalk and external user identity items feed `authorization.identity_cros
 and `authorization.external_user_identity` in `target_state`.
 See [Target identity and authorization](data-target-state.md#target-identity-and-authorization).
 
-The decision tool is a basic HTML page.
-The user opens a decision file, reviews the items, and downloads an updated file to replace it.
-The page needs no server and changes only `answers`.
+The decision tool is a basic HTML page that `rp-schema decisions [--port N]` serves on `127.0.0.1`.
+The user picks a decision file, enters their name once, and reviews the items.
+The page shows each item's [status](#item-status) and the catalog `question`.
+It builds its inputs from the catalog `schema`, and the server writes the file in place.
+The user can accept a suggestion, change an answer's fields, confirm a `stale` answer,
+answer an `open` item that has no recommended values, and add an item by hand.
+An `obsolete` answer stays as a record and cannot be changed or deleted.
+The server records `decided_by` from the name entered and `fingerprint` from the planner's `fingerprint`,
+checks the answer against the catalog `schema`, and refuses to write an invalid one.
+It changes only `answers` and refuses to write if the file changed on disk after the page loaded it.
+It accepts only requests from its own page, and only files under `data/<tla>/decisions/`.
 If the target-state agent ran in the meantime, its next run rewrites `suggestions` and status is derived again,
 so nothing is lost.
 An answer counts only once the file is committed,

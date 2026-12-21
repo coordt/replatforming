@@ -1,4 +1,4 @@
-"""`rp-schema check|migrate|generate|lineage|plan|target-state|tickets|ticket|tasks` (ADR 0020).
+"""`rp-schema check|migrate|generate|lineage|plan|target-state|tickets|ticket|tasks|decisions` (ADR 0020).
 
 Run through `uv run --project tools/rp-schema`.
 """
@@ -10,6 +10,7 @@ import click
 from pydantic import ValidationError
 
 from .checks import check_bindings
+from .decision_tool import make_server
 from .docs import docs_problems
 from .extract import ExtractError, extract
 from .gate import gate
@@ -210,6 +211,21 @@ def target_state_cmd(tla: str, check: bool, root: Path) -> None:
         )
     if (check and changed) or oscillating:
         raise click.exceptions.Exit(1)
+
+
+@cli.command("decisions")
+@click.option("--port", type=int, default=8765, show_default=True, help="Local port; 0 picks a free one.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
+def decisions_cmd(port: int, root: Path) -> None:
+    """Serve the decision tool on 127.0.0.1: review items and write `answers` into data/<tla>/decisions/."""
+    httpd = make_server(root, port)
+    click.echo(f"Decision tool at http://127.0.0.1:{httpd.server_address[1]}/ (Ctrl-C to stop)")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
 
 
 @cli.command("gate")
