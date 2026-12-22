@@ -586,13 +586,10 @@ def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) 
     if isinstance(stores, list):
         # a store is in the target environment that ends its item ID; one that ends in none stays in every slice
         stores = [s for s in stores if (suffix := s["item"].rsplit(".", 1)[-1]) == env or suffix not in envs]
-    if layer == "infrastructure" and stores is not None:
+    if layer != "application" and stores is not None:
         fields["data_storage"] = stores
-    elif layer == "provisioned":
-        if isinstance(stores, list):
-            fields["data_storage"] = stores
-        if "authorization" in dump:
-            fields["authorization"] = dump["authorization"]
+    if layer == "provisioned" and "authorization" in dump:
+        fields["authorization"] = dump["authorization"]
     out = _cut(fields, TargetState, "", _Cut(env, others, tid))
     if layer == "provisioned":
         _keep_provisioned(out)
@@ -612,19 +609,33 @@ def _drop_provisioned(out: dict, layer: str) -> None:
 
 
 def _keep_provisioned(out: dict) -> None:
-    """Narrow `data_storage` and `authorization` to the provisioned values, dropping each when it has none."""
-    audiences = {
-        e: {"audience": t["audience"]} for e, t in _tokens(out).items() if isinstance(t, dict) and "audience" in t
-    }
-    out.pop("authorization", None)
-    if audiences:
-        out["authorization"] = {"token_contract": {"by_environment": audiences}}
+    """Narrow `data_storage` and `authorization` to the provisioned values, dropping each when it has none.
+
+    A level still pending as a whole (`pending_decision`, say) is kept as it is, so the slice stays unsettled.
+    """
+    if (auth := _audiences(out.pop("authorization", None))) is not None:
+        out["authorization"] = auth
     stores = out.pop("data_storage", None)
-    keys = ("name", "item", "deployed_endpoint")
-    if isinstance(stores, list) and (
-        deployed := [{k: s[k] for k in keys} for s in stores if "deployed_endpoint" in s]
-    ):
-        out["data_storage"] = deployed
+    if isinstance(stores, list):
+        keys = ("name", "item", "deployed_endpoint")
+        stores = [{k: s[k] for k in keys} for s in stores if "deployed_endpoint" in s] or None
+    if stores is not None:
+        out["data_storage"] = stores
+
+
+def _audiences(auth: Any) -> Any:
+    """`authorization` narrowed to each environment's token `audience`; None when there is none to have."""
+    if not isinstance(auth, dict):
+        return auth
+    contract = auth.get("token_contract")
+    if not isinstance(contract, dict):
+        return None if contract is None else {"token_contract": contract}
+    envs = {
+        e: {"audience": t["audience"]} if isinstance(t, dict) else t
+        for e, t in _tokens({"authorization": auth}).items()
+        if not isinstance(t, dict) or "audience" in t
+    }
+    return {"token_contract": {"by_environment": envs}} if envs else None
 
 
 def _tokens(sliced: dict) -> dict:

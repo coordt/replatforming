@@ -19,6 +19,7 @@ meta:
   fingerprints:
     infrastructure.DEV: 3a91c0e2
     infrastructure.PROD: 5d2e7f10
+    provisioned.DEV: 9b40d6a1
     application.DEV.reponame1: 71d4b8fa
     application.DEV.reponame2: c05e19b3
     # ...one entry per layer and environment, and per repository for the application layer

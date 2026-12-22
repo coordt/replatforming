@@ -1265,7 +1265,7 @@ def test_pending_endpoint_holds_back_provisioned_readers_of_its_environment_only
     assert node(p, "infra(DEV)").status == "planned"
 
 
-def test_splitting_data_storage_adds_no_feed_to_the_application_layer():
+def test_a_proposed_data_storage_decision_holds_back_infrastructure_and_provisioned_only():
     """A Decision feeding data_storage and flows holds back infrastructure and provisioned readers only."""
     d = {"id": "data_storage", "feeds": ["data_storage.disposition", "flows"]}
     p = run(
@@ -1370,18 +1370,18 @@ APP_CONFIG = {
 def real_plan(value, status="not_started", recorded=False, previous=None):
     """`catalog_plan` with `value` pending in UAT (or recorded) and `app_config_migration` triggered."""
 
-    def got(done):
+    def recorded_or_pending(done):
         return done if recorded and value else "pending_task_result"
 
     by_env = {e: {"issuer": "i", "audience": "aud", "tenant": "t"} for e in ("DEV", "UAT")}
     target = {"flows": {"DEV": [], "UAT": []}}
     stores = []
     if value == "flows":
-        target["flows"]["UAT"] = got([])
+        target["flows"]["UAT"] = recorded_or_pending([])
     elif value == "audience":
-        by_env["UAT"]["audience"] = got("aud")
+        by_env["UAT"]["audience"] = recorded_or_pending("aud")
     else:
-        stores = [store("UAT", got(ENDPOINT))]
+        stores = [store("UAT", recorded_or_pending(ENDPOINT))]
     target["authorization"] = {"token_contract": AUTH["token_contract"] | {"by_environment": by_env}}
     return catalog_plan(status, stores, previous, decisions=APP_CONFIG, **target)[0]
 
@@ -1437,16 +1437,31 @@ def test_slices_put_flows_audience_and_endpoints_in_provisioned_only():
     assert "flows" not in s["infrastructure.UAT"]
 
 
-def test_a_missing_environment_key_holds_back_the_layer_that_holds_the_map():
+@pytest.mark.parametrize(
+    ("target", "waiting", "planned"),
+    [({"flows": {"UAT": []}}, "prov", "app"), ({"runtime_profile": {"UAT": {}}}, "app", "prov")],
+)
+def test_a_missing_environment_key_holds_back_the_layer_that_holds_the_map(target, waiting, planned):
     """`flows` is provisioned; `runtime_profile` is application."""
     results = {c: {e: {"status": "not_started"} for e in ("DEV", "UAT")} for c in ("chk_app", "chk_prov")}
     tasks = {
         "app": task(scope="environment", reads=["application"]),
         "prov": task(scope="environment", reads=["provisioned"]),
     }
-    p = run(tasks, results=results, flows={"UAT": []})
-    assert node(p, "prov(DEV)").status == "waiting_on_inputs"
-    assert node(p, "app(DEV)").status == "planned"
-    p = run(tasks, results=results, runtime_profile={"UAT": {}})
-    assert node(p, "app(DEV)").status == "waiting_on_inputs"
-    assert node(p, "prov(DEV)").status == "planned"
+    p = run(tasks, results=results, **target)
+    assert node(p, f"{waiting}(DEV)").status == "waiting_on_inputs"
+    assert node(p, f"{planned}(DEV)").status == "planned"
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        {"authorization": "pending_decision"},
+        {"authorization": {"token_contract": "pending_decision"}},
+        {"data_storage": "pending_decision"},
+    ],
+)
+def test_an_undecided_source_of_a_provisioned_value_leaves_the_slice_unsettled(target):
+    """The value isn't waiting on a task result, so the gate must not pass the layer."""
+    s = slices(TargetState.model_validate(TARGET | target))
+    assert "pending_decision" in json.dumps(s["provisioned.DEV"])

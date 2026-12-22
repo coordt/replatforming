@@ -303,9 +303,11 @@ def test_each_layer_is_reported_per_environment(tmp_path):
 
 
 def test_the_provisioned_layer_passes_with_only_task_results_pending(tmp_path):
-    """No store or integration to decide, every check done, and `flows` still waiting on the deployment."""
+    """No store or integration to decide, every check done, and `flows` and `audience` still pending."""
+    contract = {"token_type": "access_token", "allowed_callers": ["caller"], "required_roles": ["read"]}
     root = tla_repo(
         tmp_path,
+        token_contract=answered(**{"token_contract.TST": contract}),
         target_platform=answered(**{"target_platform.TST": PLATFORM}),
         will_migrate=answered(
             **{
@@ -339,7 +341,7 @@ def test_the_provisioned_layer_passes_with_only_task_results_pending(tmp_path):
     (tla / "readiness.yaml").write_text(yaml.safe_dump({"meta": {"schema_version": 1}, "checks": checks}))
     run = CliRunner().invoke(cli, ["target-state", "tst", "--root", str(root)])
     assert run.exit_code == 0, run.output
-    assert "pending_task_result" in (tla / "target_state.yaml").read_text()
+    assert "audience: pending_task_result" in (tla / "target_state.yaml").read_text()
     result = gate(root, "tst")
     for env in ("DEV", "PROD"):
         assert f"tst: provisioned {env}: pass" in result.output, result.output
