@@ -62,7 +62,7 @@ tasks:
     requires: [tla_access]
 
   inventory_configuration:
-    duration_days: 1
+    duration_days: 0.5
     scope: tla
     group: discovery
     executor: {skill: investigation/inventory-configuration.md}
@@ -80,7 +80,7 @@ tasks:
     requires: [tla_access]
 
   inventory_dependencies:
-    duration_days: 1
+    duration_days: 0.5
     scope: tla
     group: discovery
     executor: {skill: investigation/inventory-dependencies.md}
@@ -89,7 +89,7 @@ tasks:
     requires: [tla_access]
 
   inventory_java:
-    duration_days: 1
+    duration_days: 0.5
     scope: tla
     group: discovery
     executor: {skill: investigation/inventory-java.md}
@@ -98,7 +98,7 @@ tasks:
     requires: [tla_access]
 
   capability_security:
-    duration_days: 1
+    duration_days: 0.5
     scope: tla
     group: discovery
     executor: {skill: investigation/capability-security.md}
@@ -107,7 +107,7 @@ tasks:
     requires: [tla_access]
 
   capability_directory_lookup:
-    duration_days: 1
+    duration_days: 0.5
     scope: tla
     group: discovery
     executor: {skill: investigation/capability-directory-lookup.md}
@@ -116,7 +116,7 @@ tasks:
     requires: [tla_access]
 
   capability_data_access:
-    duration_days: 1
+    duration_days: 0.5
     scope: tla
     group: discovery
     executor: {skill: investigation/capability-data-access.md}
@@ -197,7 +197,7 @@ tasks:
     requires: [tla_access, inventory_configuration]
 
   policy_exceptions:
-    duration_days: 10
+    duration_days: 5
     scope: tla
     group: governance
     executor: {human: {role: cloud_team, instructions: docs/tasks/policy_exceptions.md}}
@@ -205,7 +205,7 @@ tasks:
     reads: [infrastructure]
 
   azure_subscription:
-    duration_days: 5
+    duration_days: 0.5
     scope: environment
     group: governance
     executor: {human: {role: cloud_team, instructions: docs/tasks/azure_subscription.md}}
@@ -213,7 +213,7 @@ tasks:
     reads: [infrastructure]
 
   isolation_zone:
-    duration_days: 5
+    duration_days: 0.5
     scope: environment
     group: governance
     executor: {human: {role: cloud_team, instructions: docs/tasks/isolation_zone.md}}
@@ -222,7 +222,7 @@ tasks:
     requires: [azure_subscription]
 
   firewall_requests:
-    duration_days: 10
+    duration_days: 5
     scope: environment
     group: firewall
     executor: {human: {role: network_team, instructions: docs/tasks/firewall_requests.md}}
@@ -231,7 +231,7 @@ tasks:
     requires: [infrastructure_deployed]
 
   identity_egress:
-    duration_days: 10
+    duration_days: 5
     scope: environment
     group: firewall
     executor: {human: {role: network_team, instructions: docs/tasks/identity_egress.md}}
@@ -312,7 +312,7 @@ tasks:
     requires: [okta_onboarding]
 
   infrastructure_repo:
-    duration_days: 1
+    duration_days: 0.5
     scope: tla
     group: infrastructure
     executor: {human: {role: app_team, instructions: docs/tasks/infrastructure_repo.md}}
@@ -321,7 +321,7 @@ tasks:
     requires: [tla_access]
 
   infrastructure_scaffold:
-    duration_days: 2
+    duration_days: 0.5
     scope: tla
     group: infrastructure
     executor: {skill: transformations/infrastructure_scaffold.md}
@@ -332,7 +332,7 @@ tasks:
 
   # Before migrate_secrets: after it, the chain would hold every data store move until each environment has its secrets.
   data_store_pipelines:
-    duration_days: 3
+    duration_days: 0.5
     scope: tla
     group: data_stores
     executor: {skill: transformations/data_store_pipelines.md}
@@ -342,7 +342,7 @@ tasks:
     changes_repository: infrastructure
 
   migrate_secrets:
-    duration_days: 2
+    duration_days: 0.5
     scope: environment
     group: infrastructure
     executor: {skill: transformations/migrate_secrets.md}
@@ -352,7 +352,7 @@ tasks:
     changes_repository: infrastructure
 
   app_config_migration:
-    duration_days: 1.5
+    duration_days: 0.5
     scope: environment
     group: infrastructure
     executor: {skill: transformations/app_config_migration.md}
@@ -362,7 +362,7 @@ tasks:
     changes_repository: infrastructure
 
   infrastructure_deployed:
-    duration_days: 3
+    duration_days: 0.5
     scope: environment
     group: infrastructure
     executor: {human: {role: app_team, instructions: docs/tasks/infrastructure_deployed.md}}
@@ -382,7 +382,7 @@ tasks:
     changes_repository: application
 
   java17_upgrade:
-    duration_days: 5
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/java17_upgrade.md}
@@ -391,7 +391,7 @@ tasks:
     changes_repository: application
 
   config_management:
-    duration_days: 2
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/config_management.md}
@@ -401,7 +401,7 @@ tasks:
     changes_repository: application
 
   secret_management:
-    duration_days: 2
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/secret_management.md}
@@ -411,7 +411,7 @@ tasks:
     changes_repository: application
 
   authz_replacement:
-    duration_days: 5
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/authz_replacement.md}
@@ -420,7 +420,7 @@ tasks:
     changes_repository: application
 
   eureka_replacement:
-    duration_days: 2
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/eureka_replacement.md}
@@ -429,7 +429,7 @@ tasks:
     changes_repository: application
 
   ldap_to_graph:
-    duration_days: 5
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/ldap_to_graph.md}
@@ -438,7 +438,7 @@ tasks:
     changes_repository: application
 
   logging_update:
-    duration_days: 1
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/logging_update.md}
@@ -447,7 +447,7 @@ tasks:
     changes_repository: application
 
   probes_update:
-    duration_days: 1
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/probes_update.md}
@@ -456,7 +456,7 @@ tasks:
     changes_repository: application
 
   java21_upgrade:
-    duration_days: 3
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/java21_upgrade.md}
@@ -466,7 +466,7 @@ tasks:
     changes_repository: application
 
   dependency_upgrade:
-    duration_days: 3
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/dependency_upgrade.md}
@@ -475,7 +475,7 @@ tasks:
     changes_repository: application
 
   repository_layout:
-    duration_days: 1
+    duration_days: 0.5
     scope: repository
     group: app_modernization
     executor: {skill: transformations/repository_layout.md}
@@ -485,7 +485,7 @@ tasks:
 
   # Before helm_values: after it, the chain would hold the schema until every environment's infrastructure is deployed.
   data_store_schema:
-    duration_days: 3
+    duration_days: 0.5
     scope: repository
     group: data_stores
     executor: {skill: transformations/data_store_schema.md}
@@ -495,7 +495,7 @@ tasks:
     changes_repository: application
 
   helm_values:
-    duration_days: 1
+    duration_days: 0.5
     scope: environment_repository
     group: app_modernization
     executor: {skill: transformations/helm_values.md}
@@ -504,7 +504,7 @@ tasks:
     changes_repository: application
 
   data_store_assessment:
-    duration_days: 10
+    duration_days: 5
     scope: tla
     group: data_stores
     executor: {human: {role: database_team, instructions: docs/tasks/data_store_assessment.md}}
@@ -540,7 +540,7 @@ tasks:
     requires: [platform_onboarding, entra_onboarding]
 
   permit_to_build:
-    duration_days: 10
+    duration_days: 0.5
     scope: tla
     group: ckp
     executor: {human: {role: app_team, instructions: docs/tasks/permit_to_build.md}}
@@ -575,7 +575,7 @@ tasks:
     requires: [platform_onboarding, idm_groups]
 
   tufin_request:
-    duration_days: 10
+    duration_days: 5
     scope: environment
     group: ckp
     executor: {human: {role: network_team, instructions: docs/tasks/tufin_request.md}}
@@ -584,7 +584,7 @@ tasks:
     requires: [platform_onboarding]
 
   dynatrace_onboarding:
-    duration_days: 3
+    duration_days: 1
     scope: environment
     group: ckp
     executor: {human: {role: platform_team, instructions: docs/tasks/dynatrace_onboarding.md}}
