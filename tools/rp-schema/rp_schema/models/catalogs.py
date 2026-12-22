@@ -90,7 +90,7 @@ class Task(Model):
     changes_repository: Opt[Literal["application", "infrastructure"]] = Field(
         default=None, description="The repository a transformation changes; places it in a transformation chain."
     )
-    reads: list[Literal["infrastructure", "application"]] = Field(
+    reads: list[Literal["infrastructure", "application", "provisioned"]] = Field(
         default_factory=list, description="The layers whose slices its nodes read. None by default."
     )
 

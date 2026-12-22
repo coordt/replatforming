@@ -18,8 +18,12 @@ SKILL = {"skill": "skills/entra.md"}
 HUMAN = {"human": {"role": "platform", "instructions": "docs/tasks/h.md"}}
 TASKS = {
     # entra_onboarding sources each environment's audience, so its slices leave the audience out.
-    "entra_onboarding": {"scope": "environment", "reads": ["application"], "executor": SKILL},
-    "other": {"scope": "environment", "reads": ["application"], "executor": SKILL},  # DEV audience unsettled
+    "entra_onboarding": {"scope": "environment", "reads": ["application", "provisioned"], "executor": SKILL},
+    "other": {
+        "scope": "environment",
+        "reads": ["application", "provisioned"],
+        "executor": SKILL,
+    },  # DEV audience unsettled
     "h": {"scope": "tla", "executor": HUMAN, "requires": ["entra_onboarding"]},
     "c": {"scope": "tla", "executor": SKILL},  # its check is done
     "gone": {"scope": "tla", "executor": SKILL},  # leaves the catalog, so it is withdrawn
@@ -126,7 +130,7 @@ def test_spec_fields(root):
         "executor": SKILL,
     }
     assert "repository" not in spec and "n" not in spec
-    assert [s["name"] for s in spec["slices"]] == ["application.UAT.repo1"]
+    assert [s["name"] for s in spec["slices"]] == ["application.UAT.repo1", "provisioned.UAT"]
 
 
 def test_slice_fingerprints_equal_the_plans(root):

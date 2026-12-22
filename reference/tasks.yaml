@@ -3,7 +3,7 @@
 #
 # Entry fields: scope, group, executor (skill or human {role, instructions}), trigger (always,
 # {applies_when: ...} or capability_outcome), requires (task id, {task, when} or {transformations: application}),
-# environments_in_order, changes_repository, reads (the layers, infrastructure and application, whose
+# environments_in_order, changes_repository, reads (the layers, infrastructure, application and provisioned, whose
 # slices its nodes read; [] reads none).
 #
 # groups: task group id -> title, in display order. A group is a display label,
@@ -199,7 +199,7 @@ tasks:
     group: firewall
     executor: {human: {role: network_team, instructions: docs/tasks/firewall_requests.md}}
     trigger: always
-    reads: [infrastructure, application]
+    reads: [infrastructure, application, provisioned]
     requires: [infrastructure_deployed]
 
   identity_egress:
@@ -423,7 +423,7 @@ tasks:
     group: app_modernization
     executor: {skill: transformations/helm_values.md}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
-    reads: [application]
+    reads: [application, provisioned]
     changes_repository: application
 
   platform_onboarding:
@@ -477,7 +477,7 @@ tasks:
     group: ckp
     executor: {human: {role: network_team, instructions: docs/tasks/tufin_request.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
-    reads: [infrastructure, application]
+    reads: [infrastructure, application, provisioned]
     requires: [platform_onboarding]
 
   dynatrace_onboarding:
@@ -493,7 +493,7 @@ tasks:
     group: apim
     executor: {human: {role: api_team, instructions: docs/tasks/apim_onboarding.md}}
     trigger: always
-    reads: [infrastructure, application]
+    reads: [infrastructure, application, provisioned]
     requires: [infrastructure_deployed, certificates]
 
   directory_test_identities:
@@ -508,7 +508,7 @@ tasks:
     group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/app_deploy_ckp.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
-    reads: [infrastructure, application]
+    reads: [infrastructure, application, provisioned]
     requires:
       - infrastructure_deployed
       - platform_onboarding
@@ -524,7 +524,7 @@ tasks:
     group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/app_deploy_aca.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
-    reads: [infrastructure, application]
+    reads: [infrastructure, application, provisioned]
     requires:
       - infrastructure_deployed
       - platform_onboarding
@@ -539,7 +539,7 @@ tasks:
     group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/app_verify_ckp.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
-    reads: [application]
+    reads: [application, provisioned]
     requires: [app_deploy_ckp]
     environments_in_order: true
 
@@ -548,6 +548,6 @@ tasks:
     group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/app_verify_aca.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
-    reads: [application]
+    reads: [application, provisioned]
     requires: [app_deploy_aca]
     environments_in_order: true

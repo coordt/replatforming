@@ -173,15 +173,16 @@ It also has the target-only `storage`, `autoscaling` and `by_region` fields.
 ## Slices and fingerprints
 
 A **slice** is one [layer](#layers) cut by environment and, in the application layer, by repository.
-Each environment has one infrastructure slice, named `infrastructure.<environment>`,
-and one application slice per repository, named `application.<environment>.<repository>`.
+Each environment has one infrastructure slice, named `infrastructure.<environment>`, one provisioned slice,
+named `provisioned.<environment>`, and one application slice per repository,
+named `application.<environment>.<repository>`.
 A slice covers the fields of its layer, limited to that environment and repository,
 so a change in one environment's infrastructure does not change another environment's fingerprints.
 A `data_storage` record belongs to the target environment that ends its `item` ID, not to its `source_environment`,
 which two target environments can share.
 A record whose `item` ends in no target environment is in every environment's slices.
 The TLA-level fields `target_platform`, `environments`, `environment_mapping`, and `regions` are in no layer.
-They belong to every slice, infrastructure or application.
+They belong to every slice, of every layer.
 `meta` is in no layer either: it holds the fingerprints of the slices.
 The target-state agent writes each slice's fingerprint to `meta.fingerprints` on every run.
 Tickets copy the fingerprints of the slices they read,
@@ -214,20 +215,28 @@ Every run uses the current `reference/`, so a rule or catalog change applies on 
 
 ## Layers
 
-The target state has two layers per environment.
+The target state has three layers per environment.
 Each layer is tracked and gated separately, see the [phase gate](data-phase-gate.md#gate-scope).
 
 - **Infrastructure layer:** `infrastructure_repos`, `isolation_zone_repo`, `on_prem_access_required`, `infrastructure`,
   `data_storage`, `networks`, `workload_identity`, and `key_vault_secrets`.
 - **Application layer:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`,
-  `flows`, `authorization`, `runtime_profile`, and `deployment`.
+  `authorization`, `runtime_profile`, and `deployment`.
+- **Provisioned layer:** the values that can't be known until an environment's infrastructure
+  or app registration exists, and the values derived from them: `flows`,
+  each `authorization.token_contract.by_environment.<environment>.audience`, and the `name`, `item`,
+  and `deployed_endpoint` of each store that has a `deployed_endpoint`.
 
-`data_storage` is split between them, because `deployed_endpoint` is a result of building the infrastructure,
-not an input to it.
-The infrastructure layer has the records without `deployed_endpoint`.
-The application layer has only the `name`, `item`, and `deployed_endpoint` of each store that has a `deployed_endpoint`.
-So a pending endpoint holds back readers of its environment's application slices.
-A `proposed` `data_storage` Decision holds back application readers too, because it also feeds `flows`.
+`data_storage` and `authorization` are split.
+The infrastructure layer has the `data_storage` records without `deployed_endpoint`.
+The application layer has `authorization` without `audience`; `issuer` and `tenant` stay in it.
+
+A task waits for the provisioned values, and fingerprints them, only if its `reads` names `provisioned`.
+So a pending `flows`, `audience`, or `deployed_endpoint` holds back readers of its environment's provisioned slice,
+and no other task.
+No repository-scoped task reads the layer, because it would then wait for every environment.
+A `proposed` `data_storage` Decision holds back readers of the infrastructure and provisioned layers,
+and an `integrations` Decision, readers of the application and provisioned layers, because both also feed `flows`.
 
 Environments are ordered by `target_state.environments`.
 `app_deploy_ckp`, `app_deploy_aca`, `firewall_requests`, `identity_egress`,
@@ -245,7 +254,7 @@ and extraction writes the [`infrastructure_deployed` task result](data-task-resu
 That result is the only source of the migrated data store endpoints that `flows` needs,
 and it confirms the `tla_info.deployed_networks` entries for `networks`.
 Until it has an entry for the target environment, `flows` for that environment is `pending_task_result`,
-and the rest of the application layer is computed as usual.
+and the application layer is computed as usual.
 
 ## Network and Naming
 
