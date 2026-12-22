@@ -2,6 +2,11 @@
 # status, fingerprints) is in docs/data-decisions.md. This file owns what each decision type asks.
 #
 # Entry fields (the `trigger:` key is the decision trigger):
+#   duration_days: required. Elapsed working days from when the work is ready to start until it is done,
+#               including waiting on other teams, human review and merge. Not active effort. One number covers
+#               every environment and repository. A positive multiple of 0.5. It includes turning discovery
+#               evidence into current_state, which no task covers yet. The planner ignores it.
+#               The values are unreviewed drafts.
 #   question
 #   trigger:
 #     for_each:    data path whose members each get an item, or `tla` for one item per TLA.
@@ -39,6 +44,7 @@ meta:
 
 decisions:
   will_migrate:
+    duration_days: 3
     question: Which existing app repos are we migrating?
     trigger:
       for_each: tla_info.application_repos as repository
@@ -69,6 +75,7 @@ decisions:
         check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
 
   target_platform:
+    duration_days: 5
     question: To which Azure platform are we migrating, and with which environments?
     trigger:
       for_each: tla
@@ -104,6 +111,7 @@ decisions:
         check: Each environment_mapping value is `new` or a name in current_state.environments.
 
   business_unit:
+    duration_days: 3
     question: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
     trigger:
       for_each: tla
@@ -125,6 +133,7 @@ decisions:
         check: business_unit_abbr is a key under ckp_cluster in reference/networks.yaml.
 
   ckp_cluster:
+    duration_days: 3
     question: Which cluster, hostnames, and namespace does the application use in each environment?
     trigger:
       for_each: target_platform.environments as environment
@@ -159,6 +168,7 @@ decisions:
         check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
 
   config:
+    duration_days: 5
     question: What is this config key, and where does it go on the target platform?
     trigger:
       for_each: current_state.repositories.{repository}.config_items as name
@@ -223,6 +233,7 @@ decisions:
         check: Every current_state config record of a migrating repository has an item.
 
   capability_disposition:
+    duration_days: 5
     question: What happens to each capability the TLA's code has?
     trigger:
       for_each: current_state.repositories.{repository}.capabilities.capability as capability
@@ -250,6 +261,7 @@ decisions:
     checks: []
 
   ldap_attributes:
+    duration_days: 4
     question: How does each consumed LDAP attribute reach the target application?
     trigger:
       for_each: current_state.repositories.{repository}.ldap_lookups.*.attributes_consumed as attribute
@@ -281,6 +293,7 @@ decisions:
         check: Every attribute in a lookup's attributes_consumed has an item.
 
   graph_access:
+    duration_days: 3
     question: How do we call Microsoft Graph, and with which permissions?
     trigger:
       for_each: tla
@@ -318,6 +331,7 @@ decisions:
         check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
 
   app_roles:
+    duration_days: 5
     question: Which App Role replaces each OES authorization path?
     trigger:
       for_each: current_state.repositories.{repository}.authorization.oes_resource_url_map as oes_path
@@ -353,6 +367,7 @@ decisions:
         check: The same oes_path in two repositories has the same app_role.
 
   token_contract:
+    duration_days: 4
     question: What token does this application's API accept?
     trigger:
       for_each: tla
@@ -390,6 +405,7 @@ decisions:
     notes: APIM enforces only this contract. authorization.apim_policies is computed from it and needs no decision.
 
   identity_crosswalk:
+    duration_days: 5
     # Incomplete. Kept minimal; see docs/data-deferred.md.
     question: How does the old directory key map to oid plus tid?
     trigger:
@@ -414,6 +430,7 @@ decisions:
     checks: []
 
   external_user_identity:
+    duration_days: 4
     # Incomplete. Kept minimal; see docs/data-deferred.md. The provider is always Okta, so it is not a field.
     question: How are external users identified?
     trigger:
@@ -433,6 +450,7 @@ decisions:
     checks: []
 
   infrastructure_configurations:
+    duration_days: 3
     question: Which infrastructure configurations do we need?
     trigger:
       for_each: tla x infrastructure-configurations.yaml#configurations as configuration
@@ -464,6 +482,7 @@ decisions:
         check: aks is needed exactly when target_platform is ckp, and aca exactly when it is aca.
 
   runtime_profile:
+    duration_days: 4
     question: How do we size each repository in each environment?
     trigger:
       for_each: target_platform.environments as environment x current_state.repositories as repository
@@ -506,6 +525,7 @@ decisions:
         check: Every by_region key is in target_state.regions.
 
   deployment:
+    duration_days: 4
     question: How is each repository's PCF deployment configuration expressed as Kubernetes workloads?
     trigger:
       for_each: target_platform.environments as environment x current_state.repositories as repository
@@ -604,6 +624,7 @@ decisions:
         check: No two workloads in one repository (across the item) share a name.
 
   data_storage:
+    duration_days: 10
     question: >
       Where does each data store go, and how does its data move? Support the answer with files under evidence/ that
       cover, for each store: business criticality, RTO and RPO, tolerated downtime, data volume and growth, workload
@@ -644,6 +665,7 @@ decisions:
     checks: []
 
   integrations:
+    duration_days: 5
     question: Which integrations do we keep, reroute, or retire?
     trigger:
       for_each: current_state.integrations as name

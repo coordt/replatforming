@@ -37,6 +37,19 @@ def validate[M: BaseModel](model: type[M], value: Any) -> tuple[M | None, str | 
         return None, "; ".join(f"{'.'.join(map(str, x['loc'])) or 'value'}: {x['msg']}" for x in e.errors())
 
 
+def _duration_problems(file: str, entries: dict) -> list[str]:
+    """Every mapping entry's `duration_days` is a positive multiple of 0.5 (absent reads as null)."""
+    problems = []
+    for key, entry in entries.items():
+        if not isinstance(entry, dict):
+            continue  # reported by the entry's own check
+        v = entry.get("duration_days")
+        # `v * 2 % 1` is nan for inf, and does not overflow on a huge int
+        if isinstance(v, bool) or not isinstance(v, int | float) or not (v > 0 and v * 2 % 1 == 0):
+            problems.append(f"{file}: {key}.duration_days: must be a positive multiple of 0.5, not {v!r}")
+    return problems
+
+
 def _checks(reference: Path) -> tuple[list[ReadinessCheck], list[str]]:
     """The valid readiness checks, and the problems of the rest."""
     path = reference / "readiness-checks.yaml"
@@ -163,13 +176,14 @@ def check_tasks(reference: Path) -> list[str]:
     checks, problems = _checks(reference)
     decisions = decision_items(reference)
     decision_requires, more = _decision_requires(decisions)
-    problems += more
+    problems += more + _duration_problems("decisions.yaml", decisions)
     templates, more = _item_templates(decisions)
     problems += more
     if not (reference / "tasks.yaml").exists():
         return problems
     raw, tasks, groups, more = _tasks(reference)
     problems += more + _group_problems(raw, tasks, groups) + _trigger_problems(tasks, templates)
+    problems += _duration_problems("tasks.yaml", raw)
     ids = {k for k in raw if isinstance(k, str)}
     edges: dict[str, list[str]] = {}
 
