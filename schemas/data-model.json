@@ -2020,7 +2020,7 @@
             }
           ],
           "default": null,
-          "description": "The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed in the target environment that `source_environment` maps to. Absent for a kept store.",
+          "description": "The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed in the target environment that ends `item`. Absent for a kept store.",
           "title": "Deployed Endpoint",
           "x-origin": {
             "note": "The entry keyed by the store's `name`.",

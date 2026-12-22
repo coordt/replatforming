@@ -61,8 +61,8 @@ Each task has:
   the task's node for an environment requires its node for the previous environment in `target_state.environments`.
   Deployment, verification, `entra_onboarding`, `okta_onboarding`, and `infrastructure_deployed` set it.
   Tasks without it run across environments in parallel.
-- **reads:** the [layers](data-target-state.md#layers) its nodes depend on for their content, `infrastructure`,
-  `application`, or both.
+- **reads:** the [layers](data-target-state.md#layers) its nodes depend on for their content: any of `infrastructure`,
+  `application`, and `provisioned`.
   A node reads the [slices](data-target-state.md#slices-and-fingerprints) of those layers for its own environment
   and repository, and for every environment or repository its scope doesn't have:
   `entra_onboarding(DEV)` reading `application` reads `application.DEV.<repository>` for every repository,
@@ -324,7 +324,6 @@ This is the only list of what the docs describe that does not exist yet:
   Until then, the planner counts a Decision as `made` from its items and catalog `schema`, without the catalog `checks`;
   `rp-schema plan` fails on a decided answer that violates its schema;
 - the orchestrator's ticket sync in Ariad ([#123](https://github.com/coordt/replatforming/issues/123));
-- the agent that evaluates the readiness checks ([#186](https://github.com/coordt/replatforming/issues/186));
 - the agent that watches task tickets
   and copies their values to `evidence/tasks/` ([#189](https://github.com/coordt/replatforming/issues/189));
 - whatever writes `data/<tla>/reports/`,

@@ -90,7 +90,7 @@ class Task(Model):
     changes_repository: Opt[Literal["application", "infrastructure"]] = Field(
         default=None, description="The repository a transformation changes; places it in a transformation chain."
     )
-    reads: list[Literal["infrastructure", "application"]] = Field(
+    reads: list[Literal["infrastructure", "application", "provisioned"]] = Field(
         default_factory=list, description="The layers whose slices its nodes read. None by default."
     )
 
@@ -112,7 +112,8 @@ class TaskCatalog(Model):
 class Discovery(Model):
     """How a readiness check finds its answer."""
 
-    performer: Literal["human", "agent"]
+    # `extraction`: `rp-schema extract` derives the result from files under data/<tla>/, with no lookup.
+    performer: Literal["human", "agent", "extraction"]
     source: str
     lookup: str
 

@@ -28,6 +28,7 @@ from rp_schema.planner import (
     load_plan,
     load_tla,
     plan,
+    slices,
 )
 
 REFERENCE = Path(__file__).parents[3] / "reference"
@@ -546,8 +547,8 @@ AUTH = {
 def test_own_task_field_doesnt_hold_back_its_node():
     """entra_onboarding(DEV) sources the DEV audience, so it ignores it; other readers of DEV wait."""
     tasks = {
-        "entra_onboarding": task(scope="environment", reads=["application"]),
-        "other": task(scope="environment", reads=["application"]),
+        "entra_onboarding": task(scope="environment", reads=["application", "provisioned"]),
+        "other": task(scope="environment", reads=["application", "provisioned"]),
     }
     results = {
         c: {"DEV": {"status": "not_started"}, "UAT": {"status": "not_started"}}
@@ -563,7 +564,7 @@ def test_pending_flows_hold_back_only_their_own_environment():
     """DEV flows waiting on a task result don't hold UAT back."""
     results = {"chk_t": {"DEV": {"status": "not_started"}, "UAT": {"status": "not_started"}}}
     flows = {"DEV": "pending_task_result", "UAT": []}
-    p = run({"t": task(scope="environment", reads=["application"])}, results=results, flows=flows)
+    p = run({"t": task(scope="environment", reads=["provisioned"])}, results=results, flows=flows)
     assert node(p, "t(DEV)").status == "waiting_on_inputs"
     assert node(p, "t(UAT)").status == "planned"
 
@@ -572,9 +573,9 @@ def test_pending_flows_hold_back_only_their_own_environment():
 
 
 def by_env_run(**target):
-    """`t(DEV)` and `t(UAT)`, reading both layers, with nothing but the target to hold them back."""
+    """`t(DEV)` and `t(UAT)`, reading every layer, with nothing but the target to hold them back."""
     results = {"chk_t": {"DEV": {"status": "not_started"}, "UAT": {"status": "not_started"}}}
-    tasks = {"t": task(scope="environment", reads=["infrastructure", "application"])}
+    tasks = {"t": task(scope="environment", reads=["infrastructure", "application", "provisioned"])}
     return run(tasks, results=results, **target)
 
 
@@ -1193,3 +1194,274 @@ def test_suggestions_are_not_validated_without_a_usable_schema(schema):
     doc = {"meta": META, "suggestions": {"d.a": {"disposition": "drop"}}, "answers": {}}
     p = run({}, dtypes=[{"id": "d", "schema": schema}], decisions={"d": doc})
     assert node(p, "d").status == "planned"
+
+
+# --- deployed endpoints (#235) ---
+
+
+def store(env, endpoint="pending_task_result", item=None, **fields):
+    """A migrating `orders` store for target environment `env`."""
+    record = {"name": "orders", "source_environment": env, "disposition": "migrate"}
+    record |= {"item": item or f"data_storage.orders.{env}", "deployed_endpoint": endpoint} | fields
+    return {k: v for k, v in record.items() if v is not None}
+
+
+ENDPOINT = {"ip": "10.0.0.1", "ports": [5432]}
+PENDING_STORES = [store("DEV"), store("UAT")]
+
+
+def catalog_plan(status, stores, previous=None, decisions=None, **target):
+    """The real catalog over TARGET with `stores` and `target`, every check `status`: (plan, upstream tasks)."""
+    cats = load_catalogs(REFERENCE)
+    dims = {"tla": [], "environment": [["DEV", "UAT"]], "repository": [["repo1"]]}
+    dims["environment_repository"] = dims["environment"] + dims["repository"]
+    results = {}
+    for check in cats.checks:
+        value = {"status": status}
+        for keys in reversed(dims[check.scope]):
+            value = dict.fromkeys(keys, value)
+        results[check.id] = value
+    data = TlaData(
+        TargetState.model_validate(TARGET | {"data_storage": stores} | target),
+        Readiness.model_validate({"meta": META, "checks": results}),
+        {d: DecisionFile.model_validate((decisions or {}).get(d, EMPTY)) for d in cats.decision_types},
+    )
+    upstream, queue = set(), ["infrastructure_deployed"]
+    while queue:
+        for r in cats.tasks.tasks[queue.pop()].requires:
+            tid = r if isinstance(r, str) else r.task
+            if tid not in upstream:
+                upstream.add(tid)
+                queue.append(tid)
+    readers = {t for t in upstream if "infrastructure" in cats.tasks.tasks[t].reads}
+    return plan(data, cats, previous), readers
+
+
+def test_pending_endpoints_dont_hold_back_the_tasks_that_deploy_them():
+    """infrastructure_deployed records the endpoint, so nothing it requires waits for it."""
+    p, upstream = catalog_plan("not_started", PENDING_STORES)
+    statuses = {str(n): n.status for n in p.nodes if n.task_id in upstream}
+    assert {"infrastructure_scaffold", "isolation_zone(DEV)", "policy_exceptions"} <= statuses.keys()
+    assert set(statuses.values()) == {"planned"}, statuses
+
+
+def test_recording_an_endpoint_creates_no_follow_up_upstream():
+    """The endpoint is a result of the infrastructure, so recording it changes nothing those tasks read."""
+    complete, upstream = catalog_plan("done", PENDING_STORES)
+    recorded, _ = catalog_plan("done", [store("DEV", ENDPOINT), store("UAT", ENDPOINT)], complete)
+    assert not [str(n) for n in recorded.nodes if n.n and n.task_id in upstream]
+
+
+def test_pending_endpoint_holds_back_provisioned_readers_of_its_environment_only():
+    """DEV's pending endpoint says nothing about UAT, and nothing to a reader of another layer."""
+    results = {c: {e: {"status": "not_started"} for e in ("DEV", "UAT")} for c in ("chk_app", "chk_infra")}
+    tasks = {
+        "app": task(scope="environment", reads=["provisioned"]),
+        "infra": task(scope="environment", reads=["infrastructure"]),
+    }
+    p = run(tasks, results=results, data_storage=[store("DEV"), store("UAT", ENDPOINT)])
+    assert node(p, "app(DEV)").status == "waiting_on_inputs"
+    assert node(p, "app(UAT)").status == "planned"
+    assert node(p, "infra(DEV)").status == "planned"
+
+
+def test_a_proposed_data_storage_decision_holds_back_infrastructure_and_provisioned_only():
+    """A Decision feeding data_storage and flows holds back infrastructure and provisioned readers only."""
+    d = {"id": "data_storage", "feeds": ["data_storage.disposition", "flows"]}
+    p = run(
+        {
+            "app": task(reads=["application"]),
+            "infra": task(reads=["infrastructure"]),
+            "prov": task(reads=["provisioned"]),
+        },
+        dtypes=[d],
+        decisions={"data_storage": proposed("data_storage.orders.DEV")},
+        results={c: {"status": "not_started"} for c in ("chk_app", "chk_infra", "chk_prov")},
+    )
+    assert node(p, "app").status == "planned"
+    assert node(p, "infra").status == "waiting_on_inputs"
+    assert node(p, "prov").status == "waiting_on_inputs"
+
+
+def stores_by_slice(stores, **target):
+    """Each slice's `data_storage`, by slice name."""
+    cut = slices(TargetState.model_validate(TARGET | {"data_storage": stores} | target))
+    return {name: s.get("data_storage") for name, s in cut.items()}
+
+
+def test_slices_split_a_store_between_the_layers():
+    """Decided fields go to infrastructure; the endpoint and what identifies the store to provisioned."""
+    kept = store("UAT", None, disposition="keep", destination=ENDPOINT, name="logs", item="data_storage.logs.UAT")
+    s = stores_by_slice([store("DEV", ENDPOINT, target_service="PostgreSQL"), kept])
+    assert s["infrastructure.DEV"] == [
+        {
+            "name": "orders",
+            "source_environment": "DEV",
+            "disposition": "migrate",
+            "target_service": "PostgreSQL",
+            "item": "data_storage.orders.DEV",
+        }
+    ]
+    assert s["application.DEV.repo1"] is None
+    assert s["provisioned.DEV"] == [
+        {"name": "orders", "item": "data_storage.orders.DEV", "deployed_endpoint": ENDPOINT}
+    ]
+    assert [r["name"] for r in s["infrastructure.UAT"]] == ["logs"]
+    assert s["provisioned.UAT"] is None  # no endpoint, so no data_storage at all
+
+
+def test_a_stores_decided_fields_change_only_its_environments_fingerprint():
+    """DEV's store is not in UAT's slices."""
+
+    def prints(service):
+        target = TARGET | {"data_storage": [store("DEV", target_service=service), store("UAT")]}
+        return {n: fingerprint(s) for n, s in slices(TargetState.model_validate(target)).items()}
+
+    before, after = prints("PostgreSQL"), prints("SQL Server")
+    assert {n for n in before if before[n] != after[n]} == {"infrastructure.DEV"}
+
+
+def test_stores_are_cut_by_target_environment_not_current():
+    """Two target environments replace the same current one."""
+    stores = [store("DEV", ENDPOINT), store("QA", ENDPOINT, source_environment="DEV")]
+    empty = {"DEV": [], "QA": []}
+    mapping = {"DEV": "DEV", "QA": "DEV"}
+    s = stores_by_slice(
+        stores,
+        environments=["DEV", "QA"],
+        environment_mapping=mapping,
+        networks=empty,
+        flows=empty,
+        runtime_profile={"DEV": {}, "QA": {}},
+    )
+    for name, records in s.items():
+        layer, env = name.split(".")[:2]
+        expected = None if layer == "application" else [f"data_storage.orders.{env}"]
+        assert (records and [r["item"] for r in records]) == expected, name
+
+
+def test_a_store_of_no_target_environment_is_in_every_slice():
+    """Never silently dropped."""
+    s = stores_by_slice([store("PROD", ENDPOINT)])
+    assert {n for n, records in s.items() if records} == {n for n in s if not n.startswith("application.")}
+    assert len(s) == 6
+
+
+# --- the provisioned layer (#236) ---
+
+
+VALUES = ["flows", "audience", "deployed_endpoint"]
+APP_CONFIG = {
+    "config": decided(
+        **{
+            "config.repo1.k": {
+                "destination": "app_config",
+                "environments": ["UAT"],
+                "repository": "repo1",
+                "name": "k",
+                "target_name": "k",
+                "is_new": False,
+            }
+        }
+    )
+}
+
+
+def real_plan(value, status="not_started", recorded=False, previous=None):
+    """`catalog_plan` with `value` pending in UAT (or recorded) and `app_config_migration` triggered."""
+
+    def recorded_or_pending(done):
+        return done if recorded and value else "pending_task_result"
+
+    by_env = {e: {"issuer": "i", "audience": "aud", "tenant": "t"} for e in ("DEV", "UAT")}
+    target = {"flows": {"DEV": [], "UAT": []}}
+    stores = []
+    if value == "flows":
+        target["flows"]["UAT"] = recorded_or_pending([])
+    elif value == "audience":
+        by_env["UAT"]["audience"] = recorded_or_pending("aud")
+    else:
+        stores = [store("UAT", recorded_or_pending(ENDPOINT))]
+    target["authorization"] = {"token_contract": AUTH["token_contract"] | {"by_environment": by_env}}
+    return catalog_plan(status, stores, previous, decisions=APP_CONFIG, **target)[0]
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_a_pending_provisioned_value_doesnt_hold_back_repository_work(value):
+    """Nor the App Config migration that `config_management` requires."""
+    p = real_plan(value)
+    assert node(p, "mirror_repo(repo1)").status == "planned"
+    assert node(p, "app_config_migration(UAT)").status == "planned"
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_recording_a_provisioned_value_follows_up_only_its_readers(value):
+    """Completed work that doesn't use the value is left alone."""
+    complete = real_plan(value, "done")
+    recorded = real_plan(value, "done", recorded=True, previous=complete)
+    tasks = load_catalogs(REFERENCE).tasks.tasks
+    followed = {n.task_id for n in recorded.nodes if n.n}
+    assert followed
+    assert all("provisioned" in tasks[t].reads for t in followed), followed
+
+
+@pytest.mark.parametrize("value", VALUES)
+def test_a_pending_provisioned_value_holds_back_its_readers_in_its_environment_only(value):
+    """`firewall_requests` needs all three."""
+    p = real_plan(value)
+    assert node(p, "firewall_requests(UAT)").status == "waiting_on_inputs"
+    assert node(p, "firewall_requests(DEV)").status == "planned"
+
+
+def test_no_repository_task_reads_the_provisioned_layer():
+    """It would then wait for every environment."""
+    tasks = load_catalogs(REFERENCE).tasks.tasks
+    assert [t for t, v in tasks.items() if v.scope == "repository" and "provisioned" in v.reads] == []
+
+
+def test_slices_put_flows_audience_and_endpoints_in_provisioned_only():
+    """`issuer` and `tenant` stay in the application layer."""
+    target = TargetState.model_validate(TARGET | {"authorization": AUTH, "data_storage": [store("UAT", ENDPOINT)]})
+    s = slices(target)
+    app = s["application.UAT.repo1"]
+    assert app["authorization"]["token_contract"]["by_environment"] == {"UAT": {"issuer": "i", "tenant": "t"}}
+    assert not {"flows", "data_storage"} & app.keys()
+    prov = s["provisioned.UAT"]
+    assert prov["authorization"] == {"token_contract": {"by_environment": {"UAT": {"audience": "aud"}}}}
+    assert prov["flows"] == {"UAT": []}
+    assert prov["data_storage"] == [
+        {"name": "orders", "item": "data_storage.orders.UAT", "deployed_endpoint": ENDPOINT}
+    ]
+    assert prov["environments"] == ["DEV", "UAT"]
+    assert "application_repos" not in prov
+    assert "flows" not in s["infrastructure.UAT"]
+
+
+@pytest.mark.parametrize(
+    ("target", "waiting", "planned"),
+    [({"flows": {"UAT": []}}, "prov", "app"), ({"runtime_profile": {"UAT": {}}}, "app", "prov")],
+)
+def test_a_missing_environment_key_holds_back_the_layer_that_holds_the_map(target, waiting, planned):
+    """`flows` is provisioned; `runtime_profile` is application."""
+    results = {c: {e: {"status": "not_started"} for e in ("DEV", "UAT")} for c in ("chk_app", "chk_prov")}
+    tasks = {
+        "app": task(scope="environment", reads=["application"]),
+        "prov": task(scope="environment", reads=["provisioned"]),
+    }
+    p = run(tasks, results=results, **target)
+    assert node(p, f"{waiting}(DEV)").status == "waiting_on_inputs"
+    assert node(p, f"{planned}(DEV)").status == "planned"
+
+
+@pytest.mark.parametrize(
+    "target",
+    [
+        {"authorization": "pending_decision"},
+        {"authorization": {"token_contract": "pending_decision"}},
+        {"data_storage": "pending_decision"},
+    ],
+)
+def test_an_undecided_source_of_a_provisioned_value_leaves_the_slice_unsettled(target):
+    """The value isn't waiting on a task result, so the gate must not pass the layer."""
+    s = slices(TargetState.model_validate(TARGET | target))
+    assert "pending_decision" in json.dumps(s["provisioned.DEV"])

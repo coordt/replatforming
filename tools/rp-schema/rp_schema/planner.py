@@ -50,14 +50,16 @@ LAYERS = {
         "retired_config",
         "capabilities",
         "integrations",
-        "flows",
         "authorization",
         "runtime_profile",
         "deployment",
     },
+    # What can't be known until an environment's infrastructure or app registration exists. `_slice` also puts
+    # each token `audience` and each `deployed_endpoint` here, out of `authorization` and `data_storage`.
+    "provisioned": {"flows"},
 }
 COMMON = {"target_platform", "environments", "environment_mapping", "regions"}  # in every slice
-FIELDS = COMMON | LAYERS["infrastructure"] | LAYERS["application"]
+FIELDS = COMMON.union(*LAYERS.values())
 UNSETTLED = {"", "unknown", "pending_decision", "pending_task_result"}
 DONE = {"done", "not_needed"}
 
@@ -111,6 +113,7 @@ def _cut(value: Any, tp: Any, path: str, cut: _Cut) -> Any:
 
     ponytail: a slice is cut by dict keys that name an environment or repository, and by a record's
     `environments` list; records tied to a repository only through `consumers` stay in every slice.
+    `_slice` cuts `data_storage` itself.
     """
     if cut.tid is not None and _owned(path, cut.tid):
         return _DROP
@@ -579,11 +582,72 @@ def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) 
     repos = set(dump.get("application_repos") or {})
     others = frozenset((set(envs) - {env}) | (repos - {repo} if repo else set()))
     fields = {f: dump[f] for f in sorted(LAYERS[layer] | COMMON) if f in dump}
-    return _cut(fields, TargetState, "", _Cut(env, others, tid))
+    stores = dump.get("data_storage")
+    if isinstance(stores, list):
+        # a store is in the target environment that ends its item ID; one that ends in none stays in every slice
+        stores = [s for s in stores if (suffix := s["item"].rsplit(".", 1)[-1]) == env or suffix not in envs]
+    if layer != "application" and stores is not None:
+        fields["data_storage"] = stores
+    if layer == "provisioned" and "authorization" in dump:
+        fields["authorization"] = dump["authorization"]
+    out = _cut(fields, TargetState, "", _Cut(env, others, tid))
+    if layer == "provisioned":
+        _keep_provisioned(out)
+    else:
+        _drop_provisioned(out, layer)
+    return out
+
+
+def _drop_provisioned(out: dict, layer: str) -> None:
+    """Take `deployed_endpoint` out of the infrastructure layer, and `audience` out of the application one."""
+    if layer == "application":
+        for token in _tokens(out).values():
+            if isinstance(token, dict):
+                token.pop("audience", None)
+    elif isinstance(stores := out.get("data_storage"), list):
+        out["data_storage"] = [{k: v for k, v in s.items() if k != "deployed_endpoint"} for s in stores]
+
+
+def _keep_provisioned(out: dict) -> None:
+    """Narrow `data_storage` and `authorization` to the provisioned values, dropping each when it has none.
+
+    A level still pending as a whole (`pending_decision`, say) is kept as it is, so the slice stays unsettled.
+    """
+    if (auth := _audiences(out.pop("authorization", None))) is not None:
+        out["authorization"] = auth
+    stores = out.pop("data_storage", None)
+    if isinstance(stores, list):
+        keys = ("name", "item", "deployed_endpoint")
+        stores = [{k: s[k] for k in keys} for s in stores if "deployed_endpoint" in s] or None
+    if stores is not None:
+        out["data_storage"] = stores
+
+
+def _audiences(auth: Any) -> Any:
+    """`authorization` narrowed to each environment's token `audience`; None when there is none to have."""
+    if not isinstance(auth, dict):
+        return auth
+    contract = auth.get("token_contract")
+    if not isinstance(contract, dict):
+        return None if contract is None else {"token_contract": contract}
+    envs = {
+        e: {"audience": t["audience"]} if isinstance(t, dict) else t
+        for e, t in _tokens({"authorization": auth}).items()
+        if not isinstance(t, dict) or "audience" in t
+    }
+    return {"token_contract": {"by_environment": envs}} if envs else None
+
+
+def _tokens(sliced: dict) -> dict:
+    """A slice's `authorization.token_contract.by_environment`, empty while any level of it is absent or pending."""
+    value: Any = sliced
+    for key in ("authorization", "token_contract", "by_environment"):
+        value = value.get(key) if isinstance(value, dict) else None
+    return value if isinstance(value, dict) else {}
 
 
 def slices(target: TargetState) -> dict[str, dict]:
-    """Every slice of `target` by name (`infrastructure.<env>`, `application.<env>.<repo>`), for `meta.fingerprints`.
+    """Every slice of `target` by name, for `meta.fingerprints`: `<layer>.<env>`, and `application.<env>.<repo>`.
 
     The application layer has a slice per repository decided `will_migrate` true. None while `environments` is pending.
     """
@@ -591,7 +655,11 @@ def slices(target: TargetState) -> dict[str, dict]:
         return {}
     dump = target.model_dump(mode="json", by_alias=True, exclude_none=True)
     migrating = [r for r, v in target.application_repos.items() if v.will_migrate is True]
-    out = {f"infrastructure.{e}": _slice(dump, "infrastructure", e, None, None) for e in target.environments}
+    out = {
+        f"{layer}.{e}": _slice(dump, layer, e, None, None)
+        for layer in ("infrastructure", "provisioned")
+        for e in target.environments
+    }
     for e, r in product(target.environments, migrating):
         out[f"application.{e}.{r}"] = _slice(dump, "application", e, r, None)
     return out

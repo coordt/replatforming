@@ -73,12 +73,19 @@ _Avoid_: Missing mapping, orphan field
 It has an Origin, so it is not itself a Gap, but it can't be filled until the Gap is closed.
 _Avoid_: Transitive Gap, derived Gap
 
-**Layer**: One of the two halves of the target state for one environment, `infrastructure` or `application`.
+**Layer**: One of the three parts of the target state for one environment, `infrastructure`, `application`,
+or `provisioned`.
 Each layer is gated separately.
 _Avoid_: Part, tier, half
 
+**Provisioned layer**: The layer holding the target-state values that can't be known
+until an environment's infrastructure or app registration exists, and the values derived from them: `flows`,
+each token `audience`, and each data store's `deployed_endpoint`.
+A task waits for them only if it reads this layer.
+_Avoid_: Deployed layer, results layer, runtime layer
+
 **Slice**: The fields of one layer for one environment and, in the application layer, one repository,
-named `infrastructure.<environment>` or `application.<environment>.<repository>`.
+named `infrastructure.<environment>`, `provisioned.<environment>`, or `application.<environment>.<repository>`.
 TLA-level fields such as `environments` belong to every slice.
 A slice is the unit a fingerprint covers.
 _Avoid_: Section, part, cell
@@ -145,6 +152,11 @@ whether the work of the one task it names is needed and done,
 such as whether the Isolation Zone exists or a repository builds on Java 17.
 Every task except a decision task is named by at least one (ADR 0023).
 _Avoid_: Check (alone), readiness gate
+
+**Readiness finding**: One observation that answers a readiness check at one scope, with its source and basis,
+stored under `evidence/readiness/`.
+Extraction turns it into the check result.
+_Avoid_: Result, evidence (alone)
 
 **Check result**: A readiness check's investigated status for one scope, recorded in `readiness.yaml`.
 _Avoid_: Readiness, check (alone)
