@@ -349,13 +349,14 @@ See [The transformation contract](flow-transformation.md#the-transformation-cont
 
 ## The schedule chart
 
-`rp-schema schedule [--port N]` serves a read-only Gantt chart of the task and decision catalogs on `127.0.0.1`.
+`rp-schema schedule [--port N]` serves a Gantt chart of the task and decision catalogs on `127.0.0.1`.
 It shows one representative application: one repository, DEV, UAT and PROD in that order, and every optional task on.
 CKP is the default, with a switch for ACA.
 Tasks and decision types raised only for the other platform are left out.
 Each bar lasts its [`duration_days`](#the-task-catalog), and starts when everything it waits for has ended.
 Time is in working days from day 0.
 Editing the catalogs and reloading the page shows the change.
+The page can also [edit them](#editing-from-the-chart).
 
 Rows are grouped by task group, plus "Decisions", and colored by who does the work.
 The critical path is marked, and selecting a bar lists what it waits for and why.
@@ -373,6 +374,30 @@ They are never written to `plan.yaml`:
   or for `capability_disposition` when its trigger is `capability_outcome`.
 - **Deployed value:** a task that reads `provisioned` waits for `infrastructure_deployed`
   and `entra_onboarding` in the same environment.
+
+### Editing from the chart
+
+Select a bar to edit its task or decision type:
+
+- `duration_days`.
+- Plain `requires` entries: add or remove task ids.
+  A decision type is never offered ([decision tasks](#decision-tasks)).
+
+A change applies to the catalog entry, so to every environment's node of it.
+
+Everything else is read-only and shows why: conditional `requires`, the `transformations` selector,
+`environments_in_order`, transformation chains, a decision type's derived `requires`,
+and the waits that exist only in the chart.
+
+A change redraws the chart and shows the total length before and after.
+Nothing is written until **Save**.
+**Discard** drops the unsaved changes.
+Save writes `reference/tasks.yaml` and `reference/decisions.yaml`, changing only the edited values;
+review them as a normal git diff and pull request.
+Save writes nothing, and shows the reason, when `rp-schema check` would reject the result, such as a cycle,
+or when either file changed on disk after the page loaded it.
+An entry that shares a `requires` list through a YAML anchor gets its own list when edited;
+the others keep the shared one.
 
 ## What is not built yet
 
