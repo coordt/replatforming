@@ -30,6 +30,7 @@ A human or an agent does each one.
 A **transformation** is an agent-run task that makes a change;
 an **investigation** is an agent-run task that only reads; every other task is a human task.
 `reference/tasks.yaml` is the only list of task ids other than [decision tasks](#decision-tasks).
+To add, change or remove one, run the `task-catalog` skill (`.claude/skills/task-catalog/SKILL.md`).
 Each task has:
 
 - **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
