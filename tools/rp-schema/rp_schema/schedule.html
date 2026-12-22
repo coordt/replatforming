@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schedule chart</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--alt:#f6f8fa;--fg:#191919;--mut:#59636e;--bd:#d1d9e0;--acc:#0969da;
+ --c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647}
+@media (prefers-color-scheme:dark){:root{--bg:#191919;--alt:#222;--fg:#efefef;--mut:#9c9c9c;--bd:#3d444d;--acc:#4493f8;
+ --c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263}}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+header{padding:10px 16px;border-bottom:1px solid var(--bd)}
+h1{font-size:18px;margin:0 16px 0 0;display:inline}
+header label{margin-right:12px}
+select{font:inherit}
+.note{color:var(--mut);margin:4px 0}
+#legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0;list-style:none}
+.sw{display:inline-block;width:16px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;align-items:start}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}}
+main{padding:8px 16px}
+aside{position:sticky;top:0;max-height:100vh;overflow:auto;padding:8px 16px;border-left:1px solid var(--bd);box-sizing:border-box}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+.row{display:grid;grid-template-columns:min(330px,45%) minmax(0,1fr);gap:8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--bd);
+ background:none;color:inherit;font:inherit;text-align:left;padding:2px 0;cursor:pointer}
+.row:hover,.row.needed{background:var(--alt)}
+.row[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:-2px}
+.row:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.name{overflow-wrap:anywhere}
+.meta{display:block;color:var(--mut);font-size:11px}
+.track{position:relative;height:16px}
+.bar{position:absolute;top:2px;height:12px;min-width:3px;border-radius:3px}
+.critical .bar{top:0;height:12px;border:2px solid var(--fg)}
+.critical .name strong::before{content:"\25B2  "}
+.axis{display:grid;grid-template-columns:min(330px,45%) minmax(0,1fr);gap:8px;color:var(--mut);font-size:11px}
+.axis div:last-child{position:relative;height:16px}
+.axis span{position:absolute;transform:translateX(-50%)}
+.waits button{border:0;background:none;color:var(--acc);font:inherit;padding:0;cursor:pointer;text-decoration:underline}
+.waits li{margin-bottom:6px}
+#error{white-space:pre-wrap;color:var(--c8);font-weight:600}
+[hidden]{display:none!important}
+</style></head><body>
+<header>
+ <h1>Schedule chart</h1>
+ <label>Platform <select id="platform"><option value="ckp">CKP</option><option value="aca">ACA</option></select></label>
+ <label>Environment <select id="env"><option value="">All</option></select></label>
+ <strong id="total" aria-live="polite"></strong>
+ <p class="note">All durations are unreviewed draft estimates. Time is in working days from day 0, for one repository
+  in DEV, UAT and PROD with every optional task on. &#9650; and a heavy outline mark the critical path.</p>
+ <ul id="legend" aria-label="Who does the work"></ul>
+</header>
+<div id="error" role="alert"></div>
+<div class="wrap">
+ <main><div class="axis" aria-hidden="true"><div>Task, who, start to end day</div><div id="axis"></div></div><div id="chart"></div></main>
+ <aside aria-live="polite" id="panel"></aside>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
+const closed=new Set();  // collapsed group ids, kept across platform switches
+let data,selected=null,colors={};
+
+// Each kind of worker gets a hue; past eight, the hues repeat striped. The row also names the worker.
+function paint(who){
+  const all=[...new Set(data.bars.map(b=>b.who))].sort();
+  colors=Object.fromEntries(all.map((w,i)=>{
+    const c=`var(--c${i%8+1})`;
+    return [w,i<8?c:`repeating-linear-gradient(135deg,${c} 0 3px,transparent 3px 5px)`];
+  }));
+  $("legend").replaceChildren(...all.map(w=>{const s=el("span",{className:"sw"});s.style.background=colors[w];return el("li",{},s,w);}));
+}
+const label=b=>b.task+(b.environment?` (${b.environment})`:"");
+const days=n=>`${n} working day${n===1?"":"s"}`;
+
+function row(b){
+  const bar=el("span",{className:"bar"});
+  bar.style.left=`${b.start/data.total*100}%`;bar.style.width=`${b.duration/data.total*100}%`;bar.style.background=colors[b.who];
+  const r=el("button",{type:"button",className:"row"+(b.critical?" critical":""),title:`${label(b)}: day ${b.start} to ${b.end}`},
+    el("span",{className:"name"},el("strong",{textContent:label(b)}),
+      el("span",{className:"meta",textContent:`${b.who} · day ${b.start} to ${b.end}${b.critical?" · critical":""}`})),
+    el("span",{className:"track"},bar));
+  r.dataset.id=b.id;r.setAttribute("aria-pressed","false");r.onclick=()=>select(b.id);
+  return r;
+}
+function draw(){
+  const env=$("env").value;
+  $("chart").replaceChildren(...Object.entries(data.groups).map(([gid,title])=>{
+    const bars=data.bars.filter(b=>b.group===gid&&(!env||!b.environment||b.environment===env));
+    if(!bars.length)return "";
+    const d=el("details",{open:!closed.has(gid)},el("summary",{textContent:`${title} (${bars.length})`}),...bars.map(row));
+    d.ontoggle=()=>d.open?closed.delete(gid):closed.add(gid);
+    return d;
+  }));
+  const step=Math.max(1,Math.ceil(data.total/8/5))*5;
+  const ticks=[];for(let t=0;t<=data.total;t+=step)ticks.push(t);
+  $("axis").replaceChildren(...ticks.map(t=>{const s=el("span",{textContent:t});s.style.left=`${t/data.total*100}%`;return s;}));
+  mark();
+}
+function mark(){
+  const b=data.bars.find(x=>x.id===selected),needed=new Set(b?b.waits.map(w=>w.id):[]);
+  for(const r of $("chart").querySelectorAll(".row")){
+    r.classList.toggle("needed",needed.has(r.dataset.id));
+    r.setAttribute("aria-pressed",String(r.dataset.id===selected));
+  }
+  if(!b){$("panel").replaceChildren(el("p",{textContent:"Select a bar to see its duration, start, end and what it waits for."}));return;}
+  const byId=Object.fromEntries(data.bars.map(x=>[x.id,x]));
+  const waits=b.waits.map(w=>{
+    const go=el("button",{type:"button",textContent:label(byId[w.id])});go.onclick=()=>select(w.id,true);
+    return el("li",{},go,` ends day ${byId[w.id].end}`,el("span",{className:"meta",textContent:w.reasons.join("; ")}));
+  });
+  $("panel").replaceChildren(el("h2",{textContent:label(b)}),
+    el("p",{textContent:`${b.who}. Duration ${days(b.duration)}. Starts day ${b.start}, ends day ${b.end}. ${b.critical?"On the critical path.":"Not on the critical path."}`}),
+    el("h3",{textContent:`Waits for (${waits.length})`}),waits.length?el("ul",{className:"waits"},...waits):el("p",{textContent:"Nothing. It can start on day 0."}));
+}
+// `jump` opens the target's section and focuses its row, for links in the panel.
+function select(id,jump){
+  selected=id;mark();
+  if(!jump)return;
+  const r=$("chart").querySelector(`[data-id="${CSS.escape(id)}"]`);
+  if(!r){$("env").value="";draw();return select(id,jump);}
+  r.closest("details").open=true;r.focus();
+}
+async function load(){
+  $("error").textContent="";
+  try{
+    const res=await fetch(`/api/schedule?platform=${$("platform").value}`),body=await res.json();
+    if(!res.ok)throw new Error(body.error);
+    data=body;
+  }catch(e){
+    $("error").textContent=e.message;$("chart").replaceChildren();$("panel").replaceChildren();$("total").textContent="";return;
+  }
+  if(!data.bars.some(b=>b.id===selected))selected=null;
+  const env=$("env").value,envs=[...new Set(data.bars.map(b=>b.environment).filter(Boolean))];
+  $("env").replaceChildren(el("option",{value:"",textContent:"All"}),...envs.map(e=>el("option",{value:e,textContent:e})));
+  $("env").value=env;
+  $("total").textContent=`Total: ${days(data.total)}, ${data.bars.length} bars`;
+  paint();draw();
+}
+$("platform").onchange=load;$("env").onchange=draw;
+load();
+</script></body></html>
