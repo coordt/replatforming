@@ -27,5 +27,5 @@ uv run --project tools/rp-schema rp-schema schedule [--port N]
 - `lineage`: write the Lineage map explorer to `build/lineage.html`;
   `lineage apply` applies Origin choices from a patch.
 - `tasks`: write the task catalog explorer to `build/tasks.html`.
-- `schedule`: serve the catalogs as a Gantt chart on 127.0.0.1
+- `schedule`: serve the catalogs as a Gantt chart on 127.0.0.1, where durations and `requires` can be edited
   (see [the schedule chart](../../docs/flow-planning.md#the-schedule-chart)).
