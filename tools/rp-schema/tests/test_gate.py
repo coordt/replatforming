@@ -11,9 +11,11 @@ import yaml
 from click.testing import CliRunner
 
 from rp_schema import checks as checks_module
+from rp_schema import gate as gate_module
 from rp_schema.checks import CHECKS, check_bindings, run_checks
 from rp_schema.cli import cli
 from rp_schema.gate import detail_problem, evidence_problems, readiness_problems, unsettled_paths
+from rp_schema.gate import gate as gate_report
 from rp_schema.models import DecisionFile
 from rp_schema.models.catalogs import ReadinessCheck
 from rp_schema.models.readiness import CheckResult
@@ -302,7 +304,7 @@ def test_each_layer_is_reported_per_environment(tmp_path):
     assert "will_migrate is proposed" in result.output
 
 
-def test_the_provisioned_layer_passes_with_only_task_results_pending(tmp_path):
+def passing_tla(tmp_path):
     """No store or integration to decide, every check done, and `flows` and `audience` still pending."""
     contract = {"token_type": "access_token", "allowed_callers": ["caller"], "required_roles": ["read"]}
     root = tla_repo(
@@ -341,10 +343,57 @@ def test_the_provisioned_layer_passes_with_only_task_results_pending(tmp_path):
     (tla / "readiness.yaml").write_text(yaml.safe_dump({"meta": {"schema_version": 1}, "checks": checks}))
     run = CliRunner().invoke(cli, ["target-state", "tst", "--root", str(root)])
     assert run.exit_code == 0, run.output
-    assert "audience: pending_task_result" in (tla / "target_state.yaml").read_text()
+    return root
+
+
+def sections(root):
+    """The gate's report for `tst`: failure lines by section."""
+    return dict(gate_report(root, "tst", load_catalogs(root / "reference")))
+
+
+def test_the_provisioned_layer_passes_with_only_task_results_pending(tmp_path):
+    root = passing_tla(tmp_path)
+    assert "audience: pending_task_result" in (root / "data" / "tst" / "target_state.yaml").read_text()
     result = gate(root, "tst")
     for env in ("DEV", "PROD"):
         assert f"tst: provisioned {env}: pass" in result.output, result.output
+
+
+def test_a_failing_readiness_check_fails_the_layers_its_task_reads_in_its_environment(tmp_path):
+    root = passing_tla(tmp_path)
+    check = next(c.id for c in CATALOG.checks if c.task == "firewall_requests")
+    path = root / "data" / "tst" / "readiness.yaml"
+    doc = yaml.safe_load(path.read_text())
+    doc["checks"][check] = {"DEV": {"status": "unknown"}, "PROD": {"status": "done"}}
+    path.write_text(yaml.safe_dump(doc))
+    run = CliRunner().invoke(cli, ["target-state", "tst", "--root", str(root)])
+    assert run.exit_code == 0, run.output
+
+    report = sections(root)
+
+    assert report["provisioned DEV"] == [f"{check} [DEV]: status is unknown"]
+    assert report["provisioned PROD"] == []
+
+
+def test_an_unsettled_field_fails_only_its_layer_and_environment(tmp_path, monkeypatch):
+    root = passing_tla(tmp_path)
+    monkeypatch.setattr(gate_module, "slices", lambda _target: {"provisioned.DEV": {"thing": "unknown"}})
+
+    report = sections(root)
+
+    assert report["provisioned DEV"] == ["provisioned.DEV: thing is unsettled"]
+    assert report["provisioned PROD"] == []
+
+
+def test_a_stale_generated_file_fails_every_layer(tmp_path):
+    root = passing_tla(tmp_path)
+    path = root / "data" / "tst" / "target_state.yaml"
+    path.write_text(path.read_text() + "# edited by hand\n")
+
+    report = sections(root)
+
+    for env in ("DEV", "PROD"):
+        assert report[f"provisioned {env}"] == ["target_state.yaml would change; run `rp-schema target-state tst`"]
 
 
 def test_checks_module_registry_is_the_catalog():

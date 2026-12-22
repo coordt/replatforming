@@ -246,6 +246,93 @@ def test_records_failures_missing_integration_and_stale_preflight(env):
         checks.record(env.repo, args)
 
 
+@pytest.mark.parametrize(
+    ("change", "blocker"),
+    [({"integration_exit": 1}, "integration tests exited 1"), ({}, "unit test failures/errors reported")],
+    ids=["integration exit code", "failures in the XML"],
+)
+def test_record_blocks_failing_tests(env, change, blocker):
+    """A non-zero integration exit, or a failure in the XML despite exit 0, blocks the record."""
+    env.prepare()
+    args = env.record_args(env.create_ci("base", failure=not change), "ci-base")
+
+    result = checks.record(env.repo, replace(args, **change))
+
+    assert result["status"] == "blocked"
+    assert blocker in result["blockers"]
+
+
+def test_record_needs_a_ready_preflight_and_a_ci_run(env):
+    """An unsuccessful preflight record or a blank CI run ID is refused."""
+    env.prepare()
+    args = env.record_args(env.create_ci("base"), "ci-base")
+
+    with pytest.raises(ValueError, match="nonempty trusted CI run ID"):
+        checks.record(env.repo, replace(args, ci_run="  "))
+
+    checks.write_result(args.preflight, env.preflight() | {"status": "blocked"})
+    with pytest.raises(ValueError, match="successful preflight record is required"):
+        checks.record(env.repo, args)
+
+
+@pytest.mark.parametrize("tool", ["launcher", "java"])
+def test_preflight_rejects_tools_inside_the_checkout(env, tool):
+    """A correctly named, checksummed launcher or JDK is still refused when the checkout supplies it."""
+    if tool == "launcher":
+        inside = Path(shutil.copy(env.launcher, env.repo / "gradle"))
+        env.config["launcher"] = str(inside)
+    else:
+        home = shutil.copytree(env.config["java_home"], env.repo / "jdk")
+        env.config["java_home"] = str(home)
+    env.save_config()
+
+    with pytest.raises(ValueError, match=r"inside application checkout|outside the application checkout"):
+        env.preflight()
+
+
+def test_record_rejects_evidence_paths_that_leave_the_project(env):
+    """`..`, absolute and symlinked evidence paths are refused even when they name a real file."""
+    env.prepare()
+    args = env.record_args(env.create_ci("base"), "ci-base")
+    outside = env.base / "outside.log"
+    outside.write_text("result\n", encoding="utf-8")
+    (env.repo / "build/ci-evidence/base/link.log").symlink_to(outside)
+
+    for log in ("../outside.log", str(outside)):
+        with pytest.raises(ValueError, match="expected a project-relative file"):
+            checks.record(env.repo, replace(args, build_log=log))
+    with pytest.raises(ValueError, match="symlink in project artifact path"):
+        checks.record(env.repo, replace(args, build_log="build/ci-evidence/base/link.log"))
+
+
+@pytest.mark.parametrize("link", ["out.json", "out.json.tmp"])
+def test_write_result_refuses_symlinked_outputs(tmp_path, link):
+    """Neither the output nor its temporary file is written through a symlink."""
+    victim = tmp_path / "victim"
+    victim.write_text("keep", encoding="utf-8")
+    (tmp_path / link).symlink_to(victim)
+
+    with pytest.raises(ValueError, match="refusing symlink output"):
+        checks.write_result(tmp_path / "out.json", {})
+
+    assert victim.read_text(encoding="utf-8") == "keep"
+
+
+def test_comparison_needs_two_ci_runs_of_one_repository(env):
+    """A run compared with itself is blocked; records of different repositories are refused."""
+    env.prepare()
+    base = checks.record(env.repo, env.record_args(env.create_ci("base"), "ci-base"))
+    base_path, other_path = env.base / "base.json", env.base / "other.json"
+    checks.write_result(base_path, base)
+
+    comparison = checks.compare(env.repo, base_path, base_path)
+    assert comparison["blockers"] == ["baseline and target need distinct trusted CI run identities"]
+
+    checks.write_result(other_path, base | {"repository": "other", "ci_run": "ci-other"})
+    with pytest.raises(ValueError, match="must refer to the same repository"):
+        checks.compare(env.repo, base_path, other_path)
+
+
 def test_record_rejects_zero_tests_and_hash_drift(env):
     """Zero executed tests block, and a changed launcher invalidates the preflight."""
     env.prepare()
