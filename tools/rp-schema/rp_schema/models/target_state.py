@@ -492,7 +492,7 @@ class DataStore(Model):
         default=None,
         description=(
             "The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed "
-            "in the target environment that `source_environment` maps to. Absent for a kept store."
+            "in the target environment that ends `item`. Absent for a kept store."
         ),
         json_schema_extra={
             "x-origin": {

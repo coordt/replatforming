@@ -579,7 +579,22 @@ def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) 
     repos = set(dump.get("application_repos") or {})
     others = frozenset((set(envs) - {env}) | (repos - {repo} if repo else set()))
     fields = {f: dump[f] for f in sorted(LAYERS[layer] | COMMON) if f in dump}
-    return _cut(fields, TargetState, "", _Cut(env, others, tid))
+    stores = dump.get("data_storage")
+    if isinstance(stores, list):
+        # a store is in the target environment that ends its item ID; one that ends in none stays in every slice
+        stores = [s for s in stores if (e := s["item"].rsplit(".", 1)[-1]) == env or e not in envs]
+    if layer == "infrastructure" and stores is not None:
+        fields["data_storage"] = stores
+    out = _cut(fields, TargetState, "", _Cut(env, others, tid))
+    # deployed_endpoint is a result of the infrastructure, so it is in the application layer, not the one building it
+    if layer == "infrastructure" and isinstance(out.get("data_storage"), list):
+        out["data_storage"] = [{k: v for k, v in s.items() if k != "deployed_endpoint"} for s in out["data_storage"]]
+    elif layer == "application" and isinstance(stores, list):
+        cut = _cut({"data_storage": stores}, TargetState, "", _Cut(env, others, tid))["data_storage"]
+        keys = ("name", "item", "deployed_endpoint")
+        if deployed := [{k: s[k] for k in keys} for s in cut if "deployed_endpoint" in s]:
+            out["data_storage"] = deployed
+    return out
 
 
 def slices(target: TargetState) -> dict[str, dict]:

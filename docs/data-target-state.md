@@ -177,6 +177,9 @@ Each environment has one infrastructure slice, named `infrastructure.<environmen
 and one application slice per repository, named `application.<environment>.<repository>`.
 A slice covers the fields of its layer, limited to that environment and repository,
 so a change in one environment's infrastructure does not change another environment's fingerprints.
+A `data_storage` record belongs to the target environment that ends its `item` ID, not to its `source_environment`,
+which two target environments can share.
+A record whose `item` ends in no target environment is in every environment's slices.
 The TLA-level fields `target_platform`, `environments`, `environment_mapping`, and `regions` are in no layer.
 They belong to every slice, infrastructure or application.
 `meta` is in no layer either: it holds the fingerprints of the slices.
@@ -218,6 +221,13 @@ Each layer is tracked and gated separately, see the [phase gate](data-phase-gate
   `data_storage`, `networks`, `workload_identity`, and `key_vault_secrets`.
 - **Application layer:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`,
   `flows`, `authorization`, `runtime_profile`, and `deployment`.
+
+`data_storage` is split between them, because `deployed_endpoint` is a result of building the infrastructure,
+not an input to it.
+The infrastructure layer has the records without `deployed_endpoint`.
+The application layer has only the `name`, `item`, and `deployed_endpoint` of each store that has a `deployed_endpoint`.
+So a pending endpoint holds back readers of its environment's application slices,
+and the `data_storage` Decision feeds the infrastructure layer alone.
 
 Environments are ordered by `target_state.environments`.
 `app_deploy_ckp`, `app_deploy_aca`, `firewall_requests`, `identity_egress`,
