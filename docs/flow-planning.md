@@ -347,6 +347,33 @@ It does not list files or exclusions, because the transformation skill defines w
 Validation criteria also live in the skill.
 See [The transformation contract](flow-transformation.md#the-transformation-contract).
 
+## The schedule chart
+
+`rp-schema schedule [--port N]` serves a read-only Gantt chart of the task and decision catalogs on `127.0.0.1`.
+It shows one representative application: one repository, DEV, UAT and PROD in that order, and every optional task on.
+CKP is the default, with a switch for ACA.
+Tasks and decision types raised only for the other platform are left out.
+Each bar lasts its [`duration_days`](#the-task-catalog), and starts when everything it waits for has ended.
+Time is in working days from day 0.
+Editing the catalogs and reloading the page shows the change.
+
+Rows are grouped by task group, plus "Decisions", and colored by who does the work.
+The critical path is marked, and selecting a bar lists what it waits for and why.
+
+The chart uses the planner's edges, with conditional `requires` entries treated as holding:
+`requires` and the [transformations selector](#the-transformations-selector),
+a decision type's derived and declared `requires`, `environments_in_order`, and the transformation chains.
+Dimensions match as in [Ordering the work](#ordering-the-work).
+
+These waits exist only in the chart.
+They are never written to `plan.yaml`:
+
+- **Decision, by data:** a task waits for every decision type that feeds a layer in its `reads`.
+- **Decision, by trigger:** a task waits for the decision type its `applies_when` names,
+  or for `capability_disposition` when its trigger is `capability_outcome`.
+- **Deployed value:** a task that reads `provisioned` waits for `infrastructure_deployed`
+  and `entra_onboarding` in the same environment.
+
 ## What is not built yet
 
 The task catalog `reference/tasks.yaml`, its `rp-schema check` rules, the `task` of every readiness check,

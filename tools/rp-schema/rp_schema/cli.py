@@ -1,5 +1,6 @@
-"""`rp-schema check|migrate|generate|lineage|plan|target-state|readiness|tickets|ticket|tasks|decisions` (ADR 0020).
+"""The `rp-schema` command line (ADR 0020).
 
+`rp-schema check|migrate|generate|lineage|plan|target-state|readiness|tickets|ticket|tasks|decisions|schedule`.
 Run through `uv run --project tools/rp-schema`.
 """
 
@@ -33,6 +34,10 @@ from .models import (
 from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
 from .readiness import pending
 from .refs_check import check_refs
+from .schedule import schedule
+from .schedule_page import PLATFORMS
+from .schedule_page import load as load_schedule_catalogs
+from .schedule_page import make_server as make_schedule_server
 from .suggestions import ROUNDS
 from .target_state_agent import outputs
 from .task_check import check_tasks
@@ -221,6 +226,27 @@ def decisions_cmd(port: int, root: Path) -> None:
     """Serve the decision tool on 127.0.0.1: review items and write `answers` into data/<tla>/decisions/."""
     httpd = make_server(root, port)
     click.echo(f"Decision tool at http://127.0.0.1:{httpd.server_address[1]}/ (Ctrl-C to stop)")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+
+
+@cli.command("schedule")
+@click.option("--port", type=int, default=8766, show_default=True, help="Local port; 0 picks a free one.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding reference/.")
+def schedule_cmd(port: int, root: Path) -> None:
+    """Serve the catalogs as a Gantt chart on 127.0.0.1 (docs/flow-planning.md); read-only."""
+    try:
+        catalogs = load_schedule_catalogs(root)
+        for platform in PLATFORMS:
+            schedule(catalogs, platform)
+    except PlanError as e:
+        raise click.ClickException(str(e)) from None
+    httpd = make_schedule_server(root, port)
+    click.echo(f"Schedule chart at http://127.0.0.1:{httpd.server_address[1]}/ (Ctrl-C to stop)")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
