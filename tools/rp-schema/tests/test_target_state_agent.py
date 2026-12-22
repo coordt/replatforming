@@ -244,6 +244,8 @@ def test_meta_fingerprints_hold_each_slice_fingerprint(tmp_path):
         "application.PROD.repo1",
         "infrastructure.DEV",
         "infrastructure.PROD",
+        "provisioned.DEV",
+        "provisioned.PROD",
     ]
     assert ts["meta"]["fingerprints"] == expected
 
@@ -751,12 +753,19 @@ def test_an_unknown_mechanism_or_malformed_contract_fails_and_writes_nothing(tmp
 
 
 def test_slices_cut_each_layer_by_environment_and_migrating_repository():
-    """One infrastructure slice per environment, one application slice per environment and migrating repo."""
+    """Infrastructure and provisioned slices per environment, application ones per environment and migrating repo."""
     target = TargetState.model_validate(
         TARGET | {"networks": {"DEV": [], "UAT": [{"name": "corp", "kind": "on_prem", "ranges": ["10.0.0.0/8"]}]}}
     )
     s = slices(target)
-    assert sorted(s) == ["application.DEV.repo1", "application.UAT.repo1", "infrastructure.DEV", "infrastructure.UAT"]
+    assert sorted(s) == [
+        "application.DEV.repo1",
+        "application.UAT.repo1",
+        "infrastructure.DEV",
+        "infrastructure.UAT",
+        "provisioned.DEV",
+        "provisioned.UAT",
+    ]
     assert s["infrastructure.DEV"]["networks"] == {"DEV": []}
     assert "application_repos" not in s["infrastructure.DEV"]
     assert list(s["application.UAT.repo1"]["application_repos"]) == ["repo1"]

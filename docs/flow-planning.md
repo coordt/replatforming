@@ -61,8 +61,8 @@ Each task has:
   the task's node for an environment requires its node for the previous environment in `target_state.environments`.
   Deployment, verification, `entra_onboarding`, `okta_onboarding`, and `infrastructure_deployed` set it.
   Tasks without it run across environments in parallel.
-- **reads:** the [layers](data-target-state.md#layers) its nodes depend on for their content, `infrastructure`,
-  `application`, or both.
+- **reads:** the [layers](data-target-state.md#layers) its nodes depend on for their content: any of `infrastructure`,
+  `application`, and `provisioned`.
   A node reads the [slices](data-target-state.md#slices-and-fingerprints) of those layers for its own environment
   and repository, and for every environment or repository its scope doesn't have:
   `entra_onboarding(DEV)` reading `application` reads `application.DEV.<repository>` for every repository,

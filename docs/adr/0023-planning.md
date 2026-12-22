@@ -32,14 +32,18 @@ Each task has:
 - **environments_in_order:** when true, the task's node for a target environment requires its node for the previous one.
 - **changes_repository:** for a transformation, either `application` (the repository of its node) or `infrastructure`
   (the TLA's infrastructure repository).
-- **reads:** the layers (`infrastructure`, `application`) its nodes depend on for their content.
+- **reads:** the layers (`infrastructure`, `application`, `provisioned`) its nodes depend on for their content.
   A node reads the slices of those layers for its own target environment and repository,
   and for every environment or repository its scope doesn't have.
   A task without `reads` reads no slices.
 
-A value that building the infrastructure produces is not an input to it,
-so a data store's `deployed_endpoint` is in the application layer and its decided fields in the infrastructure layer.
-Otherwise the tasks that deploy the infrastructure would wait for their own result.
+A value that can't be known until an environment's infrastructure
+or app registration exists is not an input to building it, and most application work doesn't need it.
+So `flows`, each token `audience`, and each data store's `deployed_endpoint` are in a third layer, `provisioned`,
+with one slice per environment.
+Only the tasks that use those values name it in `reads`, and no repository-scoped task does.
+Otherwise the tasks that deploy the infrastructure would wait for their own result,
+and repository work would wait until every environment is deployed.
 
 A **transformation** is an agent-run task that makes a change:
 its executor is a `skill` whose parent is a transformation skill.

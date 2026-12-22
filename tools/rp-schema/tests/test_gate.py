@@ -292,9 +292,59 @@ def test_each_layer_is_reported_per_environment(tmp_path):
     root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": PLATFORM}))
     assert CliRunner().invoke(cli, ["target-state", "tst", "--root", str(root)]).exit_code == 0
     result = gate(root, "tst")
-    for layer, env in [("infrastructure", "DEV"), ("application", "DEV"), ("infrastructure", "PROD")]:
+    for layer, env in [
+        ("infrastructure", "DEV"),
+        ("application", "DEV"),
+        ("provisioned", "DEV"),
+        ("provisioned", "PROD"),
+    ]:
         assert f"tst: {layer} {env}: FAIL" in result.output
     assert "will_migrate is proposed" in result.output
+
+
+def test_the_provisioned_layer_passes_with_only_task_results_pending(tmp_path):
+    """No store or integration to decide, every check done, and `flows` and `audience` still pending."""
+    contract = {"token_type": "access_token", "allowed_callers": ["caller"], "required_roles": ["read"]}
+    root = tla_repo(
+        tmp_path,
+        token_contract=answered(**{"token_contract.TST": contract}),
+        target_platform=answered(**{"target_platform.TST": PLATFORM}),
+        will_migrate=answered(
+            **{
+                "will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"},
+                "will_migrate.repo2": {"will_migrate": False, "reason": "retired"},
+            }
+        ),
+    )
+    # unbound catalog checks would fail a layer whatever its values are
+    catalog = root / "reference" / "decisions.yaml"
+    doc = yaml.safe_load(catalog.read_text())
+    for dtype in doc["decisions"].values():
+        dtype.pop("checks", None)
+    catalog.write_text(yaml.safe_dump(doc, sort_keys=False))
+    tla = root / "data" / "tst"
+    for did in CATALOG.decision_types:
+        path = tla / "decisions" / f"{did}.json"
+        if not path.exists():
+            path.write_text('{"meta": {"schema_version": 1}, "suggestions": {}, "answers": {}}')
+    current = yaml.safe_load((tla / "current_state.yaml").read_text())
+    current |= {"data_storage": [], "integrations": []}
+    (tla / "current_state.yaml").write_text(yaml.safe_dump(current))
+    dims = {"tla": [], "environment": [["DEV", "PROD"]], "repository": [["repo1"]]}
+    dims["environment_repository"] = dims["environment"] + dims["repository"]
+    checks = {}
+    for check in CATALOG.checks:
+        value = {"status": "done"}
+        for keys in reversed(dims[check.scope]):
+            value = dict.fromkeys(keys, value)
+        checks[check.id] = value
+    (tla / "readiness.yaml").write_text(yaml.safe_dump({"meta": {"schema_version": 1}, "checks": checks}))
+    run = CliRunner().invoke(cli, ["target-state", "tst", "--root", str(root)])
+    assert run.exit_code == 0, run.output
+    assert "audience: pending_task_result" in (tla / "target_state.yaml").read_text()
+    result = gate(root, "tst")
+    for env in ("DEV", "PROD"):
+        assert f"tst: provisioned {env}: pass" in result.output, result.output
 
 
 def test_checks_module_registry_is_the_catalog():
