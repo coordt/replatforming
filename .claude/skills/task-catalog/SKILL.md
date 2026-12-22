@@ -120,7 +120,11 @@ This branch covers the rest: owner, trigger, group, scope, `reads`, order, condi
    then `git grep -niw` for its plain name (such as "IDM group"), which finds prose that never says the id.
    That covers catalogs, docs, skills, code, tests, task result models (`TASK_RESULTS`) and their Origins.
 2. **Rewire each dependent.**
-   A dependent is every task or decision type whose `requires` names the id.
+   A dependent is every task or decision type whose `requires` names the id,
+   and every task that waits for it through a selector without naming it:
+   `{transformations: application}` selects every `changes_repository: application` task,
+   so for such a task show its waiters (`git grep -n 'transformations: application' reference/tasks.yaml`).
+   A selector needs no rewiring, but the removed task's own prerequisites may need adding to those waiters.
    For each, propose its `requires` without the id and with the removed task's own prerequisites
    (skipping those it already has, keeping each `when`), and get the person's confirmation for that one dependent.
 3. **Say what happens to existing plans:** the next `rp-schema plan` keeps the task's nodes, with their tickets,

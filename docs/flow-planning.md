@@ -254,6 +254,7 @@ an unconditional `requires` needs B's task trigger to be `always` or the same as
 `capability_outcome` triggers are the same when the same capability outcomes name both tasks.
 There is no scope check, because under the expansion rule above no two scopes are incompatible.
 Anything else must carry an edge condition.
+A task that a decision type `requires` needs the trigger `always`.
 The selector is exempt, and the cycle check covers every edge it stands for.
 Plan time is the complete check, because whether one `applies_when` implies another cannot be decided in general.
 

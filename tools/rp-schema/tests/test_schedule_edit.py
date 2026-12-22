@@ -1,48 +1,31 @@
 """Seam: the `rp-schema schedule` page's `/api/preview` and `/api/save`, over a copy of the real catalogs."""
 
 import json
-import shutil
-import threading
 import urllib.error
 import urllib.request
-from pathlib import Path
 
 import pytest
 
-from rp_schema.schedule_page import make_server
 from rp_schema.task_check import check_tasks
 
-ROOT = Path(__file__).parents[3]
-
 
 @pytest.fixture
-def root(tmp_path):
-    """A repo root holding a copy of the real catalogs."""
-    shutil.copytree(ROOT / "reference", tmp_path / "reference")
-    return tmp_path
-
-
-@pytest.fixture
-def call(root):
-    """The running page; `call(route, body)` -> (status, document). No body is a GET."""
-    httpd = make_server(root, 0)
-    threading.Thread(target=lambda: httpd.serve_forever(poll_interval=0.01), daemon=True).start()
+def call(page_url):
+    """`call(route, body)` -> (status, document) against the running page. No body is a GET."""
 
     def send(route, body=None, content_type="application/json"):
-        req = urllib.request.Request(
-            f"http://127.0.0.1:{httpd.server_port}/api/{route}",
+        req = urllib.request.Request(  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
+            f"{page_url}/api/{route}",
             data=None if body is None else json.dumps(body).encode(),
             headers={"Content-Type": content_type},
         )
         try:
-            with urllib.request.urlopen(req) as r:  # ruff: ignore[suspicious-url-open-usage]
+            with urllib.request.urlopen(req) as r:  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
                 return r.status, json.loads(r.read())
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read())
 
-    yield send
-    httpd.shutdown()
-    httpd.server_close()
+    return send
 
 
 def text(root, name):
@@ -189,6 +172,26 @@ def test_a_rejected_save_leaves_both_files_unchanged(call, root, edit, message):
     status, body = save(call, {"will_migrate": {"duration_days": 9}} | edit)
     assert status in {400, 422}, body
     assert message in body["error"]
+    assert both(root) == before
+
+
+def test_save_writes_nothing_when_any_catalog_check_would_reject_the_result(call, root):
+    """Not only the task rules: here a decision catalog rule the schedule never reads."""
+    path = root / "reference" / "decisions.yaml"
+    path.write_text(swapped(text(root, "decisions"), "business_unit", "\n", "\n    sections: []\n"), encoding="utf-8")
+    before = both(root)
+    status, body = save(call, {"tla_access": {"duration_days": 9}})
+    assert status == 422, body
+    assert "sections: renamed to feeds" in body["error"]
+    assert both(root) == before
+
+
+def test_a_decision_cannot_require_a_task_that_may_not_exist(call, root):
+    """`entra_app_roles` exists only with app roles; the planner would fail for a TLA without them."""
+    before = both(root)
+    status, body = save(call, {"business_unit": {"requires": ["entra_app_roles"]}})
+    assert status == 422, body
+    assert "business_unit.requires: entra_app_roles" in body["error"]
     assert both(root) == before
 
 

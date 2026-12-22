@@ -10,9 +10,7 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from .decision_tool import Handler, ToolError
-from .schedule_edit import PLATFORMS, load, preview, save, view
-
-__all__ = ["PLATFORMS", "load", "make_server"]
+from .schedule_edit import PLATFORMS, preview, save, view
 
 PAGE = Path(__file__).with_name("schedule.html")
 
@@ -27,7 +25,7 @@ def _platform(query: str) -> str:
 class ScheduleHandler(Handler):
     """The page's routes, `/` and `/api/{schedule,preview,save}`, behind the Host and Origin checks."""
 
-    def do_GET(self) -> None:  # ruff: ignore[invalid-function-name]
+    def do_GET(self) -> None:  # ruff: ignore[invalid-function-name] - http.server's name
         """Serve the page, or one platform's schedule."""
         url = urlsplit(self.path)
         if url.path == "/":
@@ -40,7 +38,7 @@ class ScheduleHandler(Handler):
 
         return self._run(work)
 
-    def do_POST(self) -> None:  # ruff: ignore[invalid-function-name]
+    def do_POST(self) -> None:  # ruff: ignore[invalid-function-name] - http.server's name
         """Preview or save the page's edits."""
         url = urlsplit(self.path)
 

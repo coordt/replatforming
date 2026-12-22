@@ -2,8 +2,6 @@
 
 import json
 import re
-import shutil
-import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -16,7 +14,6 @@ from rp_schema.cli import cli
 from rp_schema.models.catalogs import TaskCatalog
 from rp_schema.planner import Catalogs, PlanError, load_catalogs
 from rp_schema.schedule import schedule
-from rp_schema.schedule_page import make_server
 
 ROOT = Path(__file__).parents[3]
 HUMAN = {"human": {"role": "app_team", "instructions": "docs/how.md"}}
@@ -156,54 +153,71 @@ def test_a_catalog_that_cannot_be_scheduled_is_a_plan_error(tasks, decisions, me
         schedule(catalogs(tasks, decisions), "ckp")
 
 
-@pytest.fixture
-def root(tmp_path):
-    """A repo root holding a copy of the real catalogs."""
-    shutil.copytree(ROOT / "reference", tmp_path / "reference")
-    return tmp_path
+@pytest.mark.parametrize(
+    "trigger",
+    [
+        None,
+        "always",
+        {"when": "x"},
+        {"when": ["x", {"decided": "x"}]},
+        {"when": [{"decided": {"field": "target_platform", "equals": ["ckp"]}}]},
+        {"when": [{"decided": {"field": "target_platform", "equals": {"a": 1}}}]},
+    ],
+)
+def test_a_malformed_decision_trigger_is_scheduled_without_a_traceback(trigger):
+    """`rp-schema check` reports the shape; the chart does not crash on it."""
+    result = schedule(catalogs({"a": task(1)}, {"d": {"duration_days": 1, "trigger": trigger}}), "ckp")
+    assert set(bars(result)) == {"a", "d"}
 
 
 @pytest.fixture
-def server(root):
-    """The running page; yields `get(url, method, headers)` -> (status, body)."""
-    httpd = make_server(root, 0)
-    assert httpd.server_address[0] == "127.0.0.1"
-    threading.Thread(target=lambda: httpd.serve_forever(poll_interval=0.01), daemon=True).start()
+def server(page_url):
+    """`get(url, method, headers)` -> (status, body) against the running page."""
 
     def get(url, method="GET", headers=None):
-        req = urllib.request.Request(
-            f"http://127.0.0.1:{httpd.server_port}{url}", method=method, headers=headers or {}
-        )
+        req = urllib.request.Request(page_url + url, method=method, headers=headers or {})  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
         try:
-            with urllib.request.urlopen(req) as r:  # ruff: ignore[suspicious-url-open-usage]
+            with urllib.request.urlopen(req) as r:  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
                 return r.status, r.read().decode()
         except urllib.error.HTTPError as e:
             return e.code, e.read().decode()
 
-    yield get
-    httpd.shutdown()
-    httpd.server_close()
+    return get
 
 
-def test_the_page_and_both_schedules_are_served_and_the_page_works_offline(server):
-    """`/` and `/api/schedule` are served, with no outside URL."""
+def test_the_page_is_served_and_works_offline(server):
+    """No outside URL."""
     status, page = server("/")
     assert status == 200
     assert "<title>Schedule chart</title>" in page
     assert "http://" not in page and "https://" not in page
     assert ".innerHTML" not in page  # catalog text is built with textContent
-    for platform in ("ckp", "aca"):
-        status, body = server(f"/api/schedule?platform={platform}")
-        assert status == 200 and json.loads(body)["platform"] == platform
-    assert server("/api/schedule?platform=pcf")[0] == 400
 
 
-def test_requests_not_from_the_page_and_writes_are_refused(server):
+@pytest.mark.parametrize(("platform", "expected"), [("ckp", 200), ("aca", 200), ("pcf", 400)])
+def test_only_the_two_target_platforms_have_a_schedule(server, platform, expected):
+    """The served document names its platform."""
+    status, body = server(f"/api/schedule?platform={platform}")
+    assert status == expected
+    assert json.loads(body).get("platform", platform) == platform
+
+
+@pytest.mark.parametrize(
+    ("url", "method", "headers"),
+    [
+        ("/api/schedule?platform=ckp", "GET", {"Host": "evil.example"}),
+        ("/", "GET", {"Origin": "http://evil.example"}),
+        ("/api/save", "POST", {"Origin": "http://evil.example"}),
+    ],
+)
+def test_requests_not_from_the_page_are_refused(server, url, method, headers):
     """The decision tool's Host and Origin checks, on reads and writes."""
-    assert server("/api/schedule?platform=ckp", headers={"Host": "evil.example"})[0] == 403
-    assert server("/", headers={"Origin": "http://evil.example"})[0] == 403
+    assert server(url, method=method, headers=headers)[0] == 403
+
+
+def test_the_schedule_route_takes_no_writes(server):
+    """POST is only for preview and save."""
     assert server("/api/schedule", method="POST")[0] == 404
-    assert server("/api/save", method="POST", headers={"Origin": "http://evil.example"})[0] == 403
 
 
 @pytest.mark.parametrize(

@@ -18,7 +18,7 @@ from .decision_tool import _WRITE, NAME, ToolError
 from .models.catalogs import ConditionalRequire
 from .planner import Catalogs, PlanError, load_catalogs
 from .schedule import schedule
-from .task_check import _duration_problems, check_tasks
+from .task_check import _duration_problems, check_reference, check_tasks
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -313,7 +313,10 @@ def preview(root: Path, platform: str, body: Any) -> dict:
 
 def save(root: Path, platform: str, body: Any) -> dict:
     """Write the edits to the catalogs, or nothing when `rp-schema check` would reject the result."""
-    with _WRITE, _edited(root, body) as (_, new):
+    with _WRITE, _edited(root, body) as (scratch, new):
+        # the rest of what `rp-schema check` reads; too slow to run on every preview
+        if problems := check_reference(scratch / "reference"):
+            raise ToolError(422, "\n".join(problems))
         temps = {}
         for section, data in new.items():  # both written before either is replaced
             path = root / "reference" / FILES[section]

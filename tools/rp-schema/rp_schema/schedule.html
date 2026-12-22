@@ -62,7 +62,7 @@ const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(t
 const closed=new Set();  // collapsed group ids, kept across platform switches
 let data,selected=null,colors={};
 // Unsaved edits, {id: {duration_days?, requires?}}, over `base`, the last document read from disk.
-let edits={},base=null,request=0;
+let edits={},base=null,request=0,drawn="{}";  // `drawn`: the edits the chart and totals include
 
 // Each kind of worker gets a hue; past eight, the hues repeat striped. The row also names the worker.
 function paint(who){
@@ -83,15 +83,27 @@ function row(b){
     el("span",{className:"name"},el("strong",{textContent:label(b)}),
       el("span",{className:"meta",textContent:`${b.who} · day ${b.start} to ${b.end}${b.critical?" · critical":""}`})),
     el("span",{className:"track"},bar));
-  r.dataset.id=b.id;r.setAttribute("aria-pressed","false");r.onclick=()=>select(b.id);
+  r.dataset.id=b.id;r.dataset.focus=`row:${b.id}`;r.setAttribute("aria-pressed","false");r.onclick=()=>select(b.id);
   return r;
+}
+function group(text,gid){
+  const s=el("summary",{textContent:text});s.dataset.focus=`group:${gid}`;
+  return s;
+}
+// Re-rendering replaces the focused control: focus its successor, or the add list when it is gone.
+function keepFocus(render){
+  const key=document.activeElement?.dataset.focus;
+  render();
+  if(!key||document.activeElement?.dataset.focus===key)return;
+  const next=document.querySelector(`[data-focus="${CSS.escape(key)}"]`)||document.querySelector('[data-focus="add"]');
+  next?.focus({preventScroll:true});
 }
 function draw(){
   const env=$("env").value;
   $("chart").replaceChildren(...Object.entries(data.groups).map(([gid,title])=>{
     const bars=data.bars.filter(b=>b.group===gid&&(!env||!b.environment||b.environment===env));
     if(!bars.length)return "";
-    const d=el("details",{open:!closed.has(gid)},el("summary",{textContent:`${title} (${bars.length})`}),...bars.map(row));
+    const d=el("details",{open:!closed.has(gid)},group(`${title} (${bars.length})`,gid),...bars.map(row));
     d.ontoggle=()=>d.open?closed.delete(gid):closed.add(gid);
     return d;
   }));
@@ -111,15 +123,18 @@ function change(id,key,value){
 function editor(id){
   const input=el("input",{type:"number",min:"0.5",step:"0.5",value:current(id,"duration_days")});
   input.onchange=()=>change(id,"duration_days",Number(input.value));
-  const requires=current(id,"requires");
+  input.dataset.focus="duration";
+  const requires=current(id,"requires");  // handlers read `current` again: the panel may be older than the edits
   const items=requires.map(r=>{
     const x=el("button",{type:"button",textContent:"Remove",ariaLabel:`Remove ${r}`});
-    x.onclick=()=>change(id,"requires",requires.filter(o=>o!==r));
+    x.onclick=()=>change(id,"requires",current(id,"requires").filter(o=>o!==r));
+    x.dataset.focus=`remove:${r}`;
     return el("li",{},r+" ",x);
   });
   const pick=el("select",{ariaLabel:"Add a task to requires"},el("option",{value:"",textContent:"Add a task\u2026"}),
     ...data.choices.filter(c=>c!==id&&!requires.includes(c)).sort().map(c=>el("option",{value:c,textContent:c})));
-  pick.onchange=()=>pick.value&&change(id,"requires",[...requires,pick.value]);
+  pick.onchange=()=>pick.value&&change(id,"requires",[...new Set([...current(id,"requires"),pick.value])]);
+  pick.dataset.focus="add";
   const fixed=base.entries[id].fixed;
   return [el("h3",{textContent:"Edit"}),
     el("p",{},el("label",{},"Duration, working days ",input)),
@@ -141,7 +156,7 @@ function mark(){
   if(!b){$("panel").replaceChildren(el("p",{textContent:"Select a bar to see its duration, start, end and what it waits for, and to edit it."}));return;}
   const byId=Object.fromEntries(data.bars.map(x=>[x.id,x]));
   const waits=b.waits.map(w=>{
-    const go=el("button",{type:"button",textContent:label(byId[w.id])});go.onclick=()=>select(w.id,true);
+    const go=el("button",{type:"button",textContent:label(byId[w.id])});go.onclick=()=>select(w.id,true);go.dataset.focus=`wait:${w.id}`;
     return el("li",{},go,` ends day ${byId[w.id].end}`,
       el("span",{className:"meta",textContent:readOnly(b.task,byId[w.id].task,w.reasons)+w.reasons.join("; ")}));
   });
@@ -169,32 +184,45 @@ async function api(route,body){
   if(!res.ok)throw new Error(doc.error);
   return doc;
 }
-function show(doc){
-  data=doc;
+function show(doc,included){
+  data=doc;drawn=included;
   if(!data.bars.some(b=>b.id===selected))selected=null;
   const env=$("env").value,envs=[...new Set(data.bars.map(b=>b.environment).filter(Boolean))];
   $("env").replaceChildren(el("option",{value:"",textContent:"All"}),...envs.map(e=>el("option",{value:e,textContent:e})));
   $("env").value=env;
   const total=data.before===undefined?days(data.total):`${data.before} before, ${days(data.total)} with your changes`;
   $("total").textContent=`Total: ${total}, ${data.bars.length} bars`;
-  paint();draw();
+  keepFocus(()=>{paint();draw();});
 }
 // Reads from disk when nothing is unsaved; otherwise draws the edits over the version they started from.
-// `saving` writes them. A refusal keeps the edits and the last chart on screen.
+// `saving` writes them, with the page inert so nothing can supersede the answer. A refusal keeps the edits
+// and the last chart, under its own platform.
 async function refresh(saving){
-  const mine=++request,dirty=Object.keys(edits).length;
+  const mine=++request,dirty=Object.keys(edits).length,focused=document.activeElement;
   const route=saving?"save":dirty?"preview":"schedule";
   $("error").textContent="";$("saved").textContent="";pending();
+  document.body.inert=!!saving;
   try{
+    const sent=JSON.stringify(route==="preview"?edits:{});
     const doc=await api(route,route==="schedule"?undefined:{version:base.version,edits});
     if(mine!==request)return;
     if(saving){edits={};pending();$("saved").textContent="Saved. Review the change with git diff.";}
     if(route!=="preview")base=doc;
-    show(doc);
+    show(doc,sent);
   }catch(e){
     if(mine!==request)return;
-    $("error").textContent=e.message;
-    if(data)mark();
+    const notes=[e.message];
+    if(data){
+      if($("platform").value!==data.platform){
+        $("platform").value=data.platform;
+        notes.push(`Still showing ${data.platform.toUpperCase()}.`);
+      }
+      if(JSON.stringify(edits)!==drawn)notes.push("The chart and total do not include your unsaved changes as they are now.");
+      keepFocus(mark);
+    }
+    $("error").textContent=notes.join("\n");
+  }finally{
+    if(saving){document.body.inert=false;focused?.focus();}
   }
 }
 $("platform").onchange=()=>refresh();$("env").onchange=draw;

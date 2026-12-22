@@ -10,13 +10,11 @@ from pathlib import Path
 import click
 from pydantic import ValidationError
 
-from .checks import check_bindings
 from .decision_tool import make_server
 from .docs import docs_problems
 from .extract import ExtractError, extract
 from .gate import gate
 from .lineage_apply import plan_apply, repo_verify, write_and_verify
-from .lineage_check import check_capabilities, check_catalog, check_lineage, decision_items
 from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
 from .migrate.check import check as run_check
@@ -24,7 +22,6 @@ from .migrate.runner import MigrationError, migrate_dataset
 from .models import (
     DOC_MODELS,
     SCHEMA_VERSION,
-    TASK_RESULTS,
     CurrentState,
     PlanFile,
     TargetState,
@@ -35,12 +32,12 @@ from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_pla
 from .readiness import pending
 from .refs_check import check_refs
 from .schedule import schedule
-from .schedule_page import PLATFORMS
-from .schedule_page import load as load_schedule_catalogs
+from .schedule_edit import PLATFORMS
+from .schedule_edit import load as load_schedule_catalogs
 from .schedule_page import make_server as make_schedule_server
 from .suggestions import ROUNDS
 from .target_state_agent import outputs
-from .task_check import check_tasks
+from .task_check import check_reference
 from .task_report import render_html as task_render_html
 from .task_report import task_report
 
@@ -88,15 +85,8 @@ def check_cmd(base: str, root: Path) -> None:
         problems = run_check(root, base=base_from_git(root, base))
     except MigrationError as e:
         problems = [str(e)]
-    if (root / "reference" / "decisions.yaml").exists():
-        problems += check_catalog(CurrentState, TlaInfo, TargetState, root / "reference")
-    if (root / "reference" / "capabilities.yaml").exists():
-        problems += check_capabilities(root / "reference")
-    problems += check_tasks(root / "reference")
-    if (root / "reference" / "decisions.yaml").exists():
-        problems += check_bindings(decision_items(root / "reference"))
+    problems += check_reference(root / "reference")
     problems += check_refs(root)
-    problems += check_lineage(TargetState, CurrentState, TlaInfo, root / "reference", TASK_RESULTS)
     for p in problems:
         click.echo(p, err=True)
     if problems:

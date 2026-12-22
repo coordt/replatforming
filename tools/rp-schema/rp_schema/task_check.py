@@ -12,8 +12,17 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, ValidationError
 
-from .lineage_check import decision_items, find_cycles, task_id_problem, when_requires
-from .models import TASK_RESULTS
+from .checks import check_bindings
+from .lineage_check import (
+    check_capabilities,
+    check_catalog,
+    check_lineage,
+    decision_items,
+    find_cycles,
+    task_id_problem,
+    when_requires,
+)
+from .models import TASK_RESULTS, CurrentState, TargetState, TlaInfo
 from .models.catalogs import AppliesWhen, CatalogMeta, ReadinessCheck, Task, TransformationsRequire
 
 
@@ -170,6 +179,19 @@ def _requires_trigger_problems(tasks: dict[str, Task], transformations: list[tup
     return problems
 
 
+def check_reference(reference: Path) -> list[str]:
+    """Every `rp-schema check` rule that reads the catalogs under `reference/`."""
+    reference = Path(reference)
+    decisions = (reference / "decisions.yaml").exists()
+    problems = check_catalog(CurrentState, TlaInfo, TargetState, reference) if decisions else []
+    if (reference / "capabilities.yaml").exists():
+        problems += check_capabilities(reference)
+    problems += check_tasks(reference)
+    if decisions:
+        problems += check_bindings(decision_items(reference))
+    return problems + check_lineage(TargetState, CurrentState, TlaInfo, reference, TASK_RESULTS)
+
+
 def check_tasks(reference: Path) -> list[str]:
     """Check the task and readiness catalogs, and every task id that `reference/` names."""
     reference = Path(reference)
@@ -208,6 +230,13 @@ def check_tasks(reference: Path) -> list[str]:
         for did, reqs in decision_requires.items()
         for r in reqs
         if (e := task_id_problem(r, ids, decisions))
+    ]
+    # a decision type has a node whatever a TLA's data says, so what it requires must too
+    problems += [
+        f"decisions.yaml: {did}.requires: {r}: not every TLA has this task; its trigger must be `always`"
+        for did, reqs in decision_requires.items()
+        for r in reqs
+        if r in tasks and tasks[r].trigger != "always"
     ]
     for did, d in decisions.items():  # a colliding task id keeps its own edges; the collision is reported
         decided, listed = when_requires(d)

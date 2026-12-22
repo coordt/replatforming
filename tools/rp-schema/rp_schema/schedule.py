@@ -27,7 +27,10 @@ def _other_platform(dtype: dict, platform: str) -> bool:
     when = trigger.get("when") if isinstance(trigger, dict) else None
     decided = [c.get("decided") for c in when if isinstance(c, dict)] if isinstance(when, list) else []
     return any(
-        isinstance(d, dict) and d.get("field") == "target_platform" and d.get("equals") not in {None, platform}
+        isinstance(d, dict)
+        and d.get("field") == "target_platform"
+        and isinstance(equals := d.get("equals"), str)
+        and equals != platform
         for d in decided
     )
 
