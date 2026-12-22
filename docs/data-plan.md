@@ -94,7 +94,7 @@ and the `same_repository` kind in [transformation chains](flow-planning.md#trans
 <a id="edge"></a>
 
 - **node:** Key of the required node, in the same shape as a node's key. It must be a node in the same file, and not the node itself. See [`NodeKey`](data-plan.md#nodekey).
-- **kind:** What produced the edge. `requires` is a `requires` declared in `reference/tasks.yaml`; `environments_in_order` is the task's node for the previous environment; `same_repository` is the previous transformation in a transformation chain; `follow_up` is a follow-up waiting on its predecessor. One of `requires`, `environments_in_order`, `same_repository`, `follow_up`.
+- **kind:** What produced the edge. `requires` is a `requires` declared in `reference/tasks.yaml`, or a decision task's declared or derived `requires`; `environments_in_order` is the task's node for the previous environment; `same_repository` is the previous transformation in a transformation chain; `follow_up` is a follow-up waiting on its predecessor. One of `requires`, `environments_in_order`, `same_repository`, `follow_up`.
 - **when:** Edge condition of a conditional `requires`. Only a `requires` edge may have one. The set is the same one the task catalog's `requires` uses. One of `consumes_secret`, `consumes_app_config_key`, `moves_data_store`. Optional.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->

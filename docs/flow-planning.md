@@ -97,6 +97,8 @@ A task id that is also a decision type id is an error.
   in `decided:` conditions and in the `decisions:` list of `data:` conditions.
   So `capability_disposition`, with `when: [*repo_migrates]`, requires `will_migrate`,
   and `token_contract` requires `app_roles`.
+  Those two also declare `requires`: `capability_disposition` every capability investigation,
+  and `token_contract` `capability_security` and `inventory_configuration`.
   A `data:` condition's prose is never evaluated.
   A `data:` condition can be an "or",
   so an edge only `decisions:` names is skipped when the target Decision is `obsolete`.
@@ -254,7 +256,7 @@ Anything else must carry an edge condition.
 The selector is exempt, and the cycle check covers every edge it stands for.
 Plan time is the complete check, because whether one `applies_when` implies another cannot be decided in general.
 
-![Sample plan DAG for one repository in DEV and UAT: tla_access ahead of the investigation and the repo1 transformation chain, the capability_disposition decision triggering ldap_to_graph, infrastructure and secrets ahead of each deployment, and each verification after its own deployment](images/plan-dag.drawio.svg)
+![Sample plan DAG for one repository in DEV and UAT: tla_access ahead of the investigation and the repo1 transformation chain, the investigation ahead of the capability_disposition decision, that decision triggering ldap_to_graph, infrastructure and secrets ahead of each deployment, and each verification after its own deployment](images/plan-dag.drawio.svg)
 
 ## Readiness and completion
 
