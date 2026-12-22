@@ -1265,8 +1265,8 @@ def test_pending_endpoint_holds_back_application_readers_of_its_environment_only
     assert node(p, "infra(DEV)").status == "planned"
 
 
-def test_proposed_data_storage_decision_doesnt_hold_back_application_readers():
-    """Only an endpoint puts a store in the application layer; the decided fields stay in infrastructure."""
+def test_splitting_data_storage_adds_no_feed_to_the_application_layer():
+    """A Decision feeding only data_storage holds back infrastructure readers alone. The real one also feeds flows."""
     d = {"id": "data_storage", "feeds": ["data_storage.disposition"]}
     p = run(
         {"app": task(reads=["application"]), "infra": task(reads=["infrastructure"])},

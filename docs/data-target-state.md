@@ -226,8 +226,8 @@ Each layer is tracked and gated separately, see the [phase gate](data-phase-gate
 not an input to it.
 The infrastructure layer has the records without `deployed_endpoint`.
 The application layer has only the `name`, `item`, and `deployed_endpoint` of each store that has a `deployed_endpoint`.
-So a pending endpoint holds back readers of its environment's application slices,
-and the `data_storage` Decision feeds the infrastructure layer alone.
+So a pending endpoint holds back readers of its environment's application slices.
+A `proposed` `data_storage` Decision holds back application readers too, because it also feeds `flows`.
 
 Environments are ordered by `target_state.environments`.
 `app_deploy_ckp`, `app_deploy_aca`, `firewall_requests`, `identity_egress`,
@@ -819,7 +819,7 @@ and it is `pending_task_result` until the target environment is deployed.
 - **target_engine_version:** The engine version in the target service. Optional.
 - **migration_approach:** How the data moves. Optional.
 - **destination:** The endpoint of a kept store. Required when `disposition` is `keep`. May be `unknown`. Optional. See [`Destination`](data-decisions.md#destination).
-- **deployed_endpoint:** The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed in the target environment that `source_environment` maps to. Absent for a kept store. Optional. See [`Destination`](data-decisions.md#destination).
+- **deployed_endpoint:** The deployed endpoint of a migrated store. `pending_task_result` until the infrastructure is deployed in the target environment that ends `item`. Absent for a kept store. Optional. See [`Destination`](data-decisions.md#destination).
 - **item:** The decision item ID.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->

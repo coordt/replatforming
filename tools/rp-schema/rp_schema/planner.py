@@ -111,6 +111,7 @@ def _cut(value: Any, tp: Any, path: str, cut: _Cut) -> Any:
 
     ponytail: a slice is cut by dict keys that name an environment or repository, and by a record's
     `environments` list; records tied to a repository only through `consumers` stay in every slice.
+    `_slice` cuts `data_storage` itself.
     """
     if cut.tid is not None and _owned(path, cut.tid):
         return _DROP
@@ -582,7 +583,7 @@ def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) 
     stores = dump.get("data_storage")
     if isinstance(stores, list):
         # a store is in the target environment that ends its item ID; one that ends in none stays in every slice
-        stores = [s for s in stores if (e := s["item"].rsplit(".", 1)[-1]) == env or e not in envs]
+        stores = [s for s in stores if (suffix := s["item"].rsplit(".", 1)[-1]) == env or suffix not in envs]
     if layer == "infrastructure" and stores is not None:
         fields["data_storage"] = stores
     out = _cut(fields, TargetState, "", _Cut(env, others, tid))
