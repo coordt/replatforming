@@ -15,7 +15,8 @@ HUMAN = {"human": {"role": "platform", "instructions": "docs/how.md"}}
 
 def task(**fields):
     """A valid task with fields overridden."""
-    return {"scope": "tla", "group": "g", "executor": SKILL, "trigger": "always"} | fields
+    base = {"scope": "tla", "group": "g", "executor": SKILL, "trigger": "always", "duration_days": 1}
+    return base | fields
 
 
 def groups_of(tasks):
@@ -33,7 +34,7 @@ CHECK = {
     "scope": "environment",
     "discovery": {"performer": "agent", "source": "x", "lookup": "y"},
 }
-DECISION = {"id": "dec", "trigger": {"for_each": "tla", "item_id": "dec.{tla}"}}
+DECISION = {"id": "dec", "duration_days": 1, "trigger": {"for_each": "tla", "item_id": "dec.{tla}"}}
 
 
 def covering(tasks):
@@ -403,7 +404,11 @@ def test_requires_cycle_through_a_decision_type(tmp_path):
 def test_requires_cycle_through_derived_decision_edges(tmp_path, condition):
     """`dec` and `d2` require each other only through `when`."""
     first = {**DECISION, "trigger": {**DECISION["trigger"], "when": [{"data": "prose", "decisions": ["d2"]}]}}
-    second = {"id": "d2", "trigger": {"for_each": "tla", "item_id": "d2.{tla}", "when": [condition]}}
+    second = {
+        "id": "d2",
+        "duration_days": 1,
+        "trigger": {"for_each": "tla", "item_id": "d2.{tla}", "when": [condition]},
+    }
     only(run(tmp_path, {"a": task()}, decisions=[first, second]), "requires cycle", "d2 -> dec -> d2")
 
 
@@ -576,7 +581,7 @@ def test_repo_every_task_states_reads():
 
 def item_decision(did="dec2", item_id="dec2.{tla}.{name}"):
     """See the name."""
-    return {"id": did, "trigger": {"for_each": "tla", "item_id": item_id}}
+    return {"id": did, "duration_days": 1, "trigger": {"for_each": "tla", "item_id": item_id}}
 
 
 def trig(item):
@@ -729,3 +734,44 @@ def test_extraction_performs_only_the_checks_it_can_derive(tmp_path, tid, fields
         assert problems == []
     else:
         only(problems, f"chk_{tid}", "extraction can't derive")
+
+
+# --- duration_days ---
+
+BAD_DURATIONS = {"absent": ..., "null": None, "string": "2", "list": [1], "true": True, "false": False}
+BAD_DURATIONS |= {"zero": 0, "negative": -1, "quarter": 0.25, "uneven": 1.2, "nan": float("nan"), "inf": float("inf")}
+
+
+def with_duration(entry, value):
+    """`entry` with `duration_days` set to `value`, or removed for `...`."""
+    rest = {k: v for k, v in entry.items() if k != "duration_days"}
+    return rest if value is ... else rest | {"duration_days": value}
+
+
+def other_decision(value):
+    """A second decision type with `duration_days` of `value`."""
+    trigger = {"for_each": "tla", "item_id": "other.{tla}"}
+    return with_duration({"id": "other", "trigger": trigger}, value)
+
+
+@pytest.mark.parametrize("value", BAD_DURATIONS.values(), ids=BAD_DURATIONS)
+def test_bad_task_duration_is_reported(tmp_path, value):
+    """A task needs a positive multiple of 0.5."""
+    only(run(tmp_path, {"a": with_duration(task(), value)}), "tasks.yaml: a.duration_days")
+
+
+@pytest.mark.parametrize("value", BAD_DURATIONS.values(), ids=BAD_DURATIONS)
+def test_bad_decision_duration_is_reported(tmp_path, value):
+    """A decision type needs one too, with or without a `tasks.yaml`."""
+    only(run(tmp_path, decisions=[other_decision(value)]), "decisions.yaml: other.duration_days")
+
+
+@pytest.mark.parametrize("value", [0.5, 1, 1.5, 20])
+def test_good_duration_passes(tmp_path, value):
+    """Whole and half days pass, in both catalogs."""
+    assert run(tmp_path, {"a": task(duration_days=value)}, decisions=[other_decision(value)]) == []
+
+
+def test_repo_catalogs_estimate_every_entry():
+    """Every real task and decision type has a `duration_days` that the check accepts."""
+    assert [p for p in check_tasks(REFERENCE) if "duration_days" in p] == []

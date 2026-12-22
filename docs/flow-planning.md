@@ -72,6 +72,14 @@ Each task has:
   and the node is `waiting_on_inputs` while any of them is not [settled](data-target-state.md#slices-and-fingerprints)
   for it.
   A task without `reads` reads no slices.
+- **duration_days:** required; the elapsed working days from when the work is ready to start until it is done,
+  including waiting on other teams, human review and merge.
+  It is not active effort.
+  One number covers every environment and repository.
+  A positive multiple of 0.5.
+  The planner ignores it, so it never reaches `plan.yaml` or a ticket.
+  Every decision type in [`reference/decisions.yaml`](../reference/decisions.yaml) has one too.
+  A decision type's includes turning discovery evidence into `current_state`, which no task covers yet.
 
 `rp-schema check` rejects an unknown task id anywhere one is referenced, a decision type id in a task's `requires`,
 and a cycle in the `requires` graph.

@@ -36,6 +36,14 @@ Each task has:
   A node reads the slices of those layers for its own target environment and repository,
   and for every environment or repository its scope doesn't have.
   A task without `reads` reads no slices.
+- **duration_days:** required, on every task and every decision type:
+  the elapsed working days from when the work is ready to start until it is done, including waiting on other teams,
+  human review and merge.
+  It is not active effort.
+  One number covers every environment and repository.
+  A positive multiple of 0.5.
+  The planner ignores it, so `plan.yaml` and ticket specs don't change with it.
+  A decision type's duration includes turning discovery evidence into `current_state`, which no task covers yet.
 
 A value that can't be known until an environment's infrastructure
 or app registration exists is not an input to building it, and most application work doesn't need it.

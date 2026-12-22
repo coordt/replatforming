@@ -80,6 +80,11 @@ class Task(Model):
     scope: TaskScope = Field(description="What one node of the task covers.")
     group: str = Field(min_length=1, description="Its task group id: a display label, never a phase (ADR 0023).")
     executor: Executor = Field(description="A skill or a human role.")
+    duration_days: Any = Field(
+        default=None,
+        description="Elapsed working days from ready to done: a positive multiple of 0.5. "
+        "Required, as `check_tasks` enforces; the planner ignores it.",
+    )
     trigger: Literal["always", "capability_outcome"] | AppliesWhen = Field(
         description="What decides whether the task has a node."
     )
