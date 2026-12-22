@@ -1,5 +1,6 @@
-"""`rp-schema check|migrate|generate|lineage|plan|target-state|readiness|tickets|ticket|tasks|decisions` (ADR 0020).
+"""The `rp-schema` command line (ADR 0020).
 
+`rp-schema check|migrate|generate|lineage|plan|target-state|readiness|tickets|ticket|tasks|decisions|schedule`.
 Run through `uv run --project tools/rp-schema`.
 """
 
@@ -9,13 +10,11 @@ from pathlib import Path
 import click
 from pydantic import ValidationError
 
-from .checks import check_bindings
 from .decision_tool import make_server
 from .docs import docs_problems
 from .extract import ExtractError, extract
 from .gate import gate
 from .lineage_apply import plan_apply, repo_verify, write_and_verify
-from .lineage_check import check_capabilities, check_catalog, check_lineage, decision_items
 from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
 from .migrate.check import check as run_check
@@ -23,7 +22,6 @@ from .migrate.runner import MigrationError, migrate_dataset
 from .models import (
     DOC_MODELS,
     SCHEMA_VERSION,
-    TASK_RESULTS,
     CurrentState,
     PlanFile,
     TargetState,
@@ -33,9 +31,13 @@ from .models import (
 from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
 from .readiness import pending
 from .refs_check import check_refs
+from .schedule import schedule
+from .schedule_edit import PLATFORMS
+from .schedule_edit import load as load_schedule_catalogs
+from .schedule_page import make_server as make_schedule_server
 from .suggestions import ROUNDS
 from .target_state_agent import outputs
-from .task_check import check_tasks
+from .task_check import check_reference
 from .task_report import render_html as task_render_html
 from .task_report import task_report
 
@@ -83,15 +85,8 @@ def check_cmd(base: str, root: Path) -> None:
         problems = run_check(root, base=base_from_git(root, base))
     except MigrationError as e:
         problems = [str(e)]
-    if (root / "reference" / "decisions.yaml").exists():
-        problems += check_catalog(CurrentState, TlaInfo, TargetState, root / "reference")
-    if (root / "reference" / "capabilities.yaml").exists():
-        problems += check_capabilities(root / "reference")
-    problems += check_tasks(root / "reference")
-    if (root / "reference" / "decisions.yaml").exists():
-        problems += check_bindings(decision_items(root / "reference"))
+    problems += check_reference(root / "reference")
     problems += check_refs(root)
-    problems += check_lineage(TargetState, CurrentState, TlaInfo, root / "reference", TASK_RESULTS)
     for p in problems:
         click.echo(p, err=True)
     if problems:
@@ -221,6 +216,27 @@ def decisions_cmd(port: int, root: Path) -> None:
     """Serve the decision tool on 127.0.0.1: review items and write `answers` into data/<tla>/decisions/."""
     httpd = make_server(root, port)
     click.echo(f"Decision tool at http://127.0.0.1:{httpd.server_address[1]}/ (Ctrl-C to stop)")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+
+
+@cli.command("schedule")
+@click.option("--port", type=int, default=8766, show_default=True, help="Local port; 0 picks a free one.")
+@click.option("--root", type=ROOT, default=repo_root, help="Repo root holding reference/.")
+def schedule_cmd(port: int, root: Path) -> None:
+    """Serve the catalogs as an editable Gantt chart on 127.0.0.1 (docs/flow-planning.md)."""
+    try:
+        catalogs = load_schedule_catalogs(root)
+        for platform in PLATFORMS:
+            schedule(catalogs, platform)
+    except PlanError as e:
+        raise click.ClickException(str(e)) from None
+    httpd = make_schedule_server(root, port)
+    click.echo(f"Schedule chart at http://127.0.0.1:{httpd.server_address[1]}/ (Ctrl-C to stop)")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

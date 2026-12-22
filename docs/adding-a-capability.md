@@ -26,6 +26,8 @@ and its capability investigation.
    `reads: []` and `requires: [tla_access]`, plus `inventory_configuration` when the investigation cites it.
    In `reference/readiness-checks.yaml`, add a `capability_<id>` check with a `question`, `scope: tla`,
    that `task` and `discovery: *investigation_discovery`.
+   In `reference/decisions.yaml`, add the task to the `capability_investigations` list,
+   which is the `requires` of the `config` and `capability_disposition` decision types.
 5. **Name its transformations.**
    List the smallest validatable transformations for each outcome: every target mechanism and `retire`.
    Each list is a set of task ids, ordered by `reference/tasks.yaml` (ADR 0022).

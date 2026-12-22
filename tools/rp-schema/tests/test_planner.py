@@ -276,8 +276,42 @@ def test_malformed_data_condition_decisions_add_no_edges(bad):
 @pytest.mark.parametrize(("source", "target"), [("graph_access", "ldap_attributes"), ("token_contract", "app_roles")])
 def test_repo_catalog_derives_data_condition_edges(source, target):
     """The real catalog's `data:` conditions order their decision tasks."""
-    p = run({}, dtypes=[{"id": k} | v for k, v in load_catalogs(REFERENCE).decision_types.items()])
-    assert (target, "requires", None) in edges(p, source)
+    assert (target, "requires", None) in edges(real_decision_plan(), source)
+
+
+def real_decision_plan():
+    """A plan over the real catalogs with every Decision still to be made."""
+    cats = load_catalogs(REFERENCE)
+    data = TlaData(
+        TargetState.model_validate(TARGET),
+        Readiness.model_validate({"meta": META, "checks": {}}),
+        {k: DecisionFile.model_validate(EMPTY) for k in cats.decision_types},
+    )
+    return plan(data, cats)
+
+
+@pytest.mark.parametrize(
+    ("decision", "investigation"),
+    [
+        ("target_platform", "inventory_configuration"),
+        ("data_storage", "capability_data_access"),
+        ("token_contract", "capability_security"),
+        ("external_user_identity", "capability_security"),
+    ],
+)
+def test_repo_catalog_decision_waits_on_its_investigation(decision, investigation):
+    """A real decision node has a `requires` edge to the investigation that finds its data."""
+    assert (investigation, "requires", None) in edges(real_decision_plan(), decision)
+
+
+@pytest.mark.parametrize("decision", ["capability_disposition", "config"])
+def test_repo_catalog_capability_decisions_wait_on_every_capability_investigation(decision):
+    """Both read which capabilities the code has, so a new capability investigation must be added to both."""
+    investigations = {
+        Path(c["investigation"]).stem.replace("-", "_") for c in load_catalogs(REFERENCE).capabilities.values()
+    }
+    required = {task for task, _, _ in edges(real_decision_plan(), decision)}
+    assert investigations <= required
 
 
 # --- requires edges ---

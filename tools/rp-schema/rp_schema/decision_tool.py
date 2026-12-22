@@ -211,6 +211,19 @@ class Handler(BaseHTTPRequestHandler):
         except (ToolError, PlanError) as e:
             self._send(getattr(e, "status", 500), {"error": str(e)})
 
+    def _json_body(self) -> Any:
+        """A POST's JSON body; ToolError when it is not declared as JSON or does not parse."""
+        if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+            raise ToolError(415, "Content-Type must be application/json")  # a plain form post cannot send it
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            raise ToolError(400, "bad Content-Length") from None
+        try:
+            return json.loads(self.rfile.read(length))
+        except ValueError:
+            raise ToolError(400, "body is not JSON") from None
+
     def do_GET(self) -> None:
         """Serve the page, the file list, or one file's view."""
         url = urlsplit(self.path)
@@ -233,16 +246,7 @@ class Handler(BaseHTTPRequestHandler):
         def work() -> Any:
             if url.path != "/api/file":
                 raise ToolError(404, "not found")
-            if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
-                raise ToolError(415, "Content-Type must be application/json")  # a plain form post cannot send it
-            try:
-                length = int(self.headers.get("Content-Length", 0))
-            except ValueError:
-                raise ToolError(400, "bad Content-Length") from None
-            try:
-                body = json.loads(self.rfile.read(length))
-            except ValueError:
-                raise ToolError(400, "body is not JSON") from None
+            body = self._json_body()
             return save(self.root, parse_qs(url.query), body)
 
         self._run(work)

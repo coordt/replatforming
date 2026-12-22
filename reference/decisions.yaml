@@ -2,6 +2,11 @@
 # status, fingerprints) is in docs/data-decisions.md. This file owns what each decision type asks.
 #
 # Entry fields (the `trigger:` key is the decision trigger):
+#   duration_days: required. Elapsed working days from when the work is ready to start until it is done,
+#               including waiting on other teams, human review and merge. Not active effort. One number covers
+#               every environment and repository. A positive multiple of 0.5. It includes turning discovery
+#               evidence into current_state, which no task covers yet. The planner ignores it.
+#               The values are unreviewed drafts.
 #   question
 #   trigger:
 #     for_each:    data path whose members each get an item, or `tla` for one item per TLA.
@@ -39,6 +44,7 @@ meta:
 
 decisions:
   will_migrate:
+    duration_days: 0.5
     question: Which existing app repos are we migrating?
     trigger:
       for_each: tla_info.application_repos as repository
@@ -69,12 +75,14 @@ decisions:
         check: A repository decided will_migrate false stays in target_state.application_repos with will_migrate false and no mirror_repo_url.
 
   target_platform:
+    duration_days: 0.5
     question: To which Azure platform are we migrating, and with which environments?
     trigger:
       for_each: tla
       when: []
       item_id: target_platform.{tla}
       description: Always raised, once per TLA.
+    requires: [inventory_description, inventory_configuration]
     schema:
       type: object
       required: [target_platform, environments, environment_mapping]
@@ -104,6 +112,7 @@ decisions:
         check: Each environment_mapping value is `new` or a name in current_state.environments.
 
   business_unit:
+    duration_days: 0.5
     question: Which business unit abbreviation do we use for tagging and CKP cluster assignment?
     trigger:
       for_each: tla
@@ -125,6 +134,7 @@ decisions:
         check: business_unit_abbr is a key under ckp_cluster in reference/networks.yaml.
 
   ckp_cluster:
+    duration_days: 0.5
     question: Which cluster, hostnames, and namespace does the application use in each environment?
     trigger:
       for_each: target_platform.environments as environment
@@ -159,6 +169,7 @@ decisions:
         check: ckp_cluster is a candidate in reference/networks.yaml for the decided business_unit_abbr and environment.
 
   config:
+    duration_days: 0.5
     question: What is this config key, and where does it go on the target platform?
     trigger:
       for_each: current_state.repositories.{repository}.config_items as name
@@ -171,6 +182,18 @@ decisions:
         One item per discovered config key per repository. The answer spans every environment where
         the key is used. `new` items are added from capability contracts in capabilities.yaml#contracts (see suggestion)
         and by hand, with id config.{repository}.{setting}.
+    requires: &capability_investigations
+      - capability_security
+      - capability_directory_lookup
+      - capability_data_access
+      - capability_edge_routing
+      - capability_service_discovery
+      - capability_configuration_loading
+      - capability_resilience
+      - capability_application_logging
+      - capability_health_reporting
+      - capability_messaging
+      - capability_schema_migration
     schema:
       type: object
       required: [is_new, repository, name, environments, destination]
@@ -223,6 +246,7 @@ decisions:
         check: Every current_state config record of a migrating repository has an item.
 
   capability_disposition:
+    duration_days: 0.5
     question: What happens to each capability the TLA's code has?
     trigger:
       for_each: current_state.repositories.{repository}.capabilities.capability as capability
@@ -231,6 +255,7 @@ decisions:
       description: >
         One item per distinct capability across migrating repositories. The same capability in two
         repositories is one item (ADR 0022).
+    requires: *capability_investigations
     schema:
       type: object
       required: [disposition]
@@ -250,6 +275,7 @@ decisions:
     checks: []
 
   ldap_attributes:
+    duration_days: 0.5
     question: How does each consumed LDAP attribute reach the target application?
     trigger:
       for_each: current_state.repositories.{repository}.ldap_lookups.*.attributes_consumed as attribute
@@ -281,6 +307,7 @@ decisions:
         check: Every attribute in a lookup's attributes_consumed has an item.
 
   graph_access:
+    duration_days: 0.5
     question: How do we call Microsoft Graph, and with which permissions?
     trigger:
       for_each: tla
@@ -318,6 +345,7 @@ decisions:
         check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
 
   app_roles:
+    duration_days: 0.5
     question: Which App Role replaces each OES authorization path?
     trigger:
       for_each: current_state.repositories.{repository}.authorization.oes_resource_url_map as oes_path
@@ -353,6 +381,7 @@ decisions:
         check: The same oes_path in two repositories has the same app_role.
 
   token_contract:
+    duration_days: 0.5
     question: What token does this application's API accept?
     trigger:
       for_each: tla
@@ -366,6 +395,7 @@ decisions:
         One item per TLA. The token version is always 2.0, so it is not decided. issuer, audience, and tenant are
         not decided either: target_state takes tenant from reference/entra-tenants.yaml, audience from the
         entra_onboarding task result, and derives issuer from tenant, per environment.
+    requires: [capability_security, inventory_configuration]
     schema:
       type: object
       required: [token_type, allowed_callers]
@@ -390,6 +420,7 @@ decisions:
     notes: APIM enforces only this contract. authorization.apim_policies is computed from it and needs no decision.
 
   identity_crosswalk:
+    duration_days: 0.5
     # Incomplete. Kept minimal; see docs/data-deferred.md.
     question: How does the old directory key map to oid plus tid?
     trigger:
@@ -398,6 +429,7 @@ decisions:
         - data: a lookup consumes the old directory key (see reference/ldap-entra-reference.md)
       item_id: identity_crosswalk.{tla}
       description: One item, raised only when a lookup consumes the old directory key.
+    requires: [capability_directory_lookup]
     schema:
       type: object
       required: [from, method]
@@ -414,6 +446,7 @@ decisions:
     checks: []
 
   external_user_identity:
+    duration_days: 0.5
     # Incomplete. Kept minimal; see docs/data-deferred.md. The provider is always Okta, so it is not a field.
     question: How are external users identified?
     trigger:
@@ -422,6 +455,7 @@ decisions:
         - data: some authorization record has caller_type external_user
       item_id: external_user_identity.{tla}
       description: One item, raised only when some action has caller_type external_user.
+    requires: [capability_security]
     schema:
       type: object
       required: [subject_claim]
@@ -433,6 +467,7 @@ decisions:
     checks: []
 
   infrastructure_configurations:
+    duration_days: 0.5
     question: Which infrastructure configurations do we need?
     trigger:
       for_each: tla x infrastructure-configurations.yaml#configurations as configuration
@@ -442,6 +477,7 @@ decisions:
       description: >
         One item per configuration keyed in reference/infrastructure-configurations.yaml. The infrastructure
         and isolation zone repositories are not decided: they come from tla_info (reference/repository-naming.yaml).
+    requires: [capability_data_access]
     schema:
       type: object
       required: [needed, rationale]
@@ -464,6 +500,7 @@ decisions:
         check: aks is needed exactly when target_platform is ckp, and aca exactly when it is aca.
 
   runtime_profile:
+    duration_days: 0.5
     question: How do we size each repository in each environment?
     trigger:
       for_each: target_platform.environments as environment x current_state.repositories as repository
@@ -506,6 +543,7 @@ decisions:
         check: Every by_region key is in target_state.regions.
 
   deployment:
+    duration_days: 0.5
     question: How is each repository's PCF deployment configuration expressed as Kubernetes workloads?
     trigger:
       for_each: target_platform.environments as environment x current_state.repositories as repository
@@ -514,6 +552,7 @@ decisions:
         - decided: {item: "target_platform.{tla}", field: target_platform, equals: ckp}
       item_id: deployment.{environment}.{repository}
       description: One item per target environment and migrating repository, only when the target platform is ckp.
+    requires: [capability_health_reporting]
     schema:
       type: object
       required: [workloads]
@@ -604,6 +643,7 @@ decisions:
         check: No two workloads in one repository (across the item) share a name.
 
   data_storage:
+    duration_days: 10
     question: >
       Where does each data store go, and how does its data move? Support the answer with files under evidence/ that
       cover, for each store: business criticality, RTO and RPO, tolerated downtime, data volume and growth, workload
@@ -614,6 +654,7 @@ decisions:
         - decided: {item: "target_platform.{tla}", field: target_platform}
       item_id: data_storage.{name}.{environment}
       description: One item per data store record, with the environment translated through environment_mapping.
+    requires: [capability_data_access]
     schema:
       type: object
       required: [disposition]
@@ -644,6 +685,7 @@ decisions:
     checks: []
 
   integrations:
+    duration_days: 0.5
     question: Which integrations do we keep, reroute, or retire?
     trigger:
       for_each: current_state.integrations as name
@@ -651,6 +693,7 @@ decisions:
         - decided: {item: "target_platform.{tla}", field: target_platform}
       item_id: integrations.{slug(name)}
       description: One item per integration. name is lowercase kebab case.
+    requires: [capability_service_discovery, capability_messaging]
     schema:
       type: object
       required: [disposition]

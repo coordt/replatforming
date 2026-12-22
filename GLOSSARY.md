@@ -100,7 +100,7 @@ _Avoid_: Ready, resolved, final
 ### Decisions
 
 **Decision type**: An entry in the decision catalog `reference/decisions.yaml`: its question, decision trigger,
-item schema, suggestion method, the target-state fields it feeds, and its gate checks.
+item schema, suggestion method, the target-state fields it feeds, its gate checks, and its duration.
 It is the same for every TLA.
 _Avoid_: Catalog entry, potential decision, decision point, decision definition, decision model
 
@@ -193,8 +193,16 @@ Tasks and decisions both use "type" for the kind and "id" for its name.
 _Avoid_: Job
 
 **Task catalog**: `reference/tasks.yaml`, the only list of task ids other than decision tasks.
-Each task has a scope, an executor (a skill or a human role), a task trigger, and the task ids it `requires`.
+Each task has a scope, an executor (a skill or a human role), a task trigger, the task ids it `requires`,
+and a duration.
 _Avoid_: Task list, work breakdown
+
+**Duration**: The `duration_days` of a task or decision type:
+the elapsed working days from when the work is ready to start until it is done, including waiting on other teams,
+human review and merge.
+One number covers every environment and repository.
+The planner ignores it.
+_Avoid_: Effort, estimate of work, lead time
 
 **Task trigger**: A task's rule for whether it gets nodes: always,
 when its Decision is `made` and a matching item is not `obsolete`,

@@ -30,6 +30,7 @@ A human or an agent does each one.
 A **transformation** is an agent-run task that makes a change;
 an **investigation** is an agent-run task that only reads; every other task is a human task.
 `reference/tasks.yaml` is the only list of task ids other than [decision tasks](#decision-tasks).
+To add, change or remove one, run the `task-catalog` skill (`.claude/skills/task-catalog/SKILL.md`).
 Each task has:
 
 - **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
@@ -72,6 +73,14 @@ Each task has:
   and the node is `waiting_on_inputs` while any of them is not [settled](data-target-state.md#slices-and-fingerprints)
   for it.
   A task without `reads` reads no slices.
+- **duration_days:** required; the elapsed working days from when the work is ready to start until it is done,
+  including waiting on other teams, human review and merge.
+  It is not active effort.
+  One number covers every environment and repository.
+  A positive multiple of 0.5.
+  The planner ignores it, so it never reaches `plan.yaml` or a ticket.
+  Every decision type in [`reference/decisions.yaml`](../reference/decisions.yaml) has one too.
+  A decision type's includes turning discovery evidence into `current_state`, which no task covers yet.
 
 `rp-schema check` rejects an unknown task id anywhere one is referenced, a decision type id in a task's `requires`,
 and a cycle in the `requires` graph.
@@ -89,6 +98,8 @@ A task id that is also a decision type id is an error.
   in `decided:` conditions and in the `decisions:` list of `data:` conditions.
   So `capability_disposition`, with `when: [*repo_migrates]`, requires `will_migrate`,
   and `token_contract` requires `app_roles`.
+  Those two also declare `requires`: `capability_disposition` every capability investigation,
+  and `token_contract` `capability_security` and `inventory_configuration`.
   A `data:` condition's prose is never evaluated.
   A `data:` condition can be an "or",
   so an edge only `decisions:` names is skipped when the target Decision is `obsolete`.
@@ -243,10 +254,11 @@ an unconditional `requires` needs B's task trigger to be `always` or the same as
 `capability_outcome` triggers are the same when the same capability outcomes name both tasks.
 There is no scope check, because under the expansion rule above no two scopes are incompatible.
 Anything else must carry an edge condition.
+A task that a decision type `requires` needs the trigger `always`.
 The selector is exempt, and the cycle check covers every edge it stands for.
 Plan time is the complete check, because whether one `applies_when` implies another cannot be decided in general.
 
-![Sample plan DAG for one repository in DEV and UAT: tla_access ahead of the investigation and the repo1 transformation chain, the capability_disposition decision triggering ldap_to_graph, infrastructure and secrets ahead of each deployment, and each verification after its own deployment](images/plan-dag.drawio.svg)
+![Sample plan DAG for one repository in DEV and UAT: tla_access ahead of the investigation and the repo1 transformation chain, the investigation ahead of the capability_disposition decision, that decision triggering ldap_to_graph, infrastructure and secrets ahead of each deployment, and each verification after its own deployment](images/plan-dag.drawio.svg)
 
 ## Readiness and completion
 
@@ -336,6 +348,58 @@ A ticket's scope is its target repository and the slices it reads.
 It does not list files or exclusions, because the transformation skill defines what it changes.
 Validation criteria also live in the skill.
 See [The transformation contract](flow-transformation.md#the-transformation-contract).
+
+## The schedule chart
+
+`rp-schema schedule [--port N]` serves a Gantt chart of the task and decision catalogs on `127.0.0.1`.
+It shows one representative application: one repository, DEV, UAT and PROD in that order, and every optional task on.
+CKP is the default, with a switch for ACA.
+Tasks and decision types raised only for the other platform are left out.
+Each bar lasts its [`duration_days`](#the-task-catalog), and starts when everything it waits for has ended.
+Time is in working days from day 0.
+Editing the catalogs and reloading the page shows the change.
+The page can also [edit them](#editing-from-the-chart).
+
+Rows are grouped by task group, plus "Decisions", and colored by who does the work.
+The critical path is marked, and selecting a bar lists what it waits for and why.
+
+The chart uses the planner's edges, with conditional `requires` entries treated as holding:
+`requires` and the [transformations selector](#the-transformations-selector),
+a decision type's derived and declared `requires`, `environments_in_order`, and the transformation chains.
+Dimensions match as in [Ordering the work](#ordering-the-work).
+
+These waits exist only in the chart.
+They are never written to `plan.yaml`:
+
+- **Decision, by data:** a task waits for every decision type that feeds a layer in its `reads`.
+- **Decision, by trigger:** a task waits for the decision type its `applies_when` names,
+  or for `capability_disposition` when its trigger is `capability_outcome`.
+- **Deployed value:** a task that reads `provisioned` waits for `infrastructure_deployed`
+  and `entra_onboarding` in the same environment.
+
+### Editing from the chart
+
+Select a bar to edit its task or decision type:
+
+- `duration_days`.
+- Plain `requires` entries: add or remove task ids.
+  A decision type is never offered ([decision tasks](#decision-tasks)).
+
+A change applies to the catalog entry, so to every environment's node of it.
+
+Everything else is read-only and shows why: conditional `requires`, the `transformations` selector,
+`environments_in_order`, transformation chains, a decision type's derived `requires`,
+and the waits that exist only in the chart.
+
+A change redraws the chart and shows the total length before and after.
+Nothing is written until **Save**.
+**Discard** drops the unsaved changes.
+Save writes `reference/tasks.yaml` and `reference/decisions.yaml`, changing only the edited values;
+review them as a normal git diff and pull request.
+Save writes nothing, and shows the reason, when `rp-schema check` would reject the result, such as a cycle,
+or when either file changed on disk after the page loaded it.
+An entry that shares a `requires` list through a YAML anchor gets its own list when edited;
+the others keep the shared one.
 
 ## What is not built yet
 
