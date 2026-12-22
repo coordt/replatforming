@@ -24,6 +24,12 @@ export default defineConfig({
   rewrites: { 'README.md': 'index.md' },
   markdown: {
     config(md) {
+      // GitHub draws ```mermaid fences itself; here theme/Mermaid.vue does.
+      const fence = md.renderer.rules.fence!
+      md.renderer.rules.fence = (tokens, i, ...rest) =>
+        tokens[i].info.trim() === 'mermaid'
+          ? `<Mermaid code="${encodeURIComponent(tokens[i].content)}" />\n`
+          : fence(tokens, i, ...rest)
       // Links that leave docs/ (skills, tools, GLOSSARY) point at the GitHub tree instead of 404ing.
       md.core.ruler.push('repo-links', (state) => {
         const dir = posix.dirname(`docs/${state.env.relativePath}`)
