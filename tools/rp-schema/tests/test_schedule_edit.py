@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 
 import pytest
+import yaml
 
 from rp_schema.task_check import check_tasks
 
@@ -53,10 +54,15 @@ def swapped(source, entry, old, new):
 def test_durations_change_only_the_number_in_both_catalogs(call, root):
     """One value per catalog."""
     tasks, decisions = both(root)
-    status, body = save(call, {"tla_access": {"duration_days": 4.5}, "will_migrate": {"duration_days": 7}})
+    # The estimates get corrected, so read the current ones; the new values are ones no estimate will reach.
+    task_days = yaml.safe_load(tasks)["tasks"]["tla_access"]["duration_days"]
+    decision_days = yaml.safe_load(decisions)["decisions"]["will_migrate"]["duration_days"]
+    status, body = save(call, {"tla_access": {"duration_days": 99.5}, "will_migrate": {"duration_days": 77}})
     assert status == 200, body
-    assert text(root, "tasks") == swapped(tasks, "tla_access", "duration_days: 3", "duration_days: 4.5")
-    assert text(root, "decisions") == swapped(decisions, "will_migrate", "duration_days: 3", "duration_days: 7")
+    assert text(root, "tasks") == swapped(tasks, "tla_access", f"duration_days: {task_days}", "duration_days: 99.5")
+    assert text(root, "decisions") == swapped(
+        decisions, "will_migrate", f"duration_days: {decision_days}", "duration_days: 77"
+    )
 
 
 def test_inline_requires_lists_change_only_the_list(call, root):
