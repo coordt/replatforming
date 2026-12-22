@@ -391,6 +391,54 @@ checks:
       source: task_results/infrastructure_deployed.yaml
       lookup: The check passes when task_results/infrastructure_deployed.yaml has an entry for the environment.
 
+  # --- Data store move ---
+  - id: data_store_assessment
+    question: Is every migrating data store assessed?
+    scope: tla
+    task: data_store_assessment
+    discovery:
+      performer: agent
+      source: data/<tla>/evidence/data-store-assessment.md
+      lookup: >
+        Confirm the file has a completed section for every store in target_state.data_storage with
+        disposition migrate. A missing store or an unfinished section means not_started.
+
+  - id: data_store_schema
+    question: Does the mirror manage the target schema of the migrating data stores it owns, with Liquibase or Flyway?
+    scope: repository
+    task: data_store_schema
+    discovery:
+      performer: agent
+      source: data/<tla>/evidence/data-store-assessment.md, the mirror repository and its CI
+      lookup: >
+        Find the stores whose schema the assessment says this repository owns. Confirm the mirror's default
+        branch has their target schema as Liquibase changesets, or Flyway migrations if it already used Flyway,
+        and that its CI build is green. It is not_needed only when the repository owns no migrating store's
+        schema, or when no conversion is required and Liquibase or Flyway already manages the schema.
+
+  - id: data_store_pipelines
+    question: Does the infrastructure repository have the pipelines that move the data stores?
+    scope: tla
+    task: data_store_pipelines
+    discovery:
+      performer: agent
+      source: target_state.data_storage and the infrastructure repository
+      lookup: >
+        Confirm the infrastructure repository's default branch has a pipeline for every store whose
+        migration_approach uses one, and that its CI build is green. No migration_approach that uses
+        pipelines means not_needed.
+
+  - id: data_store_move
+    question: Are the environment's migrating data stores loaded into their targets and reconciled?
+    scope: environment
+    task: data_store_move
+    discovery:
+      performer: human
+      source: The data store move ticket
+      lookup: >
+        Confirm the ticket records a passed reconciliation for every store in target_state.data_storage with
+        disposition migrate in the environment. No such store in the environment means not_needed.
+
   # --- CKP onboarding ---
   - id: permit_to_build
     question: Has the TLA got Permit-to-build authorization?
@@ -557,6 +605,28 @@ checks:
       performer: agent
       source: The ACA environment
       lookup: Confirm the container app revision built from the mirror is active and its probes report healthy.
+
+  - id: data_store_connectivity_ckp
+    question: Can the repository's application resolve, reach and log in to its data stores from the CKP environment?
+    scope: environment_repository
+    task: data_store_connectivity_ckp
+    discovery:
+      performer: human
+      source: The connectivity ticket
+      lookup: >
+        Confirm the ticket records a passed DNS, network and login check for every data store the repository
+        uses in the environment, kept stores included. A repository with no database means not_needed.
+
+  - id: data_store_connectivity_aca
+    question: Can the repository's application resolve, reach and log in to its data stores from the ACA environment?
+    scope: environment_repository
+    task: data_store_connectivity_aca
+    discovery:
+      performer: human
+      source: The connectivity ticket
+      lookup: >
+        Confirm the ticket records a passed DNS, network and login check for every data store the repository
+        uses in the environment, kept stores included. A repository with no database means not_needed.
 
   - id: app_verified_ckp
     question: Has the repository's application been verified in the CKP environment?

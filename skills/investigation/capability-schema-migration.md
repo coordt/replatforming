@@ -19,7 +19,7 @@ The capability is `schema_migration` in `reference/capabilities.yaml`; its `dete
 `data_storage[].schema_migration` records the same fact as an inventory field.
 This investigation records it as a **mechanism** that feeds the `capability_disposition` item;
 it does not change that field.
-Database migration tasks themselves stay deferred (`../../docs/data-deferred.md`).
+Changing the schema tooling belongs to the `data_store_schema` task (`../../docs/flow-planning.md`).
 
 Migrations run outside the repository
 (DBA scripts, another team's tooling) are an external evidence source not a finding of this capability.

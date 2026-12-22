@@ -477,7 +477,13 @@ class _Planner:
                 self.nodes[a].add(((b, env, repo), "requires", when))
 
     def _condition(self, when: str, repo: str | None, env: str | None) -> bool | None:
-        """Does `repo` consume a secret (or App Config key) delivered in `env`? None while undecided."""
+        """Does the edge condition hold for `repo` in `env`? None while undecided.
+
+        `consumes_*`: the repository consumes a secret (or App Config key) delivered there.
+        `moves_data_store`: a data store migrates there, whichever repository uses it.
+        """
+        if when == "moves_data_store":
+            return self._moves_data_store(env)
         records = {
             "consumes_secret": self.target.key_vault_secrets,
             "consumes_app_config_key": self.target.app_config_keys,
@@ -489,6 +495,15 @@ class _Planner:
             and (repo is None or any(c.repository == repo for c in r.consumers or ()))
             for r in records
         )
+
+    def _moves_data_store(self, env: str | None) -> bool | None:
+        stores = self.target.data_storage
+        if not isinstance(stores, list):
+            return None
+        found = {s.disposition for s in stores if env is None or _store_in(s.item, env, self.envs or [])}
+        if "migrate" in found:
+            return True
+        return None if found - {"keep"} else False
 
     def generated_edges(self) -> None:
         """`environments_in_order` and `same_repository` (transformation chain) edges."""
@@ -576,6 +591,12 @@ class _Planner:
         return out
 
 
+def _store_in(item: str, env: str, envs: list[str]) -> bool:
+    """Is a store in the target environment that ends its item ID? One that ends in none is in every environment."""
+    suffix = item.rsplit(".", 1)[-1]
+    return suffix == env or suffix not in envs
+
+
 def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) -> dict:
     """`layer` of a dumped target state, cut to `env` (and `repo`), without the fields sourced from `tid`."""
     envs = e if isinstance(e := dump.get("environments"), list) else []
@@ -584,8 +605,7 @@ def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) 
     fields = {f: dump[f] for f in sorted(LAYERS[layer] | COMMON) if f in dump}
     stores = dump.get("data_storage")
     if isinstance(stores, list):
-        # a store is in the target environment that ends its item ID; one that ends in none stays in every slice
-        stores = [s for s in stores if (suffix := s["item"].rsplit(".", 1)[-1]) == env or suffix not in envs]
+        stores = [s for s in stores if _store_in(s["item"], env, envs)]
     if layer != "application" and stores is not None:
         fields["data_storage"] = stores
     if layer == "provisioned" and "authorization" in dump:
