@@ -199,10 +199,11 @@ def test_the_page_and_both_schedules_are_served_and_the_page_works_offline(serve
 
 
 def test_requests_not_from_the_page_and_writes_are_refused(server):
-    """The decision tool's Host and Origin checks, and no writes."""
+    """The decision tool's Host and Origin checks, on reads and writes."""
     assert server("/api/schedule?platform=ckp", headers={"Host": "evil.example"})[0] == 403
     assert server("/", headers={"Origin": "http://evil.example"})[0] == 403
     assert server("/api/schedule", method="POST")[0] == 404
+    assert server("/api/save", method="POST", headers={"Origin": "http://evil.example"})[0] == 403
 
 
 @pytest.mark.parametrize(

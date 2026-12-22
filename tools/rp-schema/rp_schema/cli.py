@@ -238,7 +238,7 @@ def decisions_cmd(port: int, root: Path) -> None:
 @click.option("--port", type=int, default=8766, show_default=True, help="Local port; 0 picks a free one.")
 @click.option("--root", type=ROOT, default=repo_root, help="Repo root holding reference/.")
 def schedule_cmd(port: int, root: Path) -> None:
-    """Serve the catalogs as a Gantt chart on 127.0.0.1 (docs/flow-planning.md); read-only."""
+    """Serve the catalogs as an editable Gantt chart on 127.0.0.1 (docs/flow-planning.md)."""
     try:
         catalogs = load_schedule_catalogs(root)
         for platform in PLATFORMS:
