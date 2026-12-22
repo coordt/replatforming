@@ -143,7 +143,7 @@ What used to be implicit is written out in the catalog:
   They are named conditions on a `requires` edge, such as `consumes_secret`:
   a repository's deployment waits for secret migration in an environment only if it consumes a secret delivered there.
 - **Data before verification.**
-  An application's verification waits for the [data store move](#the-data-store-move) in its environment,
+  An application's verification waits for its environment's [`data_store_move`](#the-data-store-move),
   through the edge condition `moves_data_store`; its deployment doesn't.
 - **Values marked `create`.**
   A `create` value means its readiness check is `not_started`, so the check's task's node is `planned`,
@@ -207,7 +207,7 @@ In exchange, `migrate_secrets` and `app_config_migration` wait for the pipelines
 A deployment waits for `data_store_schema`, through the [selector](#the-transformations-selector), but not for the data.
 `data_store_connectivity_ckp` and `data_store_connectivity_aca` then prove that the deployed application can resolve,
 reach and log in to its stores, kept ones included.
-Verification waits for both the connectivity check and the move.
+Verification waits for both the connectivity check and `data_store_move`.
 `moves_data_store` holds for an environment when a store migrates there, whichever repository uses it.
 
 ### The transformations selector

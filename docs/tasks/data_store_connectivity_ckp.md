@@ -8,6 +8,8 @@ It covers every store the repository uses there, whether the store moved or was 
 A repository with no database is `not_needed`.
 
 The stores don't need their data yet: an empty target passes.
+If the schema changesets create the application's login,
+the login check can't pass until [the move](data_store_move.md) has run them, so leave this ticket open until then.
 Checking the application's behavior is a [later task](app_verify_ckp.md).
 
 ## Before you start
@@ -26,6 +28,8 @@ Run each check from the application's own pod, not from your machine or a jump h
 A check from anywhere else takes a different network path and proves nothing.
 If the image has no shell or client tools, attach a debug container to the pod with `kubectl debug`,
 which shares the pod's network.
+It doesn't get the application container's environment variables or mounted secrets,
+so use it for the resolve and reach checks, and prove the login from the application container or its logs.
 
 For each store:
 
@@ -36,7 +40,7 @@ For each store:
    Open a TCP connection to each of the store's ports.
 3. **Log in.**
    Connect with the application's own identity or credentials, taken from where the application reads them.
-   Run a query that reads no data, such as `SELECT 1`.
+   Run a query that reads no data, such as `SELECT 1`, or `SELECT 1 FROM DUAL` on Oracle.
    Confirm that the connection is encrypted.
 4. **Confirm the application agrees.**
    Read the pod's logs from its last start.

@@ -8,6 +8,8 @@ It covers every store the repository uses there, whether the store moved or was 
 A repository with no database is `not_needed`.
 
 The stores don't need their data yet: an empty target passes.
+If the schema changesets create the application's login,
+the login check can't pass until [the move](data_store_move.md) has run them, so leave this ticket open until then.
 Checking the application's behavior is a [later task](app_verify_aca.md).
 
 ## Before you start
@@ -26,7 +28,9 @@ Run each check from the application's own container app, not from your machine o
 A check from anywhere else takes a different network path and proves nothing.
 Open a console with `az containerapp exec`.
 If the image has no shell or client tools, run them in a temporary container app in the same ACA environment,
-with the same identity, and delete it afterwards.
+and delete it afterwards.
+It can share the application's identity only if that is a user-assigned one;
+otherwise prove the login from the application's logs.
 
 For each store:
 
@@ -37,7 +41,7 @@ For each store:
    Open a TCP connection to each of the store's ports.
 3. **Log in.**
    Connect with the application's own identity or credentials, taken from where the application reads them.
-   Run a query that reads no data, such as `SELECT 1`.
+   Run a query that reads no data, such as `SELECT 1`, or `SELECT 1 FROM DUAL` on Oracle.
    Confirm that the connection is encrypted.
 4. **Confirm the application agrees.**
    Read the active revision's logs from its last start.

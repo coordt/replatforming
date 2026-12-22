@@ -1558,7 +1558,7 @@ def test_verification_waits_for_connectivity_and_the_move_but_deployment_doesnt(
     assert "data_store_move(DEV)" not in upstream(p, "app_deploy_ckp(DEV, repo1)")
 
 
-def test_production_move_doesnt_wait_for_an_earlier_environments_verification():
+def test_a_later_environments_move_doesnt_wait_for_an_earlier_ones_verification():
     """DEV has already proven the method."""
     before = upstream(move_plan(), "data_store_move(UAT)")
     assert "data_store_move(DEV)" in before

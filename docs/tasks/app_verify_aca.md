@@ -4,7 +4,7 @@ Verify the repository's deployed application in the environment on ACA.
 
 It comes from ADR 0023 verification.
 It starts once the application is deployed, its [data store connectivity](data_store_connectivity_aca.md) is proven and,
-where a store migrates in the environment, the [data store move](data_store_move.md) is done.
+where a store migrates in the environment, [`data_store_move`](data_store_move.md) is done.
 There is one ticket per environment and repository.
 
 ## Test
@@ -20,7 +20,7 @@ There is one ticket per environment and repository.
    Rely on the previous environment for load tests.
    While writes to the old store are frozen, don't leave test data in the new one.
 
-Record a defect as its own follow-up issue, linked from this ticket.
+Record each defect separately, linked from this ticket.
 Test again once it is fixed.
 This ticket stays open until every defect that blocks acceptance is closed.
 
