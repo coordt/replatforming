@@ -28,6 +28,7 @@ from rp_schema.planner import (
     load_plan,
     load_tla,
     plan,
+    slices,
 )
 
 REFERENCE = Path(__file__).parents[3] / "reference"
@@ -1193,3 +1194,147 @@ def test_suggestions_are_not_validated_without_a_usable_schema(schema):
     doc = {"meta": META, "suggestions": {"d.a": {"disposition": "drop"}}, "answers": {}}
     p = run({}, dtypes=[{"id": "d", "schema": schema}], decisions={"d": doc})
     assert node(p, "d").status == "planned"
+
+
+# --- deployed endpoints (#235) ---
+
+
+def store(env, endpoint="pending_task_result", item=None, **fields):
+    """A migrating `orders` store for target environment `env`."""
+    record = {"name": "orders", "source_environment": env, "disposition": "migrate"}
+    record |= {"item": item or f"data_storage.orders.{env}", "deployed_endpoint": endpoint} | fields
+    return {k: v for k, v in record.items() if v is not None}
+
+
+ENDPOINT = {"ip": "10.0.0.1", "ports": [5432]}
+PENDING_STORES = [store("DEV"), store("UAT")]
+
+
+def catalog_plan(status, stores, previous=None):
+    """The real catalog over TARGET with `stores`, every check `status`. Returns the plan and the upstream tasks."""
+    cats = load_catalogs(REFERENCE)
+    dims = {"tla": [], "environment": [["DEV", "UAT"]], "repository": [["repo1"]]}
+    dims["environment_repository"] = dims["environment"] + dims["repository"]
+    results = {}
+    for check in cats.checks:
+        value = {"status": status}
+        for keys in reversed(dims[check.scope]):
+            value = dict.fromkeys(keys, value)
+        results[check.id] = value
+    data = TlaData(
+        TargetState.model_validate(TARGET | {"data_storage": stores}),
+        Readiness.model_validate({"meta": META, "checks": results}),
+        {d: DecisionFile.model_validate(EMPTY) for d in cats.decision_types},
+    )
+    upstream, queue = set(), ["infrastructure_deployed"]
+    while queue:
+        for r in cats.tasks.tasks[queue.pop()].requires:
+            tid = r if isinstance(r, str) else r.task
+            if tid not in upstream:
+                upstream.add(tid)
+                queue.append(tid)
+    readers = {t for t in upstream if "infrastructure" in cats.tasks.tasks[t].reads}
+    return plan(data, cats, previous), readers
+
+
+def test_pending_endpoints_dont_hold_back_the_tasks_that_deploy_them():
+    """infrastructure_deployed records the endpoint, so nothing it requires waits for it."""
+    p, upstream = catalog_plan("not_started", PENDING_STORES)
+    statuses = {str(n): n.status for n in p.nodes if n.task_id in upstream}
+    assert {"infrastructure_scaffold", "isolation_zone(DEV)", "policy_exceptions"} <= statuses.keys()
+    assert set(statuses.values()) == {"planned"}, statuses
+
+
+def test_recording_an_endpoint_creates_no_follow_up_upstream():
+    """The endpoint is a result of the infrastructure, so recording it changes nothing those tasks read."""
+    complete, upstream = catalog_plan("done", PENDING_STORES)
+    recorded, _ = catalog_plan("done", [store("DEV", ENDPOINT), store("UAT", ENDPOINT)], complete)
+    assert not [str(n) for n in recorded.nodes if n.n and n.task_id in upstream]
+
+
+def test_pending_endpoint_holds_back_application_readers_of_its_environment_only():
+    """DEV's pending endpoint says nothing about UAT, and nothing to a reader of the infrastructure layer."""
+    results = {c: {e: {"status": "not_started"} for e in ("DEV", "UAT")} for c in ("chk_app", "chk_infra")}
+    tasks = {
+        "app": task(scope="environment", reads=["application"]),
+        "infra": task(scope="environment", reads=["infrastructure"]),
+    }
+    p = run(tasks, results=results, data_storage=[store("DEV"), store("UAT", ENDPOINT)])
+    assert node(p, "app(DEV)").status == "waiting_on_inputs"
+    assert node(p, "app(UAT)").status == "planned"
+    assert node(p, "infra(DEV)").status == "planned"
+
+
+def test_splitting_data_storage_adds_no_feed_to_the_application_layer():
+    """A Decision feeding only data_storage holds back infrastructure readers alone. The real one also feeds flows."""
+    d = {"id": "data_storage", "feeds": ["data_storage.disposition"]}
+    p = run(
+        {"app": task(reads=["application"]), "infra": task(reads=["infrastructure"])},
+        dtypes=[d],
+        decisions={"data_storage": proposed("data_storage.orders.DEV")},
+        results={"chk_app": {"status": "not_started"}, "chk_infra": {"status": "not_started"}},
+    )
+    assert node(p, "app").status == "planned"
+    assert node(p, "infra").status == "waiting_on_inputs"
+
+
+def stores_by_slice(stores, **target):
+    """Each slice's `data_storage`, by slice name."""
+    cut = slices(TargetState.model_validate(TARGET | {"data_storage": stores} | target))
+    return {name: s.get("data_storage") for name, s in cut.items()}
+
+
+def test_slices_split_a_store_between_the_layers():
+    """Decided fields go to infrastructure; the endpoint and what identifies the store to application."""
+    kept = store("UAT", None, disposition="keep", destination=ENDPOINT, name="logs", item="data_storage.logs.UAT")
+    s = stores_by_slice([store("DEV", ENDPOINT, target_service="PostgreSQL"), kept])
+    assert s["infrastructure.DEV"] == [
+        {
+            "name": "orders",
+            "source_environment": "DEV",
+            "disposition": "migrate",
+            "target_service": "PostgreSQL",
+            "item": "data_storage.orders.DEV",
+        }
+    ]
+    assert s["application.DEV.repo1"] == [
+        {"name": "orders", "item": "data_storage.orders.DEV", "deployed_endpoint": ENDPOINT}
+    ]
+    assert [r["name"] for r in s["infrastructure.UAT"]] == ["logs"]
+    assert s["application.UAT.repo1"] is None  # no endpoint, so no data_storage at all
+
+
+def test_a_stores_decided_fields_change_only_its_environments_fingerprint():
+    """DEV's store is not in UAT's slices."""
+
+    def prints(service):
+        target = TARGET | {"data_storage": [store("DEV", target_service=service), store("UAT")]}
+        return {n: fingerprint(s) for n, s in slices(TargetState.model_validate(target)).items()}
+
+    before, after = prints("PostgreSQL"), prints("SQL Server")
+    assert {n for n in before if before[n] != after[n]} == {"infrastructure.DEV"}
+
+
+def test_stores_are_cut_by_target_environment_not_current():
+    """Two target environments replace the same current one."""
+    stores = [store("DEV", ENDPOINT), store("QA", ENDPOINT, source_environment="DEV")]
+    empty = {"DEV": [], "QA": []}
+    mapping = {"DEV": "DEV", "QA": "DEV"}
+    s = stores_by_slice(
+        stores,
+        environments=["DEV", "QA"],
+        environment_mapping=mapping,
+        networks=empty,
+        flows=empty,
+        runtime_profile={"DEV": {}, "QA": {}},
+    )
+    for name, records in s.items():
+        env = name.split(".")[1]
+        assert [r["item"] for r in records] == [f"data_storage.orders.{env}"], name
+
+
+def test_a_store_of_no_target_environment_is_in_every_slice():
+    """Never silently dropped."""
+    s = stores_by_slice([store("PROD", ENDPOINT)])
+    assert {n for n, records in s.items() if records} == set(s)
+    assert len(s) == 4

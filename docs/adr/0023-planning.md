@@ -37,6 +37,10 @@ Each task has:
   and for every environment or repository its scope doesn't have.
   A task without `reads` reads no slices.
 
+A value that building the infrastructure produces is not an input to it,
+so a data store's `deployed_endpoint` is in the application layer and its decided fields in the infrastructure layer.
+Otherwise the tasks that deploy the infrastructure would wait for their own result.
+
 A **transformation** is an agent-run task that makes a change:
 its executor is a `skill` whose parent is a transformation skill.
 An **investigation** is an agent-run task that only reads.
@@ -241,5 +245,7 @@ CI runs the planner and fails when the committed `plan.yaml` is out of date.
   Transformations of different scopes can change the same repository, and some transformations change none.
 - **Ordering transformations only by `requires` between them:** rejected because
   which transformations apply differs by repository, so the edges would point at missing nodes.
+- **Ignoring every field sourced from a task that comes after the reader:** rejected because a task neither upstream
+  nor downstream, such as `certificates`, would still wait for deployment.
 - **Edges as bare node keys:** rejected because a reader,
   the orchestrator and a plan diff couldn't tell a declared `requires` from a generated edge.

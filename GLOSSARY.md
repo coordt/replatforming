@@ -75,6 +75,7 @@ _Avoid_: Transitive Gap, derived Gap
 
 **Layer**: One of the two halves of the target state for one environment, `infrastructure` or `application`.
 Each layer is gated separately.
+A data store's `deployed_endpoint` is in the application layer and its decided fields are in the infrastructure layer.
 _Avoid_: Part, tier, half
 
 **Slice**: The fields of one layer for one environment and, in the application layer, one repository,
