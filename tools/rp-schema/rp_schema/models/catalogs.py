@@ -10,7 +10,7 @@ from pydantic import Field, model_validator
 from .base import Model, Opt
 
 TaskScope = Literal["tla", "environment", "repository", "environment_repository"]
-EdgeCondition = Literal["consumes_secret", "consumes_app_config_key"]
+EdgeCondition = Literal["consumes_secret", "consumes_app_config_key", "moves_data_store"]
 
 
 class CatalogMeta(Model):

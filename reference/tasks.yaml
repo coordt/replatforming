@@ -7,7 +7,8 @@
 # slices its nodes read; [] reads none).
 #
 # groups: task group id -> title, in display order. A group is a display label,
-# never a phase: it orders and gates nothing. Each group's tasks sit together, in `groups` order.
+# never a phase: it orders and gates nothing. Each group's tasks sit together, in `groups` order,
+# except data_store_pipelines and data_store_schema, which sit where their transformation chain needs them.
 #
 # Order matters: each repository's transformation chain follows this file's order,
 # so mirror_repo is the first application-changing task and App Repo modernization tasks run in the order listed.
@@ -24,6 +25,7 @@ groups:
   okta: "Create Okta App Registration"
   infrastructure: "Create infrastructure repository"
   app_modernization: "App Repo modernization"
+  data_stores: "Move data stores"
   ckp: "Onboard to CKP"
   apim: "Onboard to Central APIM"
   deployment: "Deployment and verification"
@@ -291,6 +293,16 @@ tasks:
     requires: [infrastructure_repo]
     changes_repository: infrastructure
 
+  # Before migrate_secrets: after it, the chain would hold every data store move until each environment has its secrets.
+  data_store_pipelines:
+    scope: tla
+    group: data_stores
+    executor: {skill: transformations/data_store_pipelines.md}
+    trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
+    reads: [infrastructure]
+    requires: [data_store_assessment, infrastructure_scaffold]
+    changes_repository: infrastructure
+
   migrate_secrets:
     scope: environment
     group: infrastructure
@@ -418,6 +430,16 @@ tasks:
     reads: [application]
     changes_repository: application
 
+  # Before helm_values: after it, the chain would hold the schema until every environment's infrastructure is deployed.
+  data_store_schema:
+    scope: repository
+    group: data_stores
+    executor: {skill: transformations/data_store_schema.md}
+    trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
+    reads: [infrastructure]
+    requires: [data_store_assessment]
+    changes_repository: application
+
   helm_values:
     scope: environment_repository
     group: app_modernization
@@ -425,6 +447,23 @@ tasks:
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: [application, provisioned]
     changes_repository: application
+
+  data_store_assessment:
+    scope: tla
+    group: data_stores
+    executor: {human: {role: database_team, instructions: docs/tasks/data_store_assessment.md}}
+    trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
+    reads: [infrastructure]
+    requires: [tla_access]
+
+  data_store_move:
+    scope: environment
+    group: data_stores
+    executor: {human: {role: database_team, instructions: docs/tasks/data_store_move.md}}
+    trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
+    reads: [infrastructure, provisioned]
+    requires: [data_store_assessment, data_store_schema, data_store_pipelines, infrastructure_deployed, firewall_requests]
+    environments_in_order: true
 
   platform_onboarding:
     scope: environment
@@ -534,13 +573,32 @@ tasks:
       - {transformations: application}
     environments_in_order: true
 
+  data_store_connectivity_ckp:
+    scope: environment_repository
+    group: deployment
+    executor: {human: {role: bsc_team, instructions: docs/tasks/data_store_connectivity_ckp.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: [infrastructure, provisioned]
+    requires: [app_deploy_ckp]
+
+  data_store_connectivity_aca:
+    scope: environment_repository
+    group: deployment
+    executor: {human: {role: bsc_team, instructions: docs/tasks/data_store_connectivity_aca.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
+    reads: [infrastructure, provisioned]
+    requires: [app_deploy_aca]
+
   app_verify_ckp:
     scope: environment_repository
     group: deployment
     executor: {human: {role: app_team, instructions: docs/tasks/app_verify_ckp.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: [application, provisioned]
-    requires: [app_deploy_ckp]
+    requires:
+      - app_deploy_ckp
+      - data_store_connectivity_ckp
+      - {task: data_store_move, when: moves_data_store}
     environments_in_order: true
 
   app_verify_aca:
@@ -549,5 +607,8 @@ tasks:
     executor: {human: {role: app_team, instructions: docs/tasks/app_verify_aca.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
     reads: [application, provisioned]
-    requires: [app_deploy_aca]
+    requires:
+      - app_deploy_aca
+      - data_store_connectivity_aca
+      - {task: data_store_move, when: moves_data_store}
     environments_in_order: true

@@ -3098,7 +3098,8 @@
           "description": "Edge condition of a conditional `requires`. Only a `requires` edge may have one. The set is the same one the task catalog's `requires` uses.",
           "enum": [
             "consumes_secret",
-            "consumes_app_config_key"
+            "consumes_app_config_key",
+            "moves_data_store"
           ],
           "title": "When",
           "type": "string"

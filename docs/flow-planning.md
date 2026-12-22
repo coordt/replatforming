@@ -59,7 +59,8 @@ Each task has:
   It places the task in a [transformation chain](#transformation-chains).
 - **environments_in_order:** when true,
   the task's node for an environment requires its node for the previous environment in `target_state.environments`.
-  Deployment, verification, `entra_onboarding`, `okta_onboarding`, and `infrastructure_deployed` set it.
+  Deployment, verification, `data_store_move`, `entra_onboarding`, `okta_onboarding`,
+  and `infrastructure_deployed` set it.
   Tasks without it run across environments in parallel.
 - **reads:** the [layers](data-target-state.md#layers) its nodes depend on for their content: any of `infrastructure`,
   `application`, and `provisioned`.
@@ -131,7 +132,7 @@ When task A requires task B:
 What used to be implicit is written out in the catalog:
 
 - **Infrastructure before application.**
-  `app_deploy_ckp`, `app_deploy_aca`, `firewall_requests`, `identity_egress`,
+  `app_deploy_ckp`, `app_deploy_aca`, `data_store_move`, `firewall_requests`, `identity_egress`,
   and `apim_onboarding` `require` their environment's infrastructure deployment.
   Application transformations don't.
   See [Layers](data-target-state.md#layers).
@@ -141,6 +142,9 @@ What used to be implicit is written out in the catalog:
   The runtime [producer-consumer links](data-target-state.md#producer-consumer-links) add no nodes.
   They are named conditions on a `requires` edge, such as `consumes_secret`:
   a repository's deployment waits for secret migration in an environment only if it consumes a secret delivered there.
+- **Data before verification.**
+  An application's verification waits for the [data store move](#the-data-store-move) in its environment,
+  through the edge condition `moves_data_store`; its deployment doesn't.
 - **Values marked `create`.**
   A `create` value means its readiness check is `not_started`, so the check's task's node is `planned`,
   and whatever needs the result `requires` that task.
@@ -179,6 +183,32 @@ Different repositories' chains run in parallel.
 Readiness does not order anything.
 A check decides whether its task is needed and whether it is finished.
 See [Readiness and completion](#readiness-and-completion).
+
+### The data store move
+
+A `data_storage` item with `disposition: migrate` triggers four tasks, whatever the store's engine:
+
+1. `data_store_assessment` records what the others need, in `data/<tla>/evidence/data-store-assessment.md`.
+2. `data_store_schema` puts the target schema in the repository that owns it.
+   It uses Liquibase, unless the repository already uses Flyway.
+3. `data_store_pipelines` adds the pipelines that move the data to the infrastructure repository.
+4. `data_store_move` creates the schema, loads the data and reconciles it, environment by environment.
+   One node covers every store that migrates in its environment.
+
+The trigger is for the whole TLA, so a repository or environment where nothing moves still has its nodes,
+and their checks report `not_needed`.
+
+`data_store_pipelines` and `data_store_schema` sit apart from the rest of their group in `reference/tasks.yaml`,
+because file order is chain order.
+Behind `migrate_secrets` or `helm_values`, which have a node per environment,
+they would hold the first environment's move until the last environment's infrastructure is deployed.
+In exchange, `migrate_secrets` and `app_config_migration` wait for the pipelines, and so for the assessment.
+
+A deployment waits for `data_store_schema`, through the [selector](#the-transformations-selector), but not for the data.
+`data_store_connectivity_ckp` and `data_store_connectivity_aca` then prove that the deployed application can resolve,
+reach and log in to its stores, kept ones included.
+Verification waits for both the connectivity check and the move.
+`moves_data_store` holds for an environment when a store migrates there, whichever repository uses it.
 
 ### The transformations selector
 
@@ -328,8 +358,9 @@ This is the only list of what the docs describe that does not exist yet:
   and copies their values to `evidence/tasks/` ([#189](https://github.com/coordt/replatforming/issues/189));
 - whatever writes `data/<tla>/reports/`,
   which is undecided ([#190](https://github.com/coordt/replatforming/issues/190));
-- the instructions for human tasks: every file in `docs/tasks/` is a stub
-  ([#191](https://github.com/coordt/replatforming/issues/191));
+- the instructions for human tasks: every file in `docs/tasks/` is a stub,
+  except those for the [data store move](#the-data-store-move) and
+  for verification ([#191](https://github.com/coordt/replatforming/issues/191));
 - the worked-example diagram in the [flow overview](flow-overview.md)
   ([#192](https://github.com/coordt/replatforming/issues/192));
 - the `transformations` lists in `reference/capabilities.yaml`,
@@ -344,6 +375,8 @@ Delete a line when its file lands; `rp-schema check` fails until you do.
 - `transformations/app_config_migration.md`
 - `transformations/authz_replacement.md`
 - `transformations/config_management.md`
+- `transformations/data_store_pipelines.md`
+- `transformations/data_store_schema.md`
 - `transformations/eureka_replacement.md`
 - `transformations/helm_values.md`
 - `transformations/infrastructure_scaffold.md`

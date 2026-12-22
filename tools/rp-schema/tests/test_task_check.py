@@ -99,8 +99,12 @@ def test_repo_task_catalog_validates():
 
 
 def test_repo_groups_are_contiguous_and_in_groups_order():
-    """Reading the file top to bottom meets each group once, in the order `groups` lists them."""
-    runs = [t["group"] for t in repo_tasks().values()]
+    """Reading the file top to bottom meets each group once, in the order `groups` lists them.
+
+    Two data store tasks sit where their transformation chain needs them instead.
+    """
+    placed_by_chain = {"data_store_pipelines", "data_store_schema"}
+    runs = [t["group"] for tid, t in repo_tasks().items() if tid not in placed_by_chain]
     assert [g for i, g in enumerate(runs) if i == 0 or runs[i - 1] != g] == list(repo_catalog()["groups"])
 
 

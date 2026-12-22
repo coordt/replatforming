@@ -213,6 +213,29 @@ All are scope `environment`:
 - `app_config`, whose task is triggered when a config item has `destination: app_config`.
 <!-- /rp-schema -->
 
+### Data store checks
+
+These checks are in `reference/readiness-checks.yaml`:
+
+<!-- rp-schema:catalog readiness-checks -->
+- `data_store_assessment`, scope `tla`.
+  It passes when `data/<tla>/evidence/data-store-assessment.md` has a completed section for every migrating store.
+- `data_store_schema`, scope `repository`.
+  It is `not_needed` only when the repository owns no migrating store's schema,
+  or when no conversion is required and Liquibase or Flyway already manages the schema.
+- `data_store_pipelines`, scope `tla`.
+  It is `not_needed` when no `migration_approach` uses pipelines.
+- `data_store_move`, scope `environment`.
+  It passes when every store that migrates in the environment is reconciled.
+- `data_store_connectivity_ckp`, scope `environment_repository`.
+- `data_store_connectivity_aca`, scope `environment_repository`.
+<!-- /rp-schema -->
+
+The first four apply when a `data_storage` item has `disposition: migrate`.
+The connectivity checks apply on their target platform, cover kept stores too,
+and are `not_needed` for a repository with no database.
+See [The data store move](flow-planning.md#the-data-store-move).
+
 ### Other checks
 
 These checks have no notes here beyond the Okta and test-identity notes under the identity checks above.

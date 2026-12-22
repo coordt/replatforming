@@ -604,7 +604,10 @@ decisions:
         check: No two workloads in one repository (across the item) share a name.
 
   data_storage:
-    question: Where does each data store go, and how does its data move?
+    question: >
+      Where does each data store go, and how does its data move? Support the answer with files under evidence/ that
+      cover, for each store: business criticality, RTO and RPO, tolerated downtime, data volume and growth, workload
+      and performance baseline, and data sensitivity, retention and regulatory requirements.
     trigger:
       for_each: current_state.data_storage as name x target_platform.environments as environment
       when:

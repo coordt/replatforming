@@ -240,6 +240,10 @@ such as a scan report, the CMDB or a vendor's support dates.
 No investigation produces it, and it has no disposition.
 _Avoid_: External fact, outside evidence
 
+**Data store move**: The tasks that move a `migrate` store's schema and data into its target data store,
+triggered by the `data_storage` decision.
+_Avoid_: Database migration, data migration
+
 **Task result**: A value that exists only after a ticket is done, such as a generated client ID,
 recorded with the ticket's URL in `task_results/<task_id>.yaml`.
 A task has a results file only when some result in it is the Origin of a target-state field;

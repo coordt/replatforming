@@ -337,6 +337,39 @@ def test_conditional_requires_waits_while_the_links_are_pending():
     assert node(p, "a(repo1)").status == "waiting_on_inputs"
 
 
+def moves(stores, **results):
+    """`verify` requires `move` where `moves_data_store` holds, over `stores`."""
+    tasks = {
+        "move": task(scope="environment"),
+        "verify": task(scope="environment_repository", requires=[{"task": "move", "when": "moves_data_store"}]),
+    }
+    return run(tasks, data_storage=stores, results=results)
+
+
+def test_moves_data_store_holds_only_where_a_store_migrates():
+    """DEV's store moves and UAT's is kept, so only DEV's verification waits for the move."""
+    kept = store("UAT", None, disposition="keep", destination=ENDPOINT)
+    p = moves([store("DEV"), kept])
+    assert edges(p, "verify(DEV, repo1)") == {("move(DEV)", "requires", "moves_data_store")}
+    assert edges(p, "verify(UAT, repo1)") == set()
+
+
+def test_moves_data_store_counts_a_store_of_no_target_environment_everywhere():
+    """As in the slices, such a store is never silently dropped."""
+    p = moves([store("PROD")])
+    assert edges(p, "verify(DEV, repo1)") == {("move(DEV)", "requires", "moves_data_store")}
+    assert edges(p, "verify(UAT, repo1)") == {("move(UAT)", "requires", "moves_data_store")}
+
+
+@pytest.mark.parametrize("stores", ["pending_decision", [{"disposition": "pending_decision"}]])
+def test_moves_data_store_waits_while_undecided(stores):
+    """Neither an undecided list nor an undecided store in the environment settles the condition."""
+    if isinstance(stores, list):
+        stores = [store("DEV", None, **stores[0])]
+    p = moves(stores, chk_verify={"DEV": {"repo1": {"status": "not_started"}}})
+    assert node(p, "verify(DEV, repo1)").status == "waiting_on_inputs"
+
+
 # --- the application transformations selector ---
 
 APP = {"transformations": "application"}
@@ -1215,6 +1248,10 @@ def catalog_plan(status, stores, previous=None, decisions=None, **target):
     cats = load_catalogs(REFERENCE)
     dims = {"tla": [], "environment": [["DEV", "UAT"]], "repository": [["repo1"]]}
     dims["environment_repository"] = dims["environment"] + dims["repository"]
+    if stores:  # the Decision the stores come from; an entry with no fields but `disposition` would violate its schema
+        moved = {"target_service": "s", "target_engine_version": "1", "migration_approach": "m"}
+        answers = {s["item"]: {"disposition": s["disposition"]} | moved for s in stores}
+        decisions = {"data_storage": decided(**answers)} | (decisions or {})
     results = {}
     for check in cats.checks:
         value = {"status": status}
@@ -1465,3 +1502,79 @@ def test_an_undecided_source_of_a_provisioned_value_leaves_the_slice_unsettled(t
     """The value isn't waiting on a task result, so the gate must not pass the layer."""
     s = slices(TargetState.model_validate(TARGET | target))
     assert "pending_decision" in json.dumps(s["provisioned.DEV"])
+
+
+# --- the data store move (#195) ---
+
+
+CKP = {
+    "target_platform.abc": {"target_platform": "ckp"} | {k: TARGET[k] for k in ("environments", "environment_mapping")}
+}
+SECRET = {
+    "config.repo1.s": {
+        "destination": "key_vault_secret",
+        "environments": ["DEV", "UAT"],
+        "repository": "repo1",
+        "name": "s",
+        "target_name": "s",
+        "is_new": False,
+        "delivery": "env_var",
+    }
+}
+
+
+def move_plan(stores=PENDING_STORES):
+    """The real catalog on CKP, with a secret to migrate."""
+    decisions = {"target_platform": decided(**CKP), "config": decided(**SECRET)}
+    return catalog_plan("not_started", stores, decisions=decisions)[0]
+
+
+def upstream(p, name):
+    """Every node `name` waits on, directly or not."""
+    seen, queue = set(), [name]
+    while queue:
+        for required, _, _ in edges(p, queue.pop()):
+            if required not in seen:
+                seen.add(required)
+                queue.append(required)
+    return seen
+
+
+@pytest.mark.parametrize("name", ["data_store_move(DEV)", "app_deploy_ckp(DEV, repo1)", "app_verify_ckp(DEV, repo1)"])
+def test_no_dev_work_waits_for_a_later_environment(name):
+    """The chains pass through every environment's secrets and Helm values, so the data store tasks come first."""
+    before = upstream(move_plan(), name)
+    assert {"data_store_assessment", "data_store_schema(repo1)"} <= before
+    assert not [n for n in before if "UAT" in n]
+
+
+def test_verification_waits_for_connectivity_and_the_move_but_deployment_doesnt():
+    """An application may be deployed before its data arrives."""
+    p = move_plan()
+    assert {
+        ("data_store_connectivity_ckp(DEV, repo1)", "requires", None),
+        ("data_store_move(DEV)", "requires", "moves_data_store"),
+    } <= edges(p, "app_verify_ckp(DEV, repo1)")
+    assert "data_store_move(DEV)" not in upstream(p, "app_deploy_ckp(DEV, repo1)")
+
+
+def test_production_move_doesnt_wait_for_an_earlier_environments_verification():
+    """DEV has already proven the method."""
+    before = upstream(move_plan(), "data_store_move(UAT)")
+    assert "data_store_move(DEV)" in before
+    assert not [n for n in before if n.startswith("app_")]
+
+
+def test_data_store_work_before_deployment_doesnt_wait_for_endpoints():
+    """Only the move needs its environment's endpoint."""
+    p = move_plan()
+    for name in ("data_store_assessment", "data_store_schema(repo1)", "data_store_pipelines"):
+        assert node(p, name).status == "planned", name
+    assert node(p, "data_store_move(DEV)").status == "waiting_on_inputs"
+
+
+def test_a_tla_that_moves_no_store_still_checks_connectivity():
+    """Kept stores need it too; a repository with no database is `not_needed`."""
+    p = move_plan(stores=[])
+    assert "data_store_connectivity_ckp(DEV, repo1)" in names(p)
+    assert not [n for n in names(p) if n.startswith("data_store_") and "connectivity" not in n]
