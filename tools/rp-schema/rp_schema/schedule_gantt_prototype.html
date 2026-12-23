@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway, view-only. Question: should DHTMLX Gantt replace schedule.html? -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE: DHTMLX schedule</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dhtmlx-gantt@10.1.2/codebase/dhtmlxgantt.css">
+<script src="https://cdn.jsdelivr.net/npm/dhtmlx-gantt@10.1.2/codebase/dhtmlxgantt.js"></script>
+<style>
+:root{color-scheme:light dark;--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:13px/1.4 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;background:Canvas;color:CanvasText}
+header{padding:6px 12px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.who::before{content:"";display:inline-block;width:14px;height:10px;margin-right:4px;background:var(--sw)}
+.wrap{flex:1;display:flex;min-height:0}
+#gantt{flex:1;min-width:0}
+aside{width:280px;overflow:auto;padding:0 12px;box-sizing:border-box}
+.off{background:rgba(128,128,128,.18)}
+.gantt_task_line.critical{outline:3px solid CanvasText}
+.gantt_task_link.hot .gantt_line_wrapper div{background:#ec4647}
+.gantt_task_link.hot .gantt_link_arrow{border-color:#ec4647}
+</style></head><body>
+<header>
+ <strong>PROTOTYPE</strong>
+ <label>Platform <select id="platform"><option value="ckp">CKP</option><option value="aca">ACA</option></select></label>
+ <label>Environment <select id="env"><option value="">All</option><option>DEV</option><option>UAT</option><option>PROD</option></select></label>
+ <label>Zoom <select id="zoom"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select></label>
+ <label><input type="checkbox" id="only"> Only the selected bar's arrows</label>
+ <label><input type="checkbox" id="reduce"> Hide arrows implied by a longer chain</label>
+ <span id="arrows"></span>
+ <button type="button" id="fold">Collapse all</button>
+ <strong id="total"></strong>
+ <span id="legend" style="display:contents"></span>
+ <span>&#9650; and heavy outline: critical path. Holidays are samples.</span>
+</header>
+<div class="wrap"><div id="gantt"></div><aside id="panel" aria-live="polite">Select a bar.</aside></div>
+<script>
+const $=id=>document.getElementById(id);
+const HOLIDAYS=new Set(["2026-12-25","2027-01-01","2027-01-18","2027-02-15"]);  // samples
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const off=d=>d.getDay()%6===0||HOLIDAYS.has(iso(d));
+const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const workdays=[];  // workdays[0] is the first business day after today
+const workday=i=>{while(workdays.length<=i){let d=workdays.at(-1)??new Date();do d=plus(d,1);while(off(d));workdays.push(d);}return workdays[i];};
+const noon=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
+const startDate=t=>t%1?noon(workday(Math.floor(t))):workday(t);
+// A whole-number end is the end of the last working day, so a bar never trails over a weekend.
+const endDate=t=>t%1?noon(workday(Math.floor(t))):plus(workday(t-1),1);
+
+let data,byId={},selected=null;
+gantt.plugins({tooltip:true,keyboard_navigation:true});
+Object.assign(gantt.config,{readonly:true,duration_unit:"hour",grid_width:390,
+  columns:[{name:"text",label:"Task",tree:true,width:240},{name:"who",label:"Who",width:100,template:t=>t.who||""},
+    {name:"days",label:"Days",width:50,template:t=>t.days??""}]});
+const day=gantt.date.date_to_str("%D %j %M"),time=gantt.date.date_to_str("%D %j %M %H:%i");
+const lastDay=t=>t%1?time(endDate(t)):day(plus(endDate(t),-1));
+const span=b=>`${(b.start%1?time:day)(startDate(b.start))} to ${lastDay(b.end)}`;
+gantt.ext.zoom.init({levels:[
+  {name:"day",min_column_width:36,scales:[{unit:"month",format:"%F %Y"},{unit:"day",format:"%j"}]},
+  {name:"week",min_column_width:70,scales:[{unit:"month",format:"%F %Y"},{unit:"week",format:"%j %M"}]},
+  {name:"month",min_column_width:120,scales:[{unit:"year",format:"%Y"},{unit:"month",format:"%M"}]}]});
+gantt.templates.timeline_cell_class=(task,date)=>$("zoom").value==="day"&&off(date)?"off":"";
+gantt.templates.task_class=(s,e,t)=>t.critical?"critical":"";
+gantt.templates.task_text=()=>"";
+gantt.templates.tooltip_text=(s,e,t)=>t.bar?`<b>${t.text}</b><br>${t.who}, ${t.days} working days<br>${span(t.bar)}`:t.text;
+const touches=l=>l.source===selected||l.target===selected;
+gantt.templates.link_class=l=>touches(l)?"hot":"";
+// Ids of the arrows a longer chain of shown bars already implies. Recomputed when the shown bars change.
+let implied=new Set();
+function reduce(){
+  const needs=Object.fromEntries(data.bars.filter(shown).map(b=>[b.id,b.waits.map(w=>w.id).filter(id=>shown(byId[id]))]));
+  const memo={},before=id=>memo[id]??=new Set(needs[id].flatMap(p=>[p,...before(p)]));
+  implied=new Set(Object.entries(needs).flatMap(([id,ps])=>ps.filter(p=>ps.some(q=>before(q).has(p))).map(p=>`${p}>${id}`)));
+  const all=Object.values(needs).reduce((n,ps)=>n+ps.length,0);
+  $("arrows").textContent=`${$("reduce").checked?all-implied.size:all} of ${all} arrows`;
+}
+gantt.attachEvent("onBeforeLinkDisplay",(id,l)=>!($("reduce").checked&&implied.has(id))&&(!$("only").checked||touches(l)));
+const shown=b=>!$("env").value||!b.environment||b.environment===$("env").value;
+gantt.attachEvent("onBeforeTaskDisplay",(id,t)=>t.bar?shown(t.bar):data.bars.some(b=>"g:"+b.group===id&&shown(b)));
+gantt.attachEvent("onTaskSelected",id=>{selected=id;panel();gantt.render();});
+gantt.attachEvent("onTaskUnselected",()=>{selected=null;panel();gantt.render();});
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+function panel(){
+  const b=byId[selected];
+  if(!b){$("panel").textContent="Select a bar.";return;}
+  $("panel").innerHTML=`<h3>${esc(b.id)}</h3><p>${esc(b.who)}. ${b.duration} working days. ${esc(span(b))}. ${b.critical?"On":"Not on"} the critical path.</p>
+   <h4>Waits for (${b.waits.length})</h4><ul>${b.waits.map(w=>`<li><a href="#" data-id="${esc(w.id)}">${esc(w.id)}</a><br><small>${esc(w.reasons.join("; "))}</small></li>`).join("")}</ul>`;
+}
+$("panel").onclick=e=>{const id=e.target.dataset.id;if(!id)return;e.preventDefault();
+  $("env").value="";reduce();gantt.open("g:"+byId[id].group);gantt.render();gantt.selectTask(id);gantt.showTask(id);};
+
+async function load(){
+  data=await(await fetch(`/api/schedule?platform=${$("platform").value}`)).json();
+  byId=Object.fromEntries(data.bars.map(b=>[b.id,b]));selected=null;panel();
+  const who=[...new Set(data.bars.map(b=>b.who))].sort();
+  const color=w=>`var(--c${who.indexOf(w)%8+1})`;
+  $("legend").replaceChildren(...who.map(w=>{const s=document.createElement("span");s.className="who";s.textContent=w;s.style.setProperty("--sw",color(w));return s;}));
+  const groups=Object.entries(data.groups).filter(([g])=>data.bars.some(b=>b.group===g));
+  reduce();
+  gantt.clearAll();
+  gantt.parse({
+    data:[...groups.map(([g,title])=>({id:"g:"+g,text:title,type:"project",open:true})),
+      ...data.bars.map(b=>({id:b.id,parent:"g:"+b.group,text:(b.critical?"▲ ":"")+b.task+(b.environment?` (${b.environment})`:""),
+        start_date:startDate(b.start),end_date:endDate(b.end),who:b.who,days:b.duration,critical:b.critical,color:color(b.who),bar:b}))],
+    links:data.bars.flatMap(b=>b.waits.map(w=>({id:`${w.id}>${b.id}`,source:w.id,target:b.id,type:"0"})))});
+  $("total").textContent=`${data.total} working days, ends ${lastDay(data.total)}, ${data.bars.length} bars`;
+  gantt.showDate(workday(0));
+}
+if(matchMedia("(prefers-color-scheme:dark)").matches)gantt.setSkin("dark");
+gantt.init("gantt");
+gantt.ext.zoom.setLevel("day");
+$("platform").onchange=load;
+$("env").onchange=$("reduce").onchange=()=>{reduce();gantt.render();};
+$("only").onchange=()=>gantt.render();
+$("zoom").onchange=()=>gantt.ext.zoom.setLevel($("zoom").value);
+$("fold").onclick=()=>{const open=$("fold").textContent==="Expand all";
+  gantt.eachTask(t=>{if(t.type==="project")t.$open=open;});gantt.render();$("fold").textContent=open?"Collapse all":"Expand all";};
+load();
+</script></body></html>

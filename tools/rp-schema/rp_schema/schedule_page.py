@@ -30,6 +30,9 @@ class ScheduleHandler(Handler):
         url = urlsplit(self.path)
         if url.path == "/":
             return self._run(PAGE.read_bytes, "text/html; charset=utf-8")
+        if url.path == "/gantt":  # PROTOTYPE: DHTMLX view of the same data, not for merging
+            proto = PAGE.with_name("schedule_gantt_prototype.html")
+            return self._run(proto.read_bytes, "text/html; charset=utf-8")
 
         def work() -> Any:
             if url.path != "/api/schedule":
