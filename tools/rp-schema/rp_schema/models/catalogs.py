@@ -11,6 +11,7 @@ from .base import Model, Opt
 
 TaskScope = Literal["tla", "environment", "repository", "environment_repository"]
 EdgeCondition = Literal["consumes_secret", "consumes_app_config_key", "moves_data_store"]
+DEFAULT_RESPONSIBLE = "bsc_team"  # for a skill task or decision type that names no `responsible`
 
 
 class CatalogMeta(Model):
@@ -80,6 +81,12 @@ class Task(Model):
     scope: TaskScope = Field(description="What one node of the task covers.")
     group: str = Field(min_length=1, description="Its task group id: a display label, never a phase (ADR 0023).")
     executor: Executor = Field(description="A skill or a human role.")
+    responsible: Opt[str] = Field(
+        default=None,
+        min_length=1,
+        description="The role answerable for a skill task's ticket: it reviews, pushes and merges the agent's work. "
+        f"`{DEFAULT_RESPONSIBLE}` when absent. Not allowed on a human task, whose role is answerable.",
+    )
     duration_days: Any = Field(
         default=None,
         description="Elapsed working days from ready to done: a positive multiple of 0.5. "
@@ -104,6 +111,17 @@ class Task(Model):
         if len(set(self.reads)) != len(self.reads):
             raise ValueError("reads has a duplicate layer")
         return self
+
+    @model_validator(mode="after")
+    def _one_responsible_role(self) -> Self:
+        if self.responsible and self.executor.human:
+            raise ValueError("responsible is only for a skill task; a human task's role is responsible")
+        return self
+
+    @property
+    def responsible_role(self) -> str:
+        """The role answerable for the task's tickets."""
+        return self.executor.human.role if self.executor.human else self.responsible or DEFAULT_RESPONSIBLE
 
 
 class TaskCatalog(Model):

@@ -197,6 +197,11 @@ Each task has a scope, an executor (a skill or a human role), a task trigger, th
 and a duration.
 _Avoid_: Task list, work breakdown
 
+**Responsible role**: The role answerable for a ticket, whoever does the work.
+A human task's is its executor's role; a skill task or decision type may name one, and `bsc_team` is the default.
+For a transformation, it reviews, pushes and merges the agent's work.
+_Avoid_: Assignee, owner (alone)
+
 **Duration**: The `duration_days` of a task or decision type:
 the elapsed working days from when the work is ready to start until it is done, including waiting on other teams,
 human review and merge.
@@ -227,6 +232,10 @@ _Avoid_: Decision node, decision ticket
 its executor is a skill whose parent is a transformation skill.
 Every task that is neither a transformation nor an investigation is a human task.
 _Avoid_: Code transformation, change task
+
+**Run outcome**: The one fixed value that says how a transformation run ended, such as `needs_review`.
+It says who acts next, never that the node is complete.
+_Avoid_: Outcome (alone), result, run status
 
 **Investigation**: An agent-run task that only reads.
 It is either a capability investigation or an inventory investigation,
@@ -311,5 +320,5 @@ _Avoid_: Executor (a task's skill or human)
 _Avoid_: Issue, request
 
 **Ticket spec**: What one node's ticket should hold: its key, status, edges,
-the slices it reads with their fingerprints, and its executor.
+the slices it reads with their fingerprints, its executor, and its responsible role.
 _Avoid_: Ticket payload, projection

@@ -56,6 +56,7 @@ Ask until each row has an answer:
 | --- | --- |
 | What is the task? | id, `group` |
 | Who does it: a person (which team) or an agent? | `executor`; for an agent, `changes_repository` |
+| For an agent's task: which team reviews and merges its work, if not BSC? | `responsible` (leave out for `bsc_team`) |
 | Is it done once for the TLA, per environment, per repository, or per repository in each environment? Must DEV finish before UAT starts? | `scope`, `environments_in_order` |
 | Does every application need it? If not, what makes it needed? | `trigger` |
 | What has to be finished first? | `requires` |

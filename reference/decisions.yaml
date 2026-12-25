@@ -7,6 +7,8 @@
 #               every environment and repository. A positive multiple of 0.5. It includes turning discovery
 #               evidence into current_state, which no task covers yet. The planner ignores it.
 #               The values are unreviewed drafts.
+#   responsible: optional. The role answerable for getting the decision made; it need not be who answers.
+#               bsc_team when absent. The planner ignores it.
 #   question
 #   trigger:
 #     for_each:    data path whose members each get an item, or `tla` for one item per TLA.

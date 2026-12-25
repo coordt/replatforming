@@ -25,6 +25,12 @@ Each task has:
 - **scope:** `tla`, `environment`, `repository`, or `environment` × `repository`.
 - **executor:** exactly one of `skill` (a subskill, run by its parent investigation or transformation skill) or `human`
   (an owning `role` and an `instructions` document).
+- **responsible:** optional, on a `skill` task or a decision type: the role answerable for its tickets.
+  `bsc_team` when absent.
+  It does not execute the task: for a transformation it reviews, pushes and merges the agent's work,
+  and for a decision it gets the decision made.
+  A human task can't have one, because its `role` is already answerable.
+  The planner ignores it.
 - **trigger:** the task trigger: `always`, `applies_when` (the shared condition shape), or `capability_outcome`
   (the task is named in a capability outcome's `transformations`, ADR 0022).
 - **requires:** the task ids it depends on, each optionally limited by a named condition,
@@ -212,7 +218,7 @@ Ticket relationships are a projection of the plan, so the orchestrator syncs tic
 **The orchestrator reads ticket specs, not the data.**
 `rp-schema tickets <tla>` prints a ticket spec for each node: its key, status, `ticket`,
 edges with the other node's `ticket`, the slices it reads with their contents and fingerprints
-(without its own task's fields), and its executor.
+(without its own task's fields), its executor, and its responsible role.
 By default it prints only `planned` nodes with no `ticket`; `--all` prints every node.
 It describes what each ticket should hold, and the orchestrator compares that with its tickets by node key.
 It refuses to print anything while `plan.yaml` is out of date.
