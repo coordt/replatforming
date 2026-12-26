@@ -1,9 +1,6 @@
 """Seam: `with_dates(schedule, holidays, today)`, `load_holidays(reference)` and the page's `/api/schedule`."""
 
-import json
 import re
-import urllib.error
-import urllib.request
 from datetime import date
 from pathlib import Path
 
@@ -111,50 +108,50 @@ def test_malformed_holidays_are_a_plan_error(tmp_path, text, message):
         load_holidays(tmp_path)
 
 
-def fetch(url, body=None):
-    """(status, document) of one of the page's API routes."""
-    data = None if body is None else json.dumps(body).encode()
-    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
-    try:
-        with urllib.request.urlopen(req) as r:  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
-            return r.status, json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        return e.code, json.loads(e.read())
-
-
-def test_the_schedule_and_a_preview_carry_dates(page_url):
+def test_the_schedule_and_a_preview_carry_dates(call):
     """The page needs no calendar rules of its own."""
-    _, doc = fetch(f"{page_url}/api/schedule")
-    _, preview = fetch(f"{page_url}/api/preview", {"version": doc["version"], "edits": {}})
+    _, doc = call("schedule")
+    _, preview = call("preview", {"version": doc["version"], "edits": {}})
     for d in (doc, preview):
         assert d["bars"][0]["start_date"] == f"{d['workdays'][0]}T00:00"
         assert d["holidays"]["2026-12-25"] == "Christmas Day"
 
 
-def test_malformed_holidays_stop_the_command_the_page_and_a_save(page_url, root):
-    """A readable error everywhere, and a save writes nothing."""
-    _, doc = fetch(f"{page_url}/api/schedule")
-    before = (root / "reference" / "tasks.yaml").read_bytes()
-    (root / "reference" / "holidays.yaml").write_text("holidays: 3", encoding="utf-8")
+@pytest.fixture
+def broken(root):
+    """Break the holidays under `root`."""
+    return lambda: (root / "reference" / "holidays.yaml").write_text("holidays: 3", encoding="utf-8")
 
+
+def test_malformed_holidays_stop_the_command(root, broken):
+    """The page would have nothing to show."""
+    broken()
     result = CliRunner().invoke(cli, ["schedule", "--root", str(root), "--port", "0"])
     assert result.exit_code == 1
     assert "holidays.yaml" in result.output and "Traceback" not in result.output
 
-    status, body = fetch(f"{page_url}/api/schedule")
+
+def test_malformed_holidays_are_a_readable_error_on_the_page(call, broken):
+    """The file may break while the page is open."""
+    broken()
+    status, body = call("schedule")
     assert status == 500 and "holidays.yaml" in body["error"]
 
-    edits = {"tla_access": {"duration_days": 13}}
-    status, body = fetch(f"{page_url}/api/save", {"version": doc["version"], "edits": edits})
+
+def test_malformed_holidays_refuse_a_save_and_write_nothing(call, root, broken):
+    """Saving first and failing to redraw would look like a failed save."""
+    _, doc = call("schedule")
+    before = (root / "reference" / "tasks.yaml").read_bytes()
+    broken()
+    status, body = call("save", {"version": doc["version"], "edits": {"tla_access": {"duration_days": 13}}})
     assert status == 422 and "holidays.yaml" in body["error"]
     assert (root / "reference" / "tasks.yaml").read_bytes() == before
 
 
-def test_a_duration_too_long_for_a_calendar_is_refused_before_it_is_saved(page_url, root):
+def test_a_duration_too_long_for_a_calendar_is_refused_before_it_is_saved(call, root):
     """Saving it would leave a page that cannot load."""
-    _, doc = fetch(f"{page_url}/api/schedule")
+    _, doc = call("schedule")
     before = (root / "reference" / "tasks.yaml").read_bytes()
-    edits = {"tla_access": {"duration_days": 9_999_999}}
-    status, body = fetch(f"{page_url}/api/save", {"version": doc["version"], "edits": edits})
+    status, body = call("save", {"version": doc["version"], "edits": {"tla_access": {"duration_days": 9_999_999}}})
     assert status == 422 and "too long" in body["error"]
     assert (root / "reference" / "tasks.yaml").read_bytes() == before

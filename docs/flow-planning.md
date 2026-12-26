@@ -392,9 +392,8 @@ They are never written to `plan.yaml`:
 
 ### Dates and holidays
 
-Day 0 is the first business day after today, so the dates move with the day the page is opened.
-Weekends and the holidays in `reference/holidays.yaml` are not worked: they are shaded at day zoom,
-and a bar stretches across them.
+Day 0 is the first working day after today, so the dates move with the day the page is opened.
+Weekends and the holidays in `reference/holidays.yaml` are not worked: they are shaded, and a bar stretches across them.
 A bar that ends with a whole day ends on that day, not after a weekend that follows.
 
 `reference/holidays.yaml` is a list of dates with names, edited by hand and not on the page.
@@ -409,6 +408,7 @@ The selected bar's arrows are highlighted.
 
 - **Hide arrows implied by a longer chain** is on at first.
   It hides an arrow when a chain of other visible bars already gives the same order.
+  Bars in a collapsed group are not visible.
 - **Only the selected bar's arrows** hides the rest.
 
 The side panel lists every wait, whichever arrows are hidden.

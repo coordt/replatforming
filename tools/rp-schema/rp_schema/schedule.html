@@ -63,6 +63,7 @@
   #gantt { --arrow: #8a8f98; }
   :root { --arrow: #8a8f98; }
   #gantt .off { background: rgba(128, 128, 128, .18); }
+  #gantt .gantt_task_cell.narrow { border-right-color: transparent; }
   #gantt .holiday { text-decoration: underline dotted; cursor: help; }
   #gantt .gantt_task_line.critical { outline: 3px solid var(--on-surface, CanvasText); }
   #gantt .gantt_task_line.group { background: var(--outline, GrayText); border: 0; opacity: .55; }
@@ -114,9 +115,9 @@
 <ul id="legend" aria-label="Legend"></ul>
 <details id="about">
   <summary>About this chart. All durations are unreviewed draft estimates.</summary>
-  <p>The chart shows one repository in DEV, UAT and PROD with every optional task on. Day 0 is the first business day
-    after today. Shaded days, at day zoom, are not worked: weekends, the holidays in <code>reference/holidays.yaml</code>
-    (marked *), and the day before day 0.
+  <p>The chart shows one repository in DEV, UAT and PROD with every optional task on. Day 0 is the first working day
+    after today. Shaded days are not worked: weekends, the holidays in <code>reference/holidays.yaml</code>
+    (marked * at day zoom), and the day before day 0.
     &#9650; and a heavy outline mark the critical path.</p>
   <p>Drag the end of a bar to change its duration, for all of its environments. Drag from the end of one bar to the start of
     another to add a plain <code>requires</code>. Double-click a solid arrow to remove one; dashed arrows are read-only.
@@ -150,6 +151,7 @@ let edits = {}, base = null, request = 0, drawn = "{}"; // `drawn`: the edits th
 const label = (b) => b.task + (b.environment ? ` (${b.environment})` : "");
 const days = (n) => `${n} working day${n === 1 ? "" : "s"}`;
 const shown = (b) => !$("env").value || !b.environment || b.environment === $("env").value;
+const visible = (b) => shown(b) && !closed.has("g:" + b.group);
 
 // --- dates ---
 
@@ -181,8 +183,9 @@ function change(id, key, value) {
 }
 const require = (id, other) => change(id, "requires", [...new Set([...current(id, "requires"), other])]);
 const unrequire = (id, other) => change(id, "requires", current(id, "requires").filter((o) => o !== other));
-// Does this wait come from a plain requires, which the page can remove?
-const removable = (b, w) => current(b.task, "requires").includes(byId[w.id].task) &&
+// Does this wait come from a plain requires, which the page can remove? Judged by the edits the chart includes,
+// which are not the unsaved ones while the server refuses those.
+const removable = (b, w) => (JSON.parse(drawn)[b.task]?.requires ?? base.entries[b.task].requires).includes(byId[w.id].task) &&
   w.reasons.some((r) => r === "requires" || r === "the decision requires it");
 const readOnly = (w) =>
   w.reasons.includes("the decision requires it") ? "Read-only, derived from the decision's trigger: " : "Read-only: ";
@@ -195,8 +198,9 @@ function refusal(from, fromStart, to, toStart) {
   if (a.task === b.task) return "A task cannot require itself.";
   if (a.environment && b.environment && a.environment !== b.environment)
     return `requires links matching environments, so ${label(b)} cannot be made to wait for ${label(a)}.`;
-  if (b.waits.some((w) => w.id === a.id) || current(b.task, "requires").includes(a.task))
-    return `${label(b)} already waits for ${label(a)}.`;
+  const plain = current(b.task, "requires").includes(a.task), w = b.waits.find((o) => o.id === a.id);
+  if (w && !plain && removable(b, w)) return "This arrow is still drawn, but removed in your unsaved changes. Double-click it to keep it.";
+  if (w || plain) return `${label(b)} already waits for ${label(a)}.`;
   return "";
 }
 
@@ -204,12 +208,15 @@ function refusal(from, fromStart, to, toStart) {
 
 const linkBars = (l) => { const b = byId[l.target]; return [b, b.waits.find((w) => w.id === l.source)]; };
 const touches = (l) => l.source === selected || l.target === selected;
+const linkShown = (l) => !($("reduce").checked && implied.has(l.id)) && (!$("only").checked || touches(l));
+// DHTMLX's link types, by the end of each bar the arrow was drawn between.
+const [END_TO_START, START_TO_START, , START_TO_END] = ["0", "1", "2", "3"];
 
 function setUp() {
   gantt.plugins({ tooltip: true, keyboard_navigation: true });
   Object.assign(gantt.config, {
     drag_move: false, drag_progress: false, show_progress: false, details_on_dblclick: false,
-    round_dnd_dates: false, duration_unit: "hour", min_duration: 12 * 36e5, row_height: 30, bar_height: 18, grid_width: 420,
+    round_dnd_dates: false, duration_unit: "hour", min_duration: 12 * 36e5, row_height: 30, bar_height: 18, scale_height: 54, grid_width: 420,
     columns: [
       { name: "text", label: "Task", tree: true, width: 260, template: (t) => esc(t.text) },
       { name: "who", label: "Who", width: 105, template: (t) => esc(t.bar?.who ?? "") },
@@ -219,13 +226,15 @@ function setUp() {
     const name = data?.holidays[iso(d)];
     return name ? `<span class="holiday" title="${esc(name)}">${d.getDate()}*</span>` : String(d.getDate());
   };
+  const noLabel = { unit: "day", format: () => "" };
   gantt.ext.zoom.init({ levels: [
     { name: "day", min_column_width: 36, scales: [{ unit: "month", format: "%F %Y" }, { unit: "day", format: dayCell }] },
-    { name: "week", min_column_width: 70, scales: [{ unit: "month", format: "%F %Y" }, { unit: "week", format: "%j %M" }] },
-    { name: "month", min_column_width: 120, scales: [{ unit: "year", format: "%Y" }, { unit: "month", format: "%M" }] }] });
+    // Narrow unlabeled day columns, so that days off are shaded at these levels too.
+    { name: "week", min_column_width: 10, scales: [{ unit: "month", format: "%F %Y" }, { unit: "week", format: "%j %M" }, noLabel] },
+    { name: "month", min_column_width: 4, scales: [{ unit: "year", format: "%Y" }, { unit: "month", format: "%M" }, noLabel] }] });
 
   const t = gantt.templates;
-  t.timeline_cell_class = (task, d) => $("zoom").value === "day" && !data.workdays.includes(iso(d)) ? "off" : "";
+  t.timeline_cell_class = (task, d) => [!data.workdays.includes(iso(d)) && "off", $("zoom").value !== "day" && "narrow"].filter(Boolean).join(" ");
   t.task_class = (s, e, task) => !task.bar ? "group" : [task.bar.critical && "critical", colors[task.bar.who].striped && "striped"].filter(Boolean).join(" ");
   t.task_text = () => "";
   t.tooltip_text = (s, e, task) => !task.bar ? esc(task.text)
@@ -245,7 +254,7 @@ function setUp() {
   });
 
   const on = (name, f) => gantt.attachEvent(name, f);
-  on("onBeforeLinkDisplay", (id, l) => !($("reduce").checked && implied.has(id)) && (!$("only").checked || touches(l)));
+  on("onBeforeLinkDisplay", (id, l) => linkShown(l));
   const pick = (id) => { if (!drawing) { selected = byId[id] ? id : null; mark(); } };
   on("onTaskSelected", pick);
   on("onTaskUnselected", (id) => { if (id === selected) pick(null); });
@@ -257,10 +266,11 @@ function setUp() {
   on("onBeforeTaskChanged", (id) => {
     const b = byId[id], n = resized(b, gantt.getTask(id).end_date);
     say("");
-    if (n !== b.duration) change(b.task, "duration_days", n);
+    if (n !== current(b.task, "duration_days")) change(b.task, "duration_days", n);
     return false;
   });
-  on("onLinkValidation", (l) => drawing || !refusal(l.source, l.type === "1" || l.type === "3", l.target, l.type === "0" || l.type === "1"));
+  on("onLinkValidation", (l) => drawing || !refusal(
+    l.source, l.type === START_TO_START || l.type === START_TO_END, l.target, l.type === END_TO_START || l.type === START_TO_START));
   on("onBeforeLinkAdd", (id, l) => {
     if (drawing) return true;
     require(byId[l.target].task, byId[l.source].task);
@@ -268,12 +278,15 @@ function setUp() {
   });
   on("onLinkDblClick", (id) => {
     const [b, w] = linkBars(gantt.getLink(id));
-    if (removable(b, w)) unrequire(b.task, byId[w.id].task);
-    else say(readOnly(w) + w.reasons.join("; "));
+    const other = byId[w.id].task;
+    if (!removable(b, w)) say(readOnly(w) + w.reasons.join("; "));
+    else if (current(b.task, "requires").includes(other)) unrequire(b.task, other);
+    else require(b.task, other); // removed by an edit that the server refused, so still drawn
     return false;
   });
   // The keyboard plugin can also delete, move and open tasks; adding and removing them is the task catalog skill's work.
   for (const key of ["delete", "enter", "ctrl+enter", "shift+left", "shift+right"]) gantt.removeShortcut(key, "taskRow");
+  gantt.removeShortcut("ctrl+enter", "headerCell");
   gantt.addShortcut("enter", () => {
     const id = gantt.ext.keyboardNavigation.getActiveNode()?.id;
     if (!byId[id]) return;
@@ -310,24 +323,26 @@ function paint() {
     el("li", {}, "\u25B2 critical path"));
 }
 
-// The arrows a longer chain of shown bars already implies.
-function reduce(bars) {
-  const ids = new Set(bars.map((b) => b.id));
-  const needs = Object.fromEntries(bars.map((b) => [b.id, b.waits.map((w) => w.id).filter((id) => ids.has(id))]));
+// Recompute which arrows a longer chain of visible bars already implies. A chain through a collapsed group does not count.
+function imply() {
+  const needs = Object.fromEntries(data.bars.filter(visible).map((b) => [b.id, b.waits.map((w) => w.id).filter((id) => visible(byId[id]))]));
   const memo = {}, before = (id) => memo[id] ??= new Set(needs[id].flatMap((p) => [p, ...before(p)]));
   implied = new Set(Object.entries(needs).flatMap(([id, ps]) => ps.filter((p) => ps.some((q) => before(q).has(p))).map((p) => `${p}>${id}`)));
-  return Object.entries(needs).flatMap(([id, ps]) => ps.map((p) => ({ id: `${p}>${id}`, source: p, target: id, type: "0" })));
 }
 function count() {
-  const links = gantt.getLinks(), n = links.filter((l) => !($("reduce").checked && implied.has(l.id)) && (!$("only").checked || touches(l))).length;
-  $("arrows").textContent = `${n} of ${links.length} arrows`;
+  const links = gantt.getLinks().filter((l) => visible(byId[l.source]) && visible(byId[l.target]));
+  $("arrows").textContent = `${links.filter(linkShown).length} of ${links.length} arrows`;
 }
+// After groups open or close.
 function folded() {
   $("fold").textContent = gantt.getChildren(0).every((id) => closed.has(id)) ? "Expand all" : "Collapse all";
+  imply();
+  gantt.render();
+  count();
 }
 
 function draw() {
-  const bars = data.bars.filter(shown), links = reduce(bars), { x, y } = gantt.getScrollState();
+  const bars = data.bars.filter(shown), { x, y } = gantt.getScrollState();
   const focused = $("gantt").contains(document.activeElement);
   const groups = Object.entries(data.groups).map(([g, title]) => ["g:" + g, title, bars.filter((b) => b.group === g)]).filter(([, , mine]) => mine.length);
   drawing = true;
@@ -341,7 +356,7 @@ function draw() {
       { id, text: `${title} (${mine.length})`, type: "project", open: !closed.has(id) },
       ...mine.map((b) => ({ id: b.id, parent: id, text: (b.critical ? "\u25B2 " : "") + label(b), bar: b, color: colors[b.who].hue,
         start_date: new Date(b.start_date), end_date: new Date(b.end_date) }))]),
-    links,
+    links: bars.flatMap((b) => b.waits.filter((w) => shown(byId[w.id])).map((w) => ({ id: `${w.id}>${b.id}`, source: w.id, target: b.id, type: END_TO_START }))),
   });
   if (selected && gantt.isTaskExists(selected)) gantt.selectTask(selected);
   drawing = false;

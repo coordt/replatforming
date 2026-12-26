@@ -1,32 +1,9 @@
 """Seam: the `rp-schema schedule` page's `/api/preview` and `/api/save`, over a copy of the real catalogs."""
 
-import json
-import urllib.error
-import urllib.request
-
 import pytest
 import yaml
 
 from rp_schema.task_check import check_tasks
-
-
-@pytest.fixture
-def call(page_url):
-    """`call(route, body)` -> (status, document) against the running page. No body is a GET."""
-
-    def send(route, body=None, content_type="application/json"):
-        req = urllib.request.Request(  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
-            f"{page_url}/api/{route}",
-            data=None if body is None else json.dumps(body).encode(),
-            headers={"Content-Type": content_type},
-        )
-        try:
-            with urllib.request.urlopen(req) as r:  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
-                return r.status, json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            return e.code, json.loads(e.read())
-
-    return send
 
 
 def text(root, name):

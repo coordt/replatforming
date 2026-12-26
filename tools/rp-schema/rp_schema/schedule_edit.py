@@ -42,7 +42,7 @@ def load(root: Path) -> Catalogs:
 
 
 def _dated(root: Path, catalogs: Catalogs, platform: str) -> dict:
-    """The platform's schedule on the calendar, from the first business day after today."""
+    """The platform's schedule on the calendar, from the first working day after today."""
     return with_dates(schedule(catalogs, platform), load_holidays(root / "reference"), date.today())
 
 

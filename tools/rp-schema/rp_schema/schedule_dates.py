@@ -51,7 +51,7 @@ def _workdays(count: int, holidays: Mapping[date, str], today: date) -> list[dat
 def with_dates(result: dict, holidays: Mapping[date, str], today: date) -> dict:
     """`schedule`'s result with each bar's `start_date` and `end_date`, the `workdays` from day 0, and the `holidays`.
 
-    Day 0 is the first business day after `today`. Times are local and without an offset: midnight, or noon
+    Day 0 is the first working day after `today`. Times are local and without an offset: midnight, or noon
     for a half day. A bar that ends with a whole day ends at that day's midnight, before any weekend that follows.
     """
     days = _workdays(ceil(result["total"]) + SPARE_DAYS, holidays, today)

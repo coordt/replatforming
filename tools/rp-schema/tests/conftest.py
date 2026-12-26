@@ -1,7 +1,10 @@
 """Fixtures shared by the schedule chart's tests."""
 
+import json
 import shutil
 import threading
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -25,3 +28,22 @@ def page_url(root):
     yield f"http://127.0.0.1:{httpd.server_port}"
     httpd.shutdown()
     httpd.server_close()
+
+
+@pytest.fixture
+def call(page_url):
+    """`call(route, body)` -> (status, document) against the running page. No body is a GET."""
+
+    def send(route, body=None, content_type="application/json"):
+        req = urllib.request.Request(  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
+            f"{page_url}/api/{route}",
+            data=None if body is None else json.dumps(body).encode(),
+            headers={"Content-Type": content_type},
+        )
+        try:
+            with urllib.request.urlopen(req) as r:  # ruff: ignore[suspicious-url-open-usage] - our own 127.0.0.1
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    return send
