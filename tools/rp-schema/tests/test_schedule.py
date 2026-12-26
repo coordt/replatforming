@@ -185,13 +185,38 @@ def server(page_url):
     return get
 
 
-def test_the_page_is_served_and_works_offline(server):
-    """No outside URL."""
+def cdn_tags(page):
+    """Every script and stylesheet tag that loads from another host."""
+    return re.findall(r"<(?:script|link)\b[^>]*https?://[^>]*>", page)
+
+
+def test_the_page_is_served_and_builds_catalog_text_safely(server):
+    """Catalog text is untrusted: no HTML is assigned to the page's own elements."""
     status, page = server("/")
     assert status == 200
     assert "<title>Schedule chart</title>" in page
-    assert "http://" not in page and "https://" not in page
-    assert ".innerHTML" not in page  # catalog text is built with textContent
+    assert ".innerHTML" not in page
+
+
+def test_the_page_loads_only_pinned_and_hash_checked_files_from_jsdelivr(server):
+    """An exact version and an integrity hash on each, and no other outside URL."""
+    _, page = server("/")
+    tags = cdn_tags(page)
+    assert len(tags) == 5
+    for tag in tags:
+        assert re.search(r'"https://cdn\.jsdelivr\.net/npm/[a-z-]+@\d+\.\d+\.\d+/', tag), tag
+        assert re.search(r'integrity="sha384-[A-Za-z0-9+/]{64}"', tag), tag
+        assert 'crossorigin="anonymous"' in tag, tag
+    assert len(re.findall(r"https?://", page)) == len(tags)
+
+
+def test_the_page_uses_the_decision_tools_styling(server):
+    """The same BeerCSS files and brand colors."""
+    _, page = server("/")
+    tool = (ROOT / "tools/rp-schema/rp_schema/decision_tool.html").read_text(encoding="utf-8")
+    assert set(cdn_tags(tool)) < set(cdn_tags(page))
+    brand = tool[tool.index("const brand = {") : tool.index("const toCss")]
+    assert brand in page
 
 
 @pytest.mark.parametrize(("platform", "expected"), [("ckp", 200), ("aca", 200), ("pcf", 400)])

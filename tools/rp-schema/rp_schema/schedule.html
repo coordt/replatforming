@@ -1,232 +1,540 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schedule chart</title>
+<!-- BeerCSS as in the decision tool, and DHTMLX Gantt, from jsDelivr, pinned and hash-checked. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.css"
+  integrity="sha384-EqZ6IXmk+4jeYN6dm7SEK3B8T8AMiHLEujTTup/LU1rSEjt1Ce8Vz8uI6NQ8czHg" crossorigin="anonymous">
+<script type="module" src="https://cdn.jsdelivr.net/npm/beercss@5.0.3/dist/cdn/beer.min.js"
+  integrity="sha384-7xZPd8qp8XUHrLKlKeZKr5yHcqeQ0Juz7GLT0AOsAIMhtHNqKJg5bfFCj782KnFh" crossorigin="anonymous"></script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/material-dynamic-colors@1.2.0/dist/cdn/material-dynamic-colors.min.js"
+  integrity="sha384-mGFllUpPN/ODsWftV3gmt27Vzx6UvaXGAVu9LHsotaSrezflXTtTOwZ8Ke6NpFbm" crossorigin="anonymous"></script>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--alt:#f6f8fa;--fg:#191919;--mut:#59636e;--bd:#d1d9e0;--acc:#0969da;
- --c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647}
-@media (prefers-color-scheme:dark){:root{--bg:#191919;--alt:#222;--fg:#efefef;--mut:#9c9c9c;--bd:#3d444d;--acc:#4493f8;
- --c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263}}
-body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.4 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
-header{padding:10px 16px;border-bottom:1px solid var(--bd)}
-h1{font-size:18px;margin:0 16px 0 0;display:inline}
-header label{margin-right:12px}
-select{font:inherit}
-.note{color:var(--mut);margin:4px 0}
-#legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;padding:0;list-style:none}
-.sw{display:inline-block;width:16px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;align-items:start}
-@media (max-width:860px){.wrap{grid-template-columns:1fr}}
-main{padding:8px 16px}
-aside{position:sticky;top:0;max-height:100vh;overflow:auto;padding:8px 16px;border-left:1px solid var(--bd);box-sizing:border-box}
-summary{cursor:pointer;font-weight:600;padding:6px 0}
-.row{display:grid;grid-template-columns:min(330px,45%) minmax(0,1fr);gap:8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--bd);
- background:none;color:inherit;font:inherit;text-align:left;padding:2px 0;cursor:pointer}
-.row:hover,.row.needed{background:var(--alt)}
-.row[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:-2px}
-.row:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
-.name{overflow-wrap:anywhere}
-.meta{display:block;color:var(--mut);font-size:11px}
-.track{position:relative;height:16px}
-.bar{position:absolute;top:2px;height:12px;min-width:3px;border-radius:3px}
-.critical .bar{top:0;height:12px;border:2px solid var(--fg)}
-.critical .name strong::before{content:"\25B2  "}
-.axis{display:grid;grid-template-columns:min(330px,45%) minmax(0,1fr);gap:8px;color:var(--mut);font-size:11px}
-.axis div:last-child{position:relative;height:16px}
-.axis span{position:absolute;transform:translateX(-50%)}
-.waits button{border:0;background:none;color:var(--acc);font:inherit;padding:0;cursor:pointer;text-decoration:underline}
-.waits li{margin-bottom:6px}
-aside input,aside select{font:inherit;max-width:100%}
-#error{white-space:pre-wrap;color:var(--c8);font-weight:600}
-[hidden]{display:none!important}
-</style></head><body>
-<header>
- <h1>Schedule chart</h1>
- <label>Platform <select id="platform"><option value="ckp">CKP</option><option value="aca">ACA</option></select></label>
- <label>Environment <select id="env"><option value="">All</option></select></label>
- <strong id="total" aria-live="polite"></strong>
- <span id="pending" hidden><button type="button" id="save">Save</button> <button type="button" id="discard">Discard</button> <span id="count"></span></span>
- <span id="saved" role="status"></span>
- <p class="note">All durations are unreviewed draft estimates. Time is in working days from day 0, for one repository
-  in DEV, UAT and PROD with every optional task on. &#9650; and a heavy outline mark the critical path.
-  Durations and plain <code>requires</code> entries can be edited; nothing is written until you save.</p>
- <ul id="legend" aria-label="Who does the work"></ul>
+  /* BeerCSS sets position, border-radius and box-sizing on `*`, which moves the chart's bars out of view. Undo that
+     inside the chart. This must stay after BeerCSS and before DHTMLX, whose own classes then win. */
+  :where(#gantt, #gantt *) { position: static; vertical-align: baseline; border-radius: 0; box-sizing: content-box; }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dhtmlx-gantt@10.1.2/codebase/dhtmlxgantt.css"
+  integrity="sha384-TnxghkSDSLlnTOXrK7DqOpXYsqL17za+b7qRoG5UY2Ah4Qbt5J1VF8b3s6iwlABc" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/dhtmlx-gantt@10.1.2/codebase/dhtmlxgantt.js"
+  integrity="sha384-jzeFzQqt2zlr6cJZH696nVxabzT3V1g3rtFg2QKFdx3uKjiTjkojKtbOVjyFgDby" crossorigin="anonymous"></script>
+<style>
+  /* Who does the work. */
+  :root { color-scheme: light dark;
+    --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; }
+  @media (prefers-color-scheme: dark) { :root {
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; } }
+  .striped { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--surface, Canvas) 4px 7px) !important; }
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
+  /* Header: the brand's dark navy bar with the orange accent. */
+  header.brand { background: #0f3e71; color: #fff; height: auto; padding-block: .5rem; }
+  header.brand > nav > i { color: #f8a545; }
+  header.brand h6 { white-space: nowrap; }
+  header .field { margin: 0; min-width: 9rem; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
+  [hidden] { display: none !important; } /* BeerCSS's article display would otherwise show the empty error box */
+  #error { white-space: pre-wrap; }
+  #error-box { margin: .5rem 1rem; }
+  #tools { padding: .5rem 1rem 0; }
+  #legend { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: 0; padding: .25rem 1rem; list-style: none; }
+  .sw { display: inline-block; width: 1rem; height: .65rem; margin-right: .3rem; border-radius: 2px; }
+  .arrow { display: inline-block; width: 1.6rem; border-top: 2px solid var(--arrow); margin-right: .3rem; vertical-align: middle; }
+  .arrow.locked { border-top-style: dashed; }
+  /* Floats, so that a message during a drag does not move the chart. */
+  #status { position: fixed; bottom: 1.5rem; left: 1rem; z-index: 20; max-width: 60vw; padding: .5rem 1rem; border-radius: .5rem;
+    background: var(--inverse-surface, CanvasText); color: var(--inverse-on-surface, Canvas); pointer-events: none; }
+  #status:empty { padding: 0; }
+  #about { padding: 0 1rem .25rem; }
+  #about summary { display: list-item; list-style: inside disclosure-closed; }
+  #about[open] summary { list-style-type: disclosure-open; }
+  .split { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 21rem; }
+  aside { overflow: auto; padding: .5rem 1rem; border-left: 1px solid var(--outline-variant, GrayText); }
+  aside h6 { overflow-wrap: anywhere; }
+  aside ul { margin: .25rem 0; padding-left: 1.1rem; }
+  aside li { margin-bottom: .4rem; overflow-wrap: anywhere; }
+  aside .link { all: unset; cursor: pointer; color: var(--primary, LinkText); text-decoration: underline; }
+  aside .link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .meta { display: block; font-size: .75rem; color: var(--on-surface-variant, GrayText); }
+  @media (max-width: 860px) { body { height: auto; } .split { grid-template: auto / 1fr; } #gantt { height: 70vh; } }
+
+  /* The chart. */
+  #gantt { --arrow: #8a8f98; }
+  :root { --arrow: #8a8f98; }
+  #gantt .off { background: rgba(128, 128, 128, .18); }
+  #gantt .gantt_task_cell.narrow { border-right-color: transparent; }
+  #gantt .holiday { text-decoration: underline dotted; cursor: help; }
+  #gantt .gantt_task_line.critical { outline: 3px solid var(--on-surface, CanvasText); }
+  #gantt .gantt_task_line.group { background: var(--outline, GrayText); border: 0; opacity: .55; }
+  #gantt .group .gantt_link_control, #gantt .task_start_date.gantt_task_drag { display: none; }
+  #gantt .gantt_line_wrapper div { background: var(--arrow); }
+  #gantt .gantt_link_arrow { --dhx-gantt-link-background: var(--arrow); color: var(--arrow); }
+  /* Dashed, along either direction: a wait that cannot be removed on the chart. */
+  #gantt .locked .gantt_line_wrapper div { background: repeating-linear-gradient(135deg, var(--arrow) 0 4px, transparent 4px 7px); }
+  #gantt .hot { --arrow: #d32f2f; position: relative; z-index: 1; } /* over the other arrows */
+  @media (prefers-color-scheme: dark) { #gantt .hot { --arrow: #fca5a5; } }
+  #gantt .hot .gantt_line_wrapper div { box-shadow: 0 0 0 1px var(--arrow); }
+</style>
+</head>
+<body>
+<header class="brand">
+  <nav class="wrap">
+    <i>view_timeline</i>
+    <h6 class="max">Schedule chart</h6>
+    <div class="field label suffix border small">
+      <select id="platform"><option value="ckp">CKP</option><option value="aca">ACA</option></select>
+      <label for="platform">Platform</label><i>arrow_drop_down</i>
+    </div>
+    <div class="field label suffix border small">
+      <select id="env"><option value="">All</option></select>
+      <label for="env">Environment</label><i>arrow_drop_down</i>
+    </div>
+    <div class="field label suffix border small">
+      <select id="zoom"><option value="day">Day</option><option value="week">Week</option><option value="month">Month</option></select>
+      <label for="zoom">Zoom</label><i>arrow_drop_down</i>
+    </div>
+  </nav>
 </header>
-<div id="error" role="alert"></div>
-<div class="wrap">
- <main><div class="axis" aria-hidden="true"><div>Task, who, start to end day</div><div id="axis"></div></div><div id="chart"></div></main>
- <aside aria-live="polite" id="panel"></aside>
+<article class="error-container round" role="alert" id="error-box" hidden>
+  <nav><i>error</i><span class="max" id="error"></span></nav>
+</article>
+<nav class="wrap" id="tools">
+  <strong id="total" aria-live="polite"></strong>
+  <label class="checkbox"><input type="checkbox" id="reduce" checked><span>Hide arrows implied by a longer chain</span></label>
+  <label class="checkbox"><input type="checkbox" id="only"><span>Only the selected bar's arrows</span></label>
+  <span id="arrows"></span>
+  <button type="button" class="small border" id="fold">Collapse all</button>
+  <span id="pending" hidden>
+    <button type="button" class="small" id="save"><i>save</i><span>Save</span></button>
+    <button type="button" class="small border" id="discard"><i>undo</i><span>Discard</span></button>
+    <span id="count"></span>
+  </span>
+</nav>
+<div id="status" role="status"></div>
+<ul id="legend" aria-label="Legend"></ul>
+<details id="about">
+  <summary>About this chart. All durations are unreviewed draft estimates.</summary>
+  <p>The chart shows one repository in DEV, UAT and PROD with every optional task on. Day 0 is the first working day
+    after today. Shaded days are not worked: weekends, the holidays in <code>reference/holidays.yaml</code>
+    (marked * at day zoom), and the day before day 0.
+    &#9650; and a heavy outline mark the critical path.</p>
+  <p>Drag the end of a bar to change its duration, for all of its environments. Drag from the end of one bar to the start of
+    another to add a plain <code>requires</code>. Double-click a solid arrow to remove one; dashed arrows are read-only.
+    With a keyboard, use the arrow keys to move between rows, Enter to go to the side panel,
+    and Ctrl+Left and Ctrl+Right to collapse and expand a group. Nothing is written until you save.</p>
+</details>
+<div class="split">
+  <div id="gantt"></div>
+  <aside aria-live="polite" id="panel"></aside>
 </div>
 <script>
-const $=id=>document.getElementById(id);
-const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e;};
-const closed=new Set();  // collapsed group ids, kept across platform switches
-let data,selected=null,colors={};
+"use strict";
+const $ = (id) => document.getElementById(id);
+// The catalogs are untrusted text: build the DOM with textContent, and escape what DHTMLX takes as HTML.
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const icon = (name) => { const i = el("i", {}, name); i.ariaHidden = "true"; return i; };
+const say = (msg) => { $("status").textContent = msg; };
+const fail = (msg) => { $("error").textContent = msg; $("error-box").hidden = !msg; };
+
+const closed = new Set(); // collapsed group ids, kept across redraws
+let data, byId = {}, selected = null, colors = {}, implied = new Set();
+let drawing = false; // DHTMLX reports a redraw as if the user had unselected and added things
 // Unsaved edits, {id: {duration_days?, requires?}}, over `base`, the last document read from disk.
-let edits={},base=null,request=0,drawn="{}";  // `drawn`: the edits the chart and totals include
+let edits = {}, base = null, request = 0, drawn = "{}"; // `drawn`: the edits the chart and totals include
 
-// Each kind of worker gets a hue; past eight, the hues repeat striped. The row also names the worker.
-function paint(who){
-  const all=[...new Set(data.bars.map(b=>b.who))].sort();
-  colors=Object.fromEntries(all.map((w,i)=>{
-    const c=`var(--c${i%8+1})`;
-    return [w,i<8?c:`repeating-linear-gradient(135deg,${c} 0 3px,transparent 3px 5px)`];
-  }));
-  $("legend").replaceChildren(...all.map(w=>{const s=el("span",{className:"sw"});s.style.background=colors[w];return el("li",{},s,w);}));
-}
-const label=b=>b.task+(b.environment?` (${b.environment})`:"");
-const days=n=>`${n} working day${n===1?"":"s"}`;
+const label = (b) => b.task + (b.environment ? ` (${b.environment})` : "");
+const days = (n) => `${n} working day${n === 1 ? "" : "s"}`;
+const shown = (b) => !$("env").value || !b.environment || b.environment === $("env").value;
+const visible = (b) => shown(b) && !closed.has("g:" + b.group);
 
-function row(b){
-  const bar=el("span",{className:"bar"});
-  bar.style.left=`${b.start/data.total*100}%`;bar.style.width=`${b.duration/data.total*100}%`;bar.style.background=colors[b.who];
-  const r=el("button",{type:"button",className:"row"+(b.critical?" critical":""),title:`${label(b)}: day ${b.start} to ${b.end}`},
-    el("span",{className:"name"},el("strong",{textContent:label(b)}),
-      el("span",{className:"meta",textContent:`${b.who} · day ${b.start} to ${b.end}${b.critical?" · critical":""}`})),
-    el("span",{className:"track"},bar));
-  r.dataset.id=b.id;r.dataset.focus=`row:${b.id}`;r.setAttribute("aria-pressed","false");r.onclick=()=>select(b.id);
-  return r;
+// --- dates ---
+
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayText = new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const when = (s, isEnd) => {
+  const d = new Date(s), half = d.getHours() === 12;
+  if (isEnd && !half) d.setDate(d.getDate() - 1); // midnight ends the day before
+  return dayText.format(d) + (half ? ", midday" : "");
+};
+const span = (b) => `${when(b.start_date)} to ${when(b.end_date, true)}`;
+// Working days from day 0 to `d`, by the server's list: a weekend or holiday adds nothing.
+function worked(d) {
+  const key = iso(d), i = data.workdays.findIndex((w) => w >= key);
+  if (i < 0) return data.workdays.length;
+  return data.workdays[i] === key ? i + (d.getHours() + d.getMinutes() / 60) / 24 : i;
 }
-function group(text,gid){
-  const s=el("summary",{textContent:text});s.dataset.focus=`group:${gid}`;
-  return s;
-}
-// Re-rendering replaces the focused control: focus its successor, or the add list when it is gone.
-function keepFocus(render){
-  const key=document.activeElement?.dataset.focus;
-  render();
-  if(!key||document.activeElement?.dataset.focus===key)return;
-  const next=document.querySelector(`[data-focus="${CSS.escape(key)}"]`)||document.querySelector('[data-focus="add"]');
-  next?.focus({preventScroll:true});
-}
-function draw(){
-  const env=$("env").value;
-  $("chart").replaceChildren(...Object.entries(data.groups).map(([gid,title])=>{
-    const bars=data.bars.filter(b=>b.group===gid&&(!env||!b.environment||b.environment===env));
-    if(!bars.length)return "";
-    const d=el("details",{open:!closed.has(gid)},group(`${title} (${bars.length})`,gid),...bars.map(row));
-    d.ontoggle=()=>d.open?closed.delete(gid):closed.add(gid);
-    return d;
-  }));
-  const step=Math.max(1,Math.ceil(data.total/8/5))*5;
-  const ticks=[];for(let t=0;t<=data.total;t+=step)ticks.push(t);
-  $("axis").replaceChildren(...ticks.map(t=>{const s=el("span",{textContent:t});s.style.left=`${t/data.total*100}%`;return s;}));
-  mark();
-}
-const current=(id,key)=>edits[id]?.[key]??base.entries[id][key];
-function change(id,key,value){
-  const e={...edits[id],[key]:value};
-  if(JSON.stringify(value)===JSON.stringify(base.entries[id][key]))delete e[key];
-  if(Object.keys(e).length)edits[id]=e;else delete edits[id];
+// A resized bar's duration, in half days.
+const resized = (b, end) => Math.max(0.5, Math.round((worked(end) - b.start) * 2) / 2);
+
+// --- edits ---
+
+const current = (id, key) => edits[id]?.[key] ?? base.entries[id][key];
+function change(id, key, value) {
+  const e = { ...edits[id], [key]: value };
+  if (JSON.stringify(value) === JSON.stringify(base.entries[id][key])) delete e[key];
+  if (Object.keys(e).length) edits[id] = e; else delete edits[id];
   refresh();
 }
+const require = (id, other) => change(id, "requires", [...new Set([...current(id, "requires"), other])]);
+const unrequire = (id, other) => change(id, "requires", current(id, "requires").filter((o) => o !== other));
+// Does this wait come from a plain requires, which the page can remove? Judged by the edits the chart includes,
+// which are not the unsaved ones while the server refuses those.
+const removable = (b, w) => (JSON.parse(drawn)[b.task]?.requires ?? base.entries[b.task].requires).includes(byId[w.id].task) &&
+  w.reasons.some((r) => r === "requires" || r === "the decision requires it");
+const readOnly = (w) =>
+  w.reasons.includes("the decision requires it") ? "Read-only, derived from the decision's trigger: " : "Read-only: ";
+// Why an arrow cannot be drawn from one bar to another; "" when it can.
+function refusal(from, fromStart, to, toStart) {
+  const a = byId[from], b = byId[to];
+  if (!a || !b) return "A group cannot be linked.";
+  if (fromStart || !toStart) return "Draw from the end of the bar that goes first to the start of the bar that waits.";
+  if (!data.choices.includes(a.task)) return `${a.task} is a decision type, which nothing can require.`;
+  if (a.task === b.task) return "A task cannot require itself.";
+  if (a.environment && b.environment && a.environment !== b.environment)
+    return `requires links matching environments, so ${label(b)} cannot be made to wait for ${label(a)}.`;
+  const plain = current(b.task, "requires").includes(a.task), w = b.waits.find((o) => o.id === a.id);
+  if (w && !plain && removable(b, w)) return "This arrow is still drawn, but removed in your unsaved changes. Double-click it to keep it.";
+  if (w || plain) return `${label(b)} already waits for ${label(a)}.`;
+  return "";
+}
+
+// --- chart ---
+
+const linkBars = (l) => { const b = byId[l.target]; return [b, b.waits.find((w) => w.id === l.source)]; };
+const touches = (l) => l.source === selected || l.target === selected;
+const linkShown = (l) => !($("reduce").checked && implied.has(l.id)) && (!$("only").checked || touches(l));
+// DHTMLX's link types, by the end of each bar the arrow was drawn between.
+const [END_TO_START, START_TO_START, , START_TO_END] = ["0", "1", "2", "3"];
+
+function setUp() {
+  gantt.plugins({ tooltip: true, keyboard_navigation: true });
+  Object.assign(gantt.config, {
+    drag_move: false, drag_progress: false, show_progress: false, details_on_dblclick: false,
+    round_dnd_dates: false, duration_unit: "hour", min_duration: 12 * 36e5, row_height: 30, bar_height: 18, scale_height: 54, grid_width: 420,
+    columns: [
+      { name: "text", label: "Task", tree: true, width: 260, template: (t) => esc(t.text) },
+      { name: "who", label: "Who", width: 105, template: (t) => esc(t.bar?.who ?? "") },
+      { name: "days", label: "Days", width: 55, align: "center", template: (t) => t.bar?.duration ?? "" }],
+  });
+  const dayCell = (d) => {
+    const name = data?.holidays[iso(d)];
+    return name ? `<span class="holiday" title="${esc(name)}">${d.getDate()}*</span>` : String(d.getDate());
+  };
+  const noLabel = { unit: "day", format: () => "" };
+  gantt.ext.zoom.init({ levels: [
+    { name: "day", min_column_width: 36, scales: [{ unit: "month", format: "%F %Y" }, { unit: "day", format: dayCell }] },
+    // Narrow unlabeled day columns, so that days off are shaded at these levels too.
+    { name: "week", min_column_width: 10, scales: [{ unit: "month", format: "%F %Y" }, { unit: "week", format: "%j %M" }, noLabel] },
+    { name: "month", min_column_width: 4, scales: [{ unit: "year", format: "%Y" }, { unit: "month", format: "%M" }, noLabel] }] });
+
+  const t = gantt.templates;
+  t.timeline_cell_class = (task, d) => [!data.workdays.includes(iso(d)) && "off", $("zoom").value !== "day" && "narrow"].filter(Boolean).join(" ");
+  t.task_class = (s, e, task) => !task.bar ? "group" : [task.bar.critical && "critical", colors[task.bar.who].striped && "striped"].filter(Boolean).join(" ");
+  t.task_text = () => "";
+  t.tooltip_text = (s, e, task) => !task.bar ? esc(task.text)
+    : [`<b>${esc(label(task.bar))}</b>`, `${esc(task.bar.who)}, ${days(task.bar.duration)}`, esc(span(task.bar)),
+      task.bar.critical ? "On the critical path" : ""].map((line) => `<div>${line}</div>`).join("");
+  t.link_class = (l) => [touches(l) && "hot", !removable(...linkBars(l)) && "locked"].filter(Boolean).join(" ");
+  t.drag_link = (from, fromStart, to, toStart) => {
+    const why = to ? refusal(from, fromStart, to, toStart) : "";
+    say(why);
+    if (!to) return esc(byId[from] ? label(byId[from]) : "");
+    return esc(why || `${label(byId[to])} will wait for ${label(byId[from])}`);
+  };
+  const rowLabel = (task) => !task.bar ? task.text
+    : `${label(task.bar)}, ${task.bar.who}, ${days(task.bar.duration)}, ${span(task.bar)}${task.bar.critical ? ", on the critical path" : ""}`;
+  Object.assign(gantt.ext.accessibility.labels, {
+    taskRow: rowLabel, taskBar: rowLabel, link: (l) => `${label(byId[l.target])} waits for ${label(byId[l.source])}`,
+  });
+
+  const on = (name, f) => gantt.attachEvent(name, f);
+  on("onBeforeLinkDisplay", (id, l) => linkShown(l));
+  const pick = (id) => { if (!drawing) { selected = byId[id] ? id : null; mark(); } };
+  on("onTaskSelected", pick);
+  on("onTaskUnselected", (id) => { if (id === selected) pick(null); });
+  on("onTaskOpened", (id) => { closed.delete(id); folded(); });
+  on("onTaskClosed", (id) => { closed.add(id); folded(); });
+  // The chart only proposes an edit: it goes back to what it showed, and the preview redraws it.
+  on("onBeforeTaskDrag", (id, mode) => mode === "resize" && !!byId[id]);
+  on("onTaskDrag", (id, mode, task) => say(`${label(byId[id])}: ${days(resized(byId[id], task.end_date))}`));
+  on("onBeforeTaskChanged", (id) => {
+    const b = byId[id], n = resized(b, gantt.getTask(id).end_date);
+    say("");
+    if (n !== current(b.task, "duration_days")) change(b.task, "duration_days", n);
+    return false;
+  });
+  on("onLinkValidation", (l) => drawing || !refusal(
+    l.source, l.type === START_TO_START || l.type === START_TO_END, l.target, l.type === END_TO_START || l.type === START_TO_START));
+  on("onBeforeLinkAdd", (id, l) => {
+    if (drawing) return true;
+    require(byId[l.target].task, byId[l.source].task);
+    return false;
+  });
+  on("onLinkDblClick", (id) => {
+    const [b, w] = linkBars(gantt.getLink(id));
+    const other = byId[w.id].task;
+    if (!removable(b, w)) say(readOnly(w) + w.reasons.join("; "));
+    else if (current(b.task, "requires").includes(other)) unrequire(b.task, other);
+    else require(b.task, other); // removed by an edit that the server refused, so still drawn
+    return false;
+  });
+  // The keyboard plugin can also delete, move and open tasks; adding and removing them is the task catalog skill's work.
+  for (const key of ["delete", "enter", "ctrl+enter", "shift+left", "shift+right"]) gantt.removeShortcut(key, "taskRow");
+  gantt.removeShortcut("ctrl+enter", "headerCell");
+  gantt.addShortcut("enter", () => {
+    const id = gantt.ext.keyboardNavigation.getActiveNode()?.id;
+    if (!byId[id]) return;
+    gantt.selectTask(id);
+    $("panel").querySelector('[data-focus="duration"]')?.focus();
+  }, "taskRow");
+  on("onBeforeLightbox", () => false);
+
+  const dark = matchMedia("(prefers-color-scheme: dark)");
+  const skin = () => gantt.setSkin(dark.matches ? "dark" : "terrace");
+  skin();
+  dark.addEventListener("change", () => { skin(); if (typeof ui === "function") ui("mode", dark.matches ? "dark" : "light"); });
+  gantt.init("gantt");
+  // The arrow keys move the focus between rows; the selection, and so the side panel, follows it.
+  $("gantt").addEventListener("focusin", (e) => {
+    const id = e.target.closest(".gantt_row")?.dataset.taskId;
+    if (id && !drawing && gantt.isTaskExists(id) && !gantt.isSelectedTask(id)) gantt.selectTask(id);
+  });
+  gantt.ext.zoom.setLevel($("zoom").value);
+}
+
+// Each kind of worker gets a hue; past eight, the hues repeat striped. The row also names the worker.
+function paint() {
+  const all = [...new Set(data.bars.map((b) => b.who))].sort();
+  colors = Object.fromEntries(all.map((w, i) => [w, { hue: `var(--c${i % 8 + 1})`, striped: i >= 8 }]));
+  $("legend").replaceChildren(
+    ...all.map((w) => {
+      const s = el("span", { className: "sw" + (colors[w].striped ? " striped" : "") });
+      s.style.backgroundColor = colors[w].hue;
+      return el("li", {}, s, w);
+    }),
+    el("li", {}, el("span", { className: "arrow" }), "requires, editable"),
+    el("li", {}, el("span", { className: "arrow locked" }), "read-only wait"),
+    el("li", {}, "\u25B2 critical path"));
+}
+
+// Recompute which arrows a longer chain of visible bars already implies. A chain through a collapsed group does not count.
+function imply() {
+  const needs = Object.fromEntries(data.bars.filter(visible).map((b) => [b.id, b.waits.map((w) => w.id).filter((id) => visible(byId[id]))]));
+  const memo = {}, before = (id) => memo[id] ??= new Set(needs[id].flatMap((p) => [p, ...before(p)]));
+  implied = new Set(Object.entries(needs).flatMap(([id, ps]) => ps.filter((p) => ps.some((q) => before(q).has(p))).map((p) => `${p}>${id}`)));
+}
+function count() {
+  const links = gantt.getLinks().filter((l) => visible(byId[l.source]) && visible(byId[l.target]));
+  $("arrows").textContent = `${links.filter(linkShown).length} of ${links.length} arrows`;
+}
+// After groups open or close.
+function folded() {
+  $("fold").textContent = gantt.getChildren(0).every((id) => closed.has(id)) ? "Expand all" : "Collapse all";
+  imply();
+  gantt.render();
+  count();
+}
+
+function draw() {
+  const bars = data.bars.filter(shown), { x, y } = gantt.getScrollState();
+  const focused = $("gantt").contains(document.activeElement);
+  const groups = Object.entries(data.groups).map(([g, title]) => ["g:" + g, title, bars.filter((b) => b.group === g)]).filter(([, , mine]) => mine.length);
+  drawing = true;
+  const first = new Date(data.workdays[0] + "T00:00");
+  first.setDate(first.getDate() - 1); // room for the start handles of the bars on day 0
+  gantt.config.start_date = first;
+  gantt.config.end_date = new Date(data.workdays[Math.ceil(data.total) + 20] + "T00:00"); // room to lengthen the last bar
+  gantt.clearAll();
+  gantt.parse({
+    data: groups.flatMap(([id, title, mine]) => [
+      { id, text: `${title} (${mine.length})`, type: "project", open: !closed.has(id) },
+      ...mine.map((b) => ({ id: b.id, parent: id, text: (b.critical ? "\u25B2 " : "") + label(b), bar: b, color: colors[b.who].hue,
+        start_date: new Date(b.start_date), end_date: new Date(b.end_date) }))]),
+    links: bars.flatMap((b) => b.waits.filter((w) => shown(byId[w.id])).map((w) => ({ id: `${w.id}>${b.id}`, source: w.id, target: b.id, type: END_TO_START }))),
+  });
+  if (selected && gantt.isTaskExists(selected)) gantt.selectTask(selected);
+  drawing = false;
+  gantt.scrollTo(x, y);
+  if (focused && gantt.isTaskExists(selected)) gantt.ext.keyboardNavigation.focus({ type: "taskRow", id: selected });
+  folded();
+  mark();
+}
+
+// --- side panel ---
+
+// Re-rendering replaces the focused control: focus its successor, or the add list when it is gone.
+function keepFocus(render) {
+  const key = document.activeElement?.dataset.focus;
+  render();
+  if (!key || document.activeElement?.dataset.focus === key) return;
+  const next = document.querySelector(`[data-focus="${CSS.escape(key)}"]`) || document.querySelector('[data-focus="add"]');
+  next?.focus({ preventScroll: true });
+}
 // The selected entry's editable values, then what the page cannot edit, with why.
-function editor(id){
-  const input=el("input",{type:"number",min:"0.5",step:"0.5",value:current(id,"duration_days")});
-  input.onchange=()=>change(id,"duration_days",Number(input.value));
-  input.dataset.focus="duration";
-  const requires=current(id,"requires");  // handlers read `current` again: the panel may be older than the edits
-  const items=requires.map(r=>{
-    const x=el("button",{type:"button",textContent:"Remove",ariaLabel:`Remove ${r}`});
-    x.onclick=()=>change(id,"requires",current(id,"requires").filter(o=>o!==r));
-    x.dataset.focus=`remove:${r}`;
-    return el("li",{},r+" ",x);
+function editor(id) {
+  const input = el("input", { type: "number", min: "0.5", step: "0.5", id: "duration", placeholder: " ", value: current(id, "duration_days") });
+  input.onchange = () => change(id, "duration_days", Number(input.value));
+  input.dataset.focus = "duration";
+  const requires = current(id, "requires"); // handlers read `current` again: the panel may be older than the edits
+  const items = requires.map((r) => {
+    const x = el("button", { type: "button", className: "link", ariaLabel: `Remove ${r}` }, "Remove");
+    x.onclick = () => unrequire(id, r);
+    x.dataset.focus = `remove:${r}`;
+    return el("li", {}, r + " ", x);
   });
-  const pick=el("select",{ariaLabel:"Add a task to requires"},el("option",{value:"",textContent:"Add a task\u2026"}),
-    ...data.choices.filter(c=>c!==id&&!requires.includes(c)).sort().map(c=>el("option",{value:c,textContent:c})));
-  pick.onchange=()=>pick.value&&change(id,"requires",[...new Set([...current(id,"requires"),pick.value])]);
-  pick.dataset.focus="add";
-  const fixed=base.entries[id].fixed;
-  return [el("h3",{textContent:"Edit"}),
-    el("p",{},el("label",{},"Duration, working days ",input)),
-    el("p",{textContent:requires.length?"requires:":"requires: none"}),el("ul",{},...items),pick,
-    ...(fixed.length?[el("p",{className:"meta",textContent:"Read-only here, edit the catalog by hand:"}),
-      el("ul",{},...fixed.map(f=>el("li",{textContent:f})))]:[])];
+  const pick = el("select", { id: "add" }, el("option", { value: "" }, "Choose\u2026"),
+    ...data.choices.filter((c) => c !== id && !requires.includes(c)).sort().map((c) => el("option", { value: c }, c)));
+  pick.onchange = () => pick.value && require(id, pick.value);
+  pick.dataset.focus = "add";
+  const fixed = base.entries[id].fixed;
+  return [
+    el("div", { className: "field label border small" }, input, el("label", { htmlFor: "duration" }, "Duration, working days")),
+    el("p", {}, requires.length ? "requires:" : "requires: none"), el("ul", {}, ...items),
+    el("div", { className: "field label suffix border small" }, pick, el("label", { htmlFor: "add" }, "Add a task to requires"), icon("arrow_drop_down")),
+    ...(fixed.length ? [el("p", { className: "meta" }, "Read-only here, edit the catalog by hand:"),
+      el("ul", {}, ...fixed.map((f) => el("li", {}, f)))] : [])];
 }
-// Why a wait cannot be removed here; "" when it is one of the plain requires above.
-function readOnly(id,other,reasons){
-  if(current(id,"requires").includes(other))return "";
-  return reasons.includes("the decision requires it")?"Read-only, derived from the decision's trigger: ":"Read-only: ";
-}
-function mark(){
-  const b=data.bars.find(x=>x.id===selected),needed=new Set(b?b.waits.map(w=>w.id):[]);
-  for(const r of $("chart").querySelectorAll(".row")){
-    r.classList.toggle("needed",needed.has(r.dataset.id));
-    r.setAttribute("aria-pressed",String(r.dataset.id===selected));
-  }
-  if(!b){$("panel").replaceChildren(el("p",{textContent:"Select a bar to see its duration, start, end and what it waits for, and to edit it."}));return;}
-  const byId=Object.fromEntries(data.bars.map(x=>[x.id,x]));
-  const waits=b.waits.map(w=>{
-    const go=el("button",{type:"button",textContent:label(byId[w.id])});go.onclick=()=>select(w.id,true);go.dataset.focus=`wait:${w.id}`;
-    return el("li",{},go,` ends day ${byId[w.id].end}`,
-      el("span",{className:"meta",textContent:readOnly(b.task,byId[w.id].task,w.reasons)+w.reasons.join("; ")}));
+function panel() {
+  const b = byId[selected];
+  if (!b) return [el("p", {}, "Select a bar to see its duration, dates and what it waits for, and to edit it.")];
+  const waits = b.waits.map((w) => {
+    const go = el("button", { type: "button", className: "link" }, label(byId[w.id]));
+    go.onclick = () => jump(w.id);
+    go.dataset.focus = `wait:${w.id}`;
+    return el("li", {}, go, ` ends ${when(byId[w.id].end_date, true)}`,
+      el("span", { className: "meta" }, (removable(b, w) ? "" : readOnly(w)) + w.reasons.join("; ")));
   });
-  $("panel").replaceChildren(el("h2",{textContent:label(b)}),
-    el("p",{textContent:`${b.who}. Duration ${days(b.duration)}. Starts day ${b.start}, ends day ${b.end}. ${b.critical?"On the critical path.":"Not on the critical path."}`}),
+  return [el("h6", {}, label(b)),
+    el("p", {}, `${b.who}. ${days(b.duration)}, ${span(b)}. ${b.critical ? "On the critical path." : "Not on the critical path."}`),
     ...editor(b.task),
-    el("h3",{textContent:`Waits for (${waits.length})`}),waits.length?el("ul",{className:"waits"},...waits):el("p",{textContent:"Nothing. It can start on day 0."}));
+    el("p", {}, waits.length ? `Waits for (${waits.length}):` : "Waits for nothing. It can start on day 0."), el("ul", {}, ...waits)];
 }
-// `jump` opens the target's section and focuses its row, for links in the panel.
-function select(id,jump){
-  selected=id;mark();
-  if(!jump)return;
-  const r=$("chart").querySelector(`[data-id="${CSS.escape(id)}"]`);
-  if(!r){$("env").value="";draw();return select(id,jump);}
-  r.closest("details").open=true;r.focus();
+// Show the selection: the panel, and the selected bar's arrows.
+function mark() {
+  keepFocus(() => $("panel").replaceChildren(...panel()));
+  gantt.render();
+  count();
 }
-function pending(){
-  const n=Object.keys(edits).length;
-  $("pending").hidden=!n;$("count").textContent=`Unsaved changes to ${n} entr${n===1?"y":"ies"}`;
+// Select a bar from a link in the panel, bringing it into view.
+function jump(id) {
+  if (!shown(byId[id])) { $("env").value = ""; draw(); }
+  gantt.open("g:" + byId[id].group);
+  gantt.selectTask(id);
+  gantt.showTask(id);
+  gantt.ext.keyboardNavigation.focus({ type: "taskRow", id });
 }
-async function api(route,body){
-  const res=await fetch(`/api/${route}?platform=${$("platform").value}`,
-    body&&{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  const doc=await res.json();
-  if(!res.ok)throw new Error(doc.error);
+
+// --- server ---
+
+function pending() {
+  const n = Object.keys(edits).length;
+  $("pending").hidden = !n;
+  $("count").textContent = `Unsaved changes to ${n} entr${n === 1 ? "y" : "ies"}`;
+}
+async function api(route, body) {
+  const res = await fetch(`/api/${route}?platform=${$("platform").value}`,
+    body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const doc = await res.json();
+  if (!res.ok) throw new Error(doc.error);
   return doc;
 }
-function show(doc,included){
-  data=doc;drawn=included;
-  if(!data.bars.some(b=>b.id===selected))selected=null;
-  const env=$("env").value,envs=[...new Set(data.bars.map(b=>b.environment).filter(Boolean))];
-  $("env").replaceChildren(el("option",{value:"",textContent:"All"}),...envs.map(e=>el("option",{value:e,textContent:e})));
-  $("env").value=env;
-  const total=data.before===undefined?days(data.total):`${data.before} before, ${days(data.total)} with your changes`;
-  $("total").textContent=`Total: ${total}, ${data.bars.length} bars`;
-  keepFocus(()=>{paint();draw();});
+function show(doc, included) {
+  data = doc;
+  drawn = included;
+  byId = Object.fromEntries(data.bars.map((b) => [b.id, b]));
+  if (!byId[selected]) selected = null;
+  const env = $("env").value, envs = [...new Set(data.bars.map((b) => b.environment).filter(Boolean))];
+  $("env").replaceChildren(el("option", { value: "" }, "All"), ...envs.map((e) => el("option", { value: e }, e)));
+  $("env").value = env;
+  const total = data.before === undefined ? days(data.total) : `${data.before} before, ${days(data.total)} with your changes`;
+  const last = data.bars.reduce((a, b) => (b.end > a.end ? b : a));
+  $("total").textContent = `Total: ${total}, ends ${when(last.end_date, true)}, ${data.bars.length} bars`;
+  paint();
+  draw();
 }
 // Reads from disk when nothing is unsaved; otherwise draws the edits over the version they started from.
 // `saving` writes them, with the page inert so nothing can supersede the answer. A refusal keeps the edits
 // and the last chart, under its own platform.
-async function refresh(saving){
-  const mine=++request,dirty=Object.keys(edits).length,focused=document.activeElement;
-  const route=saving?"save":dirty?"preview":"schedule";
-  $("error").textContent="";$("saved").textContent="";pending();
-  document.body.inert=!!saving;
-  try{
-    const sent=JSON.stringify(route==="preview"?edits:{});
-    const doc=await api(route,route==="schedule"?undefined:{version:base.version,edits});
-    if(mine!==request)return;
-    if(saving){edits={};pending();$("saved").textContent="Saved. Review the change with git diff.";}
-    if(route!=="preview")base=doc;
-    show(doc,sent);
-  }catch(e){
-    if(mine!==request)return;
-    const notes=[e.message];
-    if(data){
-      if($("platform").value!==data.platform){
-        $("platform").value=data.platform;
+async function refresh(saving) {
+  const mine = ++request, dirty = Object.keys(edits).length, focused = document.activeElement;
+  const route = saving ? "save" : dirty ? "preview" : "schedule";
+  fail(""); say(""); pending();
+  document.body.inert = !!saving;
+  try {
+    const sent = JSON.stringify(route === "preview" ? edits : {});
+    const doc = await api(route, route === "schedule" ? undefined : { version: base.version, edits });
+    if (mine !== request) return;
+    if (saving) { edits = {}; pending(); say("Saved. Review the change with git diff."); }
+    if (route !== "preview") base = doc;
+    show(doc, sent);
+  } catch (e) {
+    if (mine !== request) return;
+    const notes = [e.message];
+    if (data) {
+      if ($("platform").value !== data.platform) {
+        $("platform").value = data.platform;
         notes.push(`Still showing ${data.platform.toUpperCase()}.`);
       }
-      if(JSON.stringify(edits)!==drawn)notes.push("The chart and total do not include your unsaved changes as they are now.");
-      keepFocus(mark);
+      if (JSON.stringify(edits) !== drawn) notes.push("The chart and total do not include your unsaved changes as they are now.");
+      mark();
     }
-    $("error").textContent=notes.join("\n");
-  }finally{
-    if(saving){document.body.inert=false;focused?.focus();}
+    fail(notes.join("\n"));
+  } finally {
+    if (saving) { document.body.inert = false; focused?.focus(); }
   }
 }
-$("platform").onchange=()=>refresh();$("env").onchange=draw;
-$("save").onclick=()=>refresh(true);
-$("discard").onclick=()=>{edits={};refresh();};
-refresh();
-</script></body></html>
+
+// Without the library, `gantt` is the element with that id.
+if (typeof window.gantt?.init !== "function") {
+  for (const e of document.querySelectorAll("#tools, #legend, #about, .split, header .field")) e.hidden = true;
+  fail("The chart library could not be loaded from cdn.jsdelivr.net. Check your network connection and reload the page.");
+} else {
+  setUp();
+  $("platform").onchange = () => refresh();
+  $("env").onchange = draw;
+  $("zoom").onchange = () => {
+    const left = gantt.dateFromPos(gantt.getScrollState().x);
+    gantt.ext.zoom.setLevel($("zoom").value); // which centers the timeline, away from the bars of the rows in view
+    if (gantt.isTaskExists(selected)) gantt.showTask(selected); else gantt.scrollTo(gantt.posFromDate(left));
+  };
+  $("reduce").onchange = $("only").onchange = () => { gantt.render(); count(); };
+  $("fold").onclick = () => {
+    const open = $("fold").textContent === "Expand all";
+    for (const id of gantt.getChildren(0)) if (open) closed.delete(id); else closed.add(id);
+    draw();
+  };
+  $("save").onclick = () => refresh(true);
+  $("discard").onclick = () => { edits = {}; refresh(); };
+  refresh();
+}
+
+// material-dynamic-colors builds a whole palette from one seed; the brand's own colours then win role by role.
+const brand = {
+  light: {
+    primary: "#1f66aa", onPrimary: "#fafafa", primaryContainer: "#e4eefa", onPrimaryContainer: "#0f3e71",
+    secondary: "#0f3e71", onSecondary: "#ffffff", secondaryContainer: "#e9ecef", onSecondaryContainer: "#194673",
+    tertiary: "#c2410c", onTertiary: "#ffffff", tertiaryContainer: "#fef3e2", onTertiaryContainer: "#92400e",
+    error: "#d32f2f", onError: "#ffffff", errorContainer: "#fef2f2", onErrorContainer: "#991b1b",
+    background: "#ffffff", onBackground: "#0a0a0a", surface: "#ffffff", onSurface: "#0a0a0a",
+    surfaceContainerLowest: "#ffffff", surfaceContainerLow: "#fafafa", surfaceContainer: "#f5f5f5",
+    onSurfaceVariant: "#737373", outline: "#737373", outlineVariant: "#e5e5e5",
+  },
+  // ponytail: the palette has no dark set beyond on-dark-* text; the seed's generated dark tones fill the rest.
+  dark: { tertiary: "#f8a545", error: "#fca5a5", errorContainer: "#dc26262e", onErrorContainer: "#fca5a5" },
+};
+const toCss = (roles) => Object.entries(roles).map(([k, v]) => `--${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}:${v}`).join(";");
+addEventListener("load", async () => {
+  if (typeof ui !== "function" || typeof materialDynamicColors !== "function") return; // CDN unreachable: unstyled is fine
+  const seeded = await materialDynamicColors("#1f66aa");
+  ui("theme", { light: toCss({ ...seeded.light, ...brand.light }), dark: toCss({ ...seeded.dark, ...brand.dark }) });
+  ui("mode", "auto");
+});
+</script>
+</body>
+</html>

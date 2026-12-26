@@ -365,12 +365,16 @@ It shows one representative application: one repository, DEV, UAT and PROD in th
 CKP is the default, with a switch for ACA.
 Tasks and decision types raised only for the other platform are left out.
 Each bar lasts its [`duration_days`](#the-task-catalog), and starts when everything it waits for has ended.
-Time is in working days from day 0.
+Durations are in working days, shown on [calendar dates](#dates-and-holidays).
 Editing the catalogs and reloading the page shows the change.
 The page can also [edit them](#editing-from-the-chart).
 
-Rows are grouped by task group, plus "Decisions", and colored by who does the work.
+The page loads DHTMLX Gantt (the MIT edition) and BeerCSS from jsDelivr, at pinned versions,
+so it needs a network connection.
+
+Rows are in collapsible task groups, plus "Decisions", and colored by who does the work.
 The critical path is marked, and selecting a bar lists what it waits for and why.
+The timeline zooms by day, week or month.
 
 The chart uses the planner's edges, with conditional `requires` entries treated as holding:
 `requires` and the [transformations selector](#the-transformations-selector),
@@ -386,13 +390,42 @@ They are never written to `plan.yaml`:
 - **Deployed value:** a task that reads `provisioned` waits for `infrastructure_deployed`
   and `entra_onboarding` in the same environment.
 
+### Dates and holidays
+
+Day 0 is the first working day after today, so the dates move with the day the page is opened.
+Weekends and the holidays in `reference/holidays.yaml` are not worked: they are shaded, and a bar stretches across them.
+A bar that ends with a whole day ends on that day, not after a weekend that follows.
+
+`reference/holidays.yaml` is a list of dates with names, edited by hand and not on the page.
+List the weekday a holiday is observed on.
+Dates exist only in the chart; `plan.yaml` has none.
+
+### Arrows
+
+An arrow runs from each bar to every bar that waits for it directly.
+A solid arrow is a plain `requires` entry, which can be removed; a dashed one is read-only.
+The selected bar's arrows are highlighted.
+
+- **Hide arrows implied by a longer chain** is on at first.
+  It hides an arrow when a chain of other visible bars already gives the same order.
+  Bars in a collapsed group are not visible.
+- **Only the selected bar's arrows** hides the rest.
+
+The side panel lists every wait, whichever arrows are hidden.
+
 ### Editing from the chart
 
-Select a bar to edit its task or decision type:
+The page edits a task or decision type in two ways:
 
-- `duration_days`.
-- Plain `requires` entries: add or remove task ids.
-  A decision type is never offered ([decision tasks](#decision-tasks)).
+- `duration_days`: drag the end of a bar, or type it in the side panel.
+  Only the working days covered count, in half days.
+- Plain `requires` entries: draw an arrow from the end of one bar to the start of the bar that should wait,
+  double-click a solid arrow to remove it, or use the side panel.
+  A decision type can never be required ([decision tasks](#decision-tasks)).
+  An arrow between two different environments is refused, because `requires` links matching ones.
+
+Bars cannot be moved: a bar starts when what it waits for has ended.
+With a keyboard, the arrow keys move between rows and Enter goes to the selected bar's side panel.
 
 A change applies to the catalog entry, so to every environment's node of it.
 
@@ -406,7 +439,7 @@ Nothing is written until **Save**.
 Save writes `reference/tasks.yaml` and `reference/decisions.yaml`, changing only the edited values;
 review them as a normal git diff and pull request.
 Save writes nothing, and shows the reason, when `rp-schema check` would reject the result, such as a cycle,
-or when either file changed on disk after the page loaded it.
+when `reference/holidays.yaml` is malformed, or when either file changed on disk after the page loaded it.
 An entry that shares a `requires` list through a YAML anchor gets its own list when edited;
 the others keep the shared one.
 
