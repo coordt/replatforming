@@ -1,4 +1,4 @@
-"""Fixtures shared by the schedule chart's tests."""
+"""Fixtures and constants shared across the tests."""
 
 import json
 import shutil
@@ -11,11 +11,14 @@ import pytest
 
 from rp_schema.schedule_page import make_server
 
+REFERENCE = Path(__file__).parents[3] / "reference"
+HUMAN = {"human": {"role": "app_team", "instructions": "docs/how.md"}}
+
 
 @pytest.fixture
 def root(tmp_path):
     """A repo root holding a copy of the real catalogs."""
-    shutil.copytree(Path(__file__).parents[3] / "reference", tmp_path / "reference")
+    shutil.copytree(REFERENCE, tmp_path / "reference")
     return tmp_path
 
 

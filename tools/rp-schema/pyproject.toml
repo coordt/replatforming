@@ -199,6 +199,8 @@ typing-modules = ["typing", "types", "typing_extensions", "mypy", "mypy_extensio
     "raise-vanilla-args", # raise-vanilla-args
     "verbose-raise", # verbose-raise
     "raise-within-try", # raise-within-try
+    "undocumented-public-class", # test classes are named for what they test
+    "undocumented-public-method", # test names are the specification
 ]
 
 [tool.ruff.lint.mccabe]
