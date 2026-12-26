@@ -304,26 +304,16 @@ class TestServe:
         assert "<title>Decision tool</title>" in page
         assert ".innerHTML" not in page  # file contents are untrusted; the page builds its DOM with textContent
 
-    def test_the_decisions_command_serves_the_root_on_the_given_port(self, root, monkeypatch):
+    def test_the_decisions_command_serves_the_root_on_the_given_port(self, root, monkeypatch, fake_server):
         """`rp-schema decisions --port N --root R` serves R on N, prints the address, and stops on Ctrl-C."""
         from rp_schema import cli as cli_mod
 
-        class Fake:
-            server_address = ("127.0.0.1", 4321)
-
-            def serve_forever(self):
-                raise KeyboardInterrupt
-
-            def server_close(self):
-                self.closed = True
-
-        fake, seen = Fake(), []
-        monkeypatch.setattr(cli_mod, "make_server", lambda r, p: seen.append((r, p)) or fake)
+        monkeypatch.setattr(cli_mod, "make_server", fake_server.make)
 
         result = CliRunner().invoke(cli, ["decisions", "--port", "4321", "--root", str(root)])
 
         assert result.exit_code == 0, result.output
-        assert seen == [(root, 4321)] and fake.closed
+        assert fake_server.seen == [(root, 4321)] and fake_server.closed
         assert "http://127.0.0.1:4321/" in result.output
 
     def test_the_server_listens_on_loopback_only(self, root):

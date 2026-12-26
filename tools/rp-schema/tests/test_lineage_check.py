@@ -159,10 +159,14 @@ class TestCheckOrigins:
             param({"direct": None}, id="null-value"),
             param({"direct": 5}, id="int-value"),
             param({"direct": ""}, id="empty-value"),
+            param({"task": None}, id="task-null-value"),
+            param({"task": 5}, id="task-scalar-value"),
+            param("task", id="task-scalar"),
+            param(["task"], id="task-non-mapping"),
         ],
     )
     def test_malformed_x_origin_is_reported_not_raised(self, tmp_path, bad):
-        """Malformed origin values are reported rather than raising exceptions."""
+        """Malformed origin values, task entries included, are reported rather than raising exceptions."""
         only(run(tmp_path, a=(str, {"x-origin": bad})), "a: malformed x-origin")
 
     def test_non_dict_json_schema_extra_is_treated_as_missing(self, tmp_path):
@@ -233,14 +237,17 @@ class TestAddresses:
         for bad in (None, 5, ["x"], {}):
             assert rule_problem(ref, bad)  # never raises
 
-    def test_rule_path_must_resolve_under_every_entry(self, tmp_path):
-        """A wildcard rule path must resolve for every matching entry."""
-        # UAT's entry lacks `ranges`
-        only(run(tmp_path, a=(str, o(rule="nets.yaml#on_prem.{environment}[*].ranges"))), "ranges")
-
-    def test_rule_wildcard_needs_at_least_one_entry(self, tmp_path):
-        """A wildcard rule path with no matching entries is reported."""
-        only(run(tmp_path, a=(str, o(rule="nets.yaml#empty.{x}"))), "no entries")
+    @pytest.mark.parametrize(
+        ("rule", "problem"),
+        [
+            # UAT's entry lacks `ranges`
+            param("nets.yaml#on_prem.{environment}[*].ranges", "ranges", id="path-must-resolve-under-every-entry"),
+            param("nets.yaml#empty.{x}", "no entries", id="wildcard-needs-at-least-one-entry"),
+        ],
+    )
+    def test_unresolved_rule_wildcard(self, tmp_path, rule, problem):
+        """A wildcard rule path must match at least one entry and resolve for every one."""
+        only(run(tmp_path, a=(str, o(rule=rule))), problem)
 
     def test_dict_field_needs_x_keys_of_right_length(self, tmp_path):
         """Dictionary fields require one valid `x-keys` entry per key type."""
@@ -422,19 +429,6 @@ class TestTaskOrigin:
         """An unknown task id or field, or the wrong scope form, is dangling."""
         only(run(tmp_path, a=(str, o(task=value))), "dangling task")
 
-    @pytest.mark.parametrize(
-        "bad",
-        [
-            param({"task": None}, id="null-value"),
-            param({"task": 5}, id="scalar-value"),
-            param("task", id="scalar"),
-            param(["task"], id="non-mapping"),
-        ],
-    )
-    def test_malformed_task_origin_is_reported_not_raised(self, tmp_path, bad):
-        """A null, scalar or non-mapping task entry is reported, not raised."""
-        only(run(tmp_path, a=(str, {"x-origin": bad})), "a: malformed x-origin")
-
     def test_task_origin_is_dangling_when_no_task_models_are_given(self, tmp_path):
         """Without task models every task Origin is dangling."""
         (tmp_path / "decisions.yaml").write_text("decisions: []\n")
@@ -447,11 +441,18 @@ class TestTaskOrigin:
 
         assert run(tmp_path, a=(str, o(task="onboard.{environment}.client_id"))) == []
 
-    def test_task_origin_must_name_a_catalog_task_id(self, tmp_path):
-        """With a `tasks.yaml`, a task Origin naming a results model but no catalog task is rejected."""
+    @pytest.mark.parametrize(
+        ("task", "problem"),
+        [
+            param("once.url", "unknown task id 'once'", id="results-model-without-catalog-task"),
+            param("dec.field", "'dec' is a decision type id", id="decision-type-id"),
+        ],
+    )
+    def test_task_origin_must_name_a_catalog_task_id(self, tmp_path, task, problem):
+        """With a `tasks.yaml`, a task Origin naming anything but a catalog task is rejected."""
         (tmp_path / "reference").mkdir()
         (tmp_path / "reference" / "tasks.yaml").write_text("tasks: {onboard: {}}\n")
-        only(run(tmp_path, a=(str, o(task="once.url"))), "unknown task id 'once'")
+        only(run(tmp_path, a=(str, o(task=task))), problem)
 
     @pytest.mark.parametrize(
         "text",
@@ -468,9 +469,3 @@ class TestTaskOrigin:
         (tmp_path / "tasks.yaml").write_text(text)
 
         assert catalog_task_ids(tmp_path) == set()
-
-    def test_decision_type_id_is_not_a_task_origin(self, tmp_path):
-        """A decision type id in a task Origin is reported as such."""
-        (tmp_path / "reference").mkdir()
-        (tmp_path / "reference" / "tasks.yaml").write_text("tasks: {onboard: {}}\n")
-        only(run(tmp_path, a=(str, o(task="dec.field"))), "'dec' is a decision type id")

@@ -68,39 +68,33 @@ class TestCheckDocsCatalog:
 
         assert "a.md:9: unknown readiness-checks id `nope`" in repo(tmp_path, page=p)
 
-    def test_unmentioned_catalog_id_is_reported(self, tmp_path: Path):
-        """A catalog id listed in no block is reported."""
-        probs = repo(tmp_path, page=block("readiness-checks", "alpha") + block("capabilities", "gamma"))
+    @pytest.mark.parametrize(
+        ("setup", "needles"),
+        [
+            param(
+                {"page": block("readiness-checks", "alpha") + block("capabilities", "gamma")},
+                ("beta", "no catalog block"),
+                id="unmentioned-catalog-id",
+            ),
+            param(
+                {"page": FULL + "<!-- rp-schema:catalog tasks -->\n- `x`\n"},
+                ("unknown catalog tasks",),
+                id="unknown-catalog-name",
+            ),
+            param({"page": FULL + "<!-- rp-schema:catalog tasks -->\n- `x`\n"}, ("unclosed",), id="unclosed-block"),
+            param({"page": FULL, "pages": ()}, ("t_human", "no page"), id="human-task-without-page"),
+            param({"page": FULL, "pages": ("t_human", "stray")}, ("stray.md", "no task"), id="page-without-task"),
+        ],
+    )
+    def test_a_catalog_problem_is_reported(self, tmp_path: Path, setup: dict, needles: tuple[str, ...]):
+        """Every catalog id is listed, every block is known and closed, and human tasks and pages match."""
+        probs = repo(tmp_path, **setup)
 
-        assert any("beta" in x and "no catalog block" in x for x in probs), probs
-
-    def test_unknown_catalog_name_is_reported(self, tmp_path: Path):
-        """A block naming a catalog that does not exist is reported."""
-        probs = repo(tmp_path, page=FULL + "<!-- rp-schema:catalog tasks -->\n- `x`\n")
-
-        assert any("unknown catalog tasks" in x for x in probs), probs
-
-    def test_unclosed_block_is_reported(self, tmp_path: Path):
-        """A block with no closing marker is reported."""
-        probs = repo(tmp_path, page=FULL + "<!-- rp-schema:catalog tasks -->\n- `x`\n")
-
-        assert any("unclosed" in x for x in probs), probs
-
-    def test_human_task_without_page_is_reported(self, tmp_path: Path):
-        """A human-executor task with no page is reported."""
-        probs = repo(tmp_path, page=FULL, pages=())
-
-        assert any("t_human" in x and "no page" in x for x in probs), probs
+        assert any(all(n in x for n in needles) for x in probs), probs
 
     def test_skill_task_needs_no_page(self, tmp_path: Path):
         """A skill task is documented by its skill file, so it needs no page."""
         assert not any("t_skill" in x for x in repo(tmp_path, page=FULL))
-
-    def test_page_without_task_is_reported(self, tmp_path: Path):
-        """A task page matching no task is reported."""
-        probs = repo(tmp_path, page=FULL, pages=("t_human", "stray"))
-
-        assert any("stray.md" in x and "no task" in x for x in probs), probs
 
     @pytest.mark.parametrize(("which", "bad"), MALFORMED_CATALOGS)
     def test_malformed_catalog_is_reported(self, tmp_path: Path, which: str, bad: str):

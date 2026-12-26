@@ -104,11 +104,21 @@ class TestRenderRegions:
 
 
 class TestCheckDocs:
-    def test_check_reports_stale_region(self, tmp_path: Path):
-        """`--check` mode reports a stale region as out of date."""
-        page(tmp_path, "a.md", "Outer", "Inner")
+    @pytest.mark.parametrize(
+        ("regions", "write", "needles"),
+        [
+            param(("Outer", "Inner"), False, ("out of date",), id="stale-region"),
+            param(("Outer", "Outer"), True, ("Outer", "2 regions"), id="duplicate-region"),
+            param(("Outer", "Outer"), True, ("Inner", "no region"), id="missing-region"),
+        ],
+    )
+    def test_a_region_problem_is_reported(
+        self, tmp_path: Path, regions: tuple[str, ...], write: bool, needles: tuple[str, ...]
+    ):
+        """`--check` reports a stale region; each reachable class needs exactly one region."""
+        page(tmp_path, "a.md", *regions)
 
-        assert any("out of date" in x for x in run(tmp_path))
+        assert any(all(n in x for n in needles) for x in run(tmp_path, write=write))
 
     def test_check_writes_nothing(self, tmp_path: Path):
         """`--check` mode leaves the page untouched."""
@@ -134,18 +144,6 @@ class TestCheckDocs:
         page(tmp_path, "a.md", "Bare")
 
         assert any("Bare.x" in x and "description" in x for x in run(tmp_path, roots=[Bare]))
-
-    def test_duplicate_region_is_reported(self, tmp_path: Path):
-        """Two regions for one class are a problem."""
-        page(tmp_path, "a.md", "Outer", "Outer")
-
-        assert any("Outer" in x and "2 regions" in x for x in run(tmp_path, write=True))
-
-    def test_missing_region_is_reported(self, tmp_path: Path):
-        """A reachable class with no region is a problem."""
-        page(tmp_path, "a.md", "Outer", "Outer")
-
-        assert any("Inner" in x and "no region" in x for x in run(tmp_path, write=True))
 
     def test_skipped_classes_are_exempt_from_coverage(self, tmp_path: Path):
         """A class named in `skip` needs no region."""
