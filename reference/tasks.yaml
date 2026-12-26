@@ -6,6 +6,9 @@
 # environments_in_order, changes_repository, reads (the layers, infrastructure, application and provisioned, whose
 # slices its nodes read; [] reads none).
 #
+# responsible (optional, skill tasks only): the role answerable for the task's tickets, which reviews, pushes and
+# merges the agent's work. bsc_team when absent. A human task's role is responsible for it.
+#
 # duration_days (required): elapsed working days from when the work is ready to start until it is done, including
 # waiting on other teams, human review and merge. Not active effort. One number covers every environment and
 # repository. A positive multiple of 0.5. The planner ignores it. The values are unreviewed drafts.

@@ -40,6 +40,13 @@ Each task has:
   (the subskill; its parent investigation or transformation skill runs it)
   or `human` (an owning `role` and an `instructions` document).
   A human task's ticket gets that owner and how-to.
+- **responsible:** optional, on a `skill` task or a decision type: the role answerable for its tickets.
+  `bsc_team` when absent.
+  It does not execute the task: for a transformation it
+  [reviews, pushes and merges](flow-transformation.md#who-reviews-and-merges) the agent's work.
+  A human task can't have one, because its `role` is already answerable.
+  A decision type can have one too: the role that gets the decision made, which need not be who answers.
+  The planner ignores it, so it reaches ticket specs but never `plan.yaml`.
 - **trigger:** what decides whether the task has a node (ADR 0023):
   - `always`, such as access to the TLA's repositories.
   - `applies_when`, a condition on data, such as `{item: "graph_access.*"}`:
@@ -326,7 +333,9 @@ The orchestrator reads ticket specs, not the data.
 its key fields, `status` and `ticket`, its `requires` edges each with the other node's `ticket`
 (null when it has none),
 the `slices` it reads with their contents and fingerprints, without the fields sourced from its own task id,
-and its `executor` from the task catalog: a skill path, or a human `role` and `instructions`.
+its `executor` from the task catalog: a skill path, or a human `role` and `instructions`
+(null for a decision ticket),
+and its `responsible` role: a human task's `role`, or the catalog entry's `responsible` or its default.
 By default it prints only `planned` nodes with no `ticket`; `--all` prints every node, `withdrawn` included.
 It writes nothing, and it prints nothing and fails while `plan.yaml` is missing or out of date.
 Once the orchestrator creates a ticket, `rp-schema ticket set <tla> <node> <url>` records its URL in `plan.yaml`,

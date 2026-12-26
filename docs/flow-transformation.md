@@ -44,10 +44,36 @@ The ticket names the inputs and may add checks specific to its scope.
 3. **Make the change.**
    Then run the skill's validation and any checks the ticket adds.
 4. **Report.**
-   Update the ticket with the results, and write any blockers to `data/<tla>/evidence/`.
+   Compare the fingerprints once more.
+   Then update the ticket with the [run outcome](#run-outcomes) and the results,
+   and write any blockers to `data/<tla>/evidence/`.
+
+A run that stops at any step still reports, and it never waits for an answer.
 
 A transformation that is interrupted and restarted inspects the actual repository and ticket state to see what remains.
 It keeps no log of attempts.
+
+### Run outcomes
+
+Every run ends with exactly one run outcome, on the first line of its report.
+It says who acts next:
+
+| Run outcome | Meaning | Who acts next |
+| --- | --- | --- |
+| `inputs_changed` | The ticket's fingerprints don't match the current slices. | Ariad rewrites the ticket, then starts a new run. |
+| `baseline_failed` | The repository wasn't usable or its tests failed before the change. | The responsible role gets the repository fixed. |
+| `needs_review` | The skill's "Done when" holds. | The responsible role reviews, pushes and merges. |
+| `needs_decision` | A choice nobody made, or a need the target state doesn't cover, stopped the work. | The responsible role gets it decided. |
+| `failed` | Anything else, such as missing tooling or a build that stays red. | The responsible role reads the blocker. |
+
+There is no `done`: only readiness checks complete a node.
+The planner never reads a run outcome.
+
+### Who reviews and merges
+
+The agent commits on its own branch and never pushes.
+The ticket's [responsible role](flow-planning.md#the-task-catalog) reviews that branch, pushes it and merges it.
+Until it merges, the node's readiness checks can't pass, so the node isn't complete.
 
 ## Reading configuration
 

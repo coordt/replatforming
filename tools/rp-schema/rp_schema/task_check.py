@@ -59,6 +59,15 @@ def _duration_problems(file: str, entries: dict) -> list[str]:
     return problems
 
 
+def _responsible_problems(decisions: dict) -> list[str]:
+    """A decision type's optional `responsible` is a non-empty string. The `Task` model checks a task's."""
+    return [
+        f"decisions.yaml: {did}.responsible: must be a role name, not {d['responsible']!r}"
+        for did, d in decisions.items()
+        if isinstance(d, dict) and "responsible" in d and not (isinstance(d["responsible"], str) and d["responsible"])
+    ]
+
+
 def _checks(reference: Path) -> tuple[list[ReadinessCheck], list[str]]:
     """The valid readiness checks, and the problems of the rest."""
     path = reference / "readiness-checks.yaml"
@@ -198,7 +207,7 @@ def check_tasks(reference: Path) -> list[str]:
     checks, problems = _checks(reference)
     decisions = decision_items(reference)
     decision_requires, more = _decision_requires(decisions)
-    problems += more + _duration_problems("decisions.yaml", decisions)
+    problems += more + _duration_problems("decisions.yaml", decisions) + _responsible_problems(decisions)
     templates, more = _item_templates(decisions)
     problems += more
     if not (reference / "tasks.yaml").exists():

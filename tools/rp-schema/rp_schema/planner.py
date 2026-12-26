@@ -22,7 +22,7 @@ from .checks import run_checks
 from .lineage import extra, holder, strip, under, walk
 from .lineage_check import when_requires
 from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetState
-from .models.catalogs import ReadinessCatalog, ReadinessCheck, TaskCatalog, TransformationsRequire
+from .models.catalogs import DEFAULT_RESPONSIBLE, ReadinessCatalog, ReadinessCheck, TaskCatalog, TransformationsRequire
 from .models.plan import Node, NodeKey
 from .models.readiness import CheckResult
 from .models.target_state import keyed_by_environment
@@ -806,6 +806,7 @@ def tickets(data: TlaData, catalogs: Catalogs, p: PlanFile, *, every: bool = Fal
             continue
         slices = planner.slices(n.key[:3])
         task = catalogs.tasks.tasks.get(n.task_id)
+        dtype = catalogs.decision_types.get(n.task_id)
         out.append(
             {"node": str(n)}
             | n.model_dump(mode="json", include={"task_id", "environment", "repository", "n"}, exclude_defaults=True)
@@ -822,6 +823,11 @@ def tickets(data: TlaData, catalogs: Catalogs, p: PlanFile, *, every: bool = Fal
                 if slices is None
                 else [{"name": k, "contents": s, "fingerprint": fingerprint(s)} for k, s in sorted(slices.items())],
                 "executor": task.executor.model_dump(mode="json", exclude_none=True) if task else None,
+                "responsible": task.responsible_role
+                if task
+                else dtype.get("responsible", DEFAULT_RESPONSIBLE)
+                if dtype is not None
+                else None,
             }
         )
     return out

@@ -238,6 +238,9 @@ Each entry has:
   When `when` stops holding, its items become `obsolete`.
   Repository-scoped decision types require `will_migrate.<repository>` to be decided `true`,
   so items for a repository that is not migrating are never raised and nothing from it reaches the target state.
+- **responsible:** Optional.
+  The role answerable for getting the decision made, `bsc_team` when absent.
+  It need not be who answers.
 - **requires:** Optional.
   Task ids the [decision task](flow-planning.md#decision-tasks) needs complete first,
   for prerequisites `when` cannot express.

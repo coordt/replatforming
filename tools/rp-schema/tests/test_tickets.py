@@ -12,7 +12,7 @@ from click.testing import CliRunner
 from rp_schema.cli import cli
 from rp_schema.planner import load_plan
 
-from .test_planner import AUTH, META, TARGET
+from .test_planner import AUTH, META, TARGET, proposed
 
 SKILL = {"skill": "skills/entra.md"}
 HUMAN = {"human": {"role": "platform", "instructions": "docs/tasks/h.md"}}
@@ -165,6 +165,36 @@ def test_executor_is_a_skill_path_or_a_human_role_and_instructions(root):
     assert by_name["h"]["executor"] == HUMAN
     assert by_name["c"]["executor"] == SKILL
     assert by_name["gone"]["executor"] is None  # its task left the catalog
+
+
+def test_every_ticket_names_a_responsible_role(root):
+    """A human task's own role, a skill task's `responsible`, or the default; null once the task is gone."""
+    tasks = {k: v for k, v in TASKS.items() if k != "gone"}
+    tasks["other"] = TASKS["other"] | {"responsible": "app_team"}
+    before = plan_path(root).read_bytes()
+    write_reference(root, tasks)
+    got = {name: s["responsible"] for name, s in specs(root, "--all").items()}
+    assert got == {
+        "c": "bsc_team",
+        "entra_onboarding(DEV)": "bsc_team",
+        "entra_onboarding(UAT)": "bsc_team",
+        "gone": None,
+        "h": "platform",
+        "other(DEV)": "app_team",
+        "other(UAT)": "app_team",
+    }
+    assert plan_path(root).read_bytes() == before  # still fresh: the planner ignores the role
+
+
+@pytest.mark.parametrize(("fields", "role"), [({}, "bsc_team"), ({"responsible": "app_team"}, "app_team")])
+def test_decision_ticket_names_a_responsible_role(root, fields, role):
+    """A decision ticket has no executor, but it does have a responsible role."""
+    dec = {"trigger": {"for_each": "tla", "item_id": "dec.{tla}"}} | fields
+    (root / "reference" / "decisions.yaml").write_text(yaml.safe_dump({"decisions": {"dec": dec}}))
+    (root / "data" / "tst" / "decisions" / "dec.json").write_text(json.dumps(proposed("dec.tst")))
+    assert invoke("plan", "--root", root).exit_code == 0
+    spec = specs(root)["dec"]
+    assert (spec["executor"], spec["responsible"]) == (None, role)
 
 
 def test_two_runs_print_identical_bytes(root):

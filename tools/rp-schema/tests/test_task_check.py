@@ -775,3 +775,31 @@ def test_good_duration_passes(tmp_path, value):
 def test_repo_catalogs_estimate_every_entry():
     """Every real task and decision type has a `duration_days` that the check accepts."""
     assert [p for p in check_tasks(REFERENCE) if "duration_days" in p] == []
+
+
+# --- responsible ---
+
+BAD_ROLES = {"null": None, "empty": "", "int": 5, "list": ["app_team"], "mapping": {"role": "app_team"}}
+
+
+def test_good_responsible_passes(tmp_path):
+    """A skill task and a decision type may name one."""
+    dec = other_decision(1) | {"responsible": "app_team"}
+    assert run(tmp_path, {"a": task(responsible="app_team")}, decisions=[dec]) == []
+
+
+@pytest.mark.parametrize("value", BAD_ROLES.values(), ids=BAD_ROLES)
+def test_malformed_task_responsible_is_reported(tmp_path, value):
+    """A task's is a non-empty string."""
+    only(run(tmp_path, {"a": task(responsible=value)}), "tasks.yaml: a: responsible")
+
+
+@pytest.mark.parametrize("value", BAD_ROLES.values(), ids=BAD_ROLES)
+def test_malformed_decision_responsible_is_reported(tmp_path, value):
+    """A decision type's is one too, with or without a `tasks.yaml`."""
+    only(run(tmp_path, decisions=[other_decision(1) | {"responsible": value}]), "decisions.yaml: other.responsible")
+
+
+def test_responsible_on_a_human_task_is_reported(tmp_path):
+    """A human task's role is already responsible."""
+    only(run(tmp_path, {"a": task(executor=HUMAN, responsible="app_team")}), "tasks.yaml: a", "only for a skill task")
