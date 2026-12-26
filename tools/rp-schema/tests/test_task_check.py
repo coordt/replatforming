@@ -871,24 +871,10 @@ class TestDurations:
         """A task needs a positive multiple of 0.5."""
         only(run(tmp_path, {"a": with_duration(task(), value)}), "tasks.yaml: a.duration_days")
 
-    @pytest.mark.parametrize(
-        ("decision", "where"),
-        [
-            *(
-                param(other_decision(v), "decisions.yaml: other.duration_days", id=f"duration-{k}")
-                for k, v in BAD_DURATIONS.items()
-            ),
-            *(
-                param(
-                    other_decision(1) | {"responsible": v}, "decisions.yaml: other.responsible", id=f"responsible-{k}"
-                )
-                for k, v in BAD_ROLES.items()
-            ),
-        ],
-    )
-    def test_bad_decision_duration_or_responsible_is_reported(self, tmp_path, decision, where):
-        """A decision type needs both, with or without a `tasks.yaml`."""
-        only(run(tmp_path, decisions=[decision]), where)
+    @pytest.mark.parametrize("value", [param(v, id=k) for k, v in BAD_DURATIONS.items()])
+    def test_bad_decision_duration_is_reported(self, tmp_path, value):
+        """A decision type needs one too, with or without a `tasks.yaml`."""
+        only(run(tmp_path, decisions=[other_decision(value)]), "decisions.yaml: other.duration_days")
 
     @pytest.mark.parametrize(
         "value",
@@ -919,6 +905,13 @@ class TestResponsible:
     def test_malformed_task_responsible_is_reported(self, tmp_path, value):
         """A task's is a non-empty string."""
         only(run(tmp_path, {"a": task(responsible=value)}), "tasks.yaml: a: responsible")
+
+    @pytest.mark.parametrize("value", [param(v, id=k) for k, v in BAD_ROLES.items()])
+    def test_malformed_decision_responsible_is_reported(self, tmp_path, value):
+        """A decision type's is one too, with or without a `tasks.yaml`."""
+        only(
+            run(tmp_path, decisions=[other_decision(1) | {"responsible": value}]), "decisions.yaml: other.responsible"
+        )
 
     def test_responsible_on_a_human_task_is_reported(self, tmp_path):
         """A human task's role is already responsible."""
