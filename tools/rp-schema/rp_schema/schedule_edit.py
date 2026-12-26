@@ -9,6 +9,7 @@ import hashlib
 import shutil
 import tempfile
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
@@ -18,6 +19,7 @@ from .decision_tool import _WRITE, NAME, ToolError
 from .models.catalogs import ConditionalRequire
 from .planner import Catalogs, PlanError, load_catalogs
 from .schedule import schedule
+from .schedule_dates import load_holidays, with_dates
 from .task_check import _duration_problems, check_reference, check_tasks
 
 if TYPE_CHECKING:
@@ -28,11 +30,20 @@ PLATFORMS = ("ckp", "aca")
 
 
 def load(root: Path) -> Catalogs:
-    """The catalogs under `root`, held to `rp-schema check`'s task rules; PlanError listing every problem."""
+    """The catalogs under `root`, held to `rp-schema check`'s task rules; PlanError listing every problem.
+
+    A malformed `holidays.yaml` is a PlanError here too, so the command, the page and a save all refuse it.
+    """
     catalogs = load_catalogs(root / "reference")  # first: a file of the wrong shape is one clear error
     if problems := check_tasks(root / "reference"):
         raise PlanError("\n".join(problems))
+    load_holidays(root / "reference")
     return catalogs
+
+
+def _dated(root: Path, catalogs: Catalogs, platform: str) -> dict:
+    """The platform's schedule on the calendar, from the first business day after today."""
+    return with_dates(schedule(catalogs, platform), load_holidays(root / "reference"), date.today())
 
 
 # --- YAML positions ---
@@ -238,7 +249,7 @@ def view(root: Path, platform: str) -> dict:
         entries[tid] = {"duration_days": t.duration_days, "requires": _plain(t.requires), "fixed": fixed}
     for did, d in catalogs.decision_types.items():
         entries[did] = {"duration_days": d.get("duration_days"), "requires": d.get("requires") or [], "fixed": []}
-    return schedule(catalogs, platform) | {
+    return _dated(root, catalogs, platform) | {
         "version": version,
         "entries": entries,
         "choices": list(catalogs.tasks.tasks),  # task ids only: nothing requires a decision type (ADR 0023)
@@ -299,7 +310,7 @@ def _edited(root: Path, body: Any) -> Generator[tuple[Path, dict[str, bytes]]]:
         try:
             catalogs = load(scratch)
             for platform in PLATFORMS:
-                schedule(catalogs, platform)
+                _dated(scratch, catalogs, platform)
         except PlanError as e:
             raise ToolError(422, str(e)) from None
         yield scratch, new

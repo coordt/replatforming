@@ -854,7 +854,7 @@ def read_yaml(path: Path, name: str) -> dict:
         raise PlanError(f"{name}: missing")
     try:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+    except (OSError, yaml.YAMLError, ValueError) as e:  # ValueError: bad UTF-8, or a date like 2026-02-30
         raise PlanError(f"{name}: cannot read: {type(e).__name__}") from None
     if not isinstance(doc, dict):
         raise PlanError(f"{name}: not a mapping")
