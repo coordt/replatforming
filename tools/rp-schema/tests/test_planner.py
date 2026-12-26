@@ -480,33 +480,44 @@ class TestExpansion:
         assert names(run({"r": task(scope="repository")}, application_repos=repos)) == {"r(repo1)"}
 
     @pytest.mark.parametrize(
-        ("decision", "exists"),
+        ("applies_when", "dtype", "decision", "exists"),
         [
-            param(decided(**{"graph_access.tla": {}}), True, id="item-exists"),
-            param(decided(), False, id="no-item"),  # made, no matching item
-            param(proposed("graph_access.tla"), False, id="item-only-proposed"),  # can't be evaluated yet
+            param(
+                {"item": "graph_access.*"},
+                "graph_access",
+                decided(**{"graph_access.tla": {}}),
+                True,
+                id="item-exists",
+            ),
+            # made, no matching item
+            param({"item": "graph_access.*"}, "graph_access", decided(), False, id="no-item"),
+            # can't be evaluated yet
+            param(
+                {"item": "graph_access.*"},
+                "graph_access",
+                proposed("graph_access.tla"),
+                False,
+                id="item-only-proposed",
+            ),
+            param(
+                {"item": "target_platform.*", "target_platform": "ckp"},
+                "target_platform",
+                decided(**{"target_platform.tla": {"target_platform": "ckp"}}),
+                True,
+                id="matching-platform",
+            ),
+            param(
+                {"item": "target_platform.*", "target_platform": "ckp"},
+                "target_platform",
+                decided(**{"target_platform.tla": {"target_platform": "aca"}}),
+                False,
+                id="other-platform",
+            ),
         ],
     )
-    def test_applies_when_on_an_item(self, decision, exists):
-        """An item matching the pattern makes the node; a Decision that isn't made makes none yet."""
-        p = run(
-            {"t": task(trigger={"applies_when": {"item": "graph_access.*"}})},
-            dtypes=["graph_access"],
-            decisions={"graph_access": decision},
-        )
-
-        assert ("t" in names(p)) is exists
-
-    @pytest.mark.parametrize(
-        ("platform", "exists"), [param("ckp", True, id="matching-platform"), param("aca", False, id="other-platform")]
-    )
-    def test_applies_when_matches_other_fields(self, platform, exists):
-        """Fields other than `item` must equal the decided item's."""
-        p = run(
-            {"t": task(trigger={"applies_when": {"item": "target_platform.*", "target_platform": "ckp"}})},
-            dtypes=["target_platform"],
-            decisions={"target_platform": decided(**{"target_platform.tla": {"target_platform": platform}})},
-        )
+    def test_applies_when(self, applies_when, dtype, decision, exists):
+        """An item matching the pattern and every other field makes the node; an unmade Decision makes none yet."""
+        p = run({"t": task(trigger={"applies_when": applies_when})}, dtypes=[dtype], decisions={dtype: decision})
 
         assert ("t" in names(p)) is exists
 
@@ -1141,14 +1152,17 @@ class TestPlanCli:
         result = runner.invoke(cli, ["plan", "--check", "--root", str(root)])
         assert result.exit_code == 1 and "tst: plan.yaml is stale" in result.output
 
-    def test_cli_reports_a_planner_error(self, tmp_path):
-        """A malformed input fails the TLA with its message and exit 1."""
+    @pytest.mark.parametrize(
+        "name", [param("readiness.yaml", id="planner-input"), param("plan.yaml", id="committed-plan")]
+    )
+    def test_cli_reports_a_malformed_file(self, tmp_path, name):
+        """A malformed input or committed plan fails its TLA with a message and exit 1, not a traceback."""
         root = repo(tmp_path)
-        (root / "data" / "tst" / "readiness.yaml").write_text("5")
+        (root / "data" / "tst" / name).write_text("5")
 
         result = CliRunner().invoke(cli, ["plan", "--root", str(root)])
 
-        assert result.exit_code == 1 and "tst: readiness.yaml: not a mapping" in result.output
+        assert result.exit_code == 1 and f"tst: {name}: not a mapping" in result.output
 
     def test_cli_merges_into_the_committed_plan(self, tmp_path):
         """A ticket Ariad wrote to plan.yaml survives `plan`, and `--check` accepts the result."""
@@ -1163,15 +1177,6 @@ class TestPlanCli:
         assert runner.invoke(cli, ["plan", "--check", "--root", str(root)]).exit_code == 0
         assert runner.invoke(cli, ["plan", "--root", str(root)]).exit_code == 0
         assert "https://example.com/ariad/1" in out.read_text()
-
-    def test_cli_reports_a_malformed_committed_plan(self, tmp_path):
-        """A broken plan.yaml fails its TLA with a message, not a traceback."""
-        root = repo(tmp_path)
-        (root / "data" / "tst" / "plan.yaml").write_text("5")
-
-        result = CliRunner().invoke(cli, ["plan", "--root", str(root)])
-
-        assert result.exit_code == 1 and "tst: plan.yaml: not a mapping" in result.output
 
 
 class TestRegeneration:
@@ -1644,12 +1649,26 @@ class TestSlices:
         assert len(s) == 6
 
     @pytest.mark.parametrize("value", VALUES)
-    def test_a_pending_provisioned_value_doesnt_hold_back_repository_work(self, value):
-        """Nor the App Config migration that `config_management` requires."""
+    @pytest.mark.parametrize(
+        "statuses",
+        [
+            # nor the App Config migration that `config_management` requires
+            param(
+                {"mirror_repo(repo1)": "planned", "app_config_migration(UAT)": "planned"},
+                id="repository-work-not-held-back",
+            ),
+            # `firewall_requests` needs all three
+            param(
+                {"firewall_requests(UAT)": "waiting_on_inputs", "firewall_requests(DEV)": "planned"},
+                id="readers-held-back-in-their-environment-only",
+            ),
+        ],
+    )
+    def test_a_pending_provisioned_value_holds_back_only_its_readers(self, value, statuses):
+        """Repository work and other environments stay planned."""
         p = real_plan(value)
 
-        assert node(p, "mirror_repo(repo1)").status == "planned"
-        assert node(p, "app_config_migration(UAT)").status == "planned"
+        assert {name: node(p, name).status for name in statuses} == statuses
 
     @pytest.mark.parametrize("value", VALUES)
     def test_recording_a_provisioned_value_follows_up_only_its_readers(self, value):
@@ -1661,14 +1680,6 @@ class TestSlices:
 
         assert followed
         assert all("provisioned" in tasks[t].reads for t in followed), followed
-
-    @pytest.mark.parametrize("value", VALUES)
-    def test_a_pending_provisioned_value_holds_back_its_readers_in_its_environment_only(self, value):
-        """`firewall_requests` needs all three."""
-        p = real_plan(value)
-
-        assert node(p, "firewall_requests(UAT)").status == "waiting_on_inputs"
-        assert node(p, "firewall_requests(DEV)").status == "planned"
 
     def test_no_repository_task_reads_the_provisioned_layer(self):
         """It would then wait for every environment."""

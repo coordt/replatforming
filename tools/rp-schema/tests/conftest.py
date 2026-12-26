@@ -23,6 +23,30 @@ def root(tmp_path):
 
 
 @pytest.fixture
+def fake_server():
+    """A server that stops at once; `make` stands in for a server factory and records its calls in `seen`."""
+
+    class Fake:
+        server_address = ("127.0.0.1", 4321)
+        closed = False
+
+        def __init__(self):
+            self.seen = []
+
+        def make(self, root, port):
+            self.seen.append((root, port))
+            return self
+
+        def serve_forever(self):
+            raise KeyboardInterrupt
+
+        def server_close(self):
+            self.closed = True
+
+    return Fake()
+
+
+@pytest.fixture
 def page_url(root):
     """The URL of the schedule page running over `root`."""
     httpd = make_server(root, 0)

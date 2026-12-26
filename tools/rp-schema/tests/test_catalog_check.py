@@ -138,15 +138,17 @@ class TestForEach:
 
 
 class TestDecidedAndItemId:
-    def test_decided_names_missing_decision(self, tmp_path):
-        """A `decided` condition referencing an unknown decision is reported."""
-        cond = {"decided": {"item": "ghost.{tla}", "field": "target_platform"}}
-        only(run(tmp_path, bad(when=[cond])), "decided", "ghost")
-
-    def test_decided_names_missing_field(self, tmp_path):
-        """A `decided` condition referencing an unknown field is reported."""
-        cond = {"decided": {"item": "target_platform.{tla}", "field": "nope"}}
-        only(run(tmp_path, bad(when=[cond])), "decided", "nope")
+    @pytest.mark.parametrize(
+        ("item", "field", "needle"),
+        [
+            param("ghost.{tla}", "target_platform", "ghost", id="missing-decision"),
+            param("target_platform.{tla}", "nope", "nope", id="missing-field"),
+        ],
+    )
+    def test_decided_names_something_missing(self, tmp_path, item, field, needle):
+        """A `decided` condition referencing an unknown decision or field is reported."""
+        cond = {"decided": {"item": item, "field": field}}
+        only(run(tmp_path, bad(when=[cond])), "decided", needle)
 
     def test_item_id_placeholder_unbound(self, tmp_path):
         """An `item_id` placeholder without a matching binding is reported."""

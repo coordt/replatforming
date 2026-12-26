@@ -2,7 +2,9 @@
 
 from typing import TYPE_CHECKING
 
+import pytest
 from pydantic import Field
+from pytest import param
 
 from rp_schema.docs import docs_problems
 from rp_schema.models.base import Model
@@ -52,31 +54,34 @@ class TestCheckExamples:
 
         assert check(tmp_path, ok) == []
 
-    def test_unknown_top_level_key_reports_file_line(self, tmp_path: Path):
-        """An unknown top-level key is reported with its file and line."""
-        assert check(tmp_path, "part:\n  label: x\nbogus: 1\n") == ["data-thing.md:6: unknown key `bogus` (in Thing)"]
+    @pytest.mark.parametrize(
+        ("yaml_text", "problem"),
+        [
+            param("part:\n  label: x\nbogus: 1\n", "6: unknown key `bogus` (in Thing)", id="unknown-top-level-key"),
+            param("part:\n  title: x\n", "5: unknown key `part.title` (in Thing)", id="renamed-nested-key"),
+            param("items:\n  - name: x\n", "5: unknown key `items[].name` (in Thing)", id="renamed-key-in-list-item"),
+            param(
+                "leaves:\n  k1:\n    width: 1\n",
+                "6: unknown key `leaves.k1.width` (in Thing)",
+                id="dict-keyed-level-continues-into-value-model",
+            ),
+            param("- a\n- b\n", "3: example is not a mapping", id="non-mapping-block"),
+        ],
+    )
+    def test_a_bad_block_is_reported_with_file_and_line(self, tmp_path: Path, yaml_text: str, problem: str):
+        """A key is reported with its path, `[]` for list items; a map level accepts any key and checks under it."""
+        assert check(tmp_path, yaml_text) == [f"data-thing.md:{problem}"]
 
-    def test_renamed_nested_key(self, tmp_path: Path):
-        """An unknown key inside a nested model is reported with its path."""
-        assert check(tmp_path, "part:\n  title: x\n") == ["data-thing.md:5: unknown key `part.title` (in Thing)"]
-
-    def test_renamed_key_in_list_item(self, tmp_path: Path):
-        """An unknown key inside a list item is reported with a `[]` path."""
-        assert check(tmp_path, "items:\n  - name: x\n") == ["data-thing.md:5: unknown key `items[].name` (in Thing)"]
-
-    def test_dict_keyed_level_continues_into_value_model(self, tmp_path: Path):
-        """A map level accepts any key and checks the keys under it against the value model."""
-        assert check(tmp_path, "leaves:\n  k1:\n    width: 1\n") == [
-            "data-thing.md:6: unknown key `leaves.k1.width` (in Thing)"
-        ]
-
-    def test_invalid_yaml_is_reported(self, tmp_path: Path):
-        """Unparsable YAML is a problem, not a crash."""
-        assert "not valid YAML" in check(tmp_path, "a: [unclosed\n")[0]
-
-    def test_non_mapping_block_is_reported(self, tmp_path: Path):
-        """A block that is a sequence is reported."""
-        assert check(tmp_path, "- a\n- b\n") == ["data-thing.md:3: example is not a mapping"]
+    @pytest.mark.parametrize(
+        ("yaml_text", "name", "problem"),
+        [
+            param("a: [unclosed\n", "data-thing.md", "not valid YAML", id="invalid-yaml"),
+            param("other: 1\n", "data-x.md", "no model", id="block-without-model"),
+        ],
+    )
+    def test_an_uncheckable_block_is_reported(self, tmp_path: Path, yaml_text: str, name: str, problem: str):
+        """Unparsable YAML, or a block with no marker and no matching page model, is a problem, not a crash."""
+        assert problem in check(tmp_path, yaml_text, name)[0]
 
     def test_empty_block_is_ignored(self, tmp_path: Path):
         """An empty block has no keys to check."""
@@ -85,7 +90,3 @@ class TestCheckExamples:
     def test_marker_selects_model(self, tmp_path: Path):
         """An example marker above the fence picks the model to check against."""
         assert check(tmp_path, "other: 1\n", "data-x.md", "<!-- rp-schema:example Other -->\n") == []
-
-    def test_block_without_model_is_reported(self, tmp_path: Path):
-        """A block with no marker and no matching page model is reported."""
-        assert "no model" in check(tmp_path, "other: 1\n", "data-x.md")[0]
