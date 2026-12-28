@@ -1,0 +1,47 @@
+meta:
+  schema_version: 1
+infrastructure_repos:
+- https://code.example.invalid/example-org/apm9999999-zzt-infrastructure
+isolation_zone_repo: https://code.example.invalid/example-org/apm9999999-zzt-isolation-zone
+on_prem_access_required: true
+networks: pending_decision
+application_repos:
+  apm9999999-zzt-api:
+    will_migrate: pending_decision
+    mirror_repo_url: pending_decision
+  apm9999999-zzt-facade-api:
+    will_migrate: pending_decision
+    mirror_repo_url: pending_decision
+  apm9999999-zzt-ui:
+    will_migrate: pending_decision
+    mirror_repo_url: pending_decision
+target_platform: pending_decision
+environments: pending_decision
+environment_mapping: pending_decision
+regions:
+- centralus
+infrastructure: pending_decision
+key_vault_secrets: pending_decision
+app_config_keys: pending_decision
+retired_config: pending_decision
+capabilities: pending_decision
+data_storage: pending_decision
+integrations: pending_decision
+flows: pending_decision
+workload_identity: pending_decision
+authorization:
+  token_contract:
+    token_type: pending_decision
+    allowed_callers: pending_decision
+    required_roles: pending_decision
+    required_scopes: pending_decision
+  roles: pending_decision
+  claims: pending_decision
+  apim_policies: pending_decision
+  identity_crosswalk:
+    from: pending_decision
+    method: pending_decision
+    graph_property: pending_decision
+  external_user_identity:
+    subject_claim: pending_decision
+runtime_profile: pending_decision
