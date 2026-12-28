@@ -26,8 +26,7 @@ On Day 4 the application team closes the `tla_access` ticket.
 The BSC engineer checks that the repositories, safes and policies open,
 and records it in [`evidence/readiness/tla_access.yaml`](./zzt/2-discovery/evidence/readiness/tla_access.yaml).
 
-One investigation goes first.
-`inventory_repositories` asks a simple question: are the SDD's three repositories all there are?
+`inventory_repositories` runs first, to find out whether the SDD's three repositories are all there are.
 It lists every repository in the organization whose name starts with `apm9999999-zzt-`, ignoring case,
 and asks the application team about any that don't follow the naming convention.
 
@@ -47,7 +46,7 @@ This page leaves the `apm9999999-` prefix off repository names.
 The commit triggers the extraction agent,
 which adds the three new repositories to [`tla_info.yaml`](./zzt/2-discovery/tla_info.yaml).
 The listing is the evidence, so nobody has to approve that.
-Whether the three should migrate is a different matter, and it becomes three more questions in `will_migrate`.
+Whether the three should migrate becomes three more questions in `will_migrate`.
 
 ## The investigations
 
@@ -88,6 +87,8 @@ Discovery can't finish while one is left.
 
 ### What stands out
 
+ZZT runs in three environments: `system`, `uat` and `prod`.
+
 - **Everything on the server side is out of support.**
   All four Spring services use Spring Boot 2.1, and Zuul 1 and Hystrix are retired.
   Of 84 dependency versions, 23 are at end of life and 6 at end of support.
@@ -102,7 +103,6 @@ Discovery can't finish while one is left.
   Its five roles hide buttons in the browser, and the API never checks them.
 - **Manifests and build files disagree.**
   The API's manifest asks for one instance in `system`, and its build file asks for two.
-- **The environments are `system`, `uat` and `prod`.**
 
 ### Who calls what
 
@@ -117,7 +117,6 @@ The gateway is the hardest part to read from source, because its routes don't ma
 The gateway also looks for a service called `zzt-api`, and the API registers under another name.
 So the source can't say whether the gateway carries any traffic.
 The report asks the platform team for its access logs, which would settle it.
-Their absence doesn't hold discovery up: the gateway's usage stays recorded as not known.
 
 ### Where the code and the documents disagree
 
@@ -134,8 +133,8 @@ Their absence doesn't hold discovery up: the gateway's usage stays recorded as n
 
 An agent that isn't sure writes `unknown` and names who could answer.
 Nine capability entries are `unknown`, and several other findings raise questions too.
-Five of the nine need an answer from somebody who knows the application.
-On Day 5 the BSC engineer collects them into one list and sends it out.
+Five of the nine need somebody who knows the application.
+On Day 5 the BSC engineer collects those and the other questions into one list and sends it out.
 The answers arrive on Day 6, the following Monday,
 and go into [`discovery-answers.md`](./zzt/2-discovery/evidence/discovery-answers.md):
 
@@ -149,11 +148,11 @@ and go into [`discovery-answers.md`](./zzt/2-discovery/evidence/discovery-answer
 | Does the registry ask for a sign-in? | No, the settings are left over | `security` is inactive there |
 | Where do the UI's server logs go? | To the console | `application_logging` is active |
 | Is the gateway in production? And the REST client? | The gateway is. The REST client is only in `system` and `uat`. | Both are recorded that way |
-| Can we have the gateway's access logs? | Requested, not received | Nothing. Usage stays not known. |
+| Can we have the gateway's access logs? | Requested, not received | Usage stays not known, which doesn't hold discovery up. |
 
 ZZT is a made-up application, so these answers are too, and the file says so at the top.
 
-The other four entries need a rule, not an answer:
+Two rules settle the other four entries:
 
 - **A repository that only deploys someone else's artifact** has a capability only if its own files configure it.
   So `zzt-restapi-client` has no `security`, `resilience` or `application_logging` of its own.
@@ -275,7 +274,7 @@ The other four planned nodes have had theirs since Day 1.
 ### LDAP to Microsoft Graph
 
 Intake knew only that the SDD wanted Microsoft Graph for user search.
-Now the plan has the exact behavior to replace:
+Now `current_state.yaml` has the exact behavior to replace:
 
 ```yaml
 name: find-profile
@@ -294,8 +293,8 @@ The other two lookups search by the start of a name and by department.
 All three ask the directory for nine attributes, and the application shows three.
 Only those three will need an equal in Microsoft Graph.
 
-The repository itself doesn't call the lookups.
-Going by the code alone, they would have been retired and the profile page would have lost its data.
+Methods such as `directoryProfile` wrap the lookups, but nothing in the repository puts those methods to use.
+Going by the code alone, the lookups would have been retired and the profile page would have lost its data.
 That is why the report said `unknown` and a person was asked.
 
 Two details would be easy to lose in the move:
@@ -313,7 +312,8 @@ Four findings will shape the move:
 - **The API's 14 hand-written queries aren't called or tested.**
   They name the Oracle schema directly, and most use Oracle functions.
   Someone should ask whether they are needed before converting them.
-- **Every key comes from an Oracle sequence**, so the sequences have to move with the data.
+- **Every key comes from an Oracle sequence.**
+  The sequences have to move with the data.
 - **No migration scripts exist.**
   The only table definitions are for a test database, so the real ones have to come from Database Services.
 - **The API opens a new database connection each time it needs one.**
