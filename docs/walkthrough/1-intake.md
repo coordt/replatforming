@@ -1,8 +1,7 @@
 # Intake
 
 A migration starts when somebody hands over what is already written down about an application.
-This page follows the Treasury Pricing Desk, known by its TLA, `ZZT`, through its first day.
-It runs on PCF today and is moving to CKP.
+The Treasury Pricing Desk, known by its TLA, `ZZT`, runs on PCF today and is moving to CKP.
 
 By the end of the day, two documents have become a set of data files, a first plan and 21 tickets.
 Nobody has opened the application's code yet.
@@ -107,8 +106,7 @@ It can answer for the investigations by itself: none has left a report in `evide
 ## The first plan
 
 The new data files trigger the target-state agent.
-It works with what there is.
-There is no `current_state.yaml` yet, so it treats the application's current state as not known.
+With no `current_state.yaml` yet, it treats the application's current state as unknown.
 
 It writes [`target_state.yaml`](./zzt/1-intake/target_state.yaml), which is almost entirely `pending_decision`:
 
@@ -216,8 +214,7 @@ If discovery finds another repository, it adds another question to the same Deci
 
 ## The two threads
 
-The rest of the walkthrough follows two changes to `zzt-api` closely.
-This is all anyone knows about them at the end of Day 1:
+At the end of Day 1, the evidence for the two `zzt-api` threads is:
 
 | Thread | What the documents say | Where it stands |
 | --- | --- | --- |
