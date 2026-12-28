@@ -9,6 +9,7 @@
           "tla_info.application_repos.apm9999999-zzt-api"
         ]
       },
+      "will_migrate": true,
       "mirror_repo_url": "create"
     },
     "will_migrate.apm9999999-zzt-facade-api": {
@@ -17,6 +18,7 @@
           "tla_info.application_repos.apm9999999-zzt-facade-api"
         ]
       },
+      "will_migrate": true,
       "mirror_repo_url": "create"
     },
     "will_migrate.apm9999999-zzt-ui": {
@@ -25,6 +27,7 @@
           "tla_info.application_repos.apm9999999-zzt-ui"
         ]
       },
+      "will_migrate": true,
       "mirror_repo_url": "create"
     }
   },

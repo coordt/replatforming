@@ -19,6 +19,10 @@ checks:
     status: not_started
   inventory_configuration:
     status: not_started
+  inventory_repositories:
+    status: not_started
+  inventory_deployment:
+    status: not_started
   inventory_eol:
     status: not_started
   inventory_dependencies:

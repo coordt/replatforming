@@ -1,0 +1,30 @@
+meta:
+  schema_version: 1
+  sources:
+    evidence/zzt-cmdb.md: 89f089d8db76fbc86986f6754a653038ecd7322aa6ba00798edc1b16cc008902
+    evidence/zzt-sdd.md: e8adcc09fd340e0f5d48376277d1206f6d74329c47ed82fb145376f59f5a458e
+    evidence/inventory-repositories.md: 464e71e19d108e8fb388fa10b67966d30c9aea7a5471d6f6011b1264067cc49e
+tla: ZZT
+apm_id: apm9999999
+business_unit: Applied Technology
+business_unit_abbr: unknown
+cost_center: unknown
+dr_tier: 4
+app_owner: Morgan Chen
+app_architect: Alex Morgan
+health_notifications:
+- name: ZZT-Support
+  email: ZZT-Support@example.invalid
+application_repos:
+  apm9999999-zzt-api: https://code.example.invalid/example-org/apm9999999-ZZT-api
+  apm9999999-zzt-eureka-server: https://code.example.invalid/example-org/apm9999999-zzt-eureka-server
+  apm9999999-zzt-facade-api: https://code.example.invalid/example-org/apm9999999-ZZT-facade-api/
+  apm9999999-zzt-restapi-client: https://code.example.invalid/example-org/apm9999999-zzt-restapi-client
+  apm9999999-zzt-ui: https://code.example.invalid/example-org/apm9999999-ZZT-ui
+  apm9999999-zzt-zuul-server: https://code.example.invalid/example-org/apm9999999-zzt-zuul-server
+infrastructure_repos:
+- https://code.example.invalid/example-org/apm9999999-zzt-infrastructure
+isolation_zone_repo: https://code.example.invalid/example-org/apm9999999-zzt-isolation-zone
+target_regions:
+- centralus
+on_prem_access_required: true

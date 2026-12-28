@@ -1,0 +1,55 @@
+meta:
+  schema_version: 1
+  sources:
+    evidence/readiness/checkmarx_onboarding.yaml: 9de209c27f46f63752565fbd93f8b0a139da5e6224c1be68f1774bfff8a301b2
+    evidence/readiness/infrastructure_repo.yaml: 49547b47151fcb7462bc08ab6cd0fa03868309f7370e7975ae12758974e3758a
+    evidence/readiness/infrastructure_scaffolded.yaml: db536fbbeb0d96100c6282455e46129a961fe7364a43af59168dba86a0f79ae1
+    evidence/readiness/policy_exceptions.yaml: 4da3cd228a604f5e12a187d78015cf0509584df497b6f319ef6618639209d697
+    evidence/readiness/tla_access.yaml: 0b894dbeb35e508c0b0e8d20e9317f9f60311fd5a9dd42fe571cb518da3a99b3
+checks:
+  policy_exceptions:
+    status: not_needed
+  infrastructure_repo:
+    status: not_started
+  tla_access:
+    status: done
+  checkmarx_onboarding:
+    status: not_started
+  inventory_description:
+    status: done
+  inventory_configuration:
+    status: done
+  inventory_repositories:
+    status: done
+  inventory_deployment:
+    status: done
+  inventory_eol:
+    status: done
+  inventory_dependencies:
+    status: done
+  inventory_java:
+    status: done
+  capability_security:
+    status: done
+  capability_directory_lookup:
+    status: done
+  capability_data_access:
+    status: done
+  capability_edge_routing:
+    status: done
+  capability_service_discovery:
+    status: done
+  capability_configuration_loading:
+    status: done
+  capability_resilience:
+    status: done
+  capability_application_logging:
+    status: done
+  capability_health_reporting:
+    status: done
+  capability_messaging:
+    status: done
+  capability_schema_migration:
+    status: done
+  infrastructure_scaffolded:
+    status: not_started
