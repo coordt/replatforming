@@ -774,7 +774,7 @@ infrastructure:
 ```
 
 Configurations are based on the
-[Opinionated Core Infra repository](https://github.com/northerntrust-internal/apm0003302-azr-opinionated-core-infra).
+[Opinionated Core Infra repository](https://github.com/companyname-internal/apm0003302-azr-opinionated-core-infra).
 
 <!-- rp-schema:fields Infrastructure -->
 <!-- rumdl-disable MD013 -->
