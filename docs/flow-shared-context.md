@@ -24,7 +24,7 @@ Because it is a Git repository, people can work on it together as their understa
 |---|---|
 | `data/<tla>/` | One directory per TLA (the application's three-letter identifier). |
 | `data/<tla>/evidence/` | Application-specific evidence submitted by humans or agents. |
-| `data/<tla>/reports/` | Agent-generated reports. They can be regenerated if needed. |
+| `data/<tla>/reports/` | Reserved for future reports for humans. Nothing writes it yet. Anything put here must be possible to regenerate, and no agent, gate, or ticket reads it. |
 | `data/<tla>/decisions/` | The Decisions about the discovered current state, one JSON file per decision type (for example `graph_access.json` or `config.json`). See [Decisions](flow-discovery.md#decisions). |
 | `data/<tla>/*.yaml` | Structured data extracted from evidence. |
 | `docs/` | Documentation for agents and humans about how things work. |
