@@ -462,8 +462,6 @@ This is the only list of what the docs describe that does not exist yet:
 - the orchestrator's ticket sync in Ariad ([#123](https://github.com/coordt/replatforming/issues/123));
 - the agent that watches task tickets
   and copies their values to `evidence/tasks/` ([#189](https://github.com/coordt/replatforming/issues/189));
-- whatever writes `data/<tla>/reports/`,
-  which is undecided ([#190](https://github.com/coordt/replatforming/issues/190));
 - the instructions for human tasks: every file in `docs/tasks/` is a stub,
   except those for the [data store move](#the-data-store-move) and
   for verification ([#191](https://github.com/coordt/replatforming/issues/191));
