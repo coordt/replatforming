@@ -13,6 +13,12 @@ The [Data documents](data-overview.md) own the schemas and the rules for data, d
 - [Planning & orchestration](flow-planning.md)
 - [Transformation](flow-transformation.md)
 
+## Walkthrough
+
+One synthetic application, `ZZT`, followed from PCF to CKP.
+
+- [Intake](walkthrough/1-intake.md): the first documents, the first plan and the first tickets
+
 ## Data
 
 - [Overview](data-overview.md): evidence-first architecture and the data files

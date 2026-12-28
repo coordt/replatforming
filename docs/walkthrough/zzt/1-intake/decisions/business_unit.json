@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "business_unit.ZZT": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.business_unit_abbr"
+        ]
+      }
+    }
+  },
+  "answers": {}
+}

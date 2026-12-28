@@ -1,6 +1,6 @@
 # Infrastructure configurations. One infrastructure_configurations.{configuration} item is raised per key of `configurations`.
 # Source: the Opinionated Core Infra repository
-# (https://github.com/northerntrust-internal/apm0003302-azr-opinionated-core-infra).
+# (https://github.com/companyname-internal/apm0003302-azr-opinionated-core-infra).
 # `requires` lists the configurations that must also be needed when this one is.
 meta:
   version: "2.0"

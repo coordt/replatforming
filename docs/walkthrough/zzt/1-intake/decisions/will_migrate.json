@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "will_migrate.apm9999999-zzt-api": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-api"
+        ]
+      },
+      "mirror_repo_url": "create"
+    },
+    "will_migrate.apm9999999-zzt-facade-api": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-facade-api"
+        ]
+      },
+      "mirror_repo_url": "create"
+    },
+    "will_migrate.apm9999999-zzt-ui": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-ui"
+        ]
+      },
+      "mirror_repo_url": "create"
+    }
+  },
+  "answers": {}
+}

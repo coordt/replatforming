@@ -5,6 +5,6 @@
 # A repository's URL is base_url + "/" + its name.
 meta:
   version: "1.0"
-base_url: https://github.com/northerntrust-internal
+base_url: https://github.com/companyname-internal
 infrastructure_repo: "{apm_id}-{tla}-infrastructure"
 isolation_zone_repo: "{apm_id}-{tla}-isolation-zone"

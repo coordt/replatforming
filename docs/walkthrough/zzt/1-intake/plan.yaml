@@ -1,0 +1,374 @@
+meta:
+  schema_version: 1
+nodes:
+- task_id: app_roles
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_disposition
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: business_unit
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/1
+- task_id: capability_application_logging
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/2
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_configuration_loading
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/3
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_data_access
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/4
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_directory_lookup
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/5
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_disposition
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_application_logging
+    kind: requires
+  - node:
+      task_id: capability_configuration_loading
+    kind: requires
+  - node:
+      task_id: capability_data_access
+    kind: requires
+  - node:
+      task_id: capability_directory_lookup
+    kind: requires
+  - node:
+      task_id: capability_edge_routing
+    kind: requires
+  - node:
+      task_id: capability_health_reporting
+    kind: requires
+  - node:
+      task_id: capability_messaging
+    kind: requires
+  - node:
+      task_id: capability_resilience
+    kind: requires
+  - node:
+      task_id: capability_schema_migration
+    kind: requires
+  - node:
+      task_id: capability_security
+    kind: requires
+  - node:
+      task_id: capability_service_discovery
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: capability_edge_routing
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/6
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_health_reporting
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/7
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_messaging
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/8
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_resilience
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/9
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_schema_migration
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/10
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_security
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/11
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: capability_service_discovery
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/12
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: checkmarx_onboarding
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/13
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: ckp_cluster
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: business_unit
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: config
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_application_logging
+    kind: requires
+  - node:
+      task_id: capability_configuration_loading
+    kind: requires
+  - node:
+      task_id: capability_data_access
+    kind: requires
+  - node:
+      task_id: capability_directory_lookup
+    kind: requires
+  - node:
+      task_id: capability_edge_routing
+    kind: requires
+  - node:
+      task_id: capability_health_reporting
+    kind: requires
+  - node:
+      task_id: capability_messaging
+    kind: requires
+  - node:
+      task_id: capability_resilience
+    kind: requires
+  - node:
+      task_id: capability_schema_migration
+    kind: requires
+  - node:
+      task_id: capability_security
+    kind: requires
+  - node:
+      task_id: capability_service_discovery
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: data_storage
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_data_access
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: deployment
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_health_reporting
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: external_user_identity
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_security
+    kind: requires
+- task_id: graph_access
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_disposition
+    kind: requires
+  - node:
+      task_id: ldap_attributes
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: identity_crosswalk
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_directory_lookup
+    kind: requires
+- task_id: infrastructure_configurations
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_data_access
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: infrastructure_repo
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: infrastructure_scaffold
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_repo
+    kind: requires
+- task_id: integrations
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_messaging
+    kind: requires
+  - node:
+      task_id: capability_service_discovery
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: inventory_configuration
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/14
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: inventory_dependencies
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/15
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: inventory_description
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/16
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: inventory_eol
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/17
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: inventory_java
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/18
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: ldap_attributes
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: capability_disposition
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: policy_exceptions
+  status: complete
+- task_id: runtime_profile
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: target_platform
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: target_platform
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/19
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_description
+    kind: requires
+- task_id: tla_access
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/20
+- task_id: token_contract
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_roles
+    kind: requires
+  - node:
+      task_id: capability_security
+    kind: requires
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+- task_id: will_migrate
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/21

@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "target_platform.ZZT": {
+      "raised_by": {
+        "inputs": [
+          "current_state.environments",
+          "evidence/zzt-sdd.md"
+        ]
+      },
+      "target_platform": "ckp"
+    }
+  },
+  "answers": {}
+}
