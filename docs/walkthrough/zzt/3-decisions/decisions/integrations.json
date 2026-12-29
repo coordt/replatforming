@@ -1,0 +1,749 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "integrations.audit-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Audit service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.19",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.19",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.19",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.authorization-policy-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Authorization policy service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.authorization-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Authorization service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.directory": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Directory",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "unknown",
+          "ports": [
+            636
+          ]
+        },
+        "UAT": {
+          "ip": "unknown",
+          "ports": [
+            636
+          ]
+        },
+        "PROD": {
+          "ip": "unknown",
+          "ports": [
+            636
+          ]
+        }
+      }
+    },
+    "integrations.document-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Document service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.17",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.17",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.17",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.job-scheduler": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Job scheduler",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.10",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.10",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.10",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.ledger-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Ledger service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.18",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.18",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.18",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.mail-relay": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Mail relay",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.11",
+          "ports": [
+            25
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.11",
+          "ports": [
+            25
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.11",
+          "ports": [
+            25
+          ]
+        }
+      }
+    },
+    "integrations.notification-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Notification service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.14",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.14",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.14",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.profile-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Profile service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.15",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.15",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.15",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.reference-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Reference service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.12",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.12",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.12",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.report-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Report service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.13",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.13",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.13",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.single-sign-on": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Single sign-on",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.token-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Token service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "unknown",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.workflow-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.Workflow service",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.16",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.16",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.16",
+          "ports": [
+            443
+          ]
+        }
+      }
+    }
+  },
+  "answers": {
+    "integrations.audit-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "f79b1867",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.19",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.19",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.19",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.authorization-policy-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9faac139",
+      "reason": "Entra app roles replace it.",
+      "disposition": "retire"
+    },
+    "integrations.authorization-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9faac139",
+      "reason": "Entra app roles replace it.",
+      "disposition": "retire"
+    },
+    "integrations.directory": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9a3fa539",
+      "reason": "Microsoft Graph replaces the LDAP lookups.",
+      "disposition": "retire"
+    },
+    "integrations.document-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "adeec065",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.17",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.17",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.17",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.job-scheduler": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "62f903a6",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.10",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.10",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.10",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.ledger-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "1d0ea972",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.18",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.18",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.18",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.mail-relay": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "02db493e",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.11",
+          "ports": [
+            25
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.11",
+          "ports": [
+            25
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.11",
+          "ports": [
+            25
+          ]
+        }
+      }
+    },
+    "integrations.notification-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "01bcabe2",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.14",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.14",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.14",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.profile-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "7f2c5ad0",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.15",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.15",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.15",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.reference-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "4fa0ae16",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.12",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.12",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.12",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.report-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "4fce3173",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.13",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.13",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.13",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.single-sign-on": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9faac139",
+      "reason": "Entra ID signs people in.",
+      "disposition": "retire"
+    },
+    "integrations.token-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9faac139",
+      "reason": "Entra ID issues the tokens.",
+      "disposition": "retire"
+    },
+    "integrations.workflow-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "4a7b9bd2",
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.16",
+          "ports": [
+            443
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.16",
+          "ports": [
+            443
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.16",
+          "ports": [
+            443
+          ]
+        }
+      }
+    },
+    "integrations.ofsaa-database": {
+      "decided_by": "Morgan Chen",
+      "added_by_hand": true,
+      "disposition": "keep",
+      "destinations": {
+        "DEV": {
+          "ip": "192.0.2.50",
+          "ports": [
+            1521
+          ]
+        },
+        "UAT": {
+          "ip": "198.51.100.50",
+          "ports": [
+            1521
+          ]
+        },
+        "PROD": {
+          "ip": "203.0.113.50",
+          "ports": [
+            1521
+          ]
+        }
+      }
+    }
+  }
+}

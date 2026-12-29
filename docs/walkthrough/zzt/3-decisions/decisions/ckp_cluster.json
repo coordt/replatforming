@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "ckp_cluster.DEV": {
+      "raised_by": {
+        "inputs": [
+          "business_unit.ZZT",
+          "target_platform.ZZT"
+        ]
+      },
+      "ckp_cluster": "PLACEHOLDER-ckp-dev-cluster"
+    },
+    "ckp_cluster.PROD": {
+      "raised_by": {
+        "inputs": [
+          "business_unit.ZZT",
+          "target_platform.ZZT"
+        ]
+      },
+      "ckp_cluster": "PLACEHOLDER-ckp-prod-cluster"
+    },
+    "ckp_cluster.UAT": {
+      "raised_by": {
+        "inputs": [
+          "business_unit.ZZT",
+          "target_platform.ZZT"
+        ]
+      },
+      "ckp_cluster": "PLACEHOLDER-ckp-uat-cluster"
+    }
+  },
+  "answers": {
+    "ckp_cluster.DEV": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "acc2ad64",
+      "ckp_cluster": "PLACEHOLDER-ckp-dev-cluster",
+      "hostnames": [
+        "zzt.dev.example.invalid"
+      ],
+      "namespace": "zzt"
+    },
+    "ckp_cluster.PROD": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "70373062",
+      "ckp_cluster": "PLACEHOLDER-ckp-prod-cluster",
+      "hostnames": [
+        "zzt.prod.example.invalid"
+      ],
+      "namespace": "zzt"
+    },
+    "ckp_cluster.UAT": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "5b068e41",
+      "ckp_cluster": "PLACEHOLDER-ckp-uat-cluster",
+      "hostnames": [
+        "zzt.uat.example.invalid"
+      ],
+      "namespace": "zzt"
+    }
+  }
+}

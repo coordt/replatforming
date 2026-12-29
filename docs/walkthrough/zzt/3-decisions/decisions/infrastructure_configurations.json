@@ -1,0 +1,207 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "infrastructure_configurations.aca": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": false,
+      "rationale": "not needed: target_platform is not aca"
+    },
+    "infrastructure_configurations.aks": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": true,
+      "rationale": "target_platform is ckp"
+    },
+    "infrastructure_configurations.apim": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": false,
+      "rationale": "not needed: no evidence calls for a dedicated APIM"
+    },
+    "infrastructure_configurations.backup_vault": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": true,
+      "rationale": "required by postgres"
+    },
+    "infrastructure_configurations.core": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": true,
+      "rationale": "always needed: holds the Key Vault for key_vault_secrets"
+    },
+    "infrastructure_configurations.data_factory": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": true,
+      "rationale": "migration only: the migration method for data stores decided migrate"
+    },
+    "infrastructure_configurations.mssql": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": false,
+      "rationale": "not needed: no data_storage item migrates to SQL Server"
+    },
+    "infrastructure_configurations.postgres": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": true,
+      "rationale": "a data_storage item migrates to PostgreSQL"
+    },
+    "infrastructure_configurations.recovery_vault": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": true,
+      "rationale": "required by windows_vm"
+    },
+    "infrastructure_configurations.storage": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": false,
+      "rationale": "not needed: no evidence of blob or file storage"
+    },
+    "infrastructure_configurations.windows_vm": {
+      "raised_by": {
+        "inputs": [
+          "data_storage.zzt-oracle-prod.PROD",
+          "data_storage.zzt-oracle-system.DEV",
+          "data_storage.zzt-oracle-uat.UAT",
+          "target_platform.ZZT"
+        ]
+      },
+      "needed": true,
+      "rationale": "migration only: the migration method for data stores decided migrate"
+    }
+  },
+  "answers": {
+    "infrastructure_configurations.aca": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "896750f7",
+      "needed": false,
+      "rationale": "not needed: target_platform is not aca"
+    },
+    "infrastructure_configurations.aks": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "d79ff6c6",
+      "needed": true,
+      "rationale": "target_platform is ckp"
+    },
+    "infrastructure_configurations.apim": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "cc8124e0",
+      "needed": false,
+      "rationale": "not needed: no evidence calls for a dedicated APIM"
+    },
+    "infrastructure_configurations.backup_vault": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "ee06bc6d",
+      "needed": true,
+      "rationale": "required by postgres"
+    },
+    "infrastructure_configurations.core": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a41fae10",
+      "needed": true,
+      "rationale": "always needed: holds the Key Vault for key_vault_secrets"
+    },
+    "infrastructure_configurations.data_factory": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "10e64852",
+      "needed": true,
+      "rationale": "migration only: the migration method for data stores decided migrate"
+    },
+    "infrastructure_configurations.mssql": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "71086f5b",
+      "needed": false,
+      "rationale": "not needed: no data_storage item migrates to SQL Server"
+    },
+    "infrastructure_configurations.postgres": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "19d93df7",
+      "needed": true,
+      "rationale": "a data_storage item migrates to PostgreSQL"
+    },
+    "infrastructure_configurations.recovery_vault": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "49406782",
+      "needed": true,
+      "rationale": "required by windows_vm"
+    },
+    "infrastructure_configurations.storage": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "fae4591c",
+      "needed": false,
+      "rationale": "not needed: no evidence of blob or file storage"
+    },
+    "infrastructure_configurations.windows_vm": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "10e64852",
+      "needed": true,
+      "rationale": "migration only: the migration method for data stores decided migrate"
+    }
+  }
+}

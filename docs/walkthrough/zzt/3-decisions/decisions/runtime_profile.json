@@ -1,0 +1,213 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "runtime_profile.DEV.apm9999999-zzt-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api",
+          "current_state.runtime_profile.system.apm9999999-zzt-api",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "instances": 1,
+      "cpu": "500m",
+      "memory": "1536M",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.DEV.apm9999999-zzt-facade-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api",
+          "current_state.runtime_profile.system.apm9999999-zzt-facade-api",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "instances": 1,
+      "cpu": "500m",
+      "memory": "1G",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.DEV.apm9999999-zzt-ui": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui",
+          "current_state.runtime_profile.system.apm9999999-zzt-ui",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "instances": 2,
+      "cpu": "250m",
+      "memory": "256M",
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.PROD.apm9999999-zzt-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api",
+          "current_state.runtime_profile.prod.apm9999999-zzt-api",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "instances": 3,
+      "cpu": "500m",
+      "memory": "2G",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.PROD.apm9999999-zzt-facade-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api",
+          "current_state.runtime_profile.prod.apm9999999-zzt-facade-api",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "instances": 2,
+      "cpu": "500m",
+      "memory": "1G",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.PROD.apm9999999-zzt-ui": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui",
+          "current_state.runtime_profile.prod.apm9999999-zzt-ui",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "instances": 2,
+      "cpu": "250m",
+      "memory": "256M",
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.UAT.apm9999999-zzt-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api",
+          "current_state.runtime_profile.uat.apm9999999-zzt-api",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "instances": 1,
+      "cpu": "500m",
+      "memory": "1536M",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.UAT.apm9999999-zzt-facade-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api",
+          "current_state.runtime_profile.uat.apm9999999-zzt-facade-api",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "instances": 1,
+      "cpu": "500m",
+      "memory": "1G",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.UAT.apm9999999-zzt-ui": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui",
+          "current_state.runtime_profile.uat.apm9999999-zzt-ui",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "instances": 2,
+      "cpu": "250m",
+      "memory": "256M",
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    }
+  },
+  "answers": {
+    "runtime_profile.DEV.apm9999999-zzt-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "87e4f0ec",
+      "instances": 1,
+      "cpu": "500m",
+      "memory": "1536M",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.DEV.apm9999999-zzt-facade-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "53fa061b",
+      "instances": 1,
+      "cpu": "500m",
+      "memory": "1G",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.DEV.apm9999999-zzt-ui": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e6630f42",
+      "instances": 2,
+      "cpu": "250m",
+      "memory": "256M",
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.PROD.apm9999999-zzt-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "d337e168",
+      "instances": 3,
+      "cpu": "500m",
+      "memory": "2G",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.PROD.apm9999999-zzt-facade-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "69a85e86",
+      "instances": 2,
+      "cpu": "500m",
+      "memory": "1G",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.PROD.apm9999999-zzt-ui": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a901fcb1",
+      "instances": 2,
+      "cpu": "250m",
+      "memory": "256M",
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.UAT.apm9999999-zzt-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "ffcdb43c",
+      "instances": 1,
+      "cpu": "500m",
+      "memory": "1536M",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.UAT.apm9999999-zzt-facade-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "c83d0775",
+      "instances": 1,
+      "cpu": "500m",
+      "memory": "1G",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    },
+    "runtime_profile.UAT.apm9999999-zzt-ui": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "b5fb4fc4",
+      "instances": 2,
+      "cpu": "250m",
+      "memory": "256M",
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+    }
+  }
+}

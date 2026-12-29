@@ -1,0 +1,639 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "deployment.DEV.apm9999999-zzt-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.system.apm9999999-zzt-api",
+          "current_state.repositories.apm9999999-zzt-api",
+          "current_state.repositories.apm9999999-zzt-api.runtime_behavior",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "apm9999999-zzt-api-system",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.DEV.apm9999999-zzt-facade-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.system.apm9999999-zzt-facade-api",
+          "current_state.repositories.apm9999999-zzt-facade-api",
+          "current_state.repositories.apm9999999-zzt-facade-api.runtime_behavior",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "zzt-facade-api-system",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health",
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.DEV.apm9999999-zzt-ui": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.system.apm9999999-zzt-ui",
+          "current_state.repositories.apm9999999-zzt-ui",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "zzt-ui",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "tcp",
+              "port": 8080
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 12
+            },
+            "readiness": {
+              "type": "tcp",
+              "port": 8080
+            }
+          }
+        }
+      ]
+    },
+    "deployment.PROD.apm9999999-zzt-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.prod.apm9999999-zzt-api",
+          "current_state.repositories.apm9999999-zzt-api",
+          "current_state.repositories.apm9999999-zzt-api.runtime_behavior",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "apm9999999-zzt-api-prod",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.PROD.apm9999999-zzt-facade-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.prod.apm9999999-zzt-facade-api",
+          "current_state.repositories.apm9999999-zzt-facade-api",
+          "current_state.repositories.apm9999999-zzt-facade-api.runtime_behavior",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "zzt-facade-api-prod",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health",
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.PROD.apm9999999-zzt-ui": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.prod.apm9999999-zzt-ui",
+          "current_state.repositories.apm9999999-zzt-ui",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "zzt-ui",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "tcp",
+              "port": 8080
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 12
+            },
+            "readiness": {
+              "type": "tcp",
+              "port": 8080
+            }
+          }
+        }
+      ]
+    },
+    "deployment.UAT.apm9999999-zzt-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.uat.apm9999999-zzt-api",
+          "current_state.repositories.apm9999999-zzt-api",
+          "current_state.repositories.apm9999999-zzt-api.runtime_behavior",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "apm9999999-zzt-api-uat",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.UAT.apm9999999-zzt-facade-api": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.uat.apm9999999-zzt-facade-api",
+          "current_state.repositories.apm9999999-zzt-facade-api",
+          "current_state.repositories.apm9999999-zzt-facade-api.runtime_behavior",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "zzt-facade-api-uat",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health",
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.UAT.apm9999999-zzt-ui": {
+      "raised_by": {
+        "inputs": [
+          "current_state.deployment.uat.apm9999999-zzt-ui",
+          "current_state.repositories.apm9999999-zzt-ui",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "workloads": [
+        {
+          "name": "zzt-ui",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "tcp",
+              "port": 8080
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 12
+            },
+            "readiness": {
+              "type": "tcp",
+              "port": 8080
+            }
+          }
+        }
+      ]
+    }
+  },
+  "answers": {
+    "deployment.DEV.apm9999999-zzt-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "087c748d",
+      "workloads": [
+        {
+          "name": "apm9999999-zzt-api-system",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.DEV.apm9999999-zzt-facade-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "152f6297",
+      "workloads": [
+        {
+          "name": "zzt-facade-api-system",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health",
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.DEV.apm9999999-zzt-ui": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "f5491c9f",
+      "workloads": [
+        {
+          "name": "zzt-ui",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "tcp",
+              "port": 8080
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 12
+            },
+            "readiness": {
+              "type": "tcp",
+              "port": 8080
+            }
+          }
+        }
+      ]
+    },
+    "deployment.PROD.apm9999999-zzt-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a67e8dbf",
+      "workloads": [
+        {
+          "name": "apm9999999-zzt-api-prod",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.PROD.apm9999999-zzt-facade-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e1e64c1d",
+      "workloads": [
+        {
+          "name": "zzt-facade-api-prod",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health",
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.PROD.apm9999999-zzt-ui": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "f5491c9f",
+      "workloads": [
+        {
+          "name": "zzt-ui",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "tcp",
+              "port": 8080
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 12
+            },
+            "readiness": {
+              "type": "tcp",
+              "port": 8080
+            }
+          }
+        }
+      ]
+    },
+    "deployment.UAT.apm9999999-zzt-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "af5cc1b1",
+      "workloads": [
+        {
+          "name": "apm9999999-zzt-api-uat",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.UAT.apm9999999-zzt-facade-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "0ffb975a",
+      "workloads": [
+        {
+          "name": "zzt-facade-api-uat",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            },
+            "startup": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health",
+              "period_seconds": 10,
+              "failure_threshold": 6
+            },
+            "readiness": {
+              "type": "http",
+              "port": 8080,
+              "path": "/actuator/health"
+            }
+          }
+        }
+      ]
+    },
+    "deployment.UAT.apm9999999-zzt-ui": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "f5491c9f",
+      "workloads": [
+        {
+          "name": "zzt-ui",
+          "process_type": "web",
+          "image": "pending_decision",
+          "ports": [
+            8080
+          ],
+          "probes": {
+            "liveness": {
+              "type": "tcp",
+              "port": 8080
+            },
+            "startup": {
+              "type": "tcp",
+              "port": 8080,
+              "period_seconds": 10,
+              "failure_threshold": 12
+            },
+            "readiness": {
+              "type": "tcp",
+              "port": 8080
+            }
+          }
+        }
+      ]
+    }
+  }
+}

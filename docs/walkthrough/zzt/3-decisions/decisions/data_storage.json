@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "data_storage.zzt-oracle-prod.PROD": {
+      "raised_by": {
+        "inputs": [
+          "current_state.data_storage.zzt-oracle-prod",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "migrate"
+    },
+    "data_storage.zzt-oracle-system.DEV": {
+      "raised_by": {
+        "inputs": [
+          "current_state.data_storage.zzt-oracle-system",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "migrate"
+    },
+    "data_storage.zzt-oracle-uat.UAT": {
+      "raised_by": {
+        "inputs": [
+          "current_state.data_storage.zzt-oracle-uat",
+          "target_platform.ZZT"
+        ]
+      },
+      "disposition": "migrate"
+    }
+  },
+  "answers": {
+    "data_storage.zzt-oracle-prod.PROD": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "7402382d",
+      "disposition": "migrate",
+      "target_service": "Azure Database for PostgreSQL flexible server",
+      "target_engine_version": "17",
+      "migration_approach": "Ora2Pg for the schema, then an offline copy with Azure Data Factory in a planned outage"
+    },
+    "data_storage.zzt-oracle-system.DEV": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "7402382d",
+      "disposition": "migrate",
+      "target_service": "Azure Database for PostgreSQL flexible server",
+      "target_engine_version": "17",
+      "migration_approach": "Ora2Pg for the schema, then an offline copy with Azure Data Factory in a planned outage"
+    },
+    "data_storage.zzt-oracle-uat.UAT": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "7402382d",
+      "disposition": "migrate",
+      "target_service": "Azure Database for PostgreSQL flexible server",
+      "target_engine_version": "17",
+      "migration_approach": "Ora2Pg for the schema, then an offline copy with Azure Data Factory in a planned outage"
+    }
+  }
+}

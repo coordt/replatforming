@@ -197,7 +197,7 @@ Four Decisions hold 17 questions:
 | --- | --- | --- |
 | `will_migrate` | 6 | Yes for the three repositories in the SDD. No for the three that only the listing found. |
 | `capability_disposition` | 9 | One for each capability, below |
-| `target_platform` | 1 | `ckp`, now with `system`, `uat` and `prod` |
+| `target_platform` | 1 | `ckp`, now with `DEV`, `UAT` and `PROD`, mapped from `system`, `uat` and `prod` |
 | `business_unit` | 1 | Still none |
 
 `capability_disposition` asks what happens to each thing the application does.

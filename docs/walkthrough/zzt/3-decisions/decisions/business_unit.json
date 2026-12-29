@@ -1,0 +1,21 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "business_unit.ZZT": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.business_unit_abbr"
+        ]
+      }
+    }
+  },
+  "answers": {
+    "business_unit.ZZT": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "44136fa3",
+      "business_unit_abbr": "PLACEHOLDER-BU"
+    }
+  }
+}

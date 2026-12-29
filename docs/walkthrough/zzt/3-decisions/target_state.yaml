@@ -1,0 +1,1533 @@
+meta:
+  schema_version: 1
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+    provisioned.DEV: d36e6692
+    provisioned.PROD: b894e29d
+    provisioned.UAT: 1c175027
+infrastructure_repos:
+- https://code.example.invalid/example-org/apm9999999-zzt-infrastructure
+isolation_zone_repo: https://code.example.invalid/example-org/apm9999999-zzt-isolation-zone
+on_prem_access_required: true
+networks:
+  DEV:
+  - name: PLACEHOLDER-on-prem-dev
+    kind: on_prem
+    ranges:
+    - 192.0.2.0/24
+  - name: PLACEHOLDER-ckp-dev-cluster
+    kind: ckp_cluster
+    namespace: zzt
+    subscription: PLACEHOLDER-subscription
+    hostnames:
+    - zzt.dev.example.invalid
+    egress_ranges:
+    - 192.0.2.128/25
+  UAT:
+  - name: PLACEHOLDER-on-prem-uat
+    kind: on_prem
+    ranges:
+    - 198.51.100.0/24
+  - name: PLACEHOLDER-ckp-uat-cluster
+    kind: ckp_cluster
+    namespace: zzt
+    subscription: PLACEHOLDER-subscription
+    hostnames:
+    - zzt.uat.example.invalid
+    egress_ranges:
+    - 198.51.100.128/25
+  PROD:
+  - name: PLACEHOLDER-on-prem-prod
+    kind: on_prem
+    ranges:
+    - 203.0.113.0/24
+  - name: PLACEHOLDER-ckp-prod-cluster
+    kind: ckp_cluster
+    namespace: zzt
+    subscription: PLACEHOLDER-subscription
+    hostnames:
+    - zzt.prod.example.invalid
+    egress_ranges:
+    - 203.0.113.128/25
+application_repos:
+  apm9999999-zzt-api:
+    will_migrate: true
+    mirror_repo_url: create
+    helm_values:
+    - key: JBP_CONFIG_OPEN_JDK_JRE
+      item: config.apm9999999-zzt-api.JBP_CONFIG_OPEN_JDK_JRE
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: SPRING_PROFILES_ACTIVE
+      item: config.apm9999999-zzt-api.SPRING_PROFILES_ACTIVE
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: acme.security.ssl.enabled
+      item: config.apm9999999-zzt-api.acme.security.ssl.enabled
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: authority
+      item: config.apm9999999-zzt-api.authority
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: authorization.applicationId
+      item: config.apm9999999-zzt-api.authorization.applicationId
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: authorization.url
+      item: config.apm9999999-zzt-api.authorization.url
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: authorizationResourceMap
+      item: config.apm9999999-zzt-api.authorizationResourceMap
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: config.connection.url
+      item: config.apm9999999-zzt-api.config.connection.url
+      environments:
+      - UAT
+      - PROD
+    - key: config.connection.user
+      item: config.apm9999999-zzt-api.config.connection.user
+      environments:
+      - UAT
+      - PROD
+    - key: config.topics
+      item: config.apm9999999-zzt-api.config.topics
+      environments:
+      - UAT
+      - PROD
+    - key: graph_host
+      item: config.apm9999999-zzt-api.graph_host
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.api.endpoint
+      item: config.apm9999999-zzt-api.scheduler.api.endpoint
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.auditArchive
+      item: config.apm9999999-zzt-api.scheduler.jobs.auditArchive
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.dailyLoad
+      item: config.apm9999999-zzt-api.scheduler.jobs.dailyLoad
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.exportCleanup
+      item: config.apm9999999-zzt-api.scheduler.jobs.exportCleanup
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.ledgerClose
+      item: config.apm9999999-zzt-api.scheduler.jobs.ledgerClose
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.monthEnd
+      item: config.apm9999999-zzt-api.scheduler.jobs.monthEnd
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.nightlyReport
+      item: config.apm9999999-zzt-api.scheduler.jobs.nightlyReport
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.notificationSweep
+      item: config.apm9999999-zzt-api.scheduler.jobs.notificationSweep
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.orderSync
+      item: config.apm9999999-zzt-api.scheduler.jobs.orderSync
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.referenceRefresh
+      item: config.apm9999999-zzt-api.scheduler.jobs.referenceRefresh
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.jobs.workflowRetry
+      item: config.apm9999999-zzt-api.scheduler.jobs.workflowRetry
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scope
+      item: config.apm9999999-zzt-api.scope
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: security.oauth2.client.access-token-uri
+      item: config.apm9999999-zzt-api.security.oauth2.client.access-token-uri
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: security.oauth2.client.scope
+      item: config.apm9999999-zzt-api.security.oauth2.client.scope
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.datasource.driver-class-name
+      item: config.apm9999999-zzt-api.spring.datasource.driver-class-name
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.datasource.url
+      item: config.apm9999999-zzt-api.spring.datasource.url
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.jpa.properties.hibernate.default_schema
+      item: config.apm9999999-zzt-api.spring.jpa.properties.hibernate.default_schema
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.mail.from
+      item: config.apm9999999-zzt-api.spring.mail.from
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.mail.host
+      item: config.apm9999999-zzt-api.spring.mail.host
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.mail.port
+      item: config.apm9999999-zzt-api.spring.mail.port
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: system-zzt-config-uri
+      item: config.apm9999999-zzt-api.system-zzt-config-uri
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.audit
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.audit
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.authorization
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.authorization
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.document
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.document
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.ledger
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.ledger
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.notification
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.notification
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.profile
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.profile
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.reference
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.reference
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.report
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.report
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.workflow
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.workflow
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.export.filePrefix
+      item: config.apm9999999-zzt-api.zzt.export.filePrefix
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.security.adminScope
+      item: config.apm9999999-zzt-api.zzt.security.adminScope
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.security.exportScope
+      item: config.apm9999999-zzt-api.zzt.security.exportScope
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.security.homeScope
+      item: config.apm9999999-zzt-api.zzt.security.homeScope
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.ui.baseUrl
+      item: config.apm9999999-zzt-api.zzt.ui.baseUrl
+      environments:
+      - UAT
+      - PROD
+  apm9999999-zzt-eureka-server:
+    will_migrate: false
+  apm9999999-zzt-facade-api:
+    will_migrate: true
+    mirror_repo_url: create
+    helm_values:
+    - key: SPRING_PROFILES_ACTIVE
+      item: config.apm9999999-zzt-facade-api.SPRING_PROFILES_ACTIVE
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: acme.security.ssl.enabled
+      item: config.apm9999999-zzt-facade-api.acme.security.ssl.enabled
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: authorization.applicationId
+      item: config.apm9999999-zzt-facade-api.authorization.applicationId
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: authorization.url
+      item: config.apm9999999-zzt-facade-api.authorization.url
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: backendEndpoint.fallbackUrl
+      item: config.apm9999999-zzt-facade-api.backendEndpoint.fallbackUrl
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: info.app.name
+      item: config.apm9999999-zzt-facade-api.info.app.name
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: oes.order.default-status
+      item: config.apm9999999-zzt-facade-api.oes.order.default-status
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.api.base-url
+      item: config.apm9999999-zzt-facade-api.scheduler.api.base-url
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.api.connect-timeout-ms
+      item: config.apm9999999-zzt-facade-api.scheduler.api.connect-timeout-ms
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.api.read-timeout-ms
+      item: config.apm9999999-zzt-facade-api.scheduler.api.read-timeout-ms
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.zzt.job.enabled
+      item: config.apm9999999-zzt-facade-api.scheduler.zzt.job.enabled
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.zzt.job.folder
+      item: config.apm9999999-zzt-facade-api.scheduler.zzt.job.folder
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: scheduler.zzt.job.name
+      item: config.apm9999999-zzt-facade-api.scheduler.zzt.job.name
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: security.oauth2.client.accessTokenUri
+      item: config.apm9999999-zzt-facade-api.security.oauth2.client.accessTokenUri
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: security.oauth2.resource.id
+      item: config.apm9999999-zzt-facade-api.security.oauth2.resource.id
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: security.oauth2.resource.token-info-uri
+      item: config.apm9999999-zzt-facade-api.security.oauth2.resource.token-info-uri
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.cloud.config.enabled
+      item: config.apm9999999-zzt-facade-api.spring.cloud.config.enabled
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.cloud.config.fail-fast
+      item: config.apm9999999-zzt-facade-api.spring.cloud.config.fail-fast
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.datasource.driver-class-name
+      item: config.apm9999999-zzt-facade-api.spring.datasource.driver-class-name
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.datasource.url
+      item: config.apm9999999-zzt-facade-api.spring.datasource.url
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.jpa.properties.hibernate.default_schema
+      item: config.apm9999999-zzt-facade-api.spring.jpa.properties.hibernate.default_schema
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: spring.profiles
+      item: config.apm9999999-zzt-facade-api.spring.profiles
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.peer.service-id
+      item: config.apm9999999-zzt-facade-api.zzt.api.endpoint.peer.service-id
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.peer.widget-path
+      item: config.apm9999999-zzt-facade-api.zzt.api.endpoint.peer.widget-path
+      environments:
+      - DEV
+      - UAT
+      - PROD
+  apm9999999-zzt-restapi-client:
+    will_migrate: false
+  apm9999999-zzt-ui:
+    will_migrate: true
+    mirror_repo_url: create
+    helm_values:
+    - key: ACME_APP_MODE
+      item: config.apm9999999-zzt-ui.ACME_APP_MODE
+      environments:
+      - DEV
+      - UAT
+    - key: API.ledger
+      item: config.apm9999999-zzt-ui.API.ledger
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: API.logout
+      item: config.apm9999999-zzt-ui.API.logout
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: API.orders
+      item: config.apm9999999-zzt-ui.API.orders
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: API.session
+      item: config.apm9999999-zzt-ui.API.session
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: API.widgets
+      item: config.apm9999999-zzt-ui.API.widgets
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: HEALTH_LINKS[]
+      item: config.apm9999999-zzt-ui.HEALTH_LINKS[]
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: NODE_ENV
+      item: config.apm9999999-zzt-ui.NODE_ENV
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: PUBLIC_URL
+      item: config.apm9999999-zzt-ui.PUBLIC_URL
+      environments:
+      - DEV
+      - UAT
+      - PROD
+  apm9999999-zzt-zuul-server:
+    will_migrate: false
+target_platform: ckp
+environments:
+- DEV
+- UAT
+- PROD
+environment_mapping:
+  DEV: system
+  UAT: uat
+  PROD: prod
+regions:
+- centralus
+infrastructure:
+  configurations:
+    aca:
+      needed: false
+      rationale: 'not needed: target_platform is not aca'
+    aks:
+      needed: true
+      rationale: target_platform is ckp
+    apim:
+      needed: false
+      rationale: 'not needed: no evidence calls for a dedicated APIM'
+    backup_vault:
+      needed: true
+      rationale: required by postgres
+    core:
+      needed: true
+      rationale: 'always needed: holds the Key Vault for key_vault_secrets'
+    data_factory:
+      needed: true
+      rationale: 'migration only: the migration method for data stores decided migrate'
+    mssql:
+      needed: false
+      rationale: 'not needed: no data_storage item migrates to SQL Server'
+    postgres:
+      needed: true
+      rationale: a data_storage item migrates to PostgreSQL
+    recovery_vault:
+      needed: true
+      rationale: required by windows_vm
+    storage:
+      needed: false
+      rationale: 'not needed: no evidence of blob or file storage'
+    windows_vm:
+      needed: true
+      rationale: 'migration only: the migration method for data stores decided migrate'
+key_vault_secrets:
+- name: AcmeZztDatabaseSecret
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.AcmeZztDatabaseSecret
+  environments:
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: AcmeZztDevDatabaseSecret
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.AcmeZztDevDatabaseSecret
+  environments:
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: AcmeZztDirectorySecret
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.AcmeZztDirectorySecret
+  environments:
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: Encryptor-MasterKey
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.Encryptor.MasterKey
+  - config.apm9999999-zzt-facade-api.Encryptor.MasterKey
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+  - repository: apm9999999-zzt-facade-api
+- name: Encryptor-MasterSalt
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.Encryptor.MasterSalt
+  - config.apm9999999-zzt-facade-api.Encryptor.MasterSalt
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+  - repository: apm9999999-zzt-facade-api
+- name: acme-conjur
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.acme-conjur
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: acme-observability
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.acme-observability
+  - config.apm9999999-zzt-facade-api.acme-observability
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+  - repository: apm9999999-zzt-facade-api
+- name: acme-security-ssl-keyAlias
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.acme.security.ssl.keyAlias
+  - config.apm9999999-zzt-facade-api.acme.security.ssl.keyAlias
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+  - repository: apm9999999-zzt-facade-api
+- name: acme-security-ssl-keyStore
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.acme.security.ssl.keyStore
+  - config.apm9999999-zzt-facade-api.acme.security.ssl.keyStore
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+  - repository: apm9999999-zzt-facade-api
+- name: acme-security-ssl-keyStorePassword
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.acme.security.ssl.keyStorePassword
+  - config.apm9999999-zzt-facade-api.acme.security.ssl.keyStorePassword
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+  - repository: apm9999999-zzt-facade-api
+- name: config-connection-password
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.config.connection.password
+  environments:
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: scheduler-api-token
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.scheduler.api.token
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: security-oauth2-client-client-id
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.security.oauth2.client.client-id
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: security-oauth2-client-client-secret
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.security.oauth2.client.client-secret
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: security-oauth2-resource-user-info-uri
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.security.oauth2.resource.user-info-uri
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: spring-datasource-password
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.spring.datasource.password
+  - config.apm9999999-zzt-facade-api.spring.datasource.password
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+  - repository: apm9999999-zzt-facade-api
+- name: spring-datasource-username
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.spring.datasource.username
+  - config.apm9999999-zzt-facade-api.spring.datasource.username
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+  - repository: apm9999999-zzt-facade-api
+- name: zzt-credential-service
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-api.zzt-credential-service
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-api
+- name: SECRETS-FILE
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.SECRETS_FILE
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: acme-secrets
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.acme-secrets
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: encrypt-keyStore-alias
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.encrypt.keyStore.alias
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: encrypt-keyStore-location
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.encrypt.keyStore.location
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: encrypt-keyStore-password
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.encrypt.keyStore.password
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: scheduler-api-password
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.scheduler.api.password
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: scheduler-api-username
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.scheduler.api.username
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: security-oauth2-client-clientId
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.security.oauth2.client.clientId
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: security-oauth2-client-clientSecret
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.security.oauth2.client.clientSecret
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: zzt-credentials
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.zzt-credentials
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+- name: zzt-registry
+  delivery: env_var
+  items:
+  - config.apm9999999-zzt-facade-api.zzt-registry
+  environments:
+  - DEV
+  - UAT
+  - PROD
+  consumers:
+  - repository: apm9999999-zzt-facade-api
+app_config_keys: []
+retired_config:
+- item: config.apm9999999-zzt-api.eureka.client.serviceUrl.defaultZone
+  retired_capabilities: []
+  consumers: []
+- item: config.apm9999999-zzt-api.eureka.instance.hostname
+  retired_capabilities: []
+  consumers: []
+- item: config.apm9999999-zzt-api.ldap.base
+  retired_capabilities: []
+  consumers:
+  - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+    capability: directory_lookup
+- item: config.apm9999999-zzt-api.ldap.encsalt
+  retired_capabilities: []
+  consumers:
+  - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+    capability: directory_lookup
+- item: config.apm9999999-zzt-api.ldap.password
+  retired_capabilities: []
+  consumers:
+  - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+    capability: directory_lookup
+- item: config.apm9999999-zzt-api.ldap.url
+  retired_capabilities: []
+  consumers:
+  - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+    capability: directory_lookup
+- item: config.apm9999999-zzt-api.ldap.username
+  retired_capabilities: []
+  consumers:
+  - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+    capability: directory_lookup
+- item: config.apm9999999-zzt-api.zzt-eureka-service
+  retired_capabilities: []
+  consumers: []
+- item: config.apm9999999-zzt-facade-api.eureka.client.serviceUrl.defaultZone
+  retired_capabilities: []
+  consumers: []
+- item: config.apm9999999-zzt-facade-api.ldap.base
+  retired_capabilities: []
+  consumers: []
+- item: config.apm9999999-zzt-facade-api.ldap.url
+  retired_capabilities: []
+  consumers: []
+capabilities:
+- capability: application_logging
+  status: replace
+  mechanism: console
+  from_mechanisms:
+  - console
+  repositories:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  - apm9999999-zzt-ui
+- capability: configuration_loading
+  status: replace
+  mechanism: platform_config
+  from_mechanisms:
+  - pcf_user_provided_service
+  - vcap_services
+  repositories:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+- capability: data_access
+  status: retain
+  from_mechanisms:
+  - jpa
+  repositories:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+- capability: directory_lookup
+  status: replace
+  mechanism: microsoft_graph
+  from_mechanisms:
+  - ldap
+  repositories:
+  - apm9999999-zzt-api
+  contract:
+  - setting: graph_host
+    purpose: Microsoft Graph endpoint
+    sensitivity: not_secret
+    required: true
+  - setting: authority
+    purpose: Entra token authority for the Graph call
+    sensitivity: not_secret
+    required: true
+  - setting: scope
+    purpose: Graph token scope
+    sensitivity: not_secret
+    required: true
+  - setting: client_id
+    purpose: Client ID of a user_assigned calling identity only
+    sensitivity: not_secret
+    required: false
+- capability: edge_routing
+  status: replace
+  from_mechanisms: []
+  repositories: []
+  routes:
+    browser-to-ui: kubernetes_ingress
+    browser-to-api-through-the-gateway: central_apim
+    api-to-facade: cluster_internal
+- capability: health_reporting
+  status: replace
+  mechanism: probe_endpoints
+  from_mechanisms:
+  - actuator_health
+  - pcf_port_check
+  repositories:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  - apm9999999-zzt-ui
+- capability: resilience
+  status: retire
+  from_mechanisms: []
+  repositories: []
+  reason: Only the gateway uses Hystrix, and it does not migrate.
+- capability: security
+  status: replace
+  mechanism: entra_id
+  from_mechanisms:
+  - ntappsec
+  - oes
+  - token_auth
+  repositories:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+- capability: service_discovery
+  status: replace
+  mechanism: kubernetes_dns
+  from_mechanisms:
+  - eureka_client
+  - ribbon
+  repositories:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+data_storage:
+- name: zzt-oracle-prod
+  source_environment: prod
+  disposition: migrate
+  target_service: Azure Database for PostgreSQL flexible server
+  target_engine_version: '17'
+  migration_approach: Ora2Pg for the schema, then an offline copy with Azure Data Factory in a planned outage
+  item: data_storage.zzt-oracle-prod.PROD
+- name: zzt-oracle-system
+  source_environment: system
+  disposition: migrate
+  target_service: Azure Database for PostgreSQL flexible server
+  target_engine_version: '17'
+  migration_approach: Ora2Pg for the schema, then an offline copy with Azure Data Factory in a planned outage
+  item: data_storage.zzt-oracle-system.DEV
+- name: zzt-oracle-uat
+  source_environment: uat
+  disposition: migrate
+  target_service: Azure Database for PostgreSQL flexible server
+  target_engine_version: '17'
+  migration_approach: Ora2Pg for the schema, then an offline copy with Azure Data Factory in a planned outage
+  item: data_storage.zzt-oracle-uat.UAT
+integrations:
+- name: Audit service
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.19
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.19
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.19
+      ports:
+      - 443
+  item: integrations.audit-service
+- name: Document service
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.17
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.17
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.17
+      ports:
+      - 443
+  item: integrations.document-service
+- name: Job scheduler
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.10
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.10
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.10
+      ports:
+      - 443
+  item: integrations.job-scheduler
+- name: Ledger service
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.18
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.18
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.18
+      ports:
+      - 443
+  item: integrations.ledger-service
+- name: Mail relay
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.11
+      ports:
+      - 25
+    UAT:
+      ip: 198.51.100.11
+      ports:
+      - 25
+    PROD:
+      ip: 203.0.113.11
+      ports:
+      - 25
+  item: integrations.mail-relay
+- name: Notification service
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.14
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.14
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.14
+      ports:
+      - 443
+  item: integrations.notification-service
+- name: OFSAA database
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.50
+      ports:
+      - 1521
+    UAT:
+      ip: 198.51.100.50
+      ports:
+      - 1521
+    PROD:
+      ip: 203.0.113.50
+      ports:
+      - 1521
+  item: integrations.ofsaa-database
+- name: Profile service
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.15
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.15
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.15
+      ports:
+      - 443
+  item: integrations.profile-service
+- name: Reference service
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.12
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.12
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.12
+      ports:
+      - 443
+  item: integrations.reference-service
+- name: Report service
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.13
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.13
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.13
+      ports:
+      - 443
+  item: integrations.report-service
+- name: Workflow service
+  disposition: keep
+  destinations:
+    DEV:
+      ip: 192.0.2.16
+      ports:
+      - 443
+    UAT:
+      ip: 198.51.100.16
+      ports:
+      - 443
+    PROD:
+      ip: 203.0.113.16
+      ports:
+      - 443
+  item: integrations.workflow-service
+flows:
+  DEV: pending_task_result
+  UAT: pending_task_result
+  PROD: pending_task_result
+workload_identity:
+  DEV:
+    type: workload_identity
+    permissions:
+    - User.Read.All
+  UAT:
+    type: workload_identity
+    permissions:
+    - User.Read.All
+  PROD:
+    type: workload_identity
+    permissions:
+    - User.Read.All
+authorization:
+  token_contract:
+    token_type: access_token
+    allowed_callers:
+    - apm9999999-zzt-ui
+    - apm9999999-zzt-api
+    required_roles:
+    - ZZT.AdminUpdate
+    - ZZT.Home
+    - ZZT.ViewExport
+    by_environment:
+      DEV:
+        issuer: https://login.microsoftonline.com/00000000-0000-0000-0000-000000000001/v2.0
+        audience: pending_task_result
+        tenant: 00000000-0000-0000-0000-000000000001
+      UAT:
+        issuer: https://login.microsoftonline.com/00000000-0000-0000-0000-000000000002/v2.0
+        audience: pending_task_result
+        tenant: 00000000-0000-0000-0000-000000000002
+      PROD:
+        issuer: https://login.microsoftonline.com/00000000-0000-0000-0000-000000000003/v2.0
+        audience: pending_task_result
+        tenant: 00000000-0000-0000-0000-000000000003
+  roles:
+  - ZZT.AdminUpdate
+  - ZZT.Home
+  - ZZT.ViewExport
+  apim_policies:
+  - issuer
+  - audience
+  - tenant
+  - allowed_callers
+  - required_roles
+runtime_profile:
+  DEV:
+    apm9999999-zzt-api:
+      instances: 1
+      cpu: 500m
+      memory: 1536M
+      storage: unknown
+      assumptions: Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+    apm9999999-zzt-facade-api:
+      instances: 1
+      cpu: 500m
+      memory: 1G
+      storage: unknown
+      assumptions: Sized from current_state.runtime_profile system.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+    apm9999999-zzt-ui:
+      instances: 2
+      cpu: 250m
+      memory: 256M
+      storage: 1024M
+      assumptions: Sized from current_state.runtime_profile system.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+  PROD:
+    apm9999999-zzt-api:
+      instances: 3
+      cpu: 500m
+      memory: 2G
+      storage: unknown
+      assumptions: Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+    apm9999999-zzt-facade-api:
+      instances: 2
+      cpu: 500m
+      memory: 1G
+      storage: unknown
+      assumptions: Sized from current_state.runtime_profile prod.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+    apm9999999-zzt-ui:
+      instances: 2
+      cpu: 250m
+      memory: 256M
+      storage: 1024M
+      assumptions: Sized from current_state.runtime_profile prod.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+  UAT:
+    apm9999999-zzt-api:
+      instances: 1
+      cpu: 500m
+      memory: 1536M
+      storage: unknown
+      assumptions: Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+    apm9999999-zzt-facade-api:
+      instances: 1
+      cpu: 500m
+      memory: 1G
+      storage: unknown
+      assumptions: Sized from current_state.runtime_profile uat.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+    apm9999999-zzt-ui:
+      instances: 2
+      cpu: 250m
+      memory: 256M
+      storage: 1024M
+      assumptions: Sized from current_state.runtime_profile uat.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+deployment:
+  DEV:
+    apm9999999-zzt-api:
+      workloads:
+      - name: apm9999999-zzt-api-system
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          readiness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          startup:
+            type: tcp
+            port: 8080
+            period_seconds: 10
+            failure_threshold: 6
+    apm9999999-zzt-facade-api:
+      workloads:
+      - name: zzt-facade-api-system
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          readiness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          startup:
+            type: http
+            port: 8080
+            path: /actuator/health
+            period_seconds: 10
+            failure_threshold: 6
+    apm9999999-zzt-ui:
+      workloads:
+      - name: zzt-ui
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: tcp
+            port: 8080
+          readiness:
+            type: tcp
+            port: 8080
+          startup:
+            type: tcp
+            port: 8080
+            period_seconds: 10
+            failure_threshold: 12
+  PROD:
+    apm9999999-zzt-api:
+      workloads:
+      - name: apm9999999-zzt-api-prod
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          readiness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          startup:
+            type: tcp
+            port: 8080
+            period_seconds: 10
+            failure_threshold: 6
+    apm9999999-zzt-facade-api:
+      workloads:
+      - name: zzt-facade-api-prod
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          readiness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          startup:
+            type: http
+            port: 8080
+            path: /actuator/health
+            period_seconds: 10
+            failure_threshold: 6
+    apm9999999-zzt-ui:
+      workloads:
+      - name: zzt-ui
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: tcp
+            port: 8080
+          readiness:
+            type: tcp
+            port: 8080
+          startup:
+            type: tcp
+            port: 8080
+            period_seconds: 10
+            failure_threshold: 12
+  UAT:
+    apm9999999-zzt-api:
+      workloads:
+      - name: apm9999999-zzt-api-uat
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          readiness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          startup:
+            type: tcp
+            port: 8080
+            period_seconds: 10
+            failure_threshold: 6
+    apm9999999-zzt-facade-api:
+      workloads:
+      - name: zzt-facade-api-uat
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          readiness:
+            type: http
+            port: 8080
+            path: /actuator/health
+          startup:
+            type: http
+            port: 8080
+            path: /actuator/health
+            period_seconds: 10
+            failure_threshold: 6
+    apm9999999-zzt-ui:
+      workloads:
+      - name: zzt-ui
+        process_type: web
+        image: pending_decision
+        ports:
+        - 8080
+        probes:
+          liveness:
+            type: tcp
+            port: 8080
+          readiness:
+            type: tcp
+            port: 8080
+          startup:
+            type: tcp
+            port: 8080
+            period_seconds: 10
+            failure_threshold: 12

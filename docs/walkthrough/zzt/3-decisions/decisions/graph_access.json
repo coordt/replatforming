@@ -1,0 +1,36 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "graph_access.ZZT": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.directory_lookup",
+          "ldap_attributes.apm9999999-zzt-api.cn",
+          "ldap_attributes.apm9999999-zzt-api.department",
+          "ldap_attributes.apm9999999-zzt-api.mail",
+          "target_platform.ZZT"
+        ]
+      },
+      "calling_identity": {
+        "type": "workload_identity"
+      },
+      "permissions": [
+        "User.Read.All"
+      ]
+    }
+  },
+  "answers": {
+    "graph_access.ZZT": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "1efa8cf5",
+      "calling_identity": {
+        "type": "workload_identity"
+      },
+      "permissions": [
+        "User.Read.All"
+      ]
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "will_migrate.apm9999999-zzt-api": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-api"
+        ]
+      },
+      "will_migrate": true,
+      "mirror_repo_url": "create"
+    },
+    "will_migrate.apm9999999-zzt-eureka-server": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-eureka-server"
+        ]
+      },
+      "reason": "Not in the SDD. Only the organization's repository listing found it.",
+      "will_migrate": false
+    },
+    "will_migrate.apm9999999-zzt-facade-api": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-facade-api"
+        ]
+      },
+      "will_migrate": true,
+      "mirror_repo_url": "create"
+    },
+    "will_migrate.apm9999999-zzt-restapi-client": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-restapi-client"
+        ]
+      },
+      "reason": "Not in the SDD. Only the organization's repository listing found it.",
+      "will_migrate": false
+    },
+    "will_migrate.apm9999999-zzt-ui": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-ui"
+        ]
+      },
+      "will_migrate": true,
+      "mirror_repo_url": "create"
+    },
+    "will_migrate.apm9999999-zzt-zuul-server": {
+      "raised_by": {
+        "inputs": [
+          "tla_info.application_repos.apm9999999-zzt-zuul-server"
+        ]
+      },
+      "reason": "Not in the SDD. Only the organization's repository listing found it.",
+      "will_migrate": false
+    }
+  },
+  "answers": {
+    "will_migrate.apm9999999-zzt-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6f944965",
+      "will_migrate": true,
+      "mirror_repo_url": "create"
+    },
+    "will_migrate.apm9999999-zzt-eureka-server": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "8a3bab4c",
+      "reason": "Not in the SDD.",
+      "will_migrate": false
+    },
+    "will_migrate.apm9999999-zzt-facade-api": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6f944965",
+      "will_migrate": true,
+      "mirror_repo_url": "create"
+    },
+    "will_migrate.apm9999999-zzt-restapi-client": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "8a3bab4c",
+      "reason": "Not in the SDD.",
+      "will_migrate": false
+    },
+    "will_migrate.apm9999999-zzt-ui": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6f944965",
+      "will_migrate": true,
+      "mirror_repo_url": "create"
+    },
+    "will_migrate.apm9999999-zzt-zuul-server": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "8a3bab4c",
+      "reason": "Not in the SDD.",
+      "will_migrate": false
+    }
+  }
+}

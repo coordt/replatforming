@@ -12,14 +12,14 @@
       },
       "target_platform": "ckp",
       "environments": [
-        "system",
-        "uat",
-        "prod"
+        "DEV",
+        "UAT",
+        "PROD"
       ],
       "environment_mapping": {
-        "system": "system",
-        "uat": "uat",
-        "prod": "prod"
+        "DEV": "system",
+        "UAT": "uat",
+        "PROD": "prod"
       }
     }
   },

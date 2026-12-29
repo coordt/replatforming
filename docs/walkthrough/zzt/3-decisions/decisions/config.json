@@ -1,0 +1,4104 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "config.apm9999999-zzt-api.AcmeZztDatabaseSecret": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.AcmeZztDatabaseSecret",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "AcmeZztDatabaseSecret",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.AcmeZztDevDatabaseSecret": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.AcmeZztDevDatabaseSecret",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "AcmeZztDevDatabaseSecret",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.AcmeZztDirectorySecret": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.AcmeZztDirectorySecret",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "AcmeZztDirectorySecret",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.Encryptor.MasterKey": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.Encryptor.MasterKey",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "Encryptor.MasterKey",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.Encryptor.MasterSalt": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.Encryptor.MasterSalt",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "Encryptor.MasterSalt",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.JBP_CONFIG_OPEN_JDK_JRE": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.JBP_CONFIG_OPEN_JDK_JRE",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "JBP_CONFIG_OPEN_JDK_JRE",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.SPRING_PROFILES_ACTIVE": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.SPRING_PROFILES_ACTIVE",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "SPRING_PROFILES_ACTIVE",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.acme-conjur": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.acme-conjur",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme-conjur",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.acme-observability": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.acme-observability",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme-observability",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.acme.security.ssl.enabled": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.acme.security.ssl.enabled",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme.security.ssl.enabled",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.acme.security.ssl.keyAlias": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.acme.security.ssl.keyAlias",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme.security.ssl.keyAlias",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.acme.security.ssl.keyStore": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.acme.security.ssl.keyStore",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme.security.ssl.keyStore",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.acme.security.ssl.keyStorePassword": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.acme.security.ssl.keyStorePassword",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme.security.ssl.keyStorePassword",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.authority": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.directory_lookup",
+          "current_state.repositories.apm9999999-zzt-api.capabilities",
+          "ldap_attributes.apm9999999-zzt-api.cn",
+          "ldap_attributes.apm9999999-zzt-api.department",
+          "ldap_attributes.apm9999999-zzt-api.mail",
+          "target_platform.ZZT"
+        ]
+      },
+      "reason": "required by the microsoft_graph contract of the directory_lookup capability",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": true,
+      "repository": "apm9999999-zzt-api",
+      "name": "authority"
+    },
+    "config.apm9999999-zzt-api.authorization.applicationId": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.authorization.applicationId",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "authorization.applicationId",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.authorization.url": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.authorization.url",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "authorization.url",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.authorizationResourceMap": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.authorizationResourceMap",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "authorizationResourceMap",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.config.connection.password": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.config.connection.password",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "config.connection.password",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.config.connection.url": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.config.connection.url",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "config.connection.url",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.config.connection.user": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.config.connection.user",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "config.connection.user",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.config.topics": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.config.topics",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "config.topics",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.eureka.client.serviceUrl.defaultZone": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.eureka.client.serviceUrl.defaultZone",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "eureka.client.serviceUrl.defaultZone",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.eureka.instance.hostname": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.eureka.instance.hostname",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "eureka.instance.hostname",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.graph_host": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.directory_lookup",
+          "current_state.repositories.apm9999999-zzt-api.capabilities",
+          "ldap_attributes.apm9999999-zzt-api.cn",
+          "ldap_attributes.apm9999999-zzt-api.department",
+          "ldap_attributes.apm9999999-zzt-api.mail",
+          "target_platform.ZZT"
+        ]
+      },
+      "reason": "required by the microsoft_graph contract of the directory_lookup capability",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": true,
+      "repository": "apm9999999-zzt-api",
+      "name": "graph_host"
+    },
+    "config.apm9999999-zzt-api.ldap.base": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.ldap.base",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.base",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.ldap.encsalt": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.ldap.encsalt",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.encsalt",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.ldap.password": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.ldap.password",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.password",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.ldap.url": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.ldap.url",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.url",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.ldap.username": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.ldap.username",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.username",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.scheduler.api.endpoint": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.api.endpoint",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.api.endpoint",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.api.token": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.api.token",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.api.token",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.auditArchive": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.auditArchive",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.auditArchive",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.dailyLoad": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.dailyLoad",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.dailyLoad",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.exportCleanup": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.exportCleanup",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.exportCleanup",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.ledgerClose": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.ledgerClose",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.ledgerClose",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.monthEnd": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.monthEnd",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.monthEnd",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.nightlyReport": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.nightlyReport",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.nightlyReport",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.notificationSweep": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.notificationSweep",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.notificationSweep",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.orderSync": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.orderSync",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.orderSync",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.referenceRefresh": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.referenceRefresh",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.referenceRefresh",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.workflowRetry": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.scheduler.jobs.workflowRetry",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.workflowRetry",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.scope": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.directory_lookup",
+          "current_state.repositories.apm9999999-zzt-api.capabilities",
+          "ldap_attributes.apm9999999-zzt-api.cn",
+          "ldap_attributes.apm9999999-zzt-api.department",
+          "ldap_attributes.apm9999999-zzt-api.mail",
+          "target_platform.ZZT"
+        ]
+      },
+      "reason": "required by the microsoft_graph contract of the directory_lookup capability",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": true,
+      "repository": "apm9999999-zzt-api",
+      "name": "scope"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.client.access-token-uri": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.security.oauth2.client.access-token-uri",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.client.access-token-uri",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.client.client-id": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.security.oauth2.client.client-id",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.client.client-id",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.client.client-secret": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.security.oauth2.client.client-secret",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.client.client-secret",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.client.scope": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.security.oauth2.client.scope",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.client.scope",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.resource.user-info-uri": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.security.oauth2.resource.user-info-uri",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.resource.user-info-uri",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.spring.datasource.driver-class-name": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.spring.datasource.driver-class-name",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.datasource.driver-class-name",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.spring.datasource.password": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.spring.datasource.password",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.datasource.password",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.spring.datasource.url": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.spring.datasource.url",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.datasource.url",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.spring.datasource.username": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.spring.datasource.username",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.datasource.username",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.spring.jpa.properties.hibernate.default_schema": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.spring.jpa.properties.hibernate.default_schema",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.jpa.properties.hibernate.default_schema",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.spring.mail.from": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.spring.mail.from",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.mail.from",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.spring.mail.host": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.spring.mail.host",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.mail.host",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.spring.mail.port": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.spring.mail.port",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.mail.port",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.system-zzt-config-uri": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.system-zzt-config-uri",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "system-zzt-config-uri",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt-credential-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt-credential-service",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt-credential-service",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.zzt-eureka-service": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt-eureka-service",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt-eureka-service",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.audit": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.audit",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.audit",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.authorization": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.authorization",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.authorization",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.document": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.document",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.document",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.ledger": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.ledger",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.ledger",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.notification": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.notification",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.notification",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.profile": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.profile",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.profile",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.reference": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.reference",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.reference",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.report": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.report",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.report",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.workflow": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.workflow",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.workflow",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.export.filePrefix": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.export.filePrefix",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.export.filePrefix",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.security.adminScope": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.security.adminScope",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.security.adminScope",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.security.exportScope": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.security.exportScope",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.security.exportScope",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.security.homeScope": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.security.homeScope",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.security.homeScope",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-api.zzt.ui.baseUrl": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.ui.baseUrl",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.ui.baseUrl",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.Encryptor.MasterKey": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.Encryptor.MasterKey",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "Encryptor.MasterKey",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.Encryptor.MasterSalt": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.Encryptor.MasterSalt",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "Encryptor.MasterSalt",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.SECRETS_FILE": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.SECRETS_FILE",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "SECRETS_FILE",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.SPRING_PROFILES_ACTIVE": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.SPRING_PROFILES_ACTIVE",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "SPRING_PROFILES_ACTIVE",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.acme-observability": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.acme-observability",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme-observability",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.acme-secrets": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.acme-secrets",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme-secrets",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.acme.security.ssl.enabled": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.acme.security.ssl.enabled",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme.security.ssl.enabled",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.acme.security.ssl.keyAlias": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.acme.security.ssl.keyAlias",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme.security.ssl.keyAlias",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.acme.security.ssl.keyStore": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.acme.security.ssl.keyStore",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme.security.ssl.keyStore",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.acme.security.ssl.keyStorePassword": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.acme.security.ssl.keyStorePassword",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme.security.ssl.keyStorePassword",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.authorization.applicationId": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.authorization.applicationId",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "authorization.applicationId",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.authorization.url": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.authorization.url",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "authorization.url",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.backendEndpoint.fallbackUrl": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.backendEndpoint.fallbackUrl",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "backendEndpoint.fallbackUrl",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.encrypt.keyStore.alias": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.encrypt.keyStore.alias",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "encrypt.keyStore.alias",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.encrypt.keyStore.location": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.encrypt.keyStore.location",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "encrypt.keyStore.location",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.encrypt.keyStore.password": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.encrypt.keyStore.password",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "encrypt.keyStore.password",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.eureka.client.serviceUrl.defaultZone": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.eureka.client.serviceUrl.defaultZone",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "eureka.client.serviceUrl.defaultZone",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.info.app.name": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.info.app.name",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "info.app.name",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.ldap.base": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.ldap.base",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "ldap.base",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.ldap.url": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.ldap.url",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "ldap.url",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.oes.order.default-status": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.oes.order.default-status",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "oes.order.default-status",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.base-url": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.scheduler.api.base-url",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.base-url",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.connect-timeout-ms": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.scheduler.api.connect-timeout-ms",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.connect-timeout-ms",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.password": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.scheduler.api.password",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.password",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.read-timeout-ms": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.scheduler.api.read-timeout-ms",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.read-timeout-ms",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.username": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.scheduler.api.username",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.username",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.zzt.job.enabled": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.scheduler.zzt.job.enabled",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.zzt.job.enabled",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.zzt.job.folder": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.scheduler.zzt.job.folder",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.zzt.job.folder",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.zzt.job.name": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.scheduler.zzt.job.name",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.zzt.job.name",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.client.accessTokenUri": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.security.oauth2.client.accessTokenUri",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.client.accessTokenUri",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.client.clientId": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.security.oauth2.client.clientId",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.client.clientId",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.client.clientSecret": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.security.oauth2.client.clientSecret",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.client.clientSecret",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.resource.id": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.security.oauth2.resource.id",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.resource.id",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.resource.token-info-uri": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.security.oauth2.resource.token-info-uri",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.resource.token-info-uri",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.spring.cloud.config.enabled": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.spring.cloud.config.enabled",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.cloud.config.enabled",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.spring.cloud.config.fail-fast": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.spring.cloud.config.fail-fast",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.cloud.config.fail-fast",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.spring.datasource.driver-class-name": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.spring.datasource.driver-class-name",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.datasource.driver-class-name",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.spring.datasource.password": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.spring.datasource.password",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.datasource.password",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.spring.datasource.url": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.spring.datasource.url",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.datasource.url",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.spring.datasource.username": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.spring.datasource.username",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.datasource.username",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.spring.jpa.properties.hibernate.default_schema": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.spring.jpa.properties.hibernate.default_schema",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.jpa.properties.hibernate.default_schema",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.spring.profiles": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.spring.profiles",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.profiles",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.zzt-credentials": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.zzt-credentials",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "zzt-credentials",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.zzt-registry": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.zzt-registry",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "zzt-registry",
+      "destination": "key_vault_secret"
+    },
+    "config.apm9999999-zzt-facade-api.zzt.api.endpoint.peer.service-id": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.zzt.api.endpoint.peer.service-id",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "zzt.api.endpoint.peer.service-id",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-facade-api.zzt.api.endpoint.peer.widget-path": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-facade-api.config_items.zzt.api.endpoint.peer.widget-path",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-facade-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "zzt.api.endpoint.peer.widget-path",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.ACME_APP_MODE": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.ACME_APP_MODE",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "ACME_APP_MODE",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.API.ledger": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.API.ledger",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.ledger",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.API.logout": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.API.logout",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.logout",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.API.orders": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.API.orders",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.orders",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.API.session": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.API.session",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.session",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.API.widgets": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.API.widgets",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.widgets",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.HEALTH_LINKS[]": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.HEALTH_LINKS[]",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "HEALTH_LINKS[]",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.NODE_ENV": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.NODE_ENV",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "NODE_ENV",
+      "destination": "helm_value"
+    },
+    "config.apm9999999-zzt-ui.PUBLIC_URL": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.PUBLIC_URL",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "PUBLIC_URL",
+      "destination": "helm_value"
+    }
+  },
+  "answers": {
+    "config.apm9999999-zzt-api.AcmeZztDatabaseSecret": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "0068d7bd",
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "AcmeZztDatabaseSecret",
+      "destination": "key_vault_secret",
+      "target_name": "AcmeZztDatabaseSecret",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.AcmeZztDevDatabaseSecret": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "d16130c0",
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "AcmeZztDevDatabaseSecret",
+      "destination": "key_vault_secret",
+      "target_name": "AcmeZztDevDatabaseSecret",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.AcmeZztDirectorySecret": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "ec0cbff4",
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "AcmeZztDirectorySecret",
+      "destination": "key_vault_secret",
+      "target_name": "AcmeZztDirectorySecret",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.Encryptor.MasterKey": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "7abc1876",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "Encryptor.MasterKey",
+      "destination": "key_vault_secret",
+      "target_name": "Encryptor-MasterKey",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.Encryptor.MasterSalt": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "4a3ccda4",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "Encryptor.MasterSalt",
+      "destination": "key_vault_secret",
+      "target_name": "Encryptor-MasterSalt",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.JBP_CONFIG_OPEN_JDK_JRE": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "0b1131b7",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "JBP_CONFIG_OPEN_JDK_JRE",
+      "destination": "helm_value",
+      "target_name": "JBP_CONFIG_OPEN_JDK_JRE"
+    },
+    "config.apm9999999-zzt-api.SPRING_PROFILES_ACTIVE": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9c6ca470",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "SPRING_PROFILES_ACTIVE",
+      "destination": "helm_value",
+      "target_name": "SPRING_PROFILES_ACTIVE"
+    },
+    "config.apm9999999-zzt-api.acme-conjur": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "1c37a984",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme-conjur",
+      "destination": "key_vault_secret",
+      "target_name": "acme-conjur",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.acme-observability": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "2058c3c7",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme-observability",
+      "destination": "key_vault_secret",
+      "target_name": "acme-observability",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.acme.security.ssl.enabled": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "75f7c17a",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme.security.ssl.enabled",
+      "destination": "helm_value",
+      "target_name": "acme.security.ssl.enabled"
+    },
+    "config.apm9999999-zzt-api.acme.security.ssl.keyAlias": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "803b01a8",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme.security.ssl.keyAlias",
+      "destination": "key_vault_secret",
+      "target_name": "acme-security-ssl-keyAlias",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.acme.security.ssl.keyStore": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "425be323",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme.security.ssl.keyStore",
+      "destination": "key_vault_secret",
+      "target_name": "acme-security-ssl-keyStore",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.acme.security.ssl.keyStorePassword": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a0e94f68",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "acme.security.ssl.keyStorePassword",
+      "destination": "key_vault_secret",
+      "target_name": "acme-security-ssl-keyStorePassword",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.authorization.applicationId": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6332a9f5",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "authorization.applicationId",
+      "destination": "helm_value",
+      "target_name": "authorization.applicationId"
+    },
+    "config.apm9999999-zzt-api.authorization.url": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6b81b859",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "authorization.url",
+      "destination": "helm_value",
+      "target_name": "authorization.url"
+    },
+    "config.apm9999999-zzt-api.authorizationResourceMap": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "7b2ead9a",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "authorizationResourceMap",
+      "destination": "helm_value",
+      "target_name": "authorizationResourceMap"
+    },
+    "config.apm9999999-zzt-api.config.connection.password": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "525a32d5",
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "config.connection.password",
+      "destination": "key_vault_secret",
+      "target_name": "config-connection-password",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.config.connection.url": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "7a27ee57",
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "config.connection.url",
+      "destination": "helm_value",
+      "target_name": "config.connection.url"
+    },
+    "config.apm9999999-zzt-api.config.connection.user": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "c25978c6",
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "config.connection.user",
+      "destination": "helm_value",
+      "target_name": "config.connection.user"
+    },
+    "config.apm9999999-zzt-api.config.topics": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "c011a5a2",
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "config.topics",
+      "destination": "helm_value",
+      "target_name": "config.topics"
+    },
+    "config.apm9999999-zzt-api.eureka.client.serviceUrl.defaultZone": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "8b6f9ef3",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "eureka.client.serviceUrl.defaultZone",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-api.eureka.instance.hostname": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e7bfc6da",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "eureka.instance.hostname",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-api.ldap.base": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e3a11dc1",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.base",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-api.ldap.encsalt": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a1e8cab3",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.encsalt",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-api.ldap.password": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "2a084cbc",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.password",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-api.ldap.url": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "1e5157bb",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.url",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-api.ldap.username": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e6834f5c",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "ldap.username",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-api.scheduler.api.endpoint": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "8c5364d9",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.api.endpoint",
+      "destination": "helm_value",
+      "target_name": "scheduler.api.endpoint"
+    },
+    "config.apm9999999-zzt-api.scheduler.api.token": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "16473f45",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.api.token",
+      "destination": "key_vault_secret",
+      "target_name": "scheduler-api-token",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.auditArchive": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "43675e93",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.auditArchive",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.auditArchive"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.dailyLoad": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "8f1bff1e",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.dailyLoad",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.dailyLoad"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.exportCleanup": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6abb52c9",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.exportCleanup",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.exportCleanup"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.ledgerClose": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e99ad684",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.ledgerClose",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.ledgerClose"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.monthEnd": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "d48d959e",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.monthEnd",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.monthEnd"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.nightlyReport": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "87f5e3eb",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.nightlyReport",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.nightlyReport"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.notificationSweep": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a26f7b29",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.notificationSweep",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.notificationSweep"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.orderSync": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9c572b0c",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.orderSync",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.orderSync"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.referenceRefresh": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "deae91a3",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.referenceRefresh",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.referenceRefresh"
+    },
+    "config.apm9999999-zzt-api.scheduler.jobs.workflowRetry": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6d376fd2",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "scheduler.jobs.workflowRetry",
+      "destination": "helm_value",
+      "target_name": "scheduler.jobs.workflowRetry"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.client.access-token-uri": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "bc44a5db",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.client.access-token-uri",
+      "destination": "helm_value",
+      "target_name": "security.oauth2.client.access-token-uri"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.client.client-id": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "70136e2f",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.client.client-id",
+      "destination": "key_vault_secret",
+      "target_name": "security-oauth2-client-client-id",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.client.client-secret": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "0cb54518",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.client.client-secret",
+      "destination": "key_vault_secret",
+      "target_name": "security-oauth2-client-client-secret",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.client.scope": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "cfa580d5",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.client.scope",
+      "destination": "helm_value",
+      "target_name": "security.oauth2.client.scope"
+    },
+    "config.apm9999999-zzt-api.security.oauth2.resource.user-info-uri": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "55e32936",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "security.oauth2.resource.user-info-uri",
+      "destination": "key_vault_secret",
+      "target_name": "security-oauth2-resource-user-info-uri",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.spring.datasource.driver-class-name": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "ec781e33",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.datasource.driver-class-name",
+      "destination": "helm_value",
+      "target_name": "spring.datasource.driver-class-name"
+    },
+    "config.apm9999999-zzt-api.spring.datasource.password": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "cbd145ac",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.datasource.password",
+      "destination": "key_vault_secret",
+      "target_name": "spring-datasource-password",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.spring.datasource.url": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "3c686d2a",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.datasource.url",
+      "destination": "helm_value",
+      "target_name": "spring.datasource.url"
+    },
+    "config.apm9999999-zzt-api.spring.datasource.username": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "715dd497",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.datasource.username",
+      "destination": "key_vault_secret",
+      "target_name": "spring-datasource-username",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.spring.jpa.properties.hibernate.default_schema": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a7bab5f6",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.jpa.properties.hibernate.default_schema",
+      "destination": "helm_value",
+      "target_name": "spring.jpa.properties.hibernate.default_schema"
+    },
+    "config.apm9999999-zzt-api.spring.mail.from": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a86e3013",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.mail.from",
+      "destination": "helm_value",
+      "target_name": "spring.mail.from"
+    },
+    "config.apm9999999-zzt-api.spring.mail.host": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e8e02c20",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.mail.host",
+      "destination": "helm_value",
+      "target_name": "spring.mail.host"
+    },
+    "config.apm9999999-zzt-api.spring.mail.port": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "30911204",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "spring.mail.port",
+      "destination": "helm_value",
+      "target_name": "spring.mail.port"
+    },
+    "config.apm9999999-zzt-api.system-zzt-config-uri": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "0f421ea8",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "system-zzt-config-uri",
+      "destination": "helm_value",
+      "target_name": "system-zzt-config-uri"
+    },
+    "config.apm9999999-zzt-api.zzt-credential-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "db96f971",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt-credential-service",
+      "destination": "key_vault_secret",
+      "target_name": "zzt-credential-service",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-api.zzt-eureka-service": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "4c56d265",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt-eureka-service",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.audit": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "298e4059",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.audit",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.audit"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.authorization": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "ba730a00",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.authorization",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.authorization"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.document": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "398520f5",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.document",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.document"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.ledger": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "dee5df54",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.ledger",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.ledger"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.notification": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9c8b9c3f",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.notification",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.notification"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.profile": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "c69df394",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.profile",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.profile"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.reference": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "2d452a40",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.reference",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.reference"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.report": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "ebecfa7b",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.report",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.report"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.workflow": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a3ea0058",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.workflow",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.workflow"
+    },
+    "config.apm9999999-zzt-api.zzt.export.filePrefix": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "dfea1e68",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.export.filePrefix",
+      "destination": "helm_value",
+      "target_name": "zzt.export.filePrefix"
+    },
+    "config.apm9999999-zzt-api.zzt.security.adminScope": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "d8178b57",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.security.adminScope",
+      "destination": "helm_value",
+      "target_name": "zzt.security.adminScope"
+    },
+    "config.apm9999999-zzt-api.zzt.security.exportScope": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "29877409",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.security.exportScope",
+      "destination": "helm_value",
+      "target_name": "zzt.security.exportScope"
+    },
+    "config.apm9999999-zzt-api.zzt.security.homeScope": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "25016231",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.security.homeScope",
+      "destination": "helm_value",
+      "target_name": "zzt.security.homeScope"
+    },
+    "config.apm9999999-zzt-api.zzt.ui.baseUrl": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "3885f77c",
+      "environments": [
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.ui.baseUrl",
+      "destination": "helm_value",
+      "target_name": "zzt.ui.baseUrl"
+    },
+    "config.apm9999999-zzt-facade-api.Encryptor.MasterKey": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "d5711f0a",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "Encryptor.MasterKey",
+      "destination": "key_vault_secret",
+      "target_name": "Encryptor-MasterKey",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.Encryptor.MasterSalt": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6f6da9b1",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "Encryptor.MasterSalt",
+      "destination": "key_vault_secret",
+      "target_name": "Encryptor-MasterSalt",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.SECRETS_FILE": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "ede120d2",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "SECRETS_FILE",
+      "destination": "key_vault_secret",
+      "target_name": "SECRETS-FILE",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.SPRING_PROFILES_ACTIVE": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "58f99d17",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "SPRING_PROFILES_ACTIVE",
+      "destination": "helm_value",
+      "target_name": "SPRING_PROFILES_ACTIVE"
+    },
+    "config.apm9999999-zzt-facade-api.acme-observability": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "08ee991d",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme-observability",
+      "destination": "key_vault_secret",
+      "target_name": "acme-observability",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.acme-secrets": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "a4c0b638",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme-secrets",
+      "destination": "key_vault_secret",
+      "target_name": "acme-secrets",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.acme.security.ssl.enabled": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "5d42fd1b",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme.security.ssl.enabled",
+      "destination": "helm_value",
+      "target_name": "acme.security.ssl.enabled"
+    },
+    "config.apm9999999-zzt-facade-api.acme.security.ssl.keyAlias": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e8975ae3",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme.security.ssl.keyAlias",
+      "destination": "key_vault_secret",
+      "target_name": "acme-security-ssl-keyAlias",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.acme.security.ssl.keyStore": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "d49077fe",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme.security.ssl.keyStore",
+      "destination": "key_vault_secret",
+      "target_name": "acme-security-ssl-keyStore",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.acme.security.ssl.keyStorePassword": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "af6f5312",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "acme.security.ssl.keyStorePassword",
+      "destination": "key_vault_secret",
+      "target_name": "acme-security-ssl-keyStorePassword",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.authorization.applicationId": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "af138dd6",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "authorization.applicationId",
+      "destination": "helm_value",
+      "target_name": "authorization.applicationId"
+    },
+    "config.apm9999999-zzt-facade-api.authorization.url": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9316568e",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "authorization.url",
+      "destination": "helm_value",
+      "target_name": "authorization.url"
+    },
+    "config.apm9999999-zzt-facade-api.backendEndpoint.fallbackUrl": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "979ac653",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "backendEndpoint.fallbackUrl",
+      "destination": "helm_value",
+      "target_name": "backendEndpoint.fallbackUrl"
+    },
+    "config.apm9999999-zzt-facade-api.encrypt.keyStore.alias": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "95667de3",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "encrypt.keyStore.alias",
+      "destination": "key_vault_secret",
+      "target_name": "encrypt-keyStore-alias",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.encrypt.keyStore.location": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "18e0eb6d",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "encrypt.keyStore.location",
+      "destination": "key_vault_secret",
+      "target_name": "encrypt-keyStore-location",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.encrypt.keyStore.password": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e79ac86c",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "encrypt.keyStore.password",
+      "destination": "key_vault_secret",
+      "target_name": "encrypt-keyStore-password",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.eureka.client.serviceUrl.defaultZone": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "c559fc9a",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "eureka.client.serviceUrl.defaultZone",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-facade-api.info.app.name": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6cc217ef",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "info.app.name",
+      "destination": "helm_value",
+      "target_name": "info.app.name"
+    },
+    "config.apm9999999-zzt-facade-api.ldap.base": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "939ce3e5",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "ldap.base",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-facade-api.ldap.url": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "f051e35f",
+      "reason": "Kubernetes DNS and Microsoft Graph replace the service.",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "ldap.url",
+      "destination": "remove"
+    },
+    "config.apm9999999-zzt-facade-api.oes.order.default-status": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "16bf2d4b",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "oes.order.default-status",
+      "destination": "helm_value",
+      "target_name": "oes.order.default-status"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.base-url": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "19bfca3e",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.base-url",
+      "destination": "helm_value",
+      "target_name": "scheduler.api.base-url"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.connect-timeout-ms": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "47435228",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.connect-timeout-ms",
+      "destination": "helm_value",
+      "target_name": "scheduler.api.connect-timeout-ms"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.password": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "b62832e5",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.password",
+      "destination": "key_vault_secret",
+      "target_name": "scheduler-api-password",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.read-timeout-ms": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "41c9b2f0",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.read-timeout-ms",
+      "destination": "helm_value",
+      "target_name": "scheduler.api.read-timeout-ms"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.api.username": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "789cb048",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.api.username",
+      "destination": "key_vault_secret",
+      "target_name": "scheduler-api-username",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.zzt.job.enabled": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "cadb4108",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.zzt.job.enabled",
+      "destination": "helm_value",
+      "target_name": "scheduler.zzt.job.enabled"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.zzt.job.folder": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "af87ce56",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.zzt.job.folder",
+      "destination": "helm_value",
+      "target_name": "scheduler.zzt.job.folder"
+    },
+    "config.apm9999999-zzt-facade-api.scheduler.zzt.job.name": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "52a6f17f",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "scheduler.zzt.job.name",
+      "destination": "helm_value",
+      "target_name": "scheduler.zzt.job.name"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.client.accessTokenUri": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "c583e485",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.client.accessTokenUri",
+      "destination": "helm_value",
+      "target_name": "security.oauth2.client.accessTokenUri"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.client.clientId": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "bbbac8ce",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.client.clientId",
+      "destination": "key_vault_secret",
+      "target_name": "security-oauth2-client-clientId",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.client.clientSecret": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "3ae922c6",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.client.clientSecret",
+      "destination": "key_vault_secret",
+      "target_name": "security-oauth2-client-clientSecret",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.resource.id": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "b1a5fce6",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.resource.id",
+      "destination": "helm_value",
+      "target_name": "security.oauth2.resource.id"
+    },
+    "config.apm9999999-zzt-facade-api.security.oauth2.resource.token-info-uri": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "b09fc4d1",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "security.oauth2.resource.token-info-uri",
+      "destination": "helm_value",
+      "target_name": "security.oauth2.resource.token-info-uri"
+    },
+    "config.apm9999999-zzt-facade-api.spring.cloud.config.enabled": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "b15223dd",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.cloud.config.enabled",
+      "destination": "helm_value",
+      "target_name": "spring.cloud.config.enabled"
+    },
+    "config.apm9999999-zzt-facade-api.spring.cloud.config.fail-fast": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "44608b37",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.cloud.config.fail-fast",
+      "destination": "helm_value",
+      "target_name": "spring.cloud.config.fail-fast"
+    },
+    "config.apm9999999-zzt-facade-api.spring.datasource.driver-class-name": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "29bcf4c0",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.datasource.driver-class-name",
+      "destination": "helm_value",
+      "target_name": "spring.datasource.driver-class-name"
+    },
+    "config.apm9999999-zzt-facade-api.spring.datasource.password": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "3cb8913d",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.datasource.password",
+      "destination": "key_vault_secret",
+      "target_name": "spring-datasource-password",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.spring.datasource.url": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "72f0cc5f",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.datasource.url",
+      "destination": "helm_value",
+      "target_name": "spring.datasource.url"
+    },
+    "config.apm9999999-zzt-facade-api.spring.datasource.username": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "9bab32a5",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.datasource.username",
+      "destination": "key_vault_secret",
+      "target_name": "spring-datasource-username",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.spring.jpa.properties.hibernate.default_schema": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "21b8493e",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.jpa.properties.hibernate.default_schema",
+      "destination": "helm_value",
+      "target_name": "spring.jpa.properties.hibernate.default_schema"
+    },
+    "config.apm9999999-zzt-facade-api.spring.profiles": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "f975544c",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "spring.profiles",
+      "destination": "helm_value",
+      "target_name": "spring.profiles"
+    },
+    "config.apm9999999-zzt-facade-api.zzt-credentials": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "5bb604df",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "zzt-credentials",
+      "destination": "key_vault_secret",
+      "target_name": "zzt-credentials",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.zzt-registry": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6286d8b4",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "zzt-registry",
+      "destination": "key_vault_secret",
+      "target_name": "zzt-registry",
+      "delivery": "env_var"
+    },
+    "config.apm9999999-zzt-facade-api.zzt.api.endpoint.peer.service-id": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "fcda72e0",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "zzt.api.endpoint.peer.service-id",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.peer.service-id"
+    },
+    "config.apm9999999-zzt-facade-api.zzt.api.endpoint.peer.widget-path": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "8b1205aa",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-facade-api",
+      "name": "zzt.api.endpoint.peer.widget-path",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.peer.widget-path"
+    },
+    "config.apm9999999-zzt-ui.ACME_APP_MODE": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6c7381b5",
+      "environments": [
+        "DEV",
+        "UAT"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "ACME_APP_MODE",
+      "destination": "helm_value",
+      "target_name": "ACME_APP_MODE"
+    },
+    "config.apm9999999-zzt-ui.API.ledger": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "78a38dbb",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.ledger",
+      "destination": "helm_value",
+      "target_name": "API.ledger"
+    },
+    "config.apm9999999-zzt-ui.API.logout": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "7496bc1f",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.logout",
+      "destination": "helm_value",
+      "target_name": "API.logout"
+    },
+    "config.apm9999999-zzt-ui.API.orders": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "98432c33",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.orders",
+      "destination": "helm_value",
+      "target_name": "API.orders"
+    },
+    "config.apm9999999-zzt-ui.API.session": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "92085b7d",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.session",
+      "destination": "helm_value",
+      "target_name": "API.session"
+    },
+    "config.apm9999999-zzt-ui.API.widgets": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "c4502b56",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.widgets",
+      "destination": "helm_value",
+      "target_name": "API.widgets"
+    },
+    "config.apm9999999-zzt-ui.HEALTH_LINKS[]": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "98226d4e",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "HEALTH_LINKS[]",
+      "destination": "helm_value",
+      "target_name": "HEALTH_LINKS[]"
+    },
+    "config.apm9999999-zzt-ui.NODE_ENV": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "aeaf5522",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "NODE_ENV",
+      "destination": "helm_value",
+      "target_name": "NODE_ENV"
+    },
+    "config.apm9999999-zzt-ui.PUBLIC_URL": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "50d64107",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "PUBLIC_URL",
+      "destination": "helm_value",
+      "target_name": "PUBLIC_URL"
+    },
+    "config.apm9999999-zzt-api.authority": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e6157982",
+      "reason": "required by the microsoft_graph contract of the directory_lookup capability",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": true,
+      "repository": "apm9999999-zzt-api",
+      "name": "authority",
+      "destination": "helm_value",
+      "target_name": "authority"
+    },
+    "config.apm9999999-zzt-api.graph_host": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "82cecd1e",
+      "reason": "required by the microsoft_graph contract of the directory_lookup capability",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": true,
+      "repository": "apm9999999-zzt-api",
+      "name": "graph_host",
+      "destination": "helm_value",
+      "target_name": "graph_host"
+    },
+    "config.apm9999999-zzt-api.scope": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "93c465f0",
+      "reason": "required by the microsoft_graph contract of the directory_lookup capability",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": true,
+      "repository": "apm9999999-zzt-api",
+      "name": "scope",
+      "destination": "helm_value",
+      "target_name": "scope"
+    }
+  }
+}
