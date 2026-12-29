@@ -10,9 +10,16 @@ from .lineage_check import rule_problem
 if TYPE_CHECKING:
     from pathlib import Path
 
-# Where citations are read from. Research, proposals, test guides and vendored text cite things outside the repo.
+# Where citations are read from. Research, proposals, test guides, vendored text and the walkthrough's frozen ZZT files
+# cite things outside the repo.
 SOURCES = ["*.md", "docs/**/*.md", "skills/**/*.md", "reference/**/*.md", "reference/**/*.yaml"]
-SKIPPED = ("docs/research/", "docs/proposals/", "docs/agents/", "reference/ldap-entra-reference.md")
+SKIPPED = (
+    "docs/research/",
+    "docs/proposals/",
+    "docs/agents/",
+    "docs/walkthrough/zzt/",
+    "reference/ldap-entra-reference.md",
+)
 # A repo path starts at one of these directories.
 ROOTS = ("docs/", "reference/", "skills/", "schemas/", "tools/", ".github/")
 NOT_BUILT = "## What is not built yet"

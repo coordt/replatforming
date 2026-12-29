@@ -21,7 +21,7 @@ nodes:
       task_id: inventory_configuration
     kind: requires
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_configuration_loading
   status: planned
@@ -31,21 +31,21 @@ nodes:
       task_id: inventory_configuration
     kind: requires
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_data_access
   status: planned
   ticket: https://code.example.invalid/example-org/replatforming/issues/4
   requires:
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_directory_lookup
   status: planned
   ticket: https://code.example.invalid/example-org/replatforming/issues/5
   requires:
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_disposition
   status: waiting_on_inputs
@@ -83,9 +83,6 @@ nodes:
   - node:
       task_id: capability_service_discovery
     kind: requires
-  - node:
-      task_id: will_migrate
-    kind: requires
 - task_id: capability_edge_routing
   status: planned
   ticket: https://code.example.invalid/example-org/replatforming/issues/6
@@ -94,7 +91,7 @@ nodes:
       task_id: inventory_configuration
     kind: requires
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_health_reporting
   status: planned
@@ -104,7 +101,7 @@ nodes:
       task_id: inventory_configuration
     kind: requires
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_messaging
   status: planned
@@ -114,7 +111,7 @@ nodes:
       task_id: inventory_configuration
     kind: requires
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_resilience
   status: planned
@@ -124,7 +121,7 @@ nodes:
       task_id: inventory_configuration
     kind: requires
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_schema_migration
   status: planned
@@ -134,14 +131,14 @@ nodes:
       task_id: inventory_configuration
     kind: requires
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_security
   status: planned
   ticket: https://code.example.invalid/example-org/replatforming/issues/11
   requires:
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: capability_service_discovery
   status: planned
@@ -151,7 +148,7 @@ nodes:
       task_id: inventory_configuration
     kind: requires
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: checkmarx_onboarding
   status: planned
@@ -227,6 +224,9 @@ nodes:
       task_id: capability_health_reporting
     kind: requires
   - node:
+      task_id: inventory_deployment
+    kind: requires
+  - node:
       task_id: target_platform
     kind: requires
   - node:
@@ -281,6 +281,9 @@ nodes:
   status: waiting_on_inputs
   requires:
   - node:
+      task_id: capability_edge_routing
+    kind: requires
+  - node:
       task_id: capability_messaging
     kind: requires
   - node:
@@ -294,32 +297,46 @@ nodes:
   ticket: https://code.example.invalid/example-org/replatforming/issues/14
   requires:
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
 - task_id: inventory_dependencies
   status: planned
   ticket: https://code.example.invalid/example-org/replatforming/issues/15
   requires:
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
-- task_id: inventory_description
+- task_id: inventory_deployment
   status: planned
   ticket: https://code.example.invalid/example-org/replatforming/issues/16
   requires:
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
     kind: requires
-- task_id: inventory_eol
+- task_id: inventory_description
   status: planned
   ticket: https://code.example.invalid/example-org/replatforming/issues/17
   requires:
   - node:
-      task_id: tla_access
+      task_id: inventory_repositories
+    kind: requires
+- task_id: inventory_eol
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/18
+  requires:
+  - node:
+      task_id: inventory_repositories
     kind: requires
 - task_id: inventory_java
   status: planned
-  ticket: https://code.example.invalid/example-org/replatforming/issues/18
+  ticket: https://code.example.invalid/example-org/replatforming/issues/19
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: inventory_repositories
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/20
   requires:
   - node:
       task_id: tla_access
@@ -346,17 +363,20 @@ nodes:
     kind: requires
 - task_id: target_platform
   status: planned
-  ticket: https://code.example.invalid/example-org/replatforming/issues/19
+  ticket: https://code.example.invalid/example-org/replatforming/issues/21
   requires:
   - node:
       task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_deployment
     kind: requires
   - node:
       task_id: inventory_description
     kind: requires
 - task_id: tla_access
   status: planned
-  ticket: https://code.example.invalid/example-org/replatforming/issues/20
+  ticket: https://code.example.invalid/example-org/replatforming/issues/22
 - task_id: token_contract
   status: waiting_on_inputs
   requires:
@@ -371,4 +391,8 @@ nodes:
     kind: requires
 - task_id: will_migrate
   status: planned
-  ticket: https://code.example.invalid/example-org/replatforming/issues/21
+  ticket: https://code.example.invalid/example-org/replatforming/issues/23
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires

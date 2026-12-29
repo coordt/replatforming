@@ -1,0 +1,140 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "capability_disposition.application_logging": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.capabilities.capability.application_logging",
+          "current_state.repositories.apm9999999-zzt-eureka-server.capabilities.capability.application_logging",
+          "current_state.repositories.apm9999999-zzt-facade-api.capabilities.capability.application_logging",
+          "current_state.repositories.apm9999999-zzt-ui.capabilities.capability.application_logging",
+          "current_state.repositories.apm9999999-zzt-zuul-server.capabilities.capability.application_logging"
+        ]
+      },
+      "disposition": "replace",
+      "mechanism": "console"
+    },
+    "capability_disposition.configuration_loading": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.capabilities.capability.configuration_loading",
+          "current_state.repositories.apm9999999-zzt-eureka-server.capabilities.capability.configuration_loading",
+          "current_state.repositories.apm9999999-zzt-facade-api.capabilities.capability.configuration_loading",
+          "current_state.repositories.apm9999999-zzt-restapi-client.capabilities.capability.configuration_loading",
+          "current_state.repositories.apm9999999-zzt-zuul-server.capabilities.capability.configuration_loading"
+        ]
+      },
+      "disposition": "replace",
+      "mechanism": "platform_config"
+    },
+    "capability_disposition.data_access": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.capabilities.capability.data_access",
+          "current_state.repositories.apm9999999-zzt-facade-api.capabilities.capability.data_access"
+        ]
+      },
+      "disposition": "retain"
+    },
+    "capability_disposition.directory_lookup": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.capabilities.capability.directory_lookup"
+        ]
+      },
+      "disposition": "replace",
+      "mechanism": "microsoft_graph"
+    },
+    "capability_disposition.edge_routing": {
+      "raised_by": {
+        "inputs": [
+          "current_state.integrations.API to facade",
+          "current_state.integrations.Browser to API, through the gateway",
+          "current_state.integrations.Browser to UI",
+          "current_state.repositories.apm9999999-zzt-zuul-server.capabilities.capability.edge_routing",
+          "evidence/capability-edge-routing.md"
+        ]
+      },
+      "disposition": "replace",
+      "routes": {
+        "browser-to-ui": "kubernetes_ingress",
+        "browser-to-api-through-the-gateway": "central_apim",
+        "api-to-facade": "cluster_internal"
+      },
+      "not_covered": [
+        {
+          "name": "Removes cookies from requests and responses",
+          "decision": "edge_routing"
+        },
+        {
+          "name": "Times out after 5 s to connect or 30 s to read",
+          "decision": "edge_routing"
+        },
+        {
+          "name": "Times out a whole request after 40 s",
+          "decision": "edge_routing"
+        },
+        {
+          "name": "Issues a CSRF token",
+          "decision": "security"
+        },
+        {
+          "name": "Sets the content security policy",
+          "decision": "security"
+        },
+        {
+          "name": "Validates HTTP methods and headers",
+          "decision": "security"
+        }
+      ]
+    },
+    "capability_disposition.health_reporting": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.capabilities.capability.health_reporting",
+          "current_state.repositories.apm9999999-zzt-eureka-server.capabilities.capability.health_reporting",
+          "current_state.repositories.apm9999999-zzt-facade-api.capabilities.capability.health_reporting",
+          "current_state.repositories.apm9999999-zzt-restapi-client.capabilities.capability.health_reporting",
+          "current_state.repositories.apm9999999-zzt-ui.capabilities.capability.health_reporting",
+          "current_state.repositories.apm9999999-zzt-zuul-server.capabilities.capability.health_reporting"
+        ]
+      },
+      "disposition": "replace",
+      "mechanism": "probe_endpoints"
+    },
+    "capability_disposition.resilience": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-zuul-server.capabilities.capability.resilience"
+        ]
+      },
+      "disposition": "replace",
+      "mechanism": "resilience4j"
+    },
+    "capability_disposition.security": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.capabilities.capability.security",
+          "current_state.repositories.apm9999999-zzt-facade-api.capabilities.capability.security",
+          "current_state.repositories.apm9999999-zzt-zuul-server.capabilities.capability.security"
+        ]
+      },
+      "disposition": "replace",
+      "mechanism": "entra_id"
+    },
+    "capability_disposition.service_discovery": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.capabilities.capability.service_discovery",
+          "current_state.repositories.apm9999999-zzt-facade-api.capabilities.capability.service_discovery",
+          "current_state.repositories.apm9999999-zzt-zuul-server.capabilities.capability.service_discovery"
+        ]
+      },
+      "disposition": "replace",
+      "mechanism": "kubernetes_dns"
+    }
+  },
+  "answers": {}
+}

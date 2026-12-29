@@ -3,7 +3,7 @@
 A migration starts when somebody hands over what is already written down about an application.
 The Treasury Pricing Desk, known by its TLA, `ZZT`, runs on PCF today and is moving to CKP.
 
-By the end of the day, two documents have become a set of data files, a first plan and 21 tickets.
+By the end of the day, two documents have become a set of data files, a first plan and 23 tickets.
 Nobody has opened the application's code yet.
 
 | Step | Goes in | Comes out | Who acts |
@@ -12,7 +12,7 @@ Nobody has opened the application's code yet.
 | [2. What the documents say](#what-the-documents-say) | `evidence/` | `tla_info.yaml`, `readiness.yaml` | Extraction agent |
 | [3. The first plan](#the-first-plan) | `tla_info.yaml`, `readiness.yaml` | `target_state.yaml`, `decisions/`, `plan.yaml` | Target-state agent, planner |
 | [4. What is already done?](#what-is-already-done) | The readiness checks | `evidence/readiness/`, updated `readiness.yaml` and `plan.yaml` | BSC engineer, readiness check agent, both agents above |
-| [5. The first tickets](#the-first-tickets) | `plan.yaml` | 21 tickets, linked from `plan.yaml` | Ariad |
+| [5. The first tickets](#the-first-tickets) | `plan.yaml` | 23 tickets, linked from `plan.yaml` | Ariad |
 
 Every file on this page is in [`zzt/1-intake/`](./zzt/1-intake/), as it stands at the end of the day.
 Files that need a date call Day 1 4 January 2027.
@@ -101,7 +101,7 @@ They stay in the SDD, where the investigations and the people making decisions c
 
 In the same run, `rp-schema extract zzt` writes [`readiness.yaml`](./zzt/1-intake/readiness.yaml),
 which records what has been done.
-It can answer for the investigations by itself: none has left a report in `evidence/`, so all 16 are `not_started`.
+It can answer for the investigations by itself: none has left a report in `evidence/`, so all 18 are `not_started`.
 
 ## The first plan
 
@@ -125,14 +125,14 @@ Three of them already hold questions, because `tla_info.yaml` is enough to ask t
 
 | Decision | Question | Suggestion |
 | --- | --- | --- |
-| `will_migrate` | Which of the three repositories are we migrating? | None. It suggests creating a mirror repository for each one that moves. |
+| `will_migrate` | Which of the three repositories are we migrating? | All three, each with a new mirror repository, because the SDD lists them. |
 | `target_platform` | Which platform, and which environments? | `ckp`, which the SDD supports. The environments aren't known yet. |
 | `business_unit` | What is the business unit's abbreviation? | None, because no document gives it. |
 
 The other 14 are empty.
 An empty Decision here means "we can't ask yet", not "there is nothing to decide".
 
-Last, the planner turns all of this into [`plan.yaml`](./zzt/1-intake/plan.yaml), a graph of 38 nodes.
+Last, the planner turns all of this into [`plan.yaml`](./zzt/1-intake/plan.yaml), a graph of 40 nodes.
 It holds only the work that covers the whole TLA.
 Nodes for an environment or a repository can't exist until `target_platform` names the environments
 and `will_migrate` says which repositories move.
@@ -167,12 +167,12 @@ Until a check is answered its status is `unknown`,
 and the planner won't ask anyone to do work that might already be done.
 
 Committing the findings runs both agents again.
-The plan still has 38 nodes, but now it knows where they stand:
+The plan still has 40 nodes, but now it knows where they stand:
 
 | Status | Nodes | Which |
 | --- | --- | --- |
 | `complete` | 1 | `policy_exceptions`. It never needs a ticket. |
-| `planned` | 21 | `tla_access`, `checkmarx_onboarding`, the 16 investigations, and the three Decisions with questions |
+| `planned` | 23 | `tla_access`, `checkmarx_onboarding`, the 18 investigations, and the three Decisions with questions |
 | `waiting_on_inputs` | 16 | The 14 empty Decisions, `infrastructure_repo` and `infrastructure_scaffold` |
 
 The infrastructure repository is known to be missing, yet its node still waits.
@@ -186,31 +186,34 @@ Ariad runs `rp-schema tickets zzt` and creates one ticket for each `planned` nod
 | --- | --- |
 | `tla_access` | Application team |
 | `checkmarx_onboarding` | Security team |
-| 16 investigations | BSC team, run by agents |
+| 18 investigations | BSC team, run by agents |
 | `will_migrate`, `target_platform`, `business_unit` | BSC team, who get each question answered |
 
 It writes each ticket's link back to `plan.yaml` and copies the plan's edges into the ticketing system.
 `planned` means that the work is defined, not that it can start.
-Only three tickets have nothing ahead of them:
+Only two tickets have nothing ahead of them:
 
 ```mermaid
 flowchart LR
     ACCESS["tla_access"] --> CHECK["checkmarx_onboarding"]
-    ACCESS --> INV["inventory_* (5)"]
-    ACCESS --> CAP["capability_* (11)"]
+    ACCESS --> REPOS["inventory_repositories"]
+    REPOS --> INV["inventory_* (the other 6)"]
+    REPOS --> CAP["capability_* (11)"]
+    REPOS --> MIGRATE["will_migrate"]
     INV -->|"inventory_configuration, for 8 of them"| CAP
-    INV -->|"description and configuration"| PLATFORM["target_platform"]
-    MIGRATE["will_migrate"]
+    INV -->|"description, configuration and deployment"| PLATFORM["target_platform"]
     BU["business_unit"]
 ```
 
 `tla_access` is the one that matters.
-All 16 investigations read the code, so nothing is learned until it is done.
+All 18 investigations need the repositories, so nothing is learned until it is done.
 The catalog allows three working days for it, so the investigations are due to start on Day 4.
+The first is `inventory_repositories`, which lists the repositories the application really has.
+The other 17 wait for it, because they read the code of every repository on that list.
 
-`will_migrate` could be answered today, but the engineer leaves it open.
-Its three repositories are the ones the SDD lists, and a design document isn't proof that there are no others.
-If discovery finds another repository, it adds another question to the same Decision.
+`will_migrate` waits for the same list.
+Its three repositories are the ones the SDD names, and a design document isn't proof that there are no others.
+If the inventory finds another repository, it adds another question to the same Decision.
 
 ## The two threads
 
