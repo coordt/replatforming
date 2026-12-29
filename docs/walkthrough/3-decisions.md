@@ -5,7 +5,7 @@ This page is where people answer them.
 Each answer unlocks more questions, until `target_state.yaml` says what ZZT will look like on CKP.
 
 By the end of Day 17, ZZT has answered every question.
-What is left unfilled in the target state waits for work, not for a person.
+Anything still empty in the target state gets filled in by later tasks.
 
 | Step | Goes in | Comes out | Who acts |
 | --- | --- | --- | --- |
@@ -60,8 +60,7 @@ Only the gateway uses Hystrix, and the gateway isn't migrating, so the answer is
 }
 ```
 
-The gateway's time limits don't disappear with it.
-They are still listed under `edge_routing`.
+The gateway's time limits are still listed under `edge_routing`.
 
 ## When discovery can't find a fact
 
@@ -163,8 +162,7 @@ The routes inside ZZT, such as the browser to the UI, aren't asked here.
 | `zzt-facade-api` | 2 | 1 GB | `500m` |
 | `zzt-ui` | 2 | 256 MB | `250m` |
 
-PCF never declared a CPU figure, so there is no fact to go and find.
-The suggestion uses a default and says so in `assumptions`.
+PCF never declared a CPU figure, so the suggestion uses a default and says so in `assumptions`.
 It is a request with no limit, so a low guess doesn't cap the application.
 It should be compared with measured use once ZZT runs on CKP.
 
@@ -180,8 +178,8 @@ so those answers go stale and are confirmed again.
 ## The data
 
 `data_storage` is the only slow question: the catalog allows ten working days.
-It asks for more than a choice.
-Each store needs evidence of how critical it is, how long it can be down, how much it holds and how sensitive it is.
+Besides the choice, each store needs evidence of how critical it is, how long it can be down,
+how much it holds and how sensitive it is.
 
 Discovery found none of that, so it is gathered the same way as the addresses,
 in [`evidence/data-storage-profile.md`](./zzt/3-decisions/evidence/data-storage-profile.md).
@@ -212,7 +210,7 @@ What it can't fill yet has a marker that says why:
 | Token audiences | `pending_task_result` | Entra onboarding |
 | Firewall flows | `pending_task_result` | Infrastructure work |
 
-Neither marker is a fact that somebody failed to find.
+Neither marker means `unknown`.
 
 The planner updates [`plan.yaml`](./zzt/3-decisions/plan.yaml).
 It grows from 40 nodes to 161, because it now knows which repositories and environments to plan for:
