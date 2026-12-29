@@ -15,7 +15,8 @@
       "instances": 1,
       "cpu": "500m",
       "memory": "1536M",
-      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.DEV.apm9999999-zzt-facade-api": {
       "raised_by": {
@@ -29,7 +30,8 @@
       "instances": 1,
       "cpu": "500m",
       "memory": "1G",
-      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.DEV.apm9999999-zzt-ui": {
       "raised_by": {
@@ -58,7 +60,8 @@
       "instances": 3,
       "cpu": "500m",
       "memory": "2G",
-      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.PROD.apm9999999-zzt-facade-api": {
       "raised_by": {
@@ -72,7 +75,8 @@
       "instances": 2,
       "cpu": "500m",
       "memory": "1G",
-      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.PROD.apm9999999-zzt-ui": {
       "raised_by": {
@@ -101,7 +105,8 @@
       "instances": 1,
       "cpu": "500m",
       "memory": "1536M",
-      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.UAT.apm9999999-zzt-facade-api": {
       "raised_by": {
@@ -115,7 +120,8 @@
       "instances": 1,
       "cpu": "500m",
       "memory": "1G",
-      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.UAT.apm9999999-zzt-ui": {
       "raised_by": {
@@ -136,19 +142,21 @@
   "answers": {
     "runtime_profile.DEV.apm9999999-zzt-api": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "87e4f0ec",
+      "fingerprint": "d164e093",
       "instances": 1,
       "cpu": "500m",
       "memory": "1536M",
-      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.DEV.apm9999999-zzt-facade-api": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "53fa061b",
+      "fingerprint": "e2b9dc0d",
       "instances": 1,
       "cpu": "500m",
       "memory": "1G",
-      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.DEV.apm9999999-zzt-ui": {
       "decided_by": "Morgan Chen",
@@ -161,19 +169,21 @@
     },
     "runtime_profile.PROD.apm9999999-zzt-api": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "d337e168",
+      "fingerprint": "21e781e2",
       "instances": 3,
       "cpu": "500m",
       "memory": "2G",
-      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.PROD.apm9999999-zzt-facade-api": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "69a85e86",
+      "fingerprint": "0eb40ed4",
       "instances": 2,
       "cpu": "500m",
       "memory": "1G",
-      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.PROD.apm9999999-zzt-ui": {
       "decided_by": "Morgan Chen",
@@ -186,19 +196,21 @@
     },
     "runtime_profile.UAT.apm9999999-zzt-api": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "ffcdb43c",
+      "fingerprint": "3d88cef9",
       "instances": 1,
       "cpu": "500m",
       "memory": "1536M",
-      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.UAT.apm9999999-zzt-facade-api": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "c83d0775",
+      "fingerprint": "849c5d4e",
       "instances": 1,
       "cpu": "500m",
       "memory": "1G",
-      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use."
+      "storage": "1024M",
+      "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
     },
     "runtime_profile.UAT.apm9999999-zzt-ui": {
       "decided_by": "Morgan Chen",
