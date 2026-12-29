@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "token_contract.ZZT": {
+      "raised_by": {
+        "inputs": [
+          "app_roles.apm9999999-zzt-api.zzt-services-admin-update",
+          "app_roles.apm9999999-zzt-api.zzt-services-home",
+          "app_roles.apm9999999-zzt-api.zzt-services-view-export"
+        ]
+      },
+      "token_type": "access_token",
+      "required_roles": [
+        "ZZT.AdminUpdate",
+        "ZZT.Home",
+        "ZZT.ViewExport"
+      ]
+    }
+  },
+  "answers": {
+    "token_contract.ZZT": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "6e625338",
+      "token_type": "access_token",
+      "allowed_callers": [
+        "apm9999999-zzt-ui",
+        "apm9999999-zzt-api"
+      ],
+      "required_roles": [
+        "ZZT.AdminUpdate",
+        "ZZT.Home",
+        "ZZT.ViewExport"
+      ]
+    }
+  }
+}

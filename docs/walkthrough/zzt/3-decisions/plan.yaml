@@ -1,0 +1,2438 @@
+meta:
+  schema_version: 1
+nodes:
+- task_id: apim_onboarding
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: certificates
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: DEV
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: apim_onboarding
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: certificates
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: PROD
+    kind: requires
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: apim_onboarding
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: certificates
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: UAT
+    kind: requires
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: app_deploy_ckp
+  environment: DEV
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: argocd_onboarding
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: migrate_secrets
+      environment: DEV
+    kind: requires
+    when: consumes_secret
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-api
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: app_deploy_ckp
+  environment: DEV
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: argocd_onboarding
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: migrate_secrets
+      environment: DEV
+    kind: requires
+    when: consumes_secret
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: app_deploy_ckp
+  environment: DEV
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: argocd_onboarding
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-ui
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: app_deploy_ckp
+  environment: PROD
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: environments_in_order
+  - node:
+      task_id: argocd_onboarding
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: PROD
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: migrate_secrets
+      environment: PROD
+    kind: requires
+    when: consumes_secret
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-api
+    kind: requires
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: app_deploy_ckp
+  environment: PROD
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: environments_in_order
+  - node:
+      task_id: argocd_onboarding
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: PROD
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: migrate_secrets
+      environment: PROD
+    kind: requires
+    when: consumes_secret
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  fingerprints:
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: app_deploy_ckp
+  environment: PROD
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: environments_in_order
+  - node:
+      task_id: argocd_onboarding
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: PROD
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-ui
+    kind: requires
+  fingerprints:
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: app_deploy_ckp
+  environment: UAT
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: environments_in_order
+  - node:
+      task_id: argocd_onboarding
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: migrate_secrets
+      environment: UAT
+    kind: requires
+    when: consumes_secret
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-api
+    kind: requires
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: app_deploy_ckp
+  environment: UAT
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: environments_in_order
+  - node:
+      task_id: argocd_onboarding
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: migrate_secrets
+      environment: UAT
+    kind: requires
+    when: consumes_secret
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  fingerprints:
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: app_deploy_ckp
+  environment: UAT
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: environments_in_order
+  - node:
+      task_id: argocd_onboarding
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: helm_values
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-ui
+    kind: requires
+  fingerprints:
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: app_roles
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/25
+  requires:
+  - node:
+      task_id: capability_disposition
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: app_verify_ckp
+  environment: DEV
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: DEV
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    provisioned.DEV: d36e6692
+- task_id: app_verify_ckp
+  environment: DEV
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: DEV
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    provisioned.DEV: d36e6692
+- task_id: app_verify_ckp
+  environment: DEV
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: DEV
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    provisioned.DEV: d36e6692
+- task_id: app_verify_ckp
+  environment: PROD
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: PROD
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: PROD
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    provisioned.PROD: b894e29d
+- task_id: app_verify_ckp
+  environment: PROD
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: PROD
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: PROD
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    provisioned.PROD: b894e29d
+- task_id: app_verify_ckp
+  environment: PROD
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: PROD
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: PROD
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    provisioned.PROD: b894e29d
+- task_id: app_verify_ckp
+  environment: UAT
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: UAT
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    provisioned.UAT: 1c175027
+- task_id: app_verify_ckp
+  environment: UAT
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: UAT
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    provisioned.UAT: 1c175027
+- task_id: app_verify_ckp
+  environment: UAT
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: UAT
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+    provisioned.UAT: 1c175027
+- task_id: argocd_onboarding
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: idm_groups
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: DEV
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+- task_id: argocd_onboarding
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: idm_groups
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: PROD
+    kind: requires
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+- task_id: argocd_onboarding
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: idm_groups
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: UAT
+    kind: requires
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+- task_id: azure_subscription
+  environment: DEV
+  status: waiting_on_inputs
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: azure_subscription
+  environment: PROD
+  status: waiting_on_inputs
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: azure_subscription
+  environment: UAT
+  status: waiting_on_inputs
+  fingerprints:
+    infrastructure.UAT: a20fd467
+- task_id: business_unit
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/1
+- task_id: capability_application_logging
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/2
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_configuration_loading
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/3
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_data_access
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/4
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_directory_lookup
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/5
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_disposition
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/24
+  requires:
+  - node:
+      task_id: capability_application_logging
+    kind: requires
+  - node:
+      task_id: capability_configuration_loading
+    kind: requires
+  - node:
+      task_id: capability_data_access
+    kind: requires
+  - node:
+      task_id: capability_directory_lookup
+    kind: requires
+  - node:
+      task_id: capability_edge_routing
+    kind: requires
+  - node:
+      task_id: capability_health_reporting
+    kind: requires
+  - node:
+      task_id: capability_messaging
+    kind: requires
+  - node:
+      task_id: capability_resilience
+    kind: requires
+  - node:
+      task_id: capability_schema_migration
+    kind: requires
+  - node:
+      task_id: capability_security
+    kind: requires
+  - node:
+      task_id: capability_service_discovery
+    kind: requires
+- task_id: capability_edge_routing
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/6
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_health_reporting
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/7
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_messaging
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/8
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_resilience
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/9
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_schema_migration
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/10
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_security
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/11
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: capability_service_discovery
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/12
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: certificates
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: certificates
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: certificates
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+- task_id: checkmarx_onboarding
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/13
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: ckp_cluster
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/26
+  requires:
+  - node:
+      task_id: business_unit
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: ckp_intake
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: permit_to_build
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: config
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/27
+  requires:
+  - node:
+      task_id: capability_application_logging
+    kind: requires
+  - node:
+      task_id: capability_configuration_loading
+    kind: requires
+  - node:
+      task_id: capability_data_access
+    kind: requires
+  - node:
+      task_id: capability_directory_lookup
+    kind: requires
+  - node:
+      task_id: capability_edge_routing
+    kind: requires
+  - node:
+      task_id: capability_health_reporting
+    kind: requires
+  - node:
+      task_id: capability_messaging
+    kind: requires
+  - node:
+      task_id: capability_resilience
+    kind: requires
+  - node:
+      task_id: capability_schema_migration
+    kind: requires
+  - node:
+      task_id: capability_security
+    kind: requires
+  - node:
+      task_id: capability_service_discovery
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: data_storage
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/28
+  requires:
+  - node:
+      task_id: capability_data_access
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: data_store_assessment
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: data_store_connectivity_ckp
+  environment: DEV
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: data_store_connectivity_ckp
+  environment: DEV
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: data_store_connectivity_ckp
+  environment: DEV
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: data_store_connectivity_ckp
+  environment: PROD
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-api
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: data_store_connectivity_ckp
+  environment: PROD
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: data_store_connectivity_ckp
+  environment: PROD
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-ui
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: data_store_connectivity_ckp
+  environment: UAT
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: data_store_connectivity_ckp
+  environment: UAT
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: data_store_connectivity_ckp
+  environment: UAT
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: data_store_move
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_assessment
+    kind: requires
+  - node:
+      task_id: data_store_pipelines
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: DEV
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: data_store_move
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_move
+      environment: UAT
+    kind: environments_in_order
+  - node:
+      task_id: data_store_assessment
+    kind: requires
+  - node:
+      task_id: data_store_pipelines
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: PROD
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: data_store_move
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_move
+      environment: DEV
+    kind: environments_in_order
+  - node:
+      task_id: data_store_assessment
+    kind: requires
+  - node:
+      task_id: data_store_pipelines
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: firewall_requests
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: infrastructure_deployed
+      environment: UAT
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: data_store_pipelines
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_assessment
+    kind: requires
+  - node:
+      task_id: infrastructure_scaffold
+    kind: requires
+  - node:
+      task_id: infrastructure_scaffold
+    kind: same_repository
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: data_store_schema
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_assessment
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-api
+    kind: same_repository
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: data_store_schema
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_assessment
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-facade-api
+    kind: same_repository
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: data_store_schema
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_assessment
+    kind: requires
+  - node:
+      task_id: repository_layout
+      repository: apm9999999-zzt-ui
+    kind: same_repository
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: dependency_upgrade
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-api
+    kind: same_repository
+- task_id: dependency_upgrade
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: same_repository
+- task_id: dependency_upgrade
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: java21_upgrade
+      repository: apm9999999-zzt-ui
+    kind: same_repository
+- task_id: deployment
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/29
+  requires:
+  - node:
+      task_id: capability_health_reporting
+    kind: requires
+  - node:
+      task_id: inventory_deployment
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: directory_test_identities
+  environment: DEV
+  status: waiting_on_inputs
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+- task_id: directory_test_identities
+  environment: PROD
+  status: waiting_on_inputs
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+- task_id: directory_test_identities
+  environment: UAT
+  status: waiting_on_inputs
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+- task_id: dynatrace_onboarding
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: platform_onboarding
+      environment: DEV
+    kind: requires
+- task_id: dynatrace_onboarding
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: platform_onboarding
+      environment: PROD
+    kind: requires
+- task_id: dynatrace_onboarding
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: platform_onboarding
+      environment: UAT
+    kind: requires
+- task_id: entra_app_roles
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: entra_onboarding
+      environment: DEV
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+- task_id: entra_app_roles
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: entra_onboarding
+      environment: PROD
+    kind: requires
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+- task_id: entra_app_roles
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: entra_onboarding
+      environment: UAT
+    kind: requires
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+- task_id: entra_onboarding
+  environment: DEV
+  status: waiting_on_inputs
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+- task_id: entra_onboarding
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: entra_onboarding
+      environment: UAT
+    kind: environments_in_order
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+- task_id: entra_onboarding
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: entra_onboarding
+      environment: DEV
+    kind: environments_in_order
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+- task_id: entra_sync_scope
+  environment: DEV
+  status: waiting_on_inputs
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+- task_id: entra_sync_scope
+  environment: PROD
+  status: waiting_on_inputs
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+- task_id: entra_sync_scope
+  environment: UAT
+  status: waiting_on_inputs
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+- task_id: external_user_identity
+  status: complete
+  requires:
+  - node:
+      task_id: capability_security
+    kind: requires
+- task_id: firewall_requests
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_deployed
+      environment: DEV
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: firewall_requests
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_deployed
+      environment: PROD
+    kind: requires
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: firewall_requests
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_deployed
+      environment: UAT
+    kind: requires
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: graph_access
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/35
+  requires:
+  - node:
+      task_id: capability_disposition
+    kind: requires
+  - node:
+      task_id: ldap_attributes
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: graph_permission_grant
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: workload_identity
+      environment: DEV
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: graph_permission_grant
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: workload_identity
+      environment: PROD
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: graph_permission_grant
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: workload_identity
+      environment: UAT
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+- task_id: helm_values
+  environment: DEV
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-api
+    kind: same_repository
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    provisioned.DEV: d36e6692
+- task_id: helm_values
+  environment: DEV
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-facade-api
+    kind: same_repository
+  fingerprints:
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    provisioned.DEV: d36e6692
+- task_id: helm_values
+  environment: DEV
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: data_store_schema
+      repository: apm9999999-zzt-ui
+    kind: same_repository
+  fingerprints:
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    provisioned.DEV: d36e6692
+- task_id: helm_values
+  environment: PROD
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: helm_values
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: same_repository
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    provisioned.PROD: b894e29d
+- task_id: helm_values
+  environment: PROD
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: helm_values
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: same_repository
+  fingerprints:
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    provisioned.PROD: b894e29d
+- task_id: helm_values
+  environment: PROD
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: helm_values
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: same_repository
+  fingerprints:
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    provisioned.PROD: b894e29d
+- task_id: helm_values
+  environment: UAT
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: helm_values
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: same_repository
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    provisioned.UAT: 1c175027
+- task_id: helm_values
+  environment: UAT
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: helm_values
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: same_repository
+  fingerprints:
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    provisioned.UAT: 1c175027
+- task_id: helm_values
+  environment: UAT
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: helm_values
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: same_repository
+  fingerprints:
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+    provisioned.UAT: 1c175027
+- task_id: identity_crosswalk
+  status: complete
+  requires:
+  - node:
+      task_id: capability_directory_lookup
+    kind: requires
+- task_id: identity_egress
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_deployed
+      environment: DEV
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: identity_egress
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_deployed
+      environment: PROD
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: identity_egress
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_deployed
+      environment: UAT
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+- task_id: idm_groups
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: ckp_intake
+    kind: requires
+- task_id: idm_groups
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: ckp_intake
+    kind: requires
+- task_id: idm_groups
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: ckp_intake
+    kind: requires
+- task_id: infrastructure_configurations
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/30
+  requires:
+  - node:
+      task_id: capability_data_access
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: infrastructure_deployed
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_scaffold
+    kind: requires
+  - node:
+      task_id: isolation_zone
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: policy_exceptions
+      n: 3
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: infrastructure_deployed
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_deployed
+      environment: UAT
+    kind: environments_in_order
+  - node:
+      task_id: infrastructure_scaffold
+    kind: requires
+  - node:
+      task_id: isolation_zone
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: policy_exceptions
+      n: 3
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: infrastructure_deployed
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_deployed
+      environment: DEV
+    kind: environments_in_order
+  - node:
+      task_id: infrastructure_scaffold
+    kind: requires
+  - node:
+      task_id: isolation_zone
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: policy_exceptions
+      n: 3
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+- task_id: infrastructure_repo
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/36
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: infrastructure_scaffold
+  status: planned
+  ticket: https://code.example.invalid/example-org/replatforming/issues/37
+  requires:
+  - node:
+      task_id: infrastructure_repo
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: integrations
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/31
+  requires:
+  - node:
+      task_id: capability_edge_routing
+    kind: requires
+  - node:
+      task_id: capability_messaging
+    kind: requires
+  - node:
+      task_id: capability_service_discovery
+    kind: requires
+  - node:
+      task_id: target_platform
+    kind: requires
+- task_id: inventory_configuration
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/14
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: inventory_dependencies
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/15
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: inventory_deployment
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/16
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: inventory_description
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/17
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: inventory_eol
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/18
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: inventory_java
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/19
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: inventory_repositories
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/20
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+- task_id: isolation_zone
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: azure_subscription
+      environment: DEV
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: isolation_zone
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: azure_subscription
+      environment: PROD
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: isolation_zone
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: azure_subscription
+      environment: UAT
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467
+- task_id: java17_upgrade
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-api
+    kind: same_repository
+- task_id: java17_upgrade
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-facade-api
+    kind: same_repository
+- task_id: java17_upgrade
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: mirror_repo
+      repository: apm9999999-zzt-ui
+    kind: same_repository
+- task_id: java21_upgrade
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-api
+    kind: same_repository
+- task_id: java21_upgrade
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: same_repository
+- task_id: java21_upgrade
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: java17_upgrade
+      repository: apm9999999-zzt-ui
+    kind: same_repository
+- task_id: ldap_attributes
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/32
+  requires:
+  - node:
+      task_id: capability_disposition
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: migrate_secrets
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_scaffold
+    kind: requires
+  - node:
+      task_id: data_store_pipelines
+    kind: same_repository
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: migrate_secrets
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_scaffold
+    kind: requires
+  - node:
+      task_id: migrate_secrets
+      environment: UAT
+    kind: same_repository
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: migrate_secrets
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: infrastructure_scaffold
+    kind: requires
+  - node:
+      task_id: migrate_secrets
+      environment: DEV
+    kind: same_repository
+  fingerprints:
+    infrastructure.UAT: a20fd467
+- task_id: mirror_repo
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+- task_id: mirror_repo
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+- task_id: mirror_repo
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: tla_access
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+- task_id: permit_to_build
+  status: waiting_on_inputs
+- task_id: platform_onboarding
+  environment: DEV
+  status: waiting_on_inputs
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: platform_onboarding
+  environment: PROD
+  status: waiting_on_inputs
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: platform_onboarding
+  environment: UAT
+  status: waiting_on_inputs
+  fingerprints:
+    infrastructure.UAT: a20fd467
+- task_id: policy_exceptions
+  status: complete
+- task_id: policy_exceptions
+  n: 1
+  status: complete
+  requires:
+  - node:
+      task_id: policy_exceptions
+    kind: follow_up
+  fingerprints:
+    infrastructure.DEV: a82852ca
+    infrastructure.PROD: fec42d20
+    infrastructure.UAT: 4fe5c418
+- task_id: policy_exceptions
+  n: 2
+  status: complete
+  requires:
+  - node:
+      task_id: policy_exceptions
+      n: 1
+    kind: follow_up
+  fingerprints:
+    infrastructure.DEV: 7de20d5c
+    infrastructure.PROD: d3e1e4f0
+    infrastructure.UAT: e73542f2
+- task_id: policy_exceptions
+  n: 3
+  status: complete
+  requires:
+  - node:
+      task_id: policy_exceptions
+      n: 2
+    kind: follow_up
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+    infrastructure.PROD: f79ef21c
+    infrastructure.UAT: a20fd467
+- task_id: repository_layout
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-api
+    kind: same_repository
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+- task_id: repository_layout
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-facade-api
+    kind: same_repository
+  fingerprints:
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+- task_id: repository_layout
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: dependency_upgrade
+      repository: apm9999999-zzt-ui
+    kind: same_repository
+  fingerprints:
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+- task_id: runtime_profile
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/33
+  requires:
+  - node:
+      task_id: target_platform
+    kind: requires
+  - node:
+      task_id: will_migrate
+    kind: requires
+- task_id: target_platform
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/21
+  requires:
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+  - node:
+      task_id: inventory_deployment
+    kind: requires
+  - node:
+      task_id: inventory_description
+    kind: requires
+- task_id: tla_access
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/22
+- task_id: token_contract
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/34
+  requires:
+  - node:
+      task_id: app_roles
+    kind: requires
+  - node:
+      task_id: capability_security
+    kind: requires
+  - node:
+      task_id: inventory_configuration
+    kind: requires
+- task_id: tufin_request
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: platform_onboarding
+      environment: DEV
+    kind: requires
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: 7ecfeb08
+    application.DEV.apm9999999-zzt-facade-api: 07a75599
+    application.DEV.apm9999999-zzt-ui: 56a5e741
+    infrastructure.DEV: 87bd043e
+    provisioned.DEV: d36e6692
+- task_id: tufin_request
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: platform_onboarding
+      environment: PROD
+    kind: requires
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 630a553a
+    application.PROD.apm9999999-zzt-facade-api: 839e1b32
+    application.PROD.apm9999999-zzt-ui: 3caefaec
+    infrastructure.PROD: f79ef21c
+    provisioned.PROD: b894e29d
+- task_id: tufin_request
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: platform_onboarding
+      environment: UAT
+    kind: requires
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: 1ad16e70
+    application.UAT.apm9999999-zzt-facade-api: 08dea111
+    application.UAT.apm9999999-zzt-ui: 7acd10d6
+    infrastructure.UAT: a20fd467
+    provisioned.UAT: 1c175027
+- task_id: will_migrate
+  status: complete
+  ticket: https://code.example.invalid/example-org/replatforming/issues/23
+  requires:
+  - node:
+      task_id: inventory_repositories
+    kind: requires
+- task_id: workload_identity
+  environment: DEV
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: entra_onboarding
+      environment: DEV
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: DEV
+    kind: requires
+  fingerprints:
+    infrastructure.DEV: 87bd043e
+- task_id: workload_identity
+  environment: PROD
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: entra_onboarding
+      environment: PROD
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: PROD
+    kind: requires
+  fingerprints:
+    infrastructure.PROD: f79ef21c
+- task_id: workload_identity
+  environment: UAT
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: entra_onboarding
+      environment: UAT
+    kind: requires
+  - node:
+      task_id: platform_onboarding
+      environment: UAT
+    kind: requires
+  fingerprints:
+    infrastructure.UAT: a20fd467

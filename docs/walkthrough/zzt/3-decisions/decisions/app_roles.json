@@ -1,0 +1,66 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "app_roles.apm9999999-zzt-api.zzt-services-admin-update": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.security",
+          "current_state.repositories.apm9999999-zzt-api.authorization.oes_resource_url_map.zzt/services/admin/update",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "disposition": "app_role",
+      "oes_path": "zzt/services/admin/update",
+      "app_role": "ZZT.AdminUpdate"
+    },
+    "app_roles.apm9999999-zzt-api.zzt-services-home": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.security",
+          "current_state.repositories.apm9999999-zzt-api.authorization.oes_resource_url_map.zzt/services/home",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "disposition": "app_role",
+      "oes_path": "zzt/services/home",
+      "app_role": "ZZT.Home"
+    },
+    "app_roles.apm9999999-zzt-api.zzt-services-view-export": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.security",
+          "current_state.repositories.apm9999999-zzt-api.authorization.oes_resource_url_map.zzt/services/view/export",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "disposition": "app_role",
+      "oes_path": "zzt/services/view/export",
+      "app_role": "ZZT.ViewExport"
+    }
+  },
+  "answers": {
+    "app_roles.apm9999999-zzt-api.zzt-services-admin-update": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "c1e317b1",
+      "disposition": "app_role",
+      "oes_path": "zzt/services/admin/update",
+      "app_role": "ZZT.AdminUpdate"
+    },
+    "app_roles.apm9999999-zzt-api.zzt-services-home": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "0588514f",
+      "disposition": "app_role",
+      "oes_path": "zzt/services/home",
+      "app_role": "ZZT.Home"
+    },
+    "app_roles.apm9999999-zzt-api.zzt-services-view-export": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "b3e7d30a",
+      "disposition": "app_role",
+      "oes_path": "zzt/services/view/export",
+      "app_role": "ZZT.ViewExport"
+    }
+  }
+}

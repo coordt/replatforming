@@ -27,3 +27,13 @@ ckp_cluster:
         kind: ckp_cluster
         subscription: PLACEHOLDER-subscription
         egress_ranges: [192.0.2.128/25]
+    UAT:
+      - name: PLACEHOLDER-ckp-uat-cluster
+        kind: ckp_cluster
+        subscription: PLACEHOLDER-subscription
+        egress_ranges: [198.51.100.128/25]
+    PROD:
+      - name: PLACEHOLDER-ckp-prod-cluster
+        kind: ckp_cluster
+        subscription: PLACEHOLDER-subscription
+        egress_ranges: [203.0.113.128/25]

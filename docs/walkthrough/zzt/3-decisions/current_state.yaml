@@ -1,0 +1,4711 @@
+meta:
+  schema_version: 1
+  sources:
+    evidence/capability-application-logging.md: 4c94e7007b6303c2b2b245ef544b8d0aa908a53ce0c1f1317a8864e9d70671df
+    evidence/capability-configuration-loading.md: ff88ca40192b5ab3fc557877ed4329c907329b1ca63f7b3317714ce2d4de3a1a
+    evidence/capability-data-access.md: b178790a52ae53f3a3c6bababf50a46d9c0f6eda9fadc5383628221477b49808
+    evidence/capability-directory-lookup.md: 1ea8223f1d8a38937b33f053ba1cfb874c62260729a8143011a7fe142508134a
+    evidence/capability-edge-routing.md: 3fee55d4d140e562e03ac2a8ac8d2b908835763f3c271f4e3327ea5cd3415641
+    evidence/capability-health-reporting.md: 6436a51ce8601be43e7485cde039d0f97a357fa055b95087bcdc28422107b641
+    evidence/capability-messaging.md: 3e92aab7df651c8d1dfc76801349db67d92b4a6d2cf85137ac99fa1c1fae26e4
+    evidence/capability-resilience.md: 51e1022adfcad03063a990530484bc72ff30f95a2910b9a34fb8c0fc2ee9797e
+    evidence/capability-schema-migration.md: b836ab654af409c613e3a2f46f6bfb163bf6fbcc8d31ca9f8bb88b77e507d37f
+    evidence/capability-security.md: b2c506398fcfa20b2a59794cd42938e42e2a84d5da1c344015822e456f39c1a4
+    evidence/capability-service-discovery.md: 2d43c553e7ba1d4643edb5f022b3ebdc06262d5998400c14a4588445fa34704c
+    evidence/discovery-answers.md: 4bcadaa8a91cf2ab6450d605afe0b744af01df8761739261cb51d8d0339abdf6
+    evidence/inventory-configuration.md: ab31d4421cfd099bc804f4c710bcb28a6ab25d1beae490cb44372e9f9948dbd2
+    evidence/inventory-dependencies.md: 0c2c7fb0255b9f2cecbd5ca5860a504ad3cf7cb7b27c50754ca87c6067962f05
+    evidence/inventory-deployment.md: 25d64ff6ac24e5ead070bceb70271b878be33bf8ce284e052228332231e07be2
+    evidence/inventory-description.md: 4834e3bb45fb37615c9d8d526d121781fda0a536054ed4b8c7124fe429c03282
+    evidence/inventory-eol.md: a103d6945a5f2f698ba359616abc5d167bfcb509157c0027d373e405cdde9e8c
+    evidence/inventory-java.md: 3bda9fc2bacfcb9eea5b7e6fa0e59afd553cab1d390bca3316ff1ca30b3b45b3
+    evidence/inventory-repositories.md: 464e71e19d108e8fb388fa10b67966d30c9aea7a5471d6f6011b1264067cc49e
+repositories:
+  apm9999999-zzt-api:
+    url: https://code.example.invalid/example-org/apm9999999-ZZT-api
+    description:
+      type: app_service
+      runtime: Java 8 (sourceCompatibility = 1.8; JBP_CONFIG_OPEN_JDK_JRE asks for
+        1.8 in the system, uat and prod manifests). Gradle wrapper 6.3; the README
+        says 6.0.1.
+      framework: 'Spring Boot 2.1: plugin 2.1.8.RELEASE, dependency BOM 2.1.9.RELEASE.
+        Spring Cloud Greenwich.RELEASE.'
+      summary: REST API under /api/** for widgets, orders, ledgers, workflows, reports,
+        notifications and reference data, backed by Oracle through JPA. It also calls
+        other HTTP services, an LDAP directory and an external job scheduler.
+    dependencies:
+      org.springframework.boot:org.springframework.boot.gradle.plugin: 2.1.8.RELEASE
+      org.sonarqube:org.sonarqube.gradle.plugin: '2.8'
+      com.github.pivotalservices:ya-cf-app-gradle-plugin: 2.3.0-rc.2
+      io.spring.dependency-management:io.spring.dependency-management.gradle.plugin: 1.0.8.RELEASE
+      org.openapi.generator:org.openapi.generator.gradle.plugin: 4.3.1
+      org.springframework.cloud:spring-cloud-contract-gradle-plugin: 2.2.5.RELEASE
+      com.github.davidmc24.gradle.plugin:gradle-avro-plugin: 1.0.0
+      org.springframework.boot:spring-boot-gradle-plugin: 2.1.9.RELEASE
+      io.spring.gradle:dependency-management-plugin: 1.0.2.RELEASE
+      org.cloudfoundry:cf-gradle-plugin: 1.1.3
+      gradle.plugin.com.github.pivotalservices:ya-cf-app-gradle-plugin: 2.3.0-rc.6
+      org.springframework.boot:spring-boot-dependencies: 2.1.9.RELEASE
+      org.springframework.cloud:spring-cloud-dependencies: Greenwich.RELEASE
+      org.springframework.boot:spring-boot-starter-data-jpa: 2.1.9.RELEASE
+      org.springframework.cloud:spring-cloud-starter-netflix-eureka-client: 2.1.0.RELEASE
+      com.oracle.ojdbc:ojdbc8: 19.3.0.0
+      org.springframework.security.oauth.boot:spring-security-oauth2-autoconfigure: 2.1.0.RELEASE
+      com.acme.security.pcf:acme-appsec-pcf: 6.2.0
+      com.acme.security.spring:acme-appsec-client-oauth2: 1.0.1.RELEASE
+      com.acme.platform:acme-management-guard: 1.0.3-RELEASE
+      com.acme.crypto:acme-db-util: 1.0.6
+      org.springframework.cloud:spring-cloud-starter-config: unknown
+      org.springframework.boot:spring-boot-starter-web: 2.1.9.RELEASE
+      org.springframework.boot:spring-boot-starter-actuator: 2.1.9.RELEASE
+      org.springframework.boot:spring-boot-starter-mail: 2.1.9.RELEASE
+      org.jasypt:jasypt: 1.9.3
+      org.apache.poi:poi-ooxml: 4.1.0
+      org.apache.avro:avro: 1.9.2
+      io.swagger:swagger-annotations: 1.5.22
+      org.openapitools:jackson-databind-nullable: 0.2.1
+      org.springframework.boot:spring-boot-starter-test: 2.1.9.RELEASE
+      org.junit.jupiter:junit-jupiter-api: 5.4.0
+      org.mockito:mockito-junit-jupiter: 3.6.0
+      org.springframework.cloud:spring-cloud-starter-contract-verifier: unknown
+      org.junit.jupiter:junit-jupiter-engine: 5.4.0
+      com.h2database:h2: unknown
+    runtime_behavior:
+      logging_destination: stdout
+      liveness_probe:
+        port: 8080
+        path: /actuator/health
+      readiness_probe:
+        port: 8080
+        path: /actuator/health
+      startup_probe: absent
+      graceful_shutdown: not_handled
+      local_filesystem_state: false
+      is_container_ready: false
+    vulnerability_scan: unknown
+    data_coupling:
+      notable_observations:
+      - 20 entities and 19 Spring Data repositories, all on the Oracle schema ZZTDBO.
+      - 14 native queries name the ZZTDBO schema. No code calls them and no test covers
+        them.
+      - Every entity takes its key from an Oracle sequence.
+      - No Flyway or Liquibase. The only DDL is an H2 test fixture, which is not proof
+        of the production schema.
+      - Hikari pool settings are configured, but the data source is an unpooled DriverManagerDataSource.
+      configuration: One data source, built in code from spring.datasource.*. Each
+        profile names its own Oracle host.
+      other_db_use:
+      - description: Builds the only data source and decrypts its password.
+        file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+      db_entry_points:
+      - src/main/java/com/acme/zzt/dao/repository/AccessRoleRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/AuditEventRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/DepartmentRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/ExportJobRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/LedgerEntryRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/LedgerRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/NotificationRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/NotificationTemplateRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/OrderRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/ReferenceCategoryRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/ReferenceCodeRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/ReportRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/ReportRequestRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/ScheduledTaskRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/UserProfileRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/WorkflowRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/WorkflowRunRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/WorkflowStepRepository.java
+      discovery_methodology:
+      - Text search of source, build files and configuration. Nothing was run.
+    config_behavior:
+      sources:
+      - source: vcap_services
+        description: OAuth client, keystore, LDAP, database and scheduler credentials
+          from zzt-credential-service; the registry address from zzt-eureka-service.
+      - source: vcap_application
+        description: Application name, registry host name and instance id.
+      bootstrap: Spring Boot reads bootstrap.yml, then the file of the active profile.
+        PCF supplies bound services through VCAP_SERVICES.
+      profile_resolution: SPRING_PROFILES_ACTIVE is set at deployment.
+      precedence:
+      - env_var
+      - vcap_services
+      - bootstrap-{profile}.yml
+      - bootstrap.yml
+      refresh: restart
+      defaults: Code defaults for service addresses, LDAP and scheduler jobs.
+      missing_required: fail_fast
+    config_items:
+    - name: SPRING_PROFILES_ACTIVE
+      kind: env_var
+      location: SPRING_PROFILES_ACTIVE
+      access: env_var
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: JBP_CONFIG_OPEN_JDK_JRE
+      kind: env_var
+      location: JBP_CONFIG_OPEN_JDK_JRE
+      access: env_var
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: Encryptor.MasterKey
+      kind: file
+      location: src/main/resources/ESAPI.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: Encryptor.MasterSalt
+      kind: file
+      location: src/main/resources/ESAPI.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: spring.datasource.driver-class-name
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+        capability: data_access
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+      data_store:
+        system: zzt-oracle-system
+        uat: zzt-oracle-uat
+        prod: zzt-oracle-prod
+    - name: spring.datasource.url
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+        capability: data_access
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+      data_store:
+        system: zzt-oracle-system
+        uat: zzt-oracle-uat
+        prod: zzt-oracle-prod
+    - name: spring.datasource.username
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/dbUser
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+        capability: data_access
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+      data_store:
+        system: zzt-oracle-system
+        uat: zzt-oracle-uat
+        prod: zzt-oracle-prod
+    - name: spring.datasource.password
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/dbPassword
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+        capability: data_access
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+      data_store:
+        system: zzt-oracle-system
+        uat: zzt-oracle-uat
+        prod: zzt-oracle-prod
+    - name: system-zzt-config-uri
+      kind: file
+      location: src/main/resources/application.properties
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: authorizationResourceMap
+      kind: file
+      location: src/main/resources/application.properties
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/CustomAccessDecisionManager.java
+        capability: security
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: spring.jpa.properties.hibernate.default_schema
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: spring.mail.host
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: spring.mail.port
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.resource.user-info-uri
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/userInfoUri
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.client-id
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/clientId
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.client-secret
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/clientSecret
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.access-token-uri
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.scope
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: authorization.url
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: authorization.applicationId
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: ldap.url
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+        capability: directory_lookup
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: ldap.base
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+        capability: directory_lookup
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: ldap.username
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/ldapUser
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+        capability: directory_lookup
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: ldap.password
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/ldapPassword
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+        capability: directory_lookup
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: ldap.encsalt
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/ldapSalt
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+        capability: directory_lookup
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: eureka.client.serviceUrl.defaultZone
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-eureka-service/credentials/uri
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+    - name: eureka.instance.hostname
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+    - name: zzt.security.adminScope
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap.yml
+        prod: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/SecuritySettings.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+    - name: zzt.api.endpoint.workflow
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/WorkflowClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+    - name: zzt.api.endpoint.reference
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/ReferenceClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+    - name: scheduler.api.endpoint
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.api.token
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/schedulerToken
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.dailyLoad
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.nightlyReport
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.ledgerClose
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.orderSync
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.referenceRefresh
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.notificationSweep
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.exportCleanup
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.auditArchive
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.workflowRetry
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.jobs.monthEnd
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: acme.security.ssl.enabled
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: acme.security.ssl.keyAlias
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: acme.security.ssl.keyStore
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: acme.security.ssl.keyStorePassword
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/keyStorePassword
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: zzt.ui.baseUrl
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/MailSettings.java
+      is_secret: false
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: zzt.security.exportScope
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap.yml
+        prod: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/SecuritySettings.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+    - name: zzt.security.homeScope
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/SecuritySettings.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.report
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/ReportClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.notification
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/NotificationClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.profile
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/ProfileClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.document
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/DocumentClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.ledger
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/LedgerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.audit
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/AuditClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.authorization
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/AuthorizationServiceClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: AcmeZztDatabaseSecret
+      kind: cyberark
+      location: src/main/resources/conjur/prod/secrets.yml
+      locations:
+        uat: src/main/resources/conjur/uat/secrets.yml
+        prod: src/main/resources/conjur/prod/secrets.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: AcmeZztDirectorySecret
+      kind: cyberark
+      location: src/main/resources/conjur/prod/secrets.yml
+      locations:
+        uat: src/main/resources/conjur/uat/secrets.yml
+        prod: src/main/resources/conjur/prod/secrets.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: AcmeZztDevDatabaseSecret
+      kind: cyberark
+      location: src/main/resources/conjur/prod/secrets.yml
+      locations:
+        uat: src/main/resources/conjur/uat/secrets.yml
+        prod: src/main/resources/conjur/prod/secrets.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: config.topics
+      kind: file
+      location: src/main/resources/nform/prod/jdbc-sink.json
+      locations:
+        uat: src/main/resources/nform/uat/jdbc-sink.json
+        prod: src/main/resources/nform/prod/jdbc-sink.json
+      access: property_injection
+      is_secret: false
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: config.connection.url
+      kind: file
+      location: src/main/resources/nform/prod/jdbc-sink.json
+      locations:
+        uat: src/main/resources/nform/uat/jdbc-sink.json
+        prod: src/main/resources/nform/prod/jdbc-sink.json
+      access: property_injection
+      is_secret: false
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: config.connection.user
+      kind: file
+      location: src/main/resources/nform/prod/jdbc-sink.json
+      locations:
+        uat: src/main/resources/nform/uat/jdbc-sink.json
+        prod: src/main/resources/nform/prod/jdbc-sink.json
+      access: property_injection
+      is_secret: false
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: config.connection.password
+      kind: file
+      location: src/main/resources/nform/prod/jdbc-sink.json
+      locations:
+        uat: src/main/resources/nform/uat/jdbc-sink.json
+        prod: src/main/resources/nform/prod/jdbc-sink.json
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: spring.mail.from
+      kind: file
+      location: src/main/java/com/acme/zzt/config/WebConfig.java
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/WebConfig.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.export.filePrefix
+      kind: file
+      location: src/main/java/com/acme/zzt/utils/SpreadsheetExporter.java
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/SpreadsheetExporter.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt-eureka-service
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-eureka-service
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt-credential-service
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: acme-observability
+      kind: service_binding
+      location: VCAP_SERVICES/acme-observability
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: acme-conjur
+      kind: service_binding
+      location: VCAP_SERVICES/acme-conjur
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    ldap_lookups:
+    - name: find-profile
+      entrypoint: DirectoryLookup.findProfile
+      caller: UserProfileService.directoryProfile
+      purpose: Show a person's profile information.
+      search_key: mailNickname
+      filter: (&(objectClass=user)(mailNickname={userId}))
+      scope: subtree
+      base_dn: dc=acme,dc=example
+      bind_identity: unknown
+      config_source: ldap.url
+      subject: supplied_id
+      authorization_check: none
+      attributes_requested:
+      - cn
+      - sn
+      - givenname
+      - mail
+      - telephoneNumber
+      - mobile
+      - memberOf
+      - mailNickname
+      - department
+      attributes_consumed:
+      - cn
+      - mail
+      - department
+      result_limit: unknown
+      reads_past_first_page: false
+      ordering: none
+      paging: none
+      input_handling: Escapes backslash, asterisk and parentheses. Doesn't escape
+        NUL or check for blank input.
+      outcomes:
+        match: Returns a list with the entry.
+        no_match: Returns an empty list.
+        multiple: Returns every entry, in the order received.
+        truncated: unknown
+        missing_attributes: Leaves the attribute out, so reading it gives null.
+        failure: Throws DirectoryLookupException and discards the entries already
+          read. No retry.
+      tests:
+      - src/test/java/com/acme/zzt/utils/DirectoryLookupTest.java
+      - src/test/java/com/acme/zzt/utils/LdapFiltersTest.java
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+        capability: directory_lookup
+      - file: src/main/java/com/acme/zzt/service/UserProfileService.java
+    - name: find-by-name-prefix
+      entrypoint: DirectoryLookup.findByNamePrefix
+      caller: ValidationService.isKnownUser
+      purpose: Find people whose name starts with the text given.
+      search_key: cn
+      filter: (&(objectClass=user)(cn={prefix}*))
+      scope: subtree
+      base_dn: dc=acme,dc=example
+      bind_identity: unknown
+      config_source: ldap.url
+      subject: supplied_id
+      authorization_check: none
+      attributes_requested:
+      - cn
+      - sn
+      - givenname
+      - mail
+      - telephoneNumber
+      - mobile
+      - memberOf
+      - mailNickname
+      - department
+      attributes_consumed:
+      - cn
+      - mail
+      - department
+      result_limit: unknown
+      reads_past_first_page: false
+      ordering: none
+      paging: none
+      input_handling: Escapes backslash, asterisk and parentheses. Doesn't escape
+        NUL or check for blank input.
+      outcomes:
+        match: Returns a list with the entry.
+        no_match: Returns an empty list; isKnownUser returns false.
+        multiple: Returns every entry, in the order received.
+        truncated: unknown
+        missing_attributes: Leaves the attribute out, so reading it gives null.
+        failure: Throws DirectoryLookupException and discards the entries already
+          read. No retry.
+      tests:
+      - src/test/java/com/acme/zzt/utils/DirectoryLookupTest.java
+      - src/test/java/com/acme/zzt/utils/LdapFiltersTest.java
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+        capability: directory_lookup
+      - file: src/main/java/com/acme/zzt/service/ValidationService.java
+    - name: find-by-department
+      entrypoint: DirectoryLookup.findByDepartment
+      caller: ReferenceCodeService.departmentMembers
+      purpose: List the members of a department.
+      search_key: department
+      filter: (&(objectClass=user)(department={department}))
+      scope: subtree
+      base_dn: dc=acme,dc=example
+      bind_identity: unknown
+      config_source: ldap.url
+      subject: supplied_id
+      authorization_check: none
+      attributes_requested:
+      - cn
+      - sn
+      - givenname
+      - mail
+      - telephoneNumber
+      - mobile
+      - memberOf
+      - mailNickname
+      - department
+      attributes_consumed:
+      - cn
+      - mail
+      - department
+      result_limit: unknown
+      reads_past_first_page: false
+      ordering: none
+      paging: none
+      input_handling: Escapes backslash, asterisk and parentheses. Doesn't escape
+        NUL or check for blank input.
+      outcomes:
+        match: Returns a list with the entry.
+        no_match: Returns an empty list.
+        multiple: Returns every entry, in the order received.
+        truncated: unknown
+        missing_attributes: Leaves the attribute out, so reading it gives null.
+        failure: Throws DirectoryLookupException and discards the entries already
+          read. No retry.
+      tests:
+      - src/test/java/com/acme/zzt/utils/DirectoryLookupTest.java
+      - src/test/java/com/acme/zzt/utils/LdapFiltersTest.java
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+        capability: directory_lookup
+      - file: src/main/java/com/acme/zzt/service/ReferenceCodeService.java
+    ntappsec: present
+    authorization:
+      oes_resource_url_map:
+      - path: /api/access-roles
+        oes_path: zzt/services/admin/update
+      - path: /api/export-jobs
+        oes_path: zzt/services/view/export
+      - path: /api/home
+        oes_path: zzt/services/home
+      resources:
+      - resource: /api/access-roles
+        actions:
+        - action: access
+          effect: unknown
+          subjects: unknown
+          attribute_dependent: false
+          representable_as_role: unknown
+          enforcement_point: api
+          check_level: url_resource
+          role_mapping: unknown
+          tests: []
+          caller_type: internal_user
+      - resource: /api/export-jobs
+        actions:
+        - action: access
+          effect: unknown
+          subjects: unknown
+          attribute_dependent: false
+          representable_as_role: unknown
+          enforcement_point: api
+          check_level: url_resource
+          role_mapping: unknown
+          tests: []
+          caller_type: internal_user
+      - resource: /api/home
+        actions:
+        - action: access
+          effect: unknown
+          subjects: unknown
+          attribute_dependent: false
+          representable_as_role: unknown
+          enforcement_point: api
+          check_level: url_resource
+          role_mapping: unknown
+          tests: []
+          caller_type: internal_user
+    capabilities:
+    - capability: security
+      mechanisms:
+      - ntappsec
+      - oes
+      - token_auth
+      consumers:
+      - file: src/main/java/com/acme/zzt/ZztApiApplication.java
+      - file: src/main/java/com/acme/zzt/ResourceServerConfiguration.java
+      - file: src/main/java/com/acme/zzt/config/AuthorizationConfig.java
+      - file: src/main/java/com/acme/zzt/config/CustomAccessDecisionManager.java
+    - capability: directory_lookup
+      mechanisms:
+      - ldap
+      consumers:
+      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+    - capability: data_access
+      mechanisms:
+      - jpa
+      consumers:
+      - file: src/main/java/com/acme/zzt/service/AccessRoleService.java
+      - file: src/main/java/com/acme/zzt/service/AuditEventService.java
+      - file: src/main/java/com/acme/zzt/service/DepartmentService.java
+      - file: src/main/java/com/acme/zzt/service/ExportJobService.java
+      - file: src/main/java/com/acme/zzt/service/LedgerEntryService.java
+      - file: src/main/java/com/acme/zzt/service/LedgerService.java
+      - file: src/main/java/com/acme/zzt/service/NotificationService.java
+      - file: src/main/java/com/acme/zzt/service/NotificationTemplateService.java
+      - file: src/main/java/com/acme/zzt/service/OrderService.java
+      - file: src/main/java/com/acme/zzt/service/ReferenceCategoryService.java
+      - file: src/main/java/com/acme/zzt/service/ReferenceCodeService.java
+      - file: src/main/java/com/acme/zzt/service/ReportRequestService.java
+      - file: src/main/java/com/acme/zzt/service/ReportService.java
+      - file: src/main/java/com/acme/zzt/service/ScheduledTaskService.java
+      - file: src/main/java/com/acme/zzt/service/UserProfileService.java
+      - file: src/main/java/com/acme/zzt/service/WidgetService.java
+      - file: src/main/java/com/acme/zzt/service/WorkflowRunService.java
+      - file: src/main/java/com/acme/zzt/service/WorkflowService.java
+      - file: src/main/java/com/acme/zzt/service/WorkflowStepService.java
+    - capability: service_discovery
+      mechanisms:
+      - eureka_client
+      consumers:
+      - file: src/main/java/com/acme/zzt/ZztApiApplication.java
+    - capability: configuration_loading
+      mechanisms:
+      - vcap_services
+      - pcf_user_provided_service
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+      - file: src/main/resources/bootstrap-local.yml
+      - file: src/main/resources/bootstrap-system.yml
+      - file: src/main/resources/bootstrap-uat.yml
+      - file: src/main/resources/bootstrap-prod.yml
+    - capability: application_logging
+      mechanisms:
+      - console
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+    - capability: health_reporting
+      mechanisms:
+      - actuator_health
+      - pcf_port_check
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+      - file: src/main/java/com/acme/zzt/ResourceServerConfiguration.java
+      - file: manifest-system.yml
+      - file: manifest-uat.yml
+      - file: manifest-prod.yml
+  apm9999999-zzt-eureka-server:
+    url: https://code.example.invalid/example-org/apm9999999-zzt-eureka-server
+    description:
+      type: app_service
+      runtime: Java 8 (sourceCompatibility = 1.8). CI also builds it on Java 17. Gradle
+        wrapper 4.6; CI uses 6.9.
+      framework: 'Spring Boot 2.1.2.RELEASE, Spring Cloud Greenwich.SR1. The Eureka
+        server appears to come from com.acme.platform.starter:acme-registry-bootstrap:1.0.6-RELEASE:
+        the repository declares no Netflix Eureka server dependency and has no @EnableEurekaServer.'
+      summary: Netflix Eureka registry for the ZZT services, on port 8761. The repository
+        holds two small classes and configuration.
+    dependencies:
+      org.cloudfoundry:cf-gradle-plugin: 1.1.3
+      org.springframework.boot:org.springframework.boot.gradle.plugin: 2.1.2.RELEASE
+      io.spring.dependency-management:io.spring.dependency-management.gradle.plugin: 1.0.2.RELEASE
+      org.sonarqube:org.sonarqube.gradle.plugin: '2.8'
+      org.springframework.cloud:spring-cloud-dependencies: Greenwich.SR1
+      com.acme.platform.starter:acme-registry-bootstrap: 1.0.6-RELEASE
+      com.acme.security.pcf:acme-appsec-pcf: 6.2.0
+      org.springframework.boot:spring-boot-devtools: 2.1.2.RELEASE
+      org.springframework.boot:spring-boot-starter-test: 2.1.2.RELEASE
+    runtime_behavior:
+      logging_destination: stdout
+      liveness_probe: unknown
+      readiness_probe: unknown
+      startup_probe: absent
+      graceful_shutdown: not_handled
+      local_filesystem_state: false
+      is_container_ready: false
+    vulnerability_scan: unknown
+    data_coupling:
+      summary: No database driver, entity, query or connection setting was found by
+        text search.
+    config_behavior:
+      sources:
+      - source: vcap_services
+        description: OAuth client from zzt-credential-service, in system only.
+      - source: vcap_application
+        description: Host name, in the cloud profile only.
+      bootstrap: Spring Boot reads bootstrap.yml, then the file of the active profile.
+        PCF supplies bound services through VCAP_SERVICES.
+      profile_resolution: SPRING_PROFILES_ACTIVE is set at deployment.
+      precedence:
+      - env_var
+      - vcap_services
+      - bootstrap-{profile}.yml
+      - bootstrap.yml
+      refresh: restart
+      defaults: None for credentials.
+      missing_required: fail_fast
+    config_items:
+    - name: Encryptor.MasterKey
+      kind: file
+      location: src/main/resources/ESAPI.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: Encryptor.MasterSalt
+      kind: file
+      location: src/main/resources/ESAPI.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: policy.serviceUrl
+      kind: file
+      location: src/main/resources/application-prod.yml
+      locations:
+        system: src/main/resources/application-system.yml
+        uat: src/main/resources/application-uat.yml
+        prod: src/main/resources/application-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: policy.centralized.serviceUrl / policy.centralized.service-url
+      kind: file
+      location: src/main/resources/application-prod.yml
+      locations:
+        system: src/main/resources/application-system.yml
+        uat: src/main/resources/application-uat.yml
+        prod: src/main/resources/application-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: eureka.instance.hostname
+      kind: file
+      location: src/main/resources/application.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+    - name: eureka.client.service-url.defaultZone
+      kind: file
+      location: src/main/resources/application.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: spring.profiles
+      kind: file
+      location: src/main/resources/application.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.resource.userInfoUri
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.clientId
+      kind: service_binding
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: VCAP_SERVICES/zzt-credential-service/credentials/client-id
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.clientSecret
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/client-secret
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      profiles:
+      - local
+      - system
+    - name: security.oauth2.client.accessTokenUri
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.scope
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: policy.useDirectoryAuthorization
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: acme.security.ssl.keyAlias
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: acme.security.ssl.keyStore
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: acme.security.ssl.keyStorePassword
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: SPRING_PROFILES_ACTIVE
+      kind: env_var
+      location: SPRING_PROFILES_ACTIVE
+      access: env_var
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: zzt-eureka-service
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-eureka-service
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt-credential-service
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: acme-observability
+      kind: service_binding
+      location: VCAP_SERVICES/acme-observability
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    ldap_lookups: none
+    ntappsec: unknown
+    authorization: none
+    capabilities:
+    - capability: configuration_loading
+      mechanisms:
+      - vcap_services
+      - pcf_user_provided_service
+      consumers:
+      - file: src/main/resources/bootstrap-system.yml
+      - file: src/main/resources/application.yml
+    - capability: application_logging
+      mechanisms:
+      - console
+      consumers:
+      - file: src/main/resources/application.yml
+      - file: src/main/java/com/acme/zzt/RegistryApplication.java
+    - capability: health_reporting
+      mechanisms:
+      - pcf_port_check
+      consumers:
+      - file: manifest.yml
+  apm9999999-zzt-facade-api:
+    url: https://code.example.invalid/example-org/apm9999999-ZZT-facade-api/
+    description:
+      type: app_service
+      runtime: Java 8 (sourceCompatibility = 1.8). Gradle wrapper 4.8.1; CI uses 6.9.
+      framework: Spring Boot 2.1.2.RELEASE libraries, held there by a resolution rule;
+        the build plugin is 2.1.8.RELEASE. Spring Cloud Greenwich.RELEASE.
+      summary: REST facade for widgets, orders, ledgers and jobs. It has its own Oracle
+        access through JPA, calls zzt-api for widget data, and starts jobs in an external
+        scheduler.
+    dependencies:
+      org.springframework.boot:spring-boot-gradle-plugin: 2.1.2.RELEASE
+      io.spring.gradle:dependency-management-plugin: 1.0.2.RELEASE
+      org.cloudfoundry:cf-gradle-plugin: 1.1.3
+      gradle.plugin.com.github.pivotalservices:ya-cf-app-gradle-plugin: 2.3.0-rc.2
+      org.springframework.boot:org.springframework.boot.gradle.plugin: 2.1.8.RELEASE
+      io.spring.dependency-management:io.spring.dependency-management.gradle.plugin: 1.0.8.RELEASE
+      org.sonarqube:org.sonarqube.gradle.plugin: '2.8'
+      io.freefair.lombok:io.freefair.lombok.gradle.plugin: 5.3.0
+      org.openapitools:openapi-generator-cli: 4.3.1
+      org.springframework.boot:spring-boot-dependencies: 2.1.2.RELEASE
+      org.springframework.cloud:spring-cloud-dependencies: Greenwich.RELEASE
+      org.springframework.security.oauth.boot:spring-security-oauth2-autoconfigure: 2.1.2.RELEASE
+      org.springframework.boot:spring-boot-starter-data-jpa: 2.1.2.RELEASE
+      org.springframework.boot:spring-boot-starter-web: 2.1.2.RELEASE
+      org.springframework.boot:spring-boot-starter-actuator: 2.1.2.RELEASE
+      org.springframework.cloud:spring-cloud-starter-netflix-eureka-client: 2.1.0.RELEASE
+      org.springframework.cloud:spring-cloud-starter-config: unknown
+      org.springframework.cloud:spring-cloud-starter-oauth2: unknown
+      com.acme.platform:acme-management-guard: 1.0.3-RELEASE
+      com.acme.security.pcf:acme-appsec-pcf: 6.2.0
+      com.acme.security.spring:acme-appsec-client-oauth2: 1.0.1.RELEASE
+      com.acme.platform:acme-admin-observer: 1.1.1-RELEASE
+      com.oracle.ojdbc:ojdbc8: 19.3.0.0
+      io.swagger:swagger-annotations: 1.5.22
+      org.openapitools:jackson-databind-nullable: 0.2.1
+      com.acme.crypto:acme-db-util: 1.0.6
+      org.projectlombok:lombok: unknown
+      org.springframework.boot:spring-boot-starter-test: 2.1.2.RELEASE
+      org.springframework.cloud:spring-cloud-starter-contract-verifier: 2.2.5.RELEASE
+      org.junit.jupiter:junit-jupiter-api: 5.4.0
+      org.mockito:mockito-junit-jupiter: unknown
+      org.junit.jupiter:junit-jupiter-engine: 5.4.0
+      com.h2database:h2: unknown
+    runtime_behavior:
+      logging_destination: stdout
+      liveness_probe:
+        port: 8080
+        path: /actuator/health
+      readiness_probe:
+        port: 8080
+        path: /actuator/health
+      startup_probe: absent
+      graceful_shutdown: not_handled
+      local_filesystem_state: false
+      is_container_ready: false
+    vulnerability_scan: unknown
+    data_coupling:
+      notable_observations:
+      - 13 entities and 10 Spring Data repositories, all on the Oracle schema ZZTDBO.
+      - 4 native queries. One is called, by a service that no controller uses.
+      - Its tables have no ZZT_ prefix, so they are not the API's tables.
+      - No Flyway or Liquibase. The only DDL is an H2 test fixture.
+      configuration: One data source, built in code from spring.datasource.*. The
+        password comes from Conjur.
+      other_db_use:
+      - description: Builds the only data source and decrypts its password.
+        file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+      db_entry_points:
+      - src/main/java/com/acme/zzt/dao/repository/CustomerRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/JobRunRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/JobScheduleRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/LedgerEntryRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/LedgerRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/NativeQueryRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/OrderLineRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/WarehouseRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/WidgetOrderRepository.java
+      - src/main/java/com/acme/zzt/dao/repository/WidgetRepository.java
+      discovery_methodology:
+      - Text search of source, build files and configuration. Nothing was run.
+    config_behavior:
+      sources:
+      - source: vcap_services
+        description: Database user, OAuth client, scheduler login and keystore password
+          from zzt-credentials; the registry address from zzt-registry.
+      - source: other
+        description: The database password from Conjur.
+      bootstrap: Spring Boot reads bootstrap.yml, then the file of the active profile.
+        PCF supplies bound services through VCAP_SERVICES.
+      profile_resolution: SPRING_PROFILES_ACTIVE is set at deployment.
+      precedence:
+      - env_var
+      - vcap_services
+      - bootstrap-{profile}.yml
+      - bootstrap.yml
+      refresh: restart
+      defaults: Code defaults for the API's address and the order status.
+      missing_required: fail_fast
+    config_items:
+    - name: SPRING_PROFILES_ACTIVE
+      kind: env_var
+      location: SPRING_PROFILES_ACTIVE
+      access: env_var
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: SECRETS_FILE
+      kind: env_var
+      location: SECRETS_FILE
+      access: env_var
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: Encryptor.MasterKey
+      kind: file
+      location: src/main/resources/ESAPI.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: Encryptor.MasterSalt
+      kind: file
+      location: src/main/resources/ESAPI.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: spring.profiles
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: spring.cloud.config.enabled
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+    - name: spring.datasource.driver-class-name
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+        capability: data_access
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+      data_store:
+        system: zzt-oracle-system
+        uat: zzt-oracle-uat
+        prod: zzt-oracle-prod
+    - name: spring.datasource.url
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+        capability: data_access
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+      data_store:
+        system: zzt-oracle-system
+        uat: zzt-oracle-uat
+        prod: zzt-oracle-prod
+    - name: spring.datasource.username
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credentials/credentials/db-username
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+        capability: data_access
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+      data_store:
+        system: zzt-oracle-system
+        uat: zzt-oracle-uat
+        prod: zzt-oracle-prod
+    - name: spring.datasource.password
+      kind: cyberark
+      location: Conjur variable ConjurZztDbPassword
+      locations:
+        system: Conjur variable ConjurSystemZztDbPassword
+        uat: Conjur variable ConjurZztDbPassword
+        prod: Conjur variable ConjurZztDbPassword
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
+        capability: data_access
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+      data_store:
+        system: zzt-oracle-system
+        uat: zzt-oracle-uat
+        prod: zzt-oracle-prod
+    - name: spring.jpa.properties.hibernate.default_schema
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.resource.token-info-uri
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.clientId
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credentials/credentials/client-id
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.clientSecret
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credentials/credentials/client-secret
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.accessTokenUri
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: authorization.url
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: authorization.applicationId
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: ldap.url
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: ldap.base
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.api.base-url
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.api.username
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credentials/credentials/scheduler-username
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.api.password
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credentials/credentials/scheduler-password
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.zzt.job.folder
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.zzt.job.name
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/SchedulerClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: scheduler.zzt.job.enabled
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/service/JobService.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - system
+      - uat
+      - prod
+    - name: eureka.client.serviceUrl.defaultZone
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-registry/credentials/uri
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+    - name: acme.security.ssl.enabled
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: acme.security.ssl.keyAlias
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: acme.security.ssl.keyStore
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: acme.security.ssl.keyStorePassword
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credentials/credentials/keystore-password
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - system
+      - uat
+      - prod
+    - name: spring.cloud.config.fail-fast
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: info.app.name
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/service/AuditService.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.resource.id
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/ResourceServerConfiguration.java
+        capability: security
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: oes.order.default-status
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/service/OrderService.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: encrypt.keyStore.location
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: encrypt.keyStore.password
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: encrypt.keyStore.alias
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: backendEndpoint.fallbackUrl
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/PeerApiClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.peer.service-id
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/PeerApiClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt.api.endpoint.peer.widget-path
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/PeerApiClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: scheduler.api.connect-timeout-ms
+      kind: file
+      location: src/main/java/com/acme/zzt/RestClientConfiguration.java
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/RestClientConfiguration.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: scheduler.api.read-timeout-ms
+      kind: file
+      location: src/main/java/com/acme/zzt/RestClientConfiguration.java
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/RestClientConfiguration.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt-registry
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-registry
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt-credentials
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credentials
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: acme-observability
+      kind: service_binding
+      location: VCAP_SERVICES/acme-observability
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: acme-secrets
+      kind: service_binding
+      location: VCAP_SERVICES/acme-secrets
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    ldap_lookups: none
+    ntappsec: present
+    authorization:
+      resources:
+      - resource: /**
+        actions:
+        - action: any
+          effect: allow
+          subjects:
+          - authenticated callers
+          attribute_dependent: false
+          enforcement_point: api
+          check_level: url_resource
+          caller_type: service
+    capabilities:
+    - capability: security
+      mechanisms:
+      - ntappsec
+      - token_auth
+      consumers:
+      - file: src/main/java/com/acme/zzt/ResourceServerConfiguration.java
+      - file: src/main/java/com/acme/zzt/CustomAccessDecisionManager.java
+      - file: src/main/java/com/acme/zzt/HttpValidationFilterConfiguration.java
+    - capability: data_access
+      mechanisms:
+      - jpa
+      consumers:
+      - file: src/main/java/com/acme/zzt/service/AuditService.java
+      - file: src/main/java/com/acme/zzt/service/LedgerService.java
+      - file: src/main/java/com/acme/zzt/service/OrderService.java
+      - file: src/main/java/com/acme/zzt/service/WidgetService.java
+    - capability: service_discovery
+      mechanisms:
+      - eureka_client
+      - ribbon
+      consumers:
+      - file: src/main/java/com/acme/zzt/ZztFacadeApplication.java
+      - file: src/main/java/com/acme/zzt/utils/UriUtil.java
+      - file: src/main/java/com/acme/zzt/clients/PeerApiClient.java
+    - capability: configuration_loading
+      mechanisms:
+      - vcap_services
+      - pcf_user_provided_service
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+      - file: src/main/resources/bootstrap-system.yml
+      - file: src/main/resources/bootstrap-uat.yml
+      - file: src/main/resources/bootstrap-prod.yml
+    - capability: application_logging
+      mechanisms:
+      - console
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+    - capability: health_reporting
+      mechanisms:
+      - actuator_health
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+      - file: manifest-system.yml
+      - file: manifest-uat.yml
+      - file: manifest-prod.yml
+  apm9999999-zzt-restapi-client:
+    url: https://code.example.invalid/example-org/apm9999999-zzt-restapi-client
+    description:
+      type: other
+      runtime: Java. The repository sets no target version; CI builds in a Java 8
+        image. Gradle wrapper 3.5.
+      framework: Unknown. The deployed artifact, com.acme.security:acme-restapi-client:3.0.5,
+        isn't in the repository. The README starts it with --spring.profiles.active,
+        which suggests Spring Boot.
+      summary: Downloads, packages and deploys an external REST API testing client.
+        Whether anyone still uses it can't be seen in source.
+    dependencies:
+      org.cloudfoundry:cf-gradle-plugin: 1.1.3
+      com.acme.security:acme-restapi-client: 3.0.5
+    runtime_behavior:
+      logging_destination: unknown
+      liveness_probe: unknown
+      readiness_probe: unknown
+      startup_probe: unknown
+      graceful_shutdown: unknown
+      local_filesystem_state: unknown
+      is_container_ready: false
+    vulnerability_scan: unknown
+    data_coupling:
+      summary: No database driver, entity, query or connection setting was found by
+        text search.
+    config_behavior:
+      sources:
+      - source: vcap_services
+        description: The settings of the deployed artifact, from acme-client-service.
+      bootstrap: unknown
+      profile_resolution: SPRING_PROFILES_ACTIVE is set at deployment.
+      precedence: unknown
+      refresh: unknown
+      defaults: unknown
+      missing_required: unknown
+    config_items:
+    - name: spring.profiles.active
+      kind: env_var
+      location: spring.profiles.active
+      access: env_var
+      is_secret: false
+      environments:
+      - system
+      - uat
+    - name: acme-client-service
+      kind: service_binding
+      location: VCAP_SERVICES/acme-client-service
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+    - name: acme-observability
+      kind: service_binding
+      location: VCAP_SERVICES/acme-observability
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+    ldap_lookups: none
+    ntappsec: unknown
+    authorization: none
+    capabilities:
+    - capability: configuration_loading
+      mechanisms:
+      - vcap_services
+      - pcf_user_provided_service
+      consumers:
+      - file: gradlebuild/deployment.gradle
+    - capability: health_reporting
+      mechanisms:
+      - pcf_port_check
+      consumers:
+      - file: manifest.yml
+  apm9999999-zzt-ui:
+    url: https://code.example.invalid/example-org/apm9999999-ZZT-ui
+    description:
+      type: web_frontend
+      runtime: JavaScript, built into static files. The nginx include suggests nginx
+        serves them. package.json asks for Node 8 or later and npm 6 or later for
+        the build, which runs yarn. Gradle wraps the build; CI uses Gradle 6.9 and
+        there is no wrapper.
+      framework: React ^17.0.1 with Redux, Redux-Saga and React Router 5. The build
+        tool is the internal acme-ui-build, which package.json doesn't declare directly.
+      summary: Browser client for the ZZT workflow application, with pages for widgets,
+        orders and administration.
+    dependencies:
+      org.cloudfoundry:cf-gradle-plugin: 1.1.3
+      org.sonarqube:org.sonarqube.gradle.plugin: 2.6.2
+      '@acme/zzt-redux-sagas-app': ^3.0.1
+      acme-zzt-react: ^1.17.0
+      acme-zzt-react-security: ^0.10.0
+      acme-zzt-style: ^1.14.0
+      axios: ^0.21.1
+      connected-react-router: 6.6.1
+      history: ^4.10.1
+      marked: ^4.0.15
+      react: ^17.0.1
+      react-dom: ^17.0.1
+      react-redux: ^8.0.2
+      react-router: ^5.2.0
+      react-router-dom: ^5.2.0
+      redux: ^4.1.0
+      redux-saga: ^1.1.3
+      '@acme/eslint-config-zzt-base': '*'
+      '@acme/zzt-dev-utils': ^1.6.2
+      eslint: ^7.32.0
+    runtime_behavior:
+      logging_destination: stdout
+      liveness_probe: absent
+      readiness_probe: absent
+      startup_probe: absent
+      graceful_shutdown: not_handled
+      local_filesystem_state: false
+      is_container_ready: false
+    vulnerability_scan: unknown
+    data_coupling:
+      summary: No database driver, entity, query or connection setting was found by
+        text search.
+    config_behavior:
+      sources: none
+      bootstrap: ACME_APP_MODE is fixed when the UI is built.
+      profile_resolution: None. One build is deployed to every environment.
+      precedence:
+      - build-time variable
+      refresh: none
+      defaults: ACME_APP_MODE defaults to production.
+      missing_required: silent_default
+    config_items:
+    - name: ACME_APP_MODE
+      kind: env_var
+      location: ACME_APP_MODE
+      access: env_var
+      consumers:
+      - file: src/config/appMode.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      profiles:
+      - system
+      - uat
+    - name: NODE_ENV
+      kind: env_var
+      location: NODE_ENV
+      access: env_var
+      consumers:
+      - file: src/config/appMode.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: PUBLIC_URL
+      kind: env_var
+      location: PUBLIC_URL
+      access: env_var
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: API.widgets
+      kind: file
+      location: src/api/apiEndpoints.js
+      access: file_read
+      consumers:
+      - file: src/api/widgetApi.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: API.orders
+      kind: file
+      location: src/api/apiEndpoints.js
+      access: file_read
+      consumers:
+      - file: src/api/widgetApi.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: API.ledger
+      kind: file
+      location: src/api/apiEndpoints.js
+      access: file_read
+      consumers:
+      - file: src/routes/AdminPage.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: API.session
+      kind: file
+      location: src/api/apiEndpoints.js
+      access: file_read
+      consumers:
+      - file: src/api/widgetApi.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: API.logout
+      kind: file
+      location: src/api/apiEndpoints.js
+      access: file_read
+      consumers:
+      - file: src/api/httpClient.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: HEALTH_LINKS[]
+      kind: file
+      location: src/api/apiEndpoints.js
+      access: file_read
+      consumers:
+      - file: src/components/HealthLinks.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    ldap_lookups: none
+    ntappsec: none
+    authorization:
+      resources:
+      - resource: createOrder
+        actions:
+        - action: show
+          effect: allow
+          subjects:
+          - zzt-admin-role
+          - zzt-requestor-role
+          attribute_dependent: false
+          check_level: user_interface
+          caller_type: internal_user
+      - resource: exportLedger
+        actions:
+        - action: show
+          effect: allow
+          subjects:
+          - zzt-admin-role
+          - zzt-treasury-role
+          - zzt-backoffice-role
+          attribute_dependent: false
+          check_level: user_interface
+          caller_type: internal_user
+      - resource: administer
+        actions:
+        - action: show
+          effect: allow
+          subjects:
+          - zzt-admin-role
+          attribute_dependent: false
+          check_level: user_interface
+          caller_type: internal_user
+    capabilities:
+    - capability: application_logging
+      mechanisms:
+      - console
+      consumers:
+      - file: manifest.yml
+    - capability: health_reporting
+      mechanisms:
+      - pcf_port_check
+      consumers:
+      - file: manifest.yml
+  apm9999999-zzt-zuul-server:
+    url: https://code.example.invalid/example-org/apm9999999-zzt-zuul-server
+    description:
+      type: app_service
+      runtime: Java 8 (sourceCompatibility = '1.8'). Gradle wrapper 5.0; CI uses 6.9.
+      framework: Spring Boot 2.1.4.RELEASE, Spring Cloud Greenwich.SR1, Netflix Zuul
+        (@EnableZuulProxy) with the internal acme-edge-starter:1.0.7-RELEASE.
+      summary: Gateway that routes /api/** to zzt-api and /facade/** to zzt-facade-api
+        through Eureka, and /ui/** to the UI's URL. It also applies OAuth2 resource-server
+        security, CSRF cookies and a content security policy. The repository holds
+        three classes and configuration; it has no custom Zuul filters, but acme-edge-starter
+        may add some.
+    dependencies:
+      org.springframework.boot:org.springframework.boot.gradle.plugin: 2.1.4.RELEASE
+      io.spring.dependency-management:io.spring.dependency-management.gradle.plugin: 1.0.2.RELEASE
+      org.sonarqube:org.sonarqube.gradle.plugin: '2.7'
+      org.sonarsource.scanner.gradle:sonarqube-gradle-plugin: '2.8'
+      org.cloudfoundry:cf-gradle-plugin: 2.3.0-rc.6
+      org.springframework.cloud:spring-cloud-dependencies: Greenwich.SR1
+      org.springframework.cloud:spring-cloud-starter-netflix-zuul: unknown
+      com.acme.platform.starter:acme-edge-starter: 1.0.7-RELEASE
+      com.acme.platform:acme-management-guard: 1.0.3-RELEASE
+      org.springframework.cloud:spring-cloud-starter-netflix-eureka-client: unknown
+      org.springframework.security.oauth.boot:spring-security-oauth2-autoconfigure: 2.1.4.RELEASE
+    runtime_behavior:
+      logging_destination: stdout
+      liveness_probe:
+        port: 8080
+        path: /actuator/health
+      readiness_probe:
+        port: 8080
+        path: /actuator/health
+      startup_probe: absent
+      graceful_shutdown: not_handled
+      local_filesystem_state: false
+      is_container_ready: false
+    vulnerability_scan: unknown
+    data_coupling:
+      summary: No database driver, entity, query or connection setting was found by
+        text search.
+    config_behavior:
+      sources:
+      - source: vcap_services
+        description: OAuth client, keystore and truststore passwords from zzt-credential-service;
+          the registry address from zzt-eureka-service.
+      - source: vcap_application
+        description: Registry host name and instance id.
+      bootstrap: Spring Boot reads bootstrap.yml, then the file of the active profile.
+        PCF supplies bound services through VCAP_SERVICES.
+      profile_resolution: SPRING_PROFILES_ACTIVE is set at deployment.
+      precedence:
+      - env_var
+      - vcap_services
+      - bootstrap-{profile}.yml
+      - bootstrap.yml
+      refresh: restart
+      defaults: Every credential reference has a placeholder default.
+      missing_required: silent_default
+    config_items:
+    - name: SPRING_PROFILES_ACTIVE
+      kind: env_var
+      location: SPRING_PROFILES_ACTIVE
+      access: env_var
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: Encryptor.MasterKey
+      kind: file
+      location: src/main/resources/ESAPI.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: Encryptor.MasterSalt
+      kind: file
+      location: src/main/resources/ESAPI.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: local-resource-mapper
+      kind: file
+      location: src/main/resources/application.properties
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: url-resource-mapper
+      kind: file
+      location: src/main/resources/application.properties
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zuul.routes.api.path
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+    - name: zuul.routes.facade.path
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+    - name: zuul.routes.ui.path
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+    - name: zuul.routes.ui.url
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+    - name: security.oauth2.client.clientId
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/client-id
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.clientSecret
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/client-secret
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.accessTokenUri
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.client.userAuthorizationUri
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+    - name: security.oauth2.resource.userInfoUri
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+    - name: acme.authorization.url
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+    - name: acme.authorization.application-id
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        system: src/main/resources/bootstrap-system.yml
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+      - test
+      - system
+      - uat
+      - prod
+    - name: eureka.instance.hostname
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - local
+    - name: acmeSecurity.ssl.enabled
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: acmeSecurity.ssl.keyStore
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: acmeSecurity.ssl.keyStorePassword
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/keystore-password
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: acmeSecurity.ssl.trustStore
+      kind: file
+      location: src/main/resources/bootstrap-prod.yml
+      locations:
+        uat: src/main/resources/bootstrap-uat.yml
+        prod: src/main/resources/bootstrap-prod.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: acmeSecurity.ssl.trustStorePassword
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service/credentials/truststore-password
+      access: property_injection
+      is_secret: true
+      environments:
+      - uat
+      - prod
+      profiles:
+      - uat
+      - prod
+    - name: startSLOUrl
+      kind: file
+      location: src/main/resources/bootstrap-system.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      profiles:
+      - system
+    - name: pingServerCSRF
+      kind: file
+      location: src/main/resources/bootstrap-system.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      profiles:
+      - system
+    - name: zuul.routes.api.serviceId
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - test
+    - name: zuul.routes.facade.serviceId
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+      profiles:
+      - test
+    - name: eureka.client.serviceUrl.defaultZone
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-eureka-service/credentials/uri
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: com.acme.security.httpvalidation.hmacKey
+      kind: file
+      location: src/main/resources/security/security_framework_config.properties
+      access: property_injection
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: acme.authorization.content-security-policy
+      kind: file
+      location: src/main/java/com/acme/zzt/config/WebSecurityConfig.java
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/WebSecurityConfig.java
+        capability: security
+      - file: src/main/java/com/acme/zzt/config/WebSecurityConfigLocal.java
+        capability: security
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: acme.authorization.public-path
+      kind: file
+      location: src/main/java/com/acme/zzt/config/WebSecurityConfig.java
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/WebSecurityConfig.java
+        capability: security
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt-eureka-service
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-eureka-service
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt-credential-service
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-credential-service
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: zzt-config-service
+      kind: service_binding
+      location: VCAP_SERVICES/zzt-config-service
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    - name: acme-observability
+      kind: service_binding
+      location: VCAP_SERVICES/acme-observability
+      access: service_binding
+      is_secret: true
+      environments:
+      - system
+      - uat
+      - prod
+    ldap_lookups: none
+    ntappsec: unknown
+    authorization:
+      resources:
+      - resource: /**
+        actions:
+        - action: any
+          effect: allow
+          subjects:
+          - authenticated callers
+          attribute_dependent: false
+          enforcement_point: gateway
+          check_level: url_resource
+          caller_type: internal_user
+    capabilities:
+    - capability: security
+      mechanisms:
+      - token_auth
+      consumers:
+      - file: src/main/java/com/acme/zzt/config/WebSecurityConfig.java
+    - capability: edge_routing
+      mechanisms:
+      - zuul
+      consumers:
+      - file: src/main/java/com/acme/zzt/Application.java
+    - capability: service_discovery
+      mechanisms:
+      - eureka_client
+      - ribbon
+      consumers:
+      - file: src/main/java/com/acme/zzt/Application.java
+      - file: src/main/resources/bootstrap.yml
+    - capability: configuration_loading
+      mechanisms:
+      - vcap_services
+      - pcf_user_provided_service
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+      - file: src/main/resources/bootstrap-system.yml
+      - file: src/main/resources/bootstrap-uat.yml
+      - file: src/main/resources/bootstrap-prod.yml
+    - capability: resilience
+      mechanisms:
+      - hystrix
+      consumers:
+      - file: src/main/java/com/acme/zzt/Application.java
+      - file: src/main/resources/bootstrap.yml
+    - capability: application_logging
+      mechanisms:
+      - console
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+      - file: src/main/resources/bootstrap-cloud.yml
+    - capability: health_reporting
+      mechanisms:
+      - actuator_health
+      - pcf_port_check
+      consumers:
+      - file: src/main/resources/bootstrap.yml
+      - file: manifest.yml
+dependency_lifecycles:
+- name: '@acme/eslint-config-zzt-base'
+  version: '*'
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: '@acme/zzt-dev-utils'
+  version: ^1.6.2
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: '@acme/zzt-redux-sagas-app'
+  version: ^3.0.1
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: acme-zzt-react
+  version: ^1.17.0
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: acme-zzt-react-security
+  version: ^0.10.0
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: acme-zzt-style
+  version: ^1.14.0
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: axios
+  version: ^0.21.1
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: com.acme.crypto:acme-db-util
+  version: 1.0.6
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: com.acme.platform.starter:acme-edge-starter
+  version: 1.0.7-RELEASE
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  lifecycle: unknown
+  target_version: unknown
+- name: com.acme.platform.starter:acme-registry-bootstrap
+  version: 1.0.6-RELEASE
+  repositories_affected:
+  - apm9999999-zzt-eureka-server
+  lifecycle: unknown
+  target_version: unknown
+- name: com.acme.platform:acme-admin-observer
+  version: 1.1.1-RELEASE
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: com.acme.platform:acme-management-guard
+  version: 1.0.3-RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  - apm9999999-zzt-zuul-server
+  lifecycle: unknown
+  target_version: unknown
+- name: com.acme.security.pcf:acme-appsec-pcf
+  version: 6.2.0
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-eureka-server
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: com.acme.security.spring:acme-appsec-client-oauth2
+  version: 1.0.1.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: com.acme.security:acme-restapi-client
+  version: 3.0.5
+  repositories_affected:
+  - apm9999999-zzt-restapi-client
+  lifecycle: unknown
+  target_version: unknown
+- name: com.github.davidmc24.gradle.plugin:gradle-avro-plugin
+  version: 1.0.0
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: unknown
+- name: com.github.pivotalservices:ya-cf-app-gradle-plugin
+  version: 2.3.0-rc.2
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: unknown
+  target_version: unknown
+- name: com.h2database:h2
+  version: unknown
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: com.oracle.ojdbc:ojdbc8
+  version: 19.3.0.0
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: outdated
+  target_version: unknown
+- name: connected-react-router
+  version: 6.6.1
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: outdated
+  target_version: 6.9.3
+- name: eslint
+  version: ^7.32.0
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: gradle.plugin.com.github.pivotalservices:ya-cf-app-gradle-plugin
+  version: 2.3.0-rc.2
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: gradle.plugin.com.github.pivotalservices:ya-cf-app-gradle-plugin
+  version: 2.3.0-rc.6
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: history
+  version: ^4.10.1
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: io.freefair.lombok:io.freefair.lombok.gradle.plugin
+  version: 5.3.0
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: outdated
+  target_version: 9.8.3
+- name: io.spring.dependency-management:io.spring.dependency-management.gradle.plugin
+  version: 1.0.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-eureka-server
+  - apm9999999-zzt-zuul-server
+  lifecycle: outdated
+  target_version: 1.1.7
+- name: io.spring.dependency-management:io.spring.dependency-management.gradle.plugin
+  version: 1.0.8.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: outdated
+  target_version: 1.1.7
+- name: io.spring.gradle:dependency-management-plugin
+  version: 1.0.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: outdated
+  target_version: 1.1.7
+- name: io.swagger:swagger-annotations
+  version: 1.5.22
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: outdated
+  target_version: 1.6.17
+- name: marked
+  version: ^4.0.15
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: org.apache.avro:avro
+  version: 1.9.2
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: outdated
+  target_version: 1.12.2
+- name: org.apache.poi:poi-ooxml
+  version: 4.1.0
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: outdated
+  target_version: 6.0.1
+- name: org.cloudfoundry:cf-gradle-plugin
+  version: 1.1.3
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-eureka-server
+  - apm9999999-zzt-facade-api
+  - apm9999999-zzt-restapi-client
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: org.cloudfoundry:cf-gradle-plugin
+  version: 2.3.0-rc.6
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  lifecycle: unknown
+  target_version: unknown
+- name: org.jasypt:jasypt
+  version: 1.9.3
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_support
+  target_version: unknown
+- name: org.junit.jupiter:junit-jupiter-api
+  version: 5.4.0
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_support
+  target_version: 6.1.3
+- name: org.junit.jupiter:junit-jupiter-engine
+  version: 5.4.0
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_support
+  target_version: 6.1.3
+- name: org.mockito:mockito-junit-jupiter
+  version: 3.6.0
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: outdated
+  target_version: 5.25.0
+- name: org.mockito:mockito-junit-jupiter
+  version: unknown
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: org.openapi.generator:org.openapi.generator.gradle.plugin
+  version: 4.3.1
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: outdated
+  target_version: 7.28.0
+- name: org.openapitools:jackson-databind-nullable
+  version: 0.2.1
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: outdated
+  target_version: 0.2.13
+- name: org.openapitools:openapi-generator-cli
+  version: 4.3.1
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: outdated
+  target_version: 7.29.0
+- name: org.projectlombok:lombok
+  version: unknown
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: org.sonarqube:org.sonarqube.gradle.plugin
+  version: 2.6.2
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: outdated
+  target_version: 7.6.0.18749
+- name: org.sonarqube:org.sonarqube.gradle.plugin
+  version: '2.7'
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  lifecycle: outdated
+  target_version: 7.6.0.18749
+- name: org.sonarqube:org.sonarqube.gradle.plugin
+  version: '2.8'
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-eureka-server
+  - apm9999999-zzt-facade-api
+  lifecycle: outdated
+  target_version: 7.6.0.18749
+- name: org.sonarsource.scanner.gradle:sonarqube-gradle-plugin
+  version: '2.8'
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  lifecycle: outdated
+  target_version: 7.6.0.18749
+- name: org.springframework.boot:org.springframework.boot.gradle.plugin
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-eureka-server
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:org.springframework.boot.gradle.plugin
+  version: 2.1.4.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:org.springframework.boot.gradle.plugin
+  version: 2.1.8.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-dependencies
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-dependencies
+  version: 2.1.9.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-devtools
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-eureka-server
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-gradle-plugin
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-gradle-plugin
+  version: 2.1.9.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-actuator
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-actuator
+  version: 2.1.9.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-data-jpa
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-data-jpa
+  version: 2.1.9.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-mail
+  version: 2.1.9.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-test
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-eureka-server
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-test
+  version: 2.1.9.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-web
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.boot:spring-boot-starter-web
+  version: 2.1.9.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: 4.2.1
+- name: org.springframework.cloud:spring-cloud-contract-gradle-plugin
+  version: 2.2.5.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_life
+  target_version: 5.0.3
+- name: org.springframework.cloud:spring-cloud-dependencies
+  version: Greenwich.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 2026.0.1
+- name: org.springframework.cloud:spring-cloud-dependencies
+  version: Greenwich.SR1
+  repositories_affected:
+  - apm9999999-zzt-eureka-server
+  - apm9999999-zzt-zuul-server
+  lifecycle: end_of_life
+  target_version: 2026.0.1
+- name: org.springframework.cloud:spring-cloud-starter-config
+  version: unknown
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: org.springframework.cloud:spring-cloud-starter-contract-verifier
+  version: 2.2.5.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 5.0.3
+- name: org.springframework.cloud:spring-cloud-starter-contract-verifier
+  version: unknown
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: unknown
+  target_version: unknown
+- name: org.springframework.cloud:spring-cloud-starter-netflix-eureka-client
+  version: 2.1.0.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_life
+  target_version: 5.1.1
+- name: org.springframework.cloud:spring-cloud-starter-netflix-eureka-client
+  version: unknown
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  lifecycle: unknown
+  target_version: unknown
+- name: org.springframework.cloud:spring-cloud-starter-netflix-zuul
+  version: unknown
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  lifecycle: unknown
+  target_version: unknown
+- name: org.springframework.cloud:spring-cloud-starter-oauth2
+  version: unknown
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: unknown
+  target_version: unknown
+- name: org.springframework.security.oauth.boot:spring-security-oauth2-autoconfigure
+  version: 2.1.0.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-api
+  lifecycle: end_of_support
+  target_version: unknown
+- name: org.springframework.security.oauth.boot:spring-security-oauth2-autoconfigure
+  version: 2.1.2.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  lifecycle: end_of_support
+  target_version: unknown
+- name: org.springframework.security.oauth.boot:spring-security-oauth2-autoconfigure
+  version: 2.1.4.RELEASE
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  lifecycle: end_of_support
+  target_version: unknown
+- name: react
+  version: ^17.0.1
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: react-dom
+  version: ^17.0.1
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: react-redux
+  version: ^8.0.2
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: react-router
+  version: ^5.2.0
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: react-router-dom
+  version: ^5.2.0
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: redux
+  version: ^4.1.0
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+- name: redux-saga
+  version: ^1.1.3
+  repositories_affected:
+  - apm9999999-zzt-ui
+  lifecycle: unknown
+  target_version: unknown
+data_storage:
+- name: zzt-oracle-system
+  category: relational
+  engine: Oracle
+  engine_version: 19c
+  hosting:
+    provider: on-prem
+    location: oracle.system.acme.example:1521
+    environment: system
+  purpose: All ZZT business records, in schema ZZTDBO. The API's tables start with
+    ZZT_ and the facade's don't.
+  owner: Database Services
+  access:
+    apm9999999-zzt-api: read_write
+    apm9999999-zzt-facade-api: read_only
+  schema_migration: none
+- name: zzt-oracle-uat
+  category: relational
+  engine: Oracle
+  engine_version: 19c
+  hosting:
+    provider: on-prem
+    location: oracle.uat.acme.example:1521
+    environment: uat
+  purpose: All ZZT business records, in schema ZZTDBO. The API's tables start with
+    ZZT_ and the facade's don't.
+  owner: Database Services
+  access:
+    apm9999999-zzt-api: read_write
+    apm9999999-zzt-facade-api: read_only
+  schema_migration: none
+- name: zzt-oracle-prod
+  category: relational
+  engine: Oracle
+  engine_version: 19c
+  hosting:
+    provider: on-prem
+    location: oracle.prod.acme.example:1521
+    environment: prod
+  purpose: All ZZT business records, in schema ZZTDBO. The API's tables start with
+    ZZT_ and the facade's don't.
+  owner: Database Services
+  access:
+    apm9999999-zzt-api: read_write
+    apm9999999-zzt-facade-api: read_only
+  schema_migration: none
+integrations:
+- name: Browser to UI
+  direction: inbound
+  counterparty: Internal users
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-ui
+  destinations:
+    system:
+      ip: unknown
+      ports:
+      - 443
+    uat:
+      ip: unknown
+      ports:
+      - 443
+    prod:
+      ip: unknown
+      ports:
+      - 443
+- name: Browser to API, through the gateway
+  direction: inbound
+  counterparty: apm9999999-zzt-ui
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-zuul-server
+  destinations:
+    system:
+      ip: unknown
+      ports:
+      - 443
+    uat:
+      ip: unknown
+      ports:
+      - 443
+    prod:
+      ip: unknown
+      ports:
+      - 443
+- name: API to facade
+  direction: inbound
+  counterparty: apm9999999-zzt-api
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-facade-api
+  destinations:
+    system:
+      ip: unknown
+      ports:
+      - 443
+    uat:
+      ip: unknown
+      ports:
+      - 443
+    prod:
+      ip: unknown
+      ports:
+      - 443
+- name: Token service
+  direction: outbound
+  counterparty: Identity team
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  destinations:
+    system:
+      ip: unknown
+      ports:
+      - 443
+    uat:
+      ip: unknown
+      ports:
+      - 443
+    prod:
+      ip: unknown
+      ports:
+      - 443
+- name: Single sign-on
+  direction: outbound
+  counterparty: Identity team
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-zuul-server
+  destinations:
+    system:
+      ip: unknown
+      ports:
+      - 443
+    uat:
+      ip: unknown
+      ports:
+      - 443
+    prod:
+      ip: unknown
+      ports:
+      - 443
+- name: Authorization policy service
+  direction: outbound
+  counterparty: Identity team
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: unknown
+      ports:
+      - 443
+    uat:
+      ip: unknown
+      ports:
+      - 443
+    prod:
+      ip: unknown
+      ports:
+      - 443
+- name: Directory
+  direction: outbound
+  counterparty: Identity team
+  protocol: ldaps
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: unknown
+      ports:
+      - 636
+    uat:
+      ip: unknown
+      ports:
+      - 636
+    prod:
+      ip: unknown
+      ports:
+      - 636
+- name: Job scheduler
+  direction: outbound
+  counterparty: Control-M
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  - apm9999999-zzt-facade-api
+  destinations:
+    system:
+      ip: 192.0.2.10
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.10
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.10
+      ports:
+      - 443
+- name: Mail relay
+  direction: outbound
+  counterparty: AppMail
+  protocol: smtp
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.11
+      ports:
+      - 25
+    uat:
+      ip: 198.51.100.11
+      ports:
+      - 25
+    prod:
+      ip: 203.0.113.11
+      ports:
+      - 25
+- name: Reference service
+  direction: outbound
+  counterparty: reference.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.12
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.12
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.12
+      ports:
+      - 443
+- name: Report service
+  direction: outbound
+  counterparty: report.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.13
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.13
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.13
+      ports:
+      - 443
+- name: Notification service
+  direction: outbound
+  counterparty: notification.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.14
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.14
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.14
+      ports:
+      - 443
+- name: Profile service
+  direction: outbound
+  counterparty: profile.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.15
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.15
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.15
+      ports:
+      - 443
+- name: Workflow service
+  direction: outbound
+  counterparty: workflow.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.16
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.16
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.16
+      ports:
+      - 443
+- name: Document service
+  direction: outbound
+  counterparty: document.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.17
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.17
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.17
+      ports:
+      - 443
+- name: Ledger service
+  direction: outbound
+  counterparty: ledger.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.18
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.18
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.18
+      ports:
+      - 443
+- name: Audit service
+  direction: outbound
+  counterparty: audit.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: 192.0.2.19
+      ports:
+      - 443
+    uat:
+      ip: 198.51.100.19
+      ports:
+      - 443
+    prod:
+      ip: 203.0.113.19
+      ports:
+      - 443
+- name: Authorization service
+  direction: outbound
+  counterparty: authorization.acme.example
+  protocol: https
+  repositories_affected:
+  - apm9999999-zzt-api
+  destinations:
+    system:
+      ip: unknown
+      ports:
+      - 443
+    uat:
+      ip: unknown
+      ports:
+      - 443
+    prod:
+      ip: unknown
+      ports:
+      - 443
+environments:
+- system
+- uat
+- prod
+runtime_profile:
+  system:
+    apm9999999-zzt-api:
+      instances: 1
+      cpu: unknown
+      memory: 1536M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+      notes: The build file says 2 instances in system. Deployments use the manifest.
+    apm9999999-zzt-eureka-server:
+      instances: 1
+      cpu: unknown
+      memory: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+      notes: From the build file, which the deployment uses. manifest.yml says 1 instance.
+    apm9999999-zzt-facade-api:
+      instances: 1
+      cpu: unknown
+      memory: 1G
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+    apm9999999-zzt-restapi-client:
+      instances: 1
+      cpu: unknown
+      memory: 1G
+      disk_quota: 1G
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+    apm9999999-zzt-ui:
+      instances: 2
+      cpu: unknown
+      memory: 256M
+      disk_quota: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+      notes: The build file says 1 instance and 512 MB of disk. Deployments use the
+        manifest.
+    apm9999999-zzt-zuul-server:
+      instances: 2
+      cpu: unknown
+      memory: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+  uat:
+    apm9999999-zzt-api:
+      instances: 1
+      cpu: unknown
+      memory: 1536M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+    apm9999999-zzt-eureka-server:
+      instances: 2
+      cpu: unknown
+      memory: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+      notes: From the build file, which the deployment uses. manifest.yml says 1 instance.
+    apm9999999-zzt-facade-api:
+      instances: 1
+      cpu: unknown
+      memory: 1G
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+    apm9999999-zzt-restapi-client:
+      instances: 1
+      cpu: unknown
+      memory: 1G
+      disk_quota: 1G
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+    apm9999999-zzt-ui:
+      instances: 2
+      cpu: unknown
+      memory: 256M
+      disk_quota: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+      notes: The build file says 1 instance and 512 MB of disk. Deployments use the
+        manifest.
+    apm9999999-zzt-zuul-server:
+      instances: 2
+      cpu: unknown
+      memory: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+  prod:
+    apm9999999-zzt-api:
+      instances: 3
+      cpu: unknown
+      memory: 2G
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+    apm9999999-zzt-eureka-server:
+      instances: 3
+      cpu: unknown
+      memory: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+      notes: From the build file, which the deployment uses. manifest.yml says 1 instance.
+    apm9999999-zzt-facade-api:
+      instances: 2
+      cpu: unknown
+      memory: 1G
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+    apm9999999-zzt-ui:
+      instances: 2
+      cpu: unknown
+      memory: 256M
+      disk_quota: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+      notes: The build file says 1 instance and 512 MB of disk. Deployments use the
+        manifest.
+    apm9999999-zzt-zuul-server:
+      instances: 2
+      cpu: unknown
+      memory: 1024M
+      utilization: unknown
+      peak_load: unknown
+      assumptions: Declared sizes. Actual use was not measured.
+deployment:
+  system:
+    apm9999999-zzt-api:
+    - app_name: apm9999999-zzt-api-system
+      manifest_path: manifest-system.yml
+      buildpacks:
+      - java_buildpack_offline
+      path: build/libs/apm9999999-zzt-api-1.0.0-SNAPSHOT.jar
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - JBP_CONFIG_OPEN_JDK_JRE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - acme-observability
+      - acme-conjur
+    apm9999999-zzt-eureka-server:
+    - app_name: zzt-eureka-server-system
+      manifest_path: gradlebuild/config.groovy
+      routes:
+      - route: zzt-eureka-server-system.apps.acme.example
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - acme-observability
+    apm9999999-zzt-facade-api:
+    - app_name: zzt-facade-api-system
+      manifest_path: manifest-system.yml
+      buildpacks:
+      - java_buildpack_offline
+      path: build/libs/zzt-facade-api.jar
+      health_check:
+        type: http
+        http_endpoint: /actuator/health
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - SECRETS_FILE
+      - zzt-registry
+      - zzt-credentials
+      - acme-observability
+      - acme-secrets
+    apm9999999-zzt-restapi-client:
+    - app_name: zzt-restapi-client
+      manifest_path: gradlebuild/deployment.gradle
+      config_refs:
+      - acme-client-service
+      - acme-observability
+    apm9999999-zzt-ui:
+    - app_name: zzt-ui
+      manifest_path: manifest.yml
+      normalized_from:
+      - buildpack
+      buildpacks:
+      - java_static_app_buildpack
+      path: buildgradle/distributions
+      health_check:
+        timeout: 120
+      random_route: false
+    apm9999999-zzt-zuul-server:
+    - app_name: zzt-zuul-server
+      manifest_path: gradlebuild/deployment.gradle
+      routes:
+      - route: zzt-zuul-server-system.apps.acme.example
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - zzt-config-service
+      - acme-observability
+  uat:
+    apm9999999-zzt-api:
+    - app_name: apm9999999-zzt-api-uat
+      manifest_path: manifest-uat.yml
+      buildpacks:
+      - java_buildpack_offline
+      path: build/libs/apm9999999-zzt-api-1.0.0-SNAPSHOT.jar
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - JBP_CONFIG_OPEN_JDK_JRE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - acme-observability
+      - acme-conjur
+    apm9999999-zzt-eureka-server:
+    - app_name: zzt-eureka-server-uat
+      manifest_path: gradlebuild/config.groovy
+      routes:
+      - route: zzt-eureka-server-uat.apps.acme.example
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - acme-observability
+    apm9999999-zzt-facade-api:
+    - app_name: zzt-facade-api-uat
+      manifest_path: manifest-uat.yml
+      buildpacks:
+      - java_buildpack_offline
+      path: build/libs/zzt-facade-api.jar
+      health_check:
+        type: http
+        http_endpoint: /actuator/health
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - SECRETS_FILE
+      - zzt-registry
+      - zzt-credentials
+      - acme-observability
+      - acme-secrets
+    apm9999999-zzt-restapi-client:
+    - app_name: zzt-restapi-client
+      manifest_path: gradlebuild/deployment.gradle
+      config_refs:
+      - acme-client-service
+      - acme-observability
+    apm9999999-zzt-ui:
+    - app_name: zzt-ui
+      manifest_path: manifest.yml
+      normalized_from:
+      - buildpack
+      buildpacks:
+      - java_static_app_buildpack
+      path: buildgradle/distributions
+      health_check:
+        timeout: 120
+      random_route: false
+    apm9999999-zzt-zuul-server:
+    - app_name: zzt-zuul-server
+      manifest_path: gradlebuild/deployment.gradle
+      routes:
+      - route: zzt-zuul-server-uat.apps.acme.example
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - zzt-config-service
+      - acme-observability
+  prod:
+    apm9999999-zzt-api:
+    - app_name: apm9999999-zzt-api-prod
+      manifest_path: manifest-prod.yml
+      buildpacks:
+      - java_buildpack_offline
+      path: build/libs/apm9999999-zzt-api-1.0.0-SNAPSHOT.jar
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - JBP_CONFIG_OPEN_JDK_JRE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - acme-observability
+      - acme-conjur
+    apm9999999-zzt-eureka-server:
+    - app_name: zzt-eureka-server-prod
+      manifest_path: gradlebuild/config.groovy
+      routes:
+      - route: zzt-eureka-server-prod.apps.acme.example
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - acme-observability
+    apm9999999-zzt-facade-api:
+    - app_name: zzt-facade-api-prod
+      manifest_path: manifest-prod.yml
+      buildpacks:
+      - java_buildpack_offline
+      path: build/libs/zzt-facade-api.jar
+      health_check:
+        type: http
+        http_endpoint: /actuator/health
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - SECRETS_FILE
+      - zzt-registry
+      - zzt-credentials
+      - acme-observability
+      - acme-secrets
+    apm9999999-zzt-ui:
+    - app_name: zzt-ui
+      manifest_path: manifest.yml
+      normalized_from:
+      - buildpack
+      buildpacks:
+      - java_static_app_buildpack
+      path: buildgradle/distributions
+      health_check:
+        timeout: 120
+      random_route: false
+    apm9999999-zzt-zuul-server:
+    - app_name: zzt-zuul-server
+      manifest_path: gradlebuild/deployment.gradle
+      routes:
+      - route: zzt-zuul-server-prod.apps.acme.example
+      config_refs:
+      - SPRING_PROFILES_ACTIVE
+      - zzt-eureka-service
+      - zzt-credential-service
+      - zzt-config-service
+      - acme-observability

@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "schema_version": 1
+  },
+  "suggestions": {
+    "ldap_attributes.apm9999999-zzt-api.cn": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.directory_lookup",
+          "current_state.repositories.apm9999999-zzt-api.ldap_lookups.*.attributes_consumed.cn",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "disposition": "token_claim",
+      "target": "name"
+    },
+    "ldap_attributes.apm9999999-zzt-api.department": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.directory_lookup",
+          "current_state.repositories.apm9999999-zzt-api.ldap_lookups.*.attributes_consumed.department",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "disposition": "approved_directory_lookup",
+      "target": "department"
+    },
+    "ldap_attributes.apm9999999-zzt-api.mail": {
+      "raised_by": {
+        "inputs": [
+          "capability_disposition.directory_lookup",
+          "current_state.repositories.apm9999999-zzt-api.ldap_lookups.*.attributes_consumed.mail",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "disposition": "token_claim",
+      "target": "email"
+    }
+  },
+  "answers": {
+    "ldap_attributes.apm9999999-zzt-api.cn": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "039722cd",
+      "disposition": "approved_directory_lookup",
+      "target": "displayName"
+    },
+    "ldap_attributes.apm9999999-zzt-api.department": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "f43f7e54",
+      "disposition": "approved_directory_lookup",
+      "target": "department"
+    },
+    "ldap_attributes.apm9999999-zzt-api.mail": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "0aa4cbf5",
+      "disposition": "approved_directory_lookup",
+      "target": "mail"
+    }
+  }
+}

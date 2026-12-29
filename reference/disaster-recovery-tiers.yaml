@@ -1,0 +1,35 @@
+# DR tiers, keyed by tla_info.dr_tier. Used to check an SDD's tier claims
+# and as evidence for the data_storage decision.
+meta:
+  version: "1.0"
+tiers:
+  0:
+    rto_hours: 2           # maximum
+    rpo_hours: 0.5         # maximum
+    multi_zone: required   # required | optional
+    multi_region: true
+    pattern: active_active_hot_hot
+  1:
+    rto_hours: 4
+    rpo_hours: 1
+    multi_zone: required
+    multi_region: true
+    pattern: active_passive_hot_warm
+  2:
+    rto_hours: 12
+    rpo_hours: 4
+    multi_zone: required
+    multi_region: false
+    pattern: warm_standby
+  3:
+    rto_hours: 48
+    rpo_hours: 8
+    multi_zone: optional
+    multi_region: false
+    pattern: cold_standby
+  4:
+    rto_hours: 72
+    rpo_hours: 12
+    multi_zone: optional
+    multi_region: false
+    pattern: single_point
