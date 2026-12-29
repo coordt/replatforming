@@ -843,13 +843,13 @@
               "cpu": "500m",
               "memory": "1536M",
               "storage": "1024M",
-              "assumptions": "Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
+              "assumptions": "Sized from the sizes declared in current_state.runtime_profile system.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use."
             }
           }
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "f00733ca"
+      "fingerprint": "3112313f"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1714,13 +1714,13 @@
               "cpu": "500m",
               "memory": "2G",
               "storage": "1024M",
-              "assumptions": "Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
+              "assumptions": "Sized from the sizes declared in current_state.runtime_profile prod.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use."
             }
           }
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "d5d89311"
+      "fingerprint": "d7a691b6"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2585,13 +2585,13 @@
               "cpu": "500m",
               "memory": "1536M",
               "storage": "1024M",
-              "assumptions": "Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. storage is Cloud Foundry's default disk quota. cpu is a default guess, to compare with measured use."
+              "assumptions": "Sized from the sizes declared in current_state.runtime_profile uat.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use."
             }
           }
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "62084c85"
+      "fingerprint": "1aa51bde"
     }
   ],
   "executor": {

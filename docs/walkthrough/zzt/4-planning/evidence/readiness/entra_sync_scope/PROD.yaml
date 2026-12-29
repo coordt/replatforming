@@ -1,4 +1,4 @@
 status: not_started
 source: Entra Connect configuration and Entra ID
 observed_at: 2027-01-28
-basis: Synthetic. Nothing that answers the question exists yet.
+basis: Synthetic. Nothing shows that the looked-up users and attributes are synchronized to Entra ID.
