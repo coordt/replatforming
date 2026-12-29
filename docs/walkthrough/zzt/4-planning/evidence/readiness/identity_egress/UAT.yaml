@@ -1,0 +1,4 @@
+status: not_started
+source: Network configuration and firewall rules
+observed_at: 2027-01-28
+basis: Synthetic. ZZT has no subnet in this environment, so no route to Microsoft Graph.

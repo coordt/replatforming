@@ -166,6 +166,8 @@ PCF never declared a CPU figure, so the suggestion uses a default and says so in
 It is a request with no limit, so a low guess doesn't cap the application.
 It should be compared with measured use once ZZT runs on CKP.
 
+The two Java services declare no disk either, so they get Cloud Foundry's default, `1024M`.
+
 `deployment` accepts the suggested port, 8080, and health probes.
 `ckp_cluster` names a cluster for each environment, the namespace `zzt` and a host name.
 
@@ -213,13 +215,13 @@ What it can't fill yet has a marker that says why:
 Neither marker means `unknown`.
 
 The planner updates [`plan.yaml`](./zzt/3-decisions/plan.yaml).
-It grows from 40 nodes to 161, because it now knows which repositories and environments to plan for:
+It grows from 40 nodes to 179, because it now knows which repositories and environments to plan for:
 
 | Status | Nodes | Which |
 | --- | --- | --- |
 | `complete` | 40 | `tla_access`, the 18 investigations, `policy_exceptions` and every Decision |
 | `planned` | 3 | `infrastructure_repo`, `infrastructure_scaffold` and `checkmarx_onboarding` |
-| `waiting_on_inputs` | 118 | Everything that depends on those |
+| `waiting_on_inputs` | 136 | Everything that depends on those |
 
 Ariad opens tickets 36 and 37 for the two infrastructure tasks.
 
@@ -230,4 +232,4 @@ Ariad opens tickets 36 and 37 for the two infrastructure tasks.
 | LDAP to Microsoft Graph | Replace. Three attributes, delegated access, `User.Read.All` | Capture how the lookups behave today, then rewrite them |
 | Oracle to PostgreSQL | Migrate to PostgreSQL 17 with an offline copy | Get the real table definitions, convert the queries and move the data |
 
-The next page, on planning, turns those 161 nodes into an order of work.
+The next page, on planning, turns those 179 nodes into an order of work.

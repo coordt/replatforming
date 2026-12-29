@@ -1,15 +1,15 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 7ecfeb08
-    application.DEV.apm9999999-zzt-facade-api: 07a75599
-    application.DEV.apm9999999-zzt-ui: 56a5e741
-    application.PROD.apm9999999-zzt-api: 630a553a
-    application.PROD.apm9999999-zzt-facade-api: 839e1b32
-    application.PROD.apm9999999-zzt-ui: 3caefaec
-    application.UAT.apm9999999-zzt-api: 1ad16e70
-    application.UAT.apm9999999-zzt-facade-api: 08dea111
-    application.UAT.apm9999999-zzt-ui: 7acd10d6
+    application.DEV.apm9999999-zzt-api: f0d70d90
+    application.DEV.apm9999999-zzt-facade-api: 59770d63
+    application.DEV.apm9999999-zzt-ui: 97277ecd
+    application.PROD.apm9999999-zzt-api: 6e8d75d8
+    application.PROD.apm9999999-zzt-facade-api: d39c5638
+    application.PROD.apm9999999-zzt-ui: e3a4041e
+    application.UAT.apm9999999-zzt-api: deb0bfa3
+    application.UAT.apm9999999-zzt-facade-api: 6b0eb868
+    application.UAT.apm9999999-zzt-ui: b113b1a4
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -1289,58 +1289,58 @@ runtime_profile:
       instances: 1
       cpu: 500m
       memory: 1536M
-      storage: unknown
-      assumptions: Sized from current_state.runtime_profile system.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      storage: 1024M
+      assumptions: Sized from the sizes declared in current_state.runtime_profile system.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use.
     apm9999999-zzt-facade-api:
       instances: 1
       cpu: 500m
       memory: 1G
-      storage: unknown
-      assumptions: Sized from current_state.runtime_profile system.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      storage: 1024M
+      assumptions: Sized from the sizes declared in current_state.runtime_profile system.apm9999999-zzt-facade-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use.
     apm9999999-zzt-ui:
       instances: 2
       cpu: 250m
       memory: 256M
       storage: 1024M
-      assumptions: Sized from current_state.runtime_profile system.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      assumptions: Sized from the sizes declared in current_state.runtime_profile system.apm9999999-zzt-ui. Actual use was not measured. No CPU is declared, so cpu is a default guess to compare with measured use.
   PROD:
     apm9999999-zzt-api:
       instances: 3
       cpu: 500m
       memory: 2G
-      storage: unknown
-      assumptions: Sized from current_state.runtime_profile prod.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      storage: 1024M
+      assumptions: Sized from the sizes declared in current_state.runtime_profile prod.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use.
     apm9999999-zzt-facade-api:
       instances: 2
       cpu: 500m
       memory: 1G
-      storage: unknown
-      assumptions: Sized from current_state.runtime_profile prod.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      storage: 1024M
+      assumptions: Sized from the sizes declared in current_state.runtime_profile prod.apm9999999-zzt-facade-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use.
     apm9999999-zzt-ui:
       instances: 2
       cpu: 250m
       memory: 256M
       storage: 1024M
-      assumptions: Sized from current_state.runtime_profile prod.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      assumptions: Sized from the sizes declared in current_state.runtime_profile prod.apm9999999-zzt-ui. Actual use was not measured. No CPU is declared, so cpu is a default guess to compare with measured use.
   UAT:
     apm9999999-zzt-api:
       instances: 1
       cpu: 500m
       memory: 1536M
-      storage: unknown
-      assumptions: Sized from current_state.runtime_profile uat.apm9999999-zzt-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      storage: 1024M
+      assumptions: Sized from the sizes declared in current_state.runtime_profile uat.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use.
     apm9999999-zzt-facade-api:
       instances: 1
       cpu: 500m
       memory: 1G
-      storage: unknown
-      assumptions: Sized from current_state.runtime_profile uat.apm9999999-zzt-facade-api. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      storage: 1024M
+      assumptions: Sized from the sizes declared in current_state.runtime_profile uat.apm9999999-zzt-facade-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use.
     apm9999999-zzt-ui:
       instances: 2
       cpu: 250m
       memory: 256M
       storage: 1024M
-      assumptions: Sized from current_state.runtime_profile uat.apm9999999-zzt-ui. cpu is unknown there. Declared sizes. Actual use was not measured. cpu is a default guess, to compare with measured use.
+      assumptions: Sized from the sizes declared in current_state.runtime_profile uat.apm9999999-zzt-ui. Actual use was not measured. No CPU is declared, so cpu is a default guess to compare with measured use.
 deployment:
   DEV:
     apm9999999-zzt-api:

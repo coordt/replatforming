@@ -1,0 +1,4 @@
+status: not_started
+source: Platform team records and cluster/environment
+observed_at: 2027-01-28
+basis: Synthetic. CKP has no namespace for ZZT in this environment, and no request is open.

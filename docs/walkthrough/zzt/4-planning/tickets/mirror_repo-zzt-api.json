@@ -1,0 +1,2601 @@
+{
+  "node": "mirror_repo(apm9999999-zzt-api)",
+  "task_id": "mirror_repo",
+  "repository": "apm9999999-zzt-api",
+  "status": "planned",
+  "ticket": null,
+  "requires": [
+    {
+      "node": "tla_access",
+      "kind": "requires",
+      "ticket": "https://code.example.invalid/example-org/replatforming/issues/22"
+    }
+  ],
+  "slices": [
+    {
+      "name": "application.DEV.apm9999999-zzt-api",
+      "contents": {
+        "app_config_keys": [],
+        "application_repos": {
+          "apm9999999-zzt-api": {
+            "will_migrate": true,
+            "mirror_repo_url": "create",
+            "helm_values": [
+              {
+                "key": "JBP_CONFIG_OPEN_JDK_JRE",
+                "item": "config.apm9999999-zzt-api.JBP_CONFIG_OPEN_JDK_JRE",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "SPRING_PROFILES_ACTIVE",
+                "item": "config.apm9999999-zzt-api.SPRING_PROFILES_ACTIVE",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "acme.security.ssl.enabled",
+                "item": "config.apm9999999-zzt-api.acme.security.ssl.enabled",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authority",
+                "item": "config.apm9999999-zzt-api.authority",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorization.applicationId",
+                "item": "config.apm9999999-zzt-api.authorization.applicationId",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorization.url",
+                "item": "config.apm9999999-zzt-api.authorization.url",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorizationResourceMap",
+                "item": "config.apm9999999-zzt-api.authorizationResourceMap",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "graph_host",
+                "item": "config.apm9999999-zzt-api.graph_host",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.api.endpoint",
+                "item": "config.apm9999999-zzt-api.scheduler.api.endpoint",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.auditArchive",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.auditArchive",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.dailyLoad",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.dailyLoad",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.exportCleanup",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.exportCleanup",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.ledgerClose",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.ledgerClose",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.monthEnd",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.monthEnd",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.nightlyReport",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.nightlyReport",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.notificationSweep",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.notificationSweep",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.orderSync",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.orderSync",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.referenceRefresh",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.referenceRefresh",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.workflowRetry",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.workflowRetry",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scope",
+                "item": "config.apm9999999-zzt-api.scope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "security.oauth2.client.access-token-uri",
+                "item": "config.apm9999999-zzt-api.security.oauth2.client.access-token-uri",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "security.oauth2.client.scope",
+                "item": "config.apm9999999-zzt-api.security.oauth2.client.scope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.datasource.driver-class-name",
+                "item": "config.apm9999999-zzt-api.spring.datasource.driver-class-name",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.datasource.url",
+                "item": "config.apm9999999-zzt-api.spring.datasource.url",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.jpa.properties.hibernate.default_schema",
+                "item": "config.apm9999999-zzt-api.spring.jpa.properties.hibernate.default_schema",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.from",
+                "item": "config.apm9999999-zzt-api.spring.mail.from",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.host",
+                "item": "config.apm9999999-zzt-api.spring.mail.host",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.port",
+                "item": "config.apm9999999-zzt-api.spring.mail.port",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "system-zzt-config-uri",
+                "item": "config.apm9999999-zzt-api.system-zzt-config-uri",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.audit",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.audit",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.authorization",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.authorization",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.document",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.document",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.ledger",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.ledger",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.notification",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.notification",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.profile",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.profile",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.reference",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.reference",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.report",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.report",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.workflow",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.workflow",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.export.filePrefix",
+                "item": "config.apm9999999-zzt-api.zzt.export.filePrefix",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.adminScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.adminScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.exportScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.exportScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.homeScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.homeScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              }
+            ]
+          }
+        },
+        "authorization": {
+          "token_contract": {
+            "token_type": "access_token",
+            "allowed_callers": [
+              "apm9999999-zzt-ui",
+              "apm9999999-zzt-api"
+            ],
+            "required_roles": [
+              "ZZT.AdminUpdate",
+              "ZZT.Home",
+              "ZZT.ViewExport"
+            ],
+            "by_environment": {
+              "DEV": {
+                "issuer": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000001/v2.0",
+                "tenant": "00000000-0000-0000-0000-000000000001"
+              }
+            }
+          },
+          "roles": [
+            "ZZT.AdminUpdate",
+            "ZZT.Home",
+            "ZZT.ViewExport"
+          ],
+          "apim_policies": [
+            "issuer",
+            "audience",
+            "tenant",
+            "allowed_callers",
+            "required_roles"
+          ]
+        },
+        "capabilities": [
+          {
+            "capability": "application_logging",
+            "status": "replace",
+            "mechanism": "console",
+            "from_mechanisms": [
+              "console"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api",
+              "apm9999999-zzt-ui"
+            ]
+          },
+          {
+            "capability": "configuration_loading",
+            "status": "replace",
+            "mechanism": "platform_config",
+            "from_mechanisms": [
+              "pcf_user_provided_service",
+              "vcap_services"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "data_access",
+            "status": "retain",
+            "from_mechanisms": [
+              "jpa"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "directory_lookup",
+            "status": "replace",
+            "mechanism": "microsoft_graph",
+            "from_mechanisms": [
+              "ldap"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api"
+            ],
+            "contract": [
+              {
+                "setting": "graph_host",
+                "purpose": "Microsoft Graph endpoint",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "authority",
+                "purpose": "Entra token authority for the Graph call",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "scope",
+                "purpose": "Graph token scope",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "client_id",
+                "purpose": "Client ID of a user_assigned calling identity only",
+                "sensitivity": "not_secret",
+                "required": false
+              }
+            ]
+          },
+          {
+            "capability": "edge_routing",
+            "status": "replace",
+            "mechanism": "central_apim",
+            "from_mechanisms": [],
+            "repositories": []
+          },
+          {
+            "capability": "health_reporting",
+            "status": "replace",
+            "mechanism": "probe_endpoints",
+            "from_mechanisms": [
+              "actuator_health",
+              "pcf_port_check"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api",
+              "apm9999999-zzt-ui"
+            ]
+          },
+          {
+            "capability": "resilience",
+            "status": "retire",
+            "from_mechanisms": [],
+            "repositories": [],
+            "reason": "Only the gateway uses Hystrix, and it does not migrate."
+          },
+          {
+            "capability": "security",
+            "status": "replace",
+            "mechanism": "entra_id",
+            "from_mechanisms": [
+              "ntappsec",
+              "oes",
+              "token_auth"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "service_discovery",
+            "status": "replace",
+            "mechanism": "kubernetes_dns",
+            "from_mechanisms": [
+              "eureka_client",
+              "ribbon"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          }
+        ],
+        "deployment": {
+          "DEV": {
+            "apm9999999-zzt-api": {
+              "workloads": [
+                {
+                  "name": "apm9999999-zzt-api-system",
+                  "process_type": "web",
+                  "ports": [
+                    8080
+                  ],
+                  "probes": {
+                    "liveness": {
+                      "type": "http",
+                      "port": 8080,
+                      "path": "/actuator/health"
+                    },
+                    "readiness": {
+                      "type": "http",
+                      "port": 8080,
+                      "path": "/actuator/health"
+                    },
+                    "startup": {
+                      "type": "tcp",
+                      "port": 8080,
+                      "period_seconds": 10,
+                      "failure_threshold": 6
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "environment_mapping": {
+          "DEV": "system"
+        },
+        "environments": [
+          "DEV",
+          "UAT",
+          "PROD"
+        ],
+        "integrations": [
+          {
+            "name": "Audit service",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.19",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.audit-service"
+          },
+          {
+            "name": "Document service",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.17",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.document-service"
+          },
+          {
+            "name": "Job scheduler",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.10",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.job-scheduler"
+          },
+          {
+            "name": "Ledger service",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.18",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.ledger-service"
+          },
+          {
+            "name": "Mail relay",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.11",
+                "ports": [
+                  25
+                ]
+              }
+            },
+            "item": "integrations.mail-relay"
+          },
+          {
+            "name": "Notification service",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.14",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.notification-service"
+          },
+          {
+            "name": "OFSAA database",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.50",
+                "ports": [
+                  1521
+                ]
+              }
+            },
+            "item": "integrations.ofsaa-database"
+          },
+          {
+            "name": "Profile service",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.15",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.profile-service"
+          },
+          {
+            "name": "Reference service",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.12",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.reference-service"
+          },
+          {
+            "name": "Report service",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.13",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.report-service"
+          },
+          {
+            "name": "Workflow service",
+            "disposition": "keep",
+            "destinations": {
+              "DEV": {
+                "ip": "192.0.2.16",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.workflow-service"
+          }
+        ],
+        "regions": [
+          "centralus"
+        ],
+        "retired_config": [
+          {
+            "item": "config.apm9999999-zzt-api.eureka.client.serviceUrl.defaultZone",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-api.eureka.instance.hostname",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.base",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.encsalt",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.password",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.url",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.username",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.zzt-eureka-service",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.eureka.client.serviceUrl.defaultZone",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.ldap.base",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.ldap.url",
+            "retired_capabilities": [],
+            "consumers": []
+          }
+        ],
+        "runtime_profile": {
+          "DEV": {
+            "apm9999999-zzt-api": {
+              "instances": 1,
+              "cpu": "500m",
+              "memory": "1536M",
+              "storage": "1024M",
+              "assumptions": "Sized from the sizes declared in current_state.runtime_profile system.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use."
+            }
+          }
+        },
+        "target_platform": "ckp"
+      },
+      "fingerprint": "3112313f"
+    },
+    {
+      "name": "application.PROD.apm9999999-zzt-api",
+      "contents": {
+        "app_config_keys": [],
+        "application_repos": {
+          "apm9999999-zzt-api": {
+            "will_migrate": true,
+            "mirror_repo_url": "create",
+            "helm_values": [
+              {
+                "key": "JBP_CONFIG_OPEN_JDK_JRE",
+                "item": "config.apm9999999-zzt-api.JBP_CONFIG_OPEN_JDK_JRE",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "SPRING_PROFILES_ACTIVE",
+                "item": "config.apm9999999-zzt-api.SPRING_PROFILES_ACTIVE",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "acme.security.ssl.enabled",
+                "item": "config.apm9999999-zzt-api.acme.security.ssl.enabled",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authority",
+                "item": "config.apm9999999-zzt-api.authority",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorization.applicationId",
+                "item": "config.apm9999999-zzt-api.authorization.applicationId",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorization.url",
+                "item": "config.apm9999999-zzt-api.authorization.url",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorizationResourceMap",
+                "item": "config.apm9999999-zzt-api.authorizationResourceMap",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "config.connection.url",
+                "item": "config.apm9999999-zzt-api.config.connection.url",
+                "environments": [
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "config.connection.user",
+                "item": "config.apm9999999-zzt-api.config.connection.user",
+                "environments": [
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "config.topics",
+                "item": "config.apm9999999-zzt-api.config.topics",
+                "environments": [
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "graph_host",
+                "item": "config.apm9999999-zzt-api.graph_host",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.api.endpoint",
+                "item": "config.apm9999999-zzt-api.scheduler.api.endpoint",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.auditArchive",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.auditArchive",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.dailyLoad",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.dailyLoad",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.exportCleanup",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.exportCleanup",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.ledgerClose",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.ledgerClose",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.monthEnd",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.monthEnd",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.nightlyReport",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.nightlyReport",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.notificationSweep",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.notificationSweep",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.orderSync",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.orderSync",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.referenceRefresh",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.referenceRefresh",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.workflowRetry",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.workflowRetry",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scope",
+                "item": "config.apm9999999-zzt-api.scope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "security.oauth2.client.access-token-uri",
+                "item": "config.apm9999999-zzt-api.security.oauth2.client.access-token-uri",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "security.oauth2.client.scope",
+                "item": "config.apm9999999-zzt-api.security.oauth2.client.scope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.datasource.driver-class-name",
+                "item": "config.apm9999999-zzt-api.spring.datasource.driver-class-name",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.datasource.url",
+                "item": "config.apm9999999-zzt-api.spring.datasource.url",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.jpa.properties.hibernate.default_schema",
+                "item": "config.apm9999999-zzt-api.spring.jpa.properties.hibernate.default_schema",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.from",
+                "item": "config.apm9999999-zzt-api.spring.mail.from",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.host",
+                "item": "config.apm9999999-zzt-api.spring.mail.host",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.port",
+                "item": "config.apm9999999-zzt-api.spring.mail.port",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "system-zzt-config-uri",
+                "item": "config.apm9999999-zzt-api.system-zzt-config-uri",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.audit",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.audit",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.authorization",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.authorization",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.document",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.document",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.ledger",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.ledger",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.notification",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.notification",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.profile",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.profile",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.reference",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.reference",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.report",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.report",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.workflow",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.workflow",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.export.filePrefix",
+                "item": "config.apm9999999-zzt-api.zzt.export.filePrefix",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.adminScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.adminScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.exportScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.exportScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.homeScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.homeScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.ui.baseUrl",
+                "item": "config.apm9999999-zzt-api.zzt.ui.baseUrl",
+                "environments": [
+                  "UAT",
+                  "PROD"
+                ]
+              }
+            ]
+          }
+        },
+        "authorization": {
+          "token_contract": {
+            "token_type": "access_token",
+            "allowed_callers": [
+              "apm9999999-zzt-ui",
+              "apm9999999-zzt-api"
+            ],
+            "required_roles": [
+              "ZZT.AdminUpdate",
+              "ZZT.Home",
+              "ZZT.ViewExport"
+            ],
+            "by_environment": {
+              "PROD": {
+                "issuer": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000003/v2.0",
+                "tenant": "00000000-0000-0000-0000-000000000003"
+              }
+            }
+          },
+          "roles": [
+            "ZZT.AdminUpdate",
+            "ZZT.Home",
+            "ZZT.ViewExport"
+          ],
+          "apim_policies": [
+            "issuer",
+            "audience",
+            "tenant",
+            "allowed_callers",
+            "required_roles"
+          ]
+        },
+        "capabilities": [
+          {
+            "capability": "application_logging",
+            "status": "replace",
+            "mechanism": "console",
+            "from_mechanisms": [
+              "console"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api",
+              "apm9999999-zzt-ui"
+            ]
+          },
+          {
+            "capability": "configuration_loading",
+            "status": "replace",
+            "mechanism": "platform_config",
+            "from_mechanisms": [
+              "pcf_user_provided_service",
+              "vcap_services"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "data_access",
+            "status": "retain",
+            "from_mechanisms": [
+              "jpa"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "directory_lookup",
+            "status": "replace",
+            "mechanism": "microsoft_graph",
+            "from_mechanisms": [
+              "ldap"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api"
+            ],
+            "contract": [
+              {
+                "setting": "graph_host",
+                "purpose": "Microsoft Graph endpoint",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "authority",
+                "purpose": "Entra token authority for the Graph call",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "scope",
+                "purpose": "Graph token scope",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "client_id",
+                "purpose": "Client ID of a user_assigned calling identity only",
+                "sensitivity": "not_secret",
+                "required": false
+              }
+            ]
+          },
+          {
+            "capability": "edge_routing",
+            "status": "replace",
+            "mechanism": "central_apim",
+            "from_mechanisms": [],
+            "repositories": []
+          },
+          {
+            "capability": "health_reporting",
+            "status": "replace",
+            "mechanism": "probe_endpoints",
+            "from_mechanisms": [
+              "actuator_health",
+              "pcf_port_check"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api",
+              "apm9999999-zzt-ui"
+            ]
+          },
+          {
+            "capability": "resilience",
+            "status": "retire",
+            "from_mechanisms": [],
+            "repositories": [],
+            "reason": "Only the gateway uses Hystrix, and it does not migrate."
+          },
+          {
+            "capability": "security",
+            "status": "replace",
+            "mechanism": "entra_id",
+            "from_mechanisms": [
+              "ntappsec",
+              "oes",
+              "token_auth"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "service_discovery",
+            "status": "replace",
+            "mechanism": "kubernetes_dns",
+            "from_mechanisms": [
+              "eureka_client",
+              "ribbon"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          }
+        ],
+        "deployment": {
+          "PROD": {
+            "apm9999999-zzt-api": {
+              "workloads": [
+                {
+                  "name": "apm9999999-zzt-api-prod",
+                  "process_type": "web",
+                  "ports": [
+                    8080
+                  ],
+                  "probes": {
+                    "liveness": {
+                      "type": "http",
+                      "port": 8080,
+                      "path": "/actuator/health"
+                    },
+                    "readiness": {
+                      "type": "http",
+                      "port": 8080,
+                      "path": "/actuator/health"
+                    },
+                    "startup": {
+                      "type": "tcp",
+                      "port": 8080,
+                      "period_seconds": 10,
+                      "failure_threshold": 6
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "environment_mapping": {
+          "PROD": "prod"
+        },
+        "environments": [
+          "DEV",
+          "UAT",
+          "PROD"
+        ],
+        "integrations": [
+          {
+            "name": "Audit service",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.19",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.audit-service"
+          },
+          {
+            "name": "Document service",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.17",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.document-service"
+          },
+          {
+            "name": "Job scheduler",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.10",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.job-scheduler"
+          },
+          {
+            "name": "Ledger service",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.18",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.ledger-service"
+          },
+          {
+            "name": "Mail relay",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.11",
+                "ports": [
+                  25
+                ]
+              }
+            },
+            "item": "integrations.mail-relay"
+          },
+          {
+            "name": "Notification service",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.14",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.notification-service"
+          },
+          {
+            "name": "OFSAA database",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.50",
+                "ports": [
+                  1521
+                ]
+              }
+            },
+            "item": "integrations.ofsaa-database"
+          },
+          {
+            "name": "Profile service",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.15",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.profile-service"
+          },
+          {
+            "name": "Reference service",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.12",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.reference-service"
+          },
+          {
+            "name": "Report service",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.13",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.report-service"
+          },
+          {
+            "name": "Workflow service",
+            "disposition": "keep",
+            "destinations": {
+              "PROD": {
+                "ip": "203.0.113.16",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.workflow-service"
+          }
+        ],
+        "regions": [
+          "centralus"
+        ],
+        "retired_config": [
+          {
+            "item": "config.apm9999999-zzt-api.eureka.client.serviceUrl.defaultZone",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-api.eureka.instance.hostname",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.base",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.encsalt",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.password",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.url",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.username",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.zzt-eureka-service",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.eureka.client.serviceUrl.defaultZone",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.ldap.base",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.ldap.url",
+            "retired_capabilities": [],
+            "consumers": []
+          }
+        ],
+        "runtime_profile": {
+          "PROD": {
+            "apm9999999-zzt-api": {
+              "instances": 3,
+              "cpu": "500m",
+              "memory": "2G",
+              "storage": "1024M",
+              "assumptions": "Sized from the sizes declared in current_state.runtime_profile prod.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use."
+            }
+          }
+        },
+        "target_platform": "ckp"
+      },
+      "fingerprint": "d7a691b6"
+    },
+    {
+      "name": "application.UAT.apm9999999-zzt-api",
+      "contents": {
+        "app_config_keys": [],
+        "application_repos": {
+          "apm9999999-zzt-api": {
+            "will_migrate": true,
+            "mirror_repo_url": "create",
+            "helm_values": [
+              {
+                "key": "JBP_CONFIG_OPEN_JDK_JRE",
+                "item": "config.apm9999999-zzt-api.JBP_CONFIG_OPEN_JDK_JRE",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "SPRING_PROFILES_ACTIVE",
+                "item": "config.apm9999999-zzt-api.SPRING_PROFILES_ACTIVE",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "acme.security.ssl.enabled",
+                "item": "config.apm9999999-zzt-api.acme.security.ssl.enabled",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authority",
+                "item": "config.apm9999999-zzt-api.authority",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorization.applicationId",
+                "item": "config.apm9999999-zzt-api.authorization.applicationId",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorization.url",
+                "item": "config.apm9999999-zzt-api.authorization.url",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "authorizationResourceMap",
+                "item": "config.apm9999999-zzt-api.authorizationResourceMap",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "config.connection.url",
+                "item": "config.apm9999999-zzt-api.config.connection.url",
+                "environments": [
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "config.connection.user",
+                "item": "config.apm9999999-zzt-api.config.connection.user",
+                "environments": [
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "config.topics",
+                "item": "config.apm9999999-zzt-api.config.topics",
+                "environments": [
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "graph_host",
+                "item": "config.apm9999999-zzt-api.graph_host",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.api.endpoint",
+                "item": "config.apm9999999-zzt-api.scheduler.api.endpoint",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.auditArchive",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.auditArchive",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.dailyLoad",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.dailyLoad",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.exportCleanup",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.exportCleanup",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.ledgerClose",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.ledgerClose",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.monthEnd",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.monthEnd",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.nightlyReport",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.nightlyReport",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.notificationSweep",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.notificationSweep",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.orderSync",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.orderSync",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.referenceRefresh",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.referenceRefresh",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scheduler.jobs.workflowRetry",
+                "item": "config.apm9999999-zzt-api.scheduler.jobs.workflowRetry",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "scope",
+                "item": "config.apm9999999-zzt-api.scope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "security.oauth2.client.access-token-uri",
+                "item": "config.apm9999999-zzt-api.security.oauth2.client.access-token-uri",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "security.oauth2.client.scope",
+                "item": "config.apm9999999-zzt-api.security.oauth2.client.scope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.datasource.driver-class-name",
+                "item": "config.apm9999999-zzt-api.spring.datasource.driver-class-name",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.datasource.url",
+                "item": "config.apm9999999-zzt-api.spring.datasource.url",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.jpa.properties.hibernate.default_schema",
+                "item": "config.apm9999999-zzt-api.spring.jpa.properties.hibernate.default_schema",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.from",
+                "item": "config.apm9999999-zzt-api.spring.mail.from",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.host",
+                "item": "config.apm9999999-zzt-api.spring.mail.host",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "spring.mail.port",
+                "item": "config.apm9999999-zzt-api.spring.mail.port",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "system-zzt-config-uri",
+                "item": "config.apm9999999-zzt-api.system-zzt-config-uri",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.audit",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.audit",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.authorization",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.authorization",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.document",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.document",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.ledger",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.ledger",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.notification",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.notification",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.profile",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.profile",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.reference",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.reference",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.report",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.report",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.workflow",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.workflow",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.export.filePrefix",
+                "item": "config.apm9999999-zzt-api.zzt.export.filePrefix",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.adminScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.adminScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.exportScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.exportScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.security.homeScope",
+                "item": "config.apm9999999-zzt-api.zzt.security.homeScope",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.ui.baseUrl",
+                "item": "config.apm9999999-zzt-api.zzt.ui.baseUrl",
+                "environments": [
+                  "UAT",
+                  "PROD"
+                ]
+              }
+            ]
+          }
+        },
+        "authorization": {
+          "token_contract": {
+            "token_type": "access_token",
+            "allowed_callers": [
+              "apm9999999-zzt-ui",
+              "apm9999999-zzt-api"
+            ],
+            "required_roles": [
+              "ZZT.AdminUpdate",
+              "ZZT.Home",
+              "ZZT.ViewExport"
+            ],
+            "by_environment": {
+              "UAT": {
+                "issuer": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000002/v2.0",
+                "tenant": "00000000-0000-0000-0000-000000000002"
+              }
+            }
+          },
+          "roles": [
+            "ZZT.AdminUpdate",
+            "ZZT.Home",
+            "ZZT.ViewExport"
+          ],
+          "apim_policies": [
+            "issuer",
+            "audience",
+            "tenant",
+            "allowed_callers",
+            "required_roles"
+          ]
+        },
+        "capabilities": [
+          {
+            "capability": "application_logging",
+            "status": "replace",
+            "mechanism": "console",
+            "from_mechanisms": [
+              "console"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api",
+              "apm9999999-zzt-ui"
+            ]
+          },
+          {
+            "capability": "configuration_loading",
+            "status": "replace",
+            "mechanism": "platform_config",
+            "from_mechanisms": [
+              "pcf_user_provided_service",
+              "vcap_services"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "data_access",
+            "status": "retain",
+            "from_mechanisms": [
+              "jpa"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "directory_lookup",
+            "status": "replace",
+            "mechanism": "microsoft_graph",
+            "from_mechanisms": [
+              "ldap"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api"
+            ],
+            "contract": [
+              {
+                "setting": "graph_host",
+                "purpose": "Microsoft Graph endpoint",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "authority",
+                "purpose": "Entra token authority for the Graph call",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "scope",
+                "purpose": "Graph token scope",
+                "sensitivity": "not_secret",
+                "required": true
+              },
+              {
+                "setting": "client_id",
+                "purpose": "Client ID of a user_assigned calling identity only",
+                "sensitivity": "not_secret",
+                "required": false
+              }
+            ]
+          },
+          {
+            "capability": "edge_routing",
+            "status": "replace",
+            "mechanism": "central_apim",
+            "from_mechanisms": [],
+            "repositories": []
+          },
+          {
+            "capability": "health_reporting",
+            "status": "replace",
+            "mechanism": "probe_endpoints",
+            "from_mechanisms": [
+              "actuator_health",
+              "pcf_port_check"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api",
+              "apm9999999-zzt-ui"
+            ]
+          },
+          {
+            "capability": "resilience",
+            "status": "retire",
+            "from_mechanisms": [],
+            "repositories": [],
+            "reason": "Only the gateway uses Hystrix, and it does not migrate."
+          },
+          {
+            "capability": "security",
+            "status": "replace",
+            "mechanism": "entra_id",
+            "from_mechanisms": [
+              "ntappsec",
+              "oes",
+              "token_auth"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          },
+          {
+            "capability": "service_discovery",
+            "status": "replace",
+            "mechanism": "kubernetes_dns",
+            "from_mechanisms": [
+              "eureka_client",
+              "ribbon"
+            ],
+            "repositories": [
+              "apm9999999-zzt-api",
+              "apm9999999-zzt-facade-api"
+            ]
+          }
+        ],
+        "deployment": {
+          "UAT": {
+            "apm9999999-zzt-api": {
+              "workloads": [
+                {
+                  "name": "apm9999999-zzt-api-uat",
+                  "process_type": "web",
+                  "ports": [
+                    8080
+                  ],
+                  "probes": {
+                    "liveness": {
+                      "type": "http",
+                      "port": 8080,
+                      "path": "/actuator/health"
+                    },
+                    "readiness": {
+                      "type": "http",
+                      "port": 8080,
+                      "path": "/actuator/health"
+                    },
+                    "startup": {
+                      "type": "tcp",
+                      "port": 8080,
+                      "period_seconds": 10,
+                      "failure_threshold": 6
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "environment_mapping": {
+          "UAT": "uat"
+        },
+        "environments": [
+          "DEV",
+          "UAT",
+          "PROD"
+        ],
+        "integrations": [
+          {
+            "name": "Audit service",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.19",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.audit-service"
+          },
+          {
+            "name": "Document service",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.17",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.document-service"
+          },
+          {
+            "name": "Job scheduler",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.10",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.job-scheduler"
+          },
+          {
+            "name": "Ledger service",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.18",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.ledger-service"
+          },
+          {
+            "name": "Mail relay",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.11",
+                "ports": [
+                  25
+                ]
+              }
+            },
+            "item": "integrations.mail-relay"
+          },
+          {
+            "name": "Notification service",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.14",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.notification-service"
+          },
+          {
+            "name": "OFSAA database",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.50",
+                "ports": [
+                  1521
+                ]
+              }
+            },
+            "item": "integrations.ofsaa-database"
+          },
+          {
+            "name": "Profile service",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.15",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.profile-service"
+          },
+          {
+            "name": "Reference service",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.12",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.reference-service"
+          },
+          {
+            "name": "Report service",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.13",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.report-service"
+          },
+          {
+            "name": "Workflow service",
+            "disposition": "keep",
+            "destinations": {
+              "UAT": {
+                "ip": "198.51.100.16",
+                "ports": [
+                  443
+                ]
+              }
+            },
+            "item": "integrations.workflow-service"
+          }
+        ],
+        "regions": [
+          "centralus"
+        ],
+        "retired_config": [
+          {
+            "item": "config.apm9999999-zzt-api.eureka.client.serviceUrl.defaultZone",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-api.eureka.instance.hostname",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.base",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.encsalt",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.password",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.url",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.ldap.username",
+            "retired_capabilities": [],
+            "consumers": [
+              {
+                "file": "src/main/java/com/acme/zzt/utils/DirectoryLookup.java",
+                "capability": "directory_lookup"
+              }
+            ]
+          },
+          {
+            "item": "config.apm9999999-zzt-api.zzt-eureka-service",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.eureka.client.serviceUrl.defaultZone",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.ldap.base",
+            "retired_capabilities": [],
+            "consumers": []
+          },
+          {
+            "item": "config.apm9999999-zzt-facade-api.ldap.url",
+            "retired_capabilities": [],
+            "consumers": []
+          }
+        ],
+        "runtime_profile": {
+          "UAT": {
+            "apm9999999-zzt-api": {
+              "instances": 1,
+              "cpu": "500m",
+              "memory": "1536M",
+              "storage": "1024M",
+              "assumptions": "Sized from the sizes declared in current_state.runtime_profile uat.apm9999999-zzt-api. Actual use was not measured. storage is Cloud Foundry's default disk quota. No CPU is declared, so cpu is a default guess to compare with measured use."
+            }
+          }
+        },
+        "target_platform": "ckp"
+      },
+      "fingerprint": "1aa51bde"
+    }
+  ],
+  "executor": {
+    "skill": "transformations/mirror_repo.md"
+  },
+  "responsible": "bsc_team"
+}
