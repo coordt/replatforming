@@ -215,7 +215,8 @@ A Decision's status is also derived, never stored:
 
 A Decision with no items is `made` only when every investigation (ADR 0023) and every node it requires is `complete`.
 Until then there is nothing to answer: its node is `waiting_on_inputs`, so it gets no ticket,
-and each `target_state` list it feeds is `pending_decision`, even when another Decision that feeds the list has answers.
+and each `target_state` list it feeds
+(and `workload_identity`) is `pending_decision`, even when another Decision that feeds it has answers.
 
 The Decision's node is in the plan while it is `proposed` and `complete` when it is `made`.
 Ariad opens and closes its ticket (see [Creating tickets](flow-planning.md#creating-tickets)).

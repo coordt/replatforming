@@ -414,7 +414,7 @@ class _Builder:
         envs = self.doc.get("environments")
         if not isinstance(envs, list):
             return
-        if self._settled("graph_access"):
+        if self._settled("graph_access") and "graph_access" not in self.unfilled:
             access = next(iter(self._decided("graph_access").values()), None)
             self.doc["workload_identity"] = (
                 {e: {"type": access["calling_identity"]["type"], "permissions": access["permissions"]} for e in envs}

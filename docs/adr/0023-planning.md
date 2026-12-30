@@ -98,8 +98,8 @@ and is `withdrawn` when it is `obsolete`.
 A `proposed` Decision's node is `planned`, or `waiting_on_inputs` while an edge can't be settled.
 
 A Decision with no items is `made` only when every investigation and every node it requires is `complete`.
-Until then it is `proposed`, its node is `waiting_on_inputs`, so it gets no ticket,
-and each target state list it feeds is `pending_decision`.
+Until then it is `proposed`, its node is `waiting_on_inputs`, so it gets no ticket, and each target state list it feeds
+(and `workload_identity`) is `pending_decision`.
 An empty list would say "none" about something nobody has looked at.
 
 ## Readiness checks

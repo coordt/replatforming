@@ -1060,3 +1060,10 @@ def test_the_gate_says_what_an_empty_decision_waits_on(tmp_path):
     root, _ = no_integrations(tmp_path, investigated(check))
     result = invoke(root, "gate", "tst")
     assert "integrations: no items yet; waiting on capability_messaging" in result.output
+
+
+def test_workload_identity_is_pending_while_graph_access_is_empty_and_waiting(tmp_path):
+    """`{}` would say no identity is needed, before anyone has looked."""
+    check = next(c.id for c in CATALOGS.checks if c.task == "capability_security")
+    _, ts = no_integrations(tmp_path, investigated(check))
+    assert ts["workload_identity"] == "pending_decision"
