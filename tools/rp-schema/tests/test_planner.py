@@ -864,8 +864,32 @@ class TestOrdering:
         )
 
         assert edges(p, "helm(DEV, repo1)") == {("mirror(repo1)", "same_repository", None)}
-        assert edges(p, "helm(UAT, repo1)") == {("helm(DEV, repo1)", "same_repository", None)}
-        assert edges(p, "upgrade(repo1)") == {("helm(UAT, repo1)", "same_repository", None)}
+        assert edges(p, "helm(UAT, repo1)") == {
+            ("mirror(repo1)", "same_repository", None),
+            ("helm(DEV, repo1)", "same_repository", None),
+        }
+        assert edges(p, "upgrade(repo1)") == {
+            (name, "same_repository", None) for name in ("mirror(repo1)", "helm(DEV, repo1)", "helm(UAT, repo1)")
+        }
+
+    def test_complete_link_does_not_release_the_links_after_it(self):
+        """A task waits for every earlier link, so a complete one in between hides none of them."""
+        app = {"scope": "repository", "changes_repository": "application"}
+
+        p = run(
+            {"mirror": task(**app), "java": task(**app), "deps": task(**app)},
+            results={
+                "chk_mirror": {"repo1": {"status": "not_started"}},
+                "chk_java": {"repo1": {"status": "not_needed"}},
+                "chk_deps": {"repo1": {"status": "not_started"}},
+            },
+        )
+
+        assert node(p, "java(repo1)").status == "complete"
+        assert edges(p, "deps(repo1)") == {
+            ("mirror(repo1)", "same_repository", None),
+            ("java(repo1)", "same_repository", None),
+        }
 
     def test_infrastructure_transformation_chain(self):
         """Transformations of any scope that change the infrastructure repository share one chain."""
@@ -874,7 +898,10 @@ class TestOrdering:
         p = run({"scaffold": task(**infra), "secrets": task(scope="environment", **infra)})
 
         assert edges(p, "secrets(DEV)") == {("scaffold", "same_repository", None)}
-        assert edges(p, "secrets(UAT)") == {("secrets(DEV)", "same_repository", None)}
+        assert edges(p, "secrets(UAT)") == {
+            ("scaffold", "same_repository", None),
+            ("secrets(DEV)", "same_repository", None),
+        }
 
     def test_chain_against_requires_is_a_cycle(self):
         """A transformation that requires a later one on the same repository is a catalog cycle."""

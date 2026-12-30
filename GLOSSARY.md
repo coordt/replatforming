@@ -310,7 +310,8 @@ _Avoid_: Rework, reopen
 
 **Transformation chain**: The total order the planner generates over the triggered transformations
 that change one repository, application or infrastructure: `reference/tasks.yaml` order, then environment order.
-Its edges have kind `same_repository`, so one repository's transformations run one at a time.
+Each transformation has an edge of kind `same_repository` to every earlier one,
+so one repository's transformations run one at a time.
 _Avoid_: Same-repository chain, transformation DAG
 
 **Orchestrator**: The system that runs the plan's work and keeps its tickets, such as Ariad.

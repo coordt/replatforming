@@ -170,6 +170,8 @@ The planner also generates edges that no `requires` declares:
 - **`same_repository`:** each repository that transformations change gets one **transformation chain**.
   The chain is a total order over the triggered transformations that change that repository:
   `reference/tasks.yaml` order first, then `target_state.environments` order for the nodes of a single task.
+  Each node gets an edge to every earlier node in its chain, not only the one before it,
+  because a `complete` link satisfies only itself and would otherwise release the links after it.
   `mirror_repo` is the first application-changing task in `tasks.yaml`, so it heads its repository's chain.
   A transformation without `changes_repository` isn't chained.
   Different repositories run in parallel.

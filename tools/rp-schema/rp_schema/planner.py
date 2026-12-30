@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 from functools import cache
-from itertools import pairwise, product
+from itertools import combinations, product
 from typing import TYPE_CHECKING, Any, NamedTuple, get_args, get_origin
 
 import yaml
@@ -582,7 +582,7 @@ class _Planner:
                     raise PlanError(f"{key[0]}: changes_repository application needs a repository scope")
                 chains.setdefault(chain, []).append(key)
         for chain in chains.values():
-            for prev, cur in pairwise(chain):
+            for prev, cur in combinations(chain, 2):  # every earlier link: a complete one satisfies only itself
                 self.nodes[cur].add((prev, "same_repository", None))
 
     # --- status ---

@@ -189,6 +189,8 @@ It is a total order, not a DAG: two transformations on one repository at once wo
   then by `target_state.environments` order for the nodes of one task,
   such as `helm_values(DEV, repo1)` before `helm_values(UAT, repo1)`.
   Its edges have kind `same_repository`.
+- Each node has an edge to every earlier node in its chain, not only the one before it.
+  A `complete` link would otherwise release the links after it while an earlier one is still incomplete.
 - `mirror_repo` is the first application-changing task in `tasks.yaml`, so it heads its repository's chain.
   An existing mirror is a `complete` node, so the chain never points at a missing node.
 - The chain is keyed on the repository changed, not on scope,

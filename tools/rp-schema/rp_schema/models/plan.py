@@ -60,7 +60,8 @@ class Edge(Model):
             "What produced the edge. `requires` is a `requires` declared in `reference/tasks.yaml`, "
             "or a decision task's declared or derived `requires`; "
             "`environments_in_order` is the task's node for the previous environment; `same_repository` is the "
-            "previous transformation in a transformation chain; `follow_up` is a follow-up waiting on its "
+            "an earlier transformation in a transformation chain, one edge for each; "
+            "`follow_up` is a follow-up waiting on its "
             "predecessor."
         )
     )
