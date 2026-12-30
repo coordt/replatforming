@@ -329,7 +329,7 @@ class TestExtractFailures:
         state = (tla / "current_state.yaml").read_text()
         (tla / "current_state.yaml").unlink()
         put(root, "tla_info.yaml", yaml.safe_dump(TLA_INFO))
-        put(root, CAP, REPORT.replace("  repo2: {applicability: absent}\n", "  repo2: {applicability: absent}\n"))
+        put(root, CAP, REPORT)
 
         result = run(root, *args)
 

@@ -146,18 +146,18 @@ def build(
     catalogs: Catalogs,
     reference: Path,
     report: list[dict],
-    empty: dict[str, list[str]],
+    unfilled_now: dict[str, list[str]],
 ) -> TargetState:
     """The target state for these inputs, with `meta.fingerprints`. PlanError when the result is invalid.
 
     `report` is the Lineage map report's rows for `reference` (`lineage_report(...)["rows"]`);
-    `empty` is what `unfilled` returns for these decisions.
+    `unfilled_now` is what `unfilled` returns for these decisions.
     """
     status = {
-        did: decision_status(did, decisions[did], dt, waits=empty.get(did))[0]
+        did: decision_status(did, decisions[did], dt, waits=unfilled_now.get(did))[0]
         for did, dt in catalogs.decision_types.items()
     }
-    builder = _Builder(info, current, decisions, catalogs, reference, empty)
+    builder = _Builder(info, current, decisions, catalogs, reference, unfilled_now)
     rows = {r.path: r for r in walk(TargetState).rows}
     proposed = {did for did, s in status.items() if s == "proposed"}
     waits = {r["path"]: {w["decision"] for w in r["waits"]} & proposed for r in report}
@@ -172,8 +172,8 @@ def build(
     builder.config_lists()
     builder.identity()
     builder.flows()
-    for name, value in builder.doc.items():  # a list an empty, waiting Decision feeds isn't "none"
-        if isinstance(value, list) and any(name in _feeds(catalogs.decision_types[did]) for did in empty):
+    for name, value in builder.doc.items():  # a list an unfilled Decision feeds isn't "none"
+        if isinstance(value, list) and any(name in _feeds(catalogs.decision_types[did]) for did in unfilled_now):
             builder.doc[name] = PENDING
     _fill_gaps(builder.doc, rows, waits, proposed, catalogs, info)
     try:
@@ -212,9 +212,9 @@ class _Builder:
         decisions: dict[str, DecisionFile],
         catalogs: Catalogs,
         reference: Path,
-        empty: dict[str, list[str]],
+        unfilled_now: dict[str, list[str]],
     ) -> None:
-        self.empty = empty
+        self.unfilled = unfilled_now
         self.info = info.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.current = current.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.dtypes = catalogs.decision_types
@@ -381,7 +381,7 @@ class _Builder:
         All `pending_decision` while any config item is open or stale.
         ponytail: a secret shared by repositories takes the first item's `delivery`; the catalog check flags a clash.
         """
-        if not self._settled("config") or "config" in self.empty:
+        if not self._settled("config") or "config" in self.unfilled:
             for v in self.doc.get("application_repos", {}).values():
                 if isinstance(v, dict) and v.get("will_migrate") is True:
                     v["helm_values"] = PENDING

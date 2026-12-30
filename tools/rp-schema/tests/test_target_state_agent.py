@@ -570,9 +570,9 @@ class TestWriteFailures:
         ],
     )
     def test_malformed_input_fails_naming_the_file_and_writes_nothing(self, tmp_path, name, text):
+        """A missing, null, scalar, non-mapping, unparsable or invalid input names itself; nothing is written."""
         if text is None and name in ("current_state.yaml", "readiness.yaml"):
             pytest.skip("not built yet at intake (#260)")
-        """A missing, null, scalar, non-mapping, unparsable or invalid input names itself; nothing is written."""
         if text is None and name.startswith("decisions/"):
             pytest.skip("a missing decision file is a first run, covered above")
         root = tla_repo(tmp_path, config=opened())
