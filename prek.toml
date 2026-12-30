@@ -3,8 +3,8 @@
 
 ci = { autofix_prs = false }
 default_language_version = { python = "python3.14" }
-# vendored skill (skills-lock.json); frozen walkthrough files (#258)
-exclude = "^(\\.claude/skills/ia-test-audit|docs/walkthrough/zzt)/"
+# vendored skill (skills-lock.json); frozen walkthrough files (#258); investigation reports kept as they were found
+exclude = "^(\\.claude/skills/ia-test-audit|docs/walkthrough/zzt|tools/zzt-simulation/reports-as-found)/"
 
 [[repos]]
 repo = "https://github.com/astral-sh/ruff-pre-commit"
