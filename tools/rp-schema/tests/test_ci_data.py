@@ -93,6 +93,8 @@ def test_a_tla_that_has_just_started_passes(root: Path, rel: str, text: str):
         param("evidence/readiness/nope.yaml", "{}\n", id="unknown-check"),
         param(FINDING, "observed_at: 2026-02-30\n", id="impossible-date"),
         param(TASK, "client_id: !!bool x\n", id="bad-yaml-tag"),
+        param(TASK, "client_id: !!int ''\n", id="empty-int"),
+        param(TASK, "client_id: !!timestamp x\n", id="bad-timestamp"),
     ],
 )
 def test_malformed_evidence_fails_check_naming_the_file(root: Path, rel: str, text: str):

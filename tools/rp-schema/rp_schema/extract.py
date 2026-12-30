@@ -79,7 +79,8 @@ def _sources(doc: Any) -> dict[str, str]:
 def _yaml(rel: str, text: str) -> YamlValue:
     try:
         return yaml.safe_load(text)
-    except yaml.YAMLError as e:
+    # PyYAML also raises these bare, for a scalar that does not fit its tag or an impossible date.
+    except (yaml.YAMLError, ValueError, KeyError, IndexError, AttributeError) as e:
         raise ExtractError([f"{rel}: not valid YAML: {e}"]) from e
 
 
