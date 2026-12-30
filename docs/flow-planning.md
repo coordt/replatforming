@@ -474,8 +474,6 @@ This is the only list of what the docs describe that does not exist yet:
   for verification ([#191](https://github.com/coordt/replatforming/issues/191));
 - the worked-example diagram in the [flow overview](flow-overview.md)
   ([#192](https://github.com/coordt/replatforming/issues/192));
-- the `transformations` lists in `reference/capabilities.yaml`,
-  which are empty ([#187](https://github.com/coordt/replatforming/issues/187));
 - the transformation skills listed below,
   which the task catalog names ([#188](https://github.com/coordt/replatforming/issues/188)).
 
