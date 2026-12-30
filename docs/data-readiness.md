@@ -91,19 +91,6 @@ Extraction copies `status`, `detail` and `ticket` into the [`CheckResult`](#chec
 
 A later finding replaces the file, and Git keeps the earlier one.
 
-### A missing finding
-
-A check with no finding has no result, which planning reads as `unknown`.
-For some checks the only source is the task's own ticket, so before the ticket exists there is nothing to look up.
-The catalog marks them with `missing_finding: not_started`, and `rp-schema extract` gives that result,
-so the node is `planned` and gets its ticket: `data_store_move`, `data_store_connectivity_ckp`,
-`data_store_connectivity_aca`, `app_verified_ckp` and `app_verified_aca`.
-
-A finding always wins.
-After the ticket's work passes, a person writes one with `done`.
-A marked check that isn't needed, such as database connectivity for a repository with no database,
-still needs a `not_needed` finding, or Ariad opens a ticket for it.
-
 Who writes a finding depends on the check's `performer`:
 
 - `agent`: the readiness check agent,
@@ -129,6 +116,19 @@ On stderr it names what an open decision leaves out, and findings that answer no
 
 `rp-schema extract <tla>` rebuilds `readiness.yaml` from every finding on each run.
 A finding for an environment or repository the target state doesn't have gives no result until it does.
+
+### A missing finding
+
+A check with no finding has no result, which planning reads as `unknown`.
+For some checks the only source is the task's own ticket, so before the ticket exists there is nothing to look up.
+The catalog marks them with `missing_finding: not_started`, and `rp-schema extract` gives that result,
+so the node is `planned` and gets its ticket: `data_store_move`, `data_store_connectivity_ckp`,
+`data_store_connectivity_aca`, `app_verified_ckp` and `app_verified_aca`.
+
+A finding always wins.
+After the ticket's work passes, a person writes one with `done`.
+A marked check that isn't needed, such as database connectivity for a repository with no database,
+still needs a `not_needed` finding, or Ariad opens a ticket for it.
 
 ## Readiness check catalog
 
@@ -165,8 +165,8 @@ Each catalog entry has:
 
 The catalog is not pinned.
 Adding a check means adding a catalog entry,
-and existing `readiness.yaml` files then fail the gate on the next run until the new check is investigated,
-unless it has a [missing finding default](#a-missing-finding).
+and existing `readiness.yaml` files then fail the gate on the next run until the new check is investigated.
+A check with a [missing finding default](#a-missing-finding) needs only `rp-schema extract` to run again.
 This may reopen the affected layers.
 
 ### Infrastructure and registration checks
