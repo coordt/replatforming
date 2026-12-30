@@ -54,6 +54,8 @@ It maps evidence paths with a fixed format to one slice of one output each:
 
 - `evidence/capability-<id>.md`: the `current_state` capabilities entries for that capability,
   copied from the report's trailing YAML block (see [Capability evidence](flow-discovery.md#capability-evidence)).
+  While `current_state.yaml` doesn't exist, the reports stay pending:
+  the run still succeeds and writes `readiness.yaml`, and a later run picks them up.
 - `evidence/tasks/<task_id>/<environment>.yaml`: `task_results/<task_id>.yaml` `environments[<environment>]`
   (see [How results are populated](data-task-results.md#how-results-are-populated)).
 - `evidence/readiness/`: the check's result in `readiness.yaml`
@@ -69,6 +71,11 @@ run `rp-schema migrate` first and commit the migration separately ([ADR 0020](ad
 
 **The target-state agent** suggests answers for decision items and computes the target state.
 It never answers an item: only humans decide.
+It starts at TLA intake: a missing `current_state.yaml` reads as one with no records,
+and a missing `readiness.yaml` as one with no results.
+It writes neither.
+Until the investigations are complete, a Decision with no items isn't `made`
+(see [Decision status](data-decisions.md#decision-status)).
 It runs on commits that touch the three data files above, `task_results/`, `decisions/`, or `../reference`.
 It writes the `suggestions` in each decision file and writes `target_state.yaml`.
 Its own commits carry `[skip agents]`, because it writes to paths it watches.

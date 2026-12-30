@@ -276,16 +276,23 @@ class _Run:
             else:
                 meta["sources"] = dict(sorted(meta["sources"].items()))
 
-    def apply(self, rel: str, text: str | None) -> None:
-        """Rebuild the slice `rel` owns from its content, or remove it when `text` is None."""
+    def apply(self, rel: str, text: str | None) -> bool:
+        """Rebuild the slice `rel` owns from its content, or remove it when `text` is None.
+
+        False when `rel` is left pending: a capability report while `current_state.yaml` isn't built yet.
+        """
         if cap_match := CAPABILITY.fullmatch(rel):
-            if self.state not in self.out:
-                raise ExtractError([f"{rel}: current_state.yaml is missing; run inventory extraction first"])
             cap, entries = cap_match.group(1).replace("-", "_"), {}
             if text is not None:
                 cap, entries = _capability_report(rel, text, self.catalog)
+            if self.state not in self.out:
+                return False
             _apply_capability(self.out[self.state], rel, cap, entries, self.catalog)
-            return
+            return True
+        self._apply_task(rel, text)
+        return True
+
+    def _apply_task(self, rel: str, text: str | None) -> None:
         task_match = TASK.fullmatch(rel)
         assert task_match, rel  # callers pass matching paths
         task_id, env = task_match.groups()
@@ -474,11 +481,12 @@ def extract(tla: Path, catalog_file: Path, files: Sequence[str] = (), *, everyth
     for rel in [*todo, *gone]:
         text = (tla / rel).read_text(encoding="utf-8") if rel in disk else None
         try:
-            run.apply(rel, text)
+            applied = run.apply(rel, text)
         except ExtractError as e:
             problems.extend(e.problems)
         else:
-            run.record(rel, disk.get(rel))
+            if applied:
+                run.record(rel, disk.get(rel))
     try:
         _rebuild_readiness(run, catalog_file.parent)
     except ExtractError as e:

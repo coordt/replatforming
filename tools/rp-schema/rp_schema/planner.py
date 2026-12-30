@@ -212,13 +212,16 @@ def suggestion_envelope(iid: str) -> set[str]:
     return {"raised_by", "reason"} if judgment_fields(iid) else {"raised_by"}
 
 
-def decision_status(did: str, d: DecisionFile, dtype: dict, target: dict | None = None) -> tuple[str, dict[str, dict]]:
+def decision_status(
+    did: str, d: DecisionFile, dtype: dict, target: dict | None = None, waits: list[str] | None = None
+) -> tuple[str, dict[str, dict]]:
     """The Decision's status (`proposed`, `made`, `obsolete`) and its decided items' fields.
 
     This is the one definition of "passes" the phase gate uses. Raises PlanError, one line per failure,
     when a suggestion or a decided answer violates its decision type's catalog `schema` (JSON Schema 2020-12).
     A suggestion may leave fields absent. A failing catalog check (`checks.py`) makes the Decision `proposed`;
-    `target` is the dumped target state those checks read.
+    `target` is the dumped target state those checks read. `waits` is what an empty Decision still waits on
+    (`unfilled`): while it has any, it is `proposed`.
 
     ponytail: a catalog check with no function yet does not block `made`; the gate reports it as `unimplemented`.
     """
@@ -231,9 +234,67 @@ def decision_status(did: str, d: DecisionFile, dtype: dict, target: dict | None 
     }
     _validate_items(did, suggested, decided, dtype.get("schema"))
     statuses = set(items.values())
-    if {"open", "stale"} & statuses or run_checks(dtype, decided, target or {})[0]:
+    if waits or {"open", "stale"} & statuses or run_checks(dtype, decided, target or {})[0]:
         return "proposed", decided
     return ("obsolete" if statuses == {"obsolete"} else "made"), decided
+
+
+def _decision_requires(dtype: dict) -> tuple[list[str], list[str]]:
+    """(required ids, ids only `data:` conditions name) of a decision type."""
+    decided, listed = when_requires(dtype)
+    reqs = rs if isinstance(rs := dtype.get("requires"), list) else []
+    strict = list(dict.fromkeys(decided + [r for r in reqs if isinstance(r, str)]))
+    return strict, [r for r in dict.fromkeys(listed) if r not in strict]
+
+
+def _all_done(result: Any) -> bool:
+    """Is this check result, or every one in this map by environment or repository, done?"""
+    if isinstance(result, dict):
+        return bool(result) and all(map(_all_done, result.values()))
+    return isinstance(result, CheckResult) and result.status in DONE
+
+
+def _investigations(catalog: TaskCatalog) -> list[str]:
+    """The task ids of the investigations: agent tasks that only read (ADR 0023)."""
+    return [tid for tid, t in catalog.tasks.items() if (t.executor.skill or "").startswith("investigation/")]
+
+
+def unfilled(
+    decisions: dict[str, DecisionFile], readiness: Readiness, catalogs: Catalogs, target: dict | None = None
+) -> dict[str, list[str]]:
+    """Each Decision with no items that isn't `made` yet, with the incomplete task and Decision ids it waits on.
+
+    It is `made` only once every investigation and everything it requires is complete (ADR 0023).
+    ponytail: a required task with an environment or repository scope is judged on its recorded results only;
+    no decision type requires one.
+    """
+
+    def done(tid: str) -> bool:
+        return all(_all_done(readiness.checks.get(c.id)) for c in catalogs.checks if c.task == tid)
+
+    investigations = [t for t in _investigations(catalogs.tasks) if not done(t)]
+    out: dict[str, list[str]] = {}
+    seen: set[str] = set()
+
+    def blocks(r: str) -> bool:
+        """Is required id `r` incomplete? An obsolete Decision has no node, so it isn't."""
+        if r not in catalogs.decision_types or r not in decisions:
+            return r in catalogs.tasks.tasks and not done(r)
+        visit(r)
+        return decision_status(r, decisions[r], catalogs.decision_types[r], target, out.get(r))[0] == "proposed"
+
+    def visit(did: str) -> None:
+        d = decisions.get(did)
+        if did in seen or d is None or d.suggestions or d.answers:
+            return
+        seen.add(did)
+        strict, listed = _decision_requires(catalogs.decision_types[did])
+        if waits := dict.fromkeys(investigations + [r for r in strict + listed if r != did and blocks(r)]):
+            out[did] = list(waits)
+
+    for did in catalogs.decision_types:
+        visit(did)
+    return out
 
 
 def item_statuses(d: DecisionFile) -> dict[str, str]:
@@ -328,8 +389,10 @@ class _Planner:
         missing = sorted(self.dtypes.keys() - data.decisions.keys())
         if missing:
             raise PlanError(f"no Decision for decision type(s) {', '.join(missing)}")
+        self.unfilled = unfilled(data.decisions, data.readiness, catalogs, self.dump)
         self.decisions = {
-            did: decision_status(did, data.decisions[did], dt, self.dump) for did, dt in self.dtypes.items()
+            did: decision_status(did, data.decisions[did], dt, self.dump, self.unfilled.get(did))
+            for did, dt in self.dtypes.items()
         }
         envs = data.target.environments
         self.envs: list[str] | None = envs if isinstance(envs, list) else None
@@ -440,12 +503,8 @@ class _Planner:
                 else:
                     out.append((r, None, False) if isinstance(r, str) else (r.task, r.when, False))
             return out
-        d = self.dtypes[tid]
-        decided, listed = when_requires(d)
-        reqs = rs if isinstance(rs := d.get("requires"), list) else []
-        strict = decided + [r for r in reqs if isinstance(r, str)]
-        selected = dict.fromkeys(strict + listed, True) | dict.fromkeys(strict, False)  # strict wins
-        return [(r, None, s) for r, s in selected.items() if r != tid]
+        strict, listed = _decision_requires(self.dtypes[tid])
+        return [(r, None, r in listed) for r in strict + listed if r != tid]
 
     def connect(self, a: Key, b: str, when: str | None, selected: bool) -> None:
         """Add a's edges to every node of `b` it needs; mark a waiting, or fail, where one is missing.
@@ -533,7 +592,8 @@ class _Planner:
         if key[0] in self.dtypes:
             if self.decisions[key[0]][0] == "made":
                 return "complete", None
-            return ("waiting_on_inputs" if key in self.waiting else "planned"), None
+            waiting = key in self.waiting or key[0] in self.unfilled
+            return ("waiting_on_inputs" if waiting else "planned"), None
         results = [self._result(c, key) for c in self.checks.get(key[0], [])]
         statuses = [r.model_dump(mode="json")["status"] if r else "unknown" for r in results]
         ticket = next((r.ticket for r in results if r and r.ticket and r.status == "requested"), None)
@@ -869,6 +929,14 @@ def load_model[M: BaseModel](model: type[M], path: Path, name: str) -> M:
     return value
 
 
+def load_readiness(tla: Path) -> Readiness:
+    """`readiness.yaml`, or one with no results when there is none yet."""
+    path = tla / "readiness.yaml"
+    if not path.exists():
+        return Readiness(meta={"schema_version": SCHEMA_VERSION}, checks={})
+    return load_model(Readiness, path, "readiness.yaml")
+
+
 def load_plan(path: Path) -> PlanFile | None:
     """The committed plan to merge into, or None when there is none yet."""
     return load_model(PlanFile, path, "plan.yaml") if path.exists() else None
@@ -892,7 +960,7 @@ def load_tla(tla: Path, catalogs: Catalogs) -> TlaData:
     """`target_state.yaml`, `readiness.yaml` and one decision file per decision type."""
     return TlaData(
         load_model(TargetState, tla / "target_state.yaml", "target_state.yaml"),
-        load_model(Readiness, tla / "readiness.yaml", "readiness.yaml"),
+        load_readiness(tla),
         {
             did: load_model(DecisionFile, tla / "decisions" / f"{did}.json", f"decisions/{did}.json")
             for did in catalogs.decision_types

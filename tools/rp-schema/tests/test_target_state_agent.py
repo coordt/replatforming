@@ -13,7 +13,7 @@ from rp_schema.cli import cli
 from rp_schema.lineage import holder, walk
 from rp_schema.lineage_report import lineage_report
 from rp_schema.models import CurrentState, TargetState, TlaInfo
-from rp_schema.planner import fingerprint, slices
+from rp_schema.planner import fingerprint, load_catalogs, slices
 from rp_schema.suggestions import config_removable
 from tests.conftest import REFERENCE
 
@@ -72,6 +72,17 @@ def opened(*items):
     return {"meta": META, "suggestions": {i: {} for i in items}, "answers": {}}
 
 
+CATALOGS = load_catalogs(REFERENCE)
+INVESTIGATIONS = sorted(
+    c.id for c in CATALOGS.checks if (CATALOGS.tasks.tasks[c.task].executor.skill or "").startswith("investigation/")
+)
+
+
+def investigated(*left):
+    """A readiness.yaml where every investigation but `left` is done, as when current_state.yaml exists."""
+    return yaml.safe_dump({"meta": META, "checks": {c: {"status": "done"} for c in INVESTIGATIONS if c not in left}})
+
+
 def tla_repo(tmp_path, **decisions):
     """A repo root with the real reference/ and data/tst holding fixtures and the given decision files."""
     shutil.copytree(REFERENCE, tmp_path / "reference")
@@ -79,7 +90,7 @@ def tla_repo(tmp_path, **decisions):
     (tla / "decisions").mkdir(parents=True)
     (tla / "tla_info.yaml").write_text(yaml.safe_dump(TLA_INFO))
     (tla / "current_state.yaml").write_text(yaml.safe_dump(CURRENT))
-    (tla / "readiness.yaml").write_text(yaml.safe_dump({"meta": META, "checks": {}}))
+    (tla / "readiness.yaml").write_text(investigated())
     for did, d in decisions.items():
         (tla / "decisions" / f"{did}.json").write_text(json.dumps(d))
     return tmp_path
@@ -358,11 +369,11 @@ class TestTargetStateFile:
         assert result.exit_code == 0, result.output
         assert ts["target_platform"] == ts["environments"] == ts["environment_mapping"] == "pending_decision"
         assert ts["application_repos"] == {
-            "repo1": {"will_migrate": True, "mirror_repo_url": "create"},
+            "repo1": {"will_migrate": True, "mirror_repo_url": "create", "helm_values": "pending_decision"},
             "repo2": {"will_migrate": "pending_decision", "mirror_repo_url": "pending_decision"},
         }
         assert ts["networks"] == "pending_decision"  # waits on target_platform
-        assert ts["data_storage"] == []  # no live data_storage items
+        assert ts["data_storage"] == "pending_decision"  # no items yet, and target_platform is open
 
     def test_records_built_from_answers_cite_their_item_id(self, tmp_path):
         """An integration record takes its name from current_state, the rest from its answer, and cites the item."""
@@ -560,6 +571,8 @@ class TestWriteFailures:
     )
     def test_malformed_input_fails_naming_the_file_and_writes_nothing(self, tmp_path, name, text):
         """A missing, null, scalar, non-mapping, unparsable or invalid input names itself; nothing is written."""
+        if text is None and name in ("current_state.yaml", "readiness.yaml"):
+            pytest.skip("not built yet at intake (#260)")
         if text is None and name.startswith("decisions/"):
             pytest.skip("a missing decision file is a first run, covered above")
         root = tla_repo(tmp_path, config=opened())
@@ -914,3 +927,143 @@ class TestRetiredConfig:
     def test_config_removable_needs_consumers_that_all_retire(self, consumers, removable):
         """The `remove` rule #219 suggests by: >=1 consumer, each with a retiring capability."""
         assert config_removable(consumers, RETIRING) is removable
+
+
+# --- start a plan at intake (#260) ---
+
+
+def intake(tmp_path):
+    """A new TLA: tla_info only, so no current_state, readiness or decisions/."""
+    root = tla_repo(tmp_path)
+    tla = root / "data" / "tst"
+    for name in ("current_state.yaml", "readiness.yaml"):
+        (tla / name).unlink()
+    (tla / "decisions").rmdir()
+    return root
+
+
+def invoke(root, *args):
+    """Run `rp-schema` with `args` on `root`."""
+    return CliRunner().invoke(cli, [*args, "--root", str(root)])
+
+
+def test_a_tla_with_only_tla_info_gets_a_target_state_and_a_plan(tmp_path):
+    """Planning starts at intake (#260)."""
+    root = intake(tmp_path)
+    result, _ = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert not (root / "data/tst/current_state.yaml").exists()
+    assert not (root / "data/tst/readiness.yaml").exists()
+    for command in ("plan", "readiness", "tickets"):
+        args = [command, "tst"] if command != "plan" else ["plan", "tst", "--check"]
+        done = invoke(root, *args)
+        assert done.exit_code == 0, done.output
+    assert invoke(root, "target-state", "tst", "--check").exit_code == 0
+
+
+@pytest.mark.parametrize("name", ["current_state.yaml", "readiness.yaml"])
+@pytest.mark.parametrize("text", ["null", "[", "meta: 1"])
+def test_a_malformed_input_is_still_an_error(tmp_path, name, text):
+    """Only a missing file reads as empty."""
+    root = intake(tmp_path)
+    (root / "data/tst" / name).write_text(text)
+    result, ts = target_state(root)
+    assert result.exit_code == 1
+    assert name in result.output
+    assert ts is None
+
+
+def statuses(root):
+    """Each node's status in plan.yaml, by task id."""
+    nodes = yaml.safe_load((root / "data/tst/plan.yaml").read_text())["nodes"]
+    return {n["task_id"]: n["status"] for n in nodes}
+
+
+def test_at_intake_an_empty_decision_waits_and_its_list_is_pending(tmp_path):
+    """Nothing is looked at, so nothing is finished."""
+    root = intake(tmp_path)
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    got = statuses(root)
+    for did in ("config", "data_storage", "integrations", "identity_crosswalk", "runtime_profile"):
+        assert got[did] == "waiting_on_inputs", did
+    for did in ("will_migrate", "target_platform", "business_unit"):
+        assert got[did] == "planned", did
+    for name in ("data_storage", "integrations", "capabilities", "key_vault_secrets", "app_config_keys"):
+        assert ts[name] == "pending_decision", name
+    assert ts["retired_config"] == "pending_decision"
+
+
+def no_integrations(tmp_path, readiness, **decisions):
+    """target_platform decided and current_state holding no integration."""
+    root = tla_repo(tmp_path, target_platform=answered(**{"target_platform.TST": PLATFORM}), **decisions)
+    (root / "data/tst/current_state.yaml").write_text(yaml.safe_dump(CURRENT | {"integrations": []}))
+    (root / "data/tst/readiness.yaml").write_text(readiness)
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    return root, ts
+
+
+def test_an_empty_decision_is_made_once_everything_is_investigated(tmp_path):
+    """A TLA with no integrations ends with none."""
+    root, ts = no_integrations(tmp_path, investigated())
+    assert statuses(root)["integrations"] == "complete"
+    assert ts["integrations"] == []
+
+
+@pytest.mark.parametrize("left", ["capability_messaging", "capability_security"])
+def test_an_empty_decision_waits_for_every_investigation(tmp_path, left):
+    """capability_security is not in what `integrations` requires."""
+    check = next(c.id for c in CATALOGS.checks if c.task == left)
+    root, ts = no_integrations(tmp_path, investigated(check))
+    assert statuses(root)["integrations"] == "waiting_on_inputs"
+    assert ts["integrations"] == "pending_decision"
+
+
+def test_an_empty_decision_waits_for_the_decisions_it_requires(tmp_path):
+    """Investigations alone are not enough."""
+    root = tla_repo(tmp_path)  # target_platform is not answered
+    result, _ = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert statuses(root)["data_storage"] == "waiting_on_inputs"
+
+
+def test_a_list_two_decisions_feed_is_pending_while_either_is_empty_and_waiting(tmp_path):
+    """`key_vault_secrets` comes from config, answered here, and ldap_attributes."""
+    check = next(c.id for c in CATALOGS.checks if c.task == "capability_security")
+    root = tla_repo(
+        tmp_path,
+        config=answered(**config_answer("db-password", "key_vault_secret", "p", delivery="env_var")),
+    )
+    (root / "data/tst/readiness.yaml").write_text(investigated(check))
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    assert ts["key_vault_secrets"] == "pending_decision"
+
+
+def test_filling_current_state_later_adds_no_follow_up(tmp_path):
+    """No unanswered Decision was complete before."""
+    root = intake(tmp_path)
+    assert target_state(root)[0].exit_code == 0
+    (root / "data/tst/current_state.yaml").write_text(yaml.safe_dump(CURRENT))
+    (root / "data/tst/readiness.yaml").write_text(investigated())
+    result, _ = target_state(root)
+    assert result.exit_code == 0, result.output
+    nodes = yaml.safe_load((root / "data/tst/plan.yaml").read_text())["nodes"]
+    assert not [n for n in nodes if n.get("n")]
+    assert target_state(root, "--check")[0].exit_code == 0
+
+
+def test_the_gate_says_what_an_empty_decision_waits_on(tmp_path):
+    """There is no open item to name, so it names the wait."""
+    check = next(c.id for c in CATALOGS.checks if c.task == "capability_messaging")
+    root, _ = no_integrations(tmp_path, investigated(check))
+    result = invoke(root, "gate", "tst")
+    assert "integrations: no items yet; waiting on capability_messaging" in result.output
+
+
+def test_workload_identity_is_pending_while_graph_access_is_empty_and_waiting(tmp_path):
+    """`{}` would say no identity is needed, before anyone has looked."""
+    check = next(c.id for c in CATALOGS.checks if c.task == "capability_security")
+    _, ts = no_integrations(tmp_path, investigated(check))
+    assert ts["workload_identity"] == "pending_decision"

@@ -37,9 +37,11 @@ from .planner import (
     item_statuses,
     load_model,
     load_plan,
+    load_readiness,
     plan,
     read_yaml,
     slices,
+    unfilled,
 )
 from .suggestions import ROUNDS, Ctx, apply, changed, dig, loc, suggest
 from .workload_suggestions import slug
@@ -58,8 +60,8 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
     Those items' fields are built as `pending_decision`. PlanError names a missing or malformed input.
     """
     info = load_model(TlaInfo, tla / "tla_info.yaml", "tla_info.yaml")
-    current = load_model(CurrentState, tla / "current_state.yaml", "current_state.yaml")
-    readiness = load_model(Readiness, tla / "readiness.yaml", "readiness.yaml")
+    current = _load_current(tla)
+    readiness = load_readiness(tla)
     decisions = {}
     for did in catalogs.decision_types:
         path = tla / "decisions" / f"{did}.json"
@@ -68,7 +70,7 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
             if path.exists()  # first run: an empty Decision; this run never writes `answers`
             else DecisionFile(meta={"schema_version": SCHEMA_VERSION}, suggestions={}, answers={})
         )
-    oscillating, target = _cascade(info, current, decisions, catalogs, reference)
+    oscillating, target = _cascade(info, current, readiness, decisions, catalogs, reference)
     out = {tla / "target_state.yaml": dump(target)}
     out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
     without_oscillating = _without_answers(decisions, oscillating)  # plan.yaml agrees with target_state.yaml
@@ -77,8 +79,30 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
     return out, oscillating
 
 
+def _load_current(tla: Path) -> CurrentState:
+    """`current_state.yaml`, or one with no records until it is built."""
+    path = tla / "current_state.yaml"
+    if path.exists():
+        return load_model(CurrentState, path, "current_state.yaml")
+    return CurrentState(
+        meta={"schema_version": SCHEMA_VERSION},
+        repositories={},
+        dependency_lifecycles=[],
+        data_storage=[],
+        integrations=[],
+        environments=[],
+        runtime_profile={},
+        deployment={},
+    )
+
+
 def _cascade(
-    info: TlaInfo, current: CurrentState, decisions: dict[str, DecisionFile], catalogs: Catalogs, reference: Path
+    info: TlaInfo,
+    current: CurrentState,
+    readiness: Readiness,
+    decisions: dict[str, DecisionFile],
+    catalogs: Catalogs,
+    reference: Path,
 ) -> tuple[list[str], TargetState]:
     """Loop suggestions -> target state -> suggestions until nothing changes, for at most `ROUNDS` rounds.
 
@@ -92,7 +116,7 @@ def _cascade(
     report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
 
     def rebuild(ds: dict[str, DecisionFile]) -> TargetState:
-        return build(info, current, ds, catalogs, reference, report)
+        return build(info, current, ds, catalogs, reference, report, unfilled(ds, readiness, catalogs))
 
     target = rebuild(decisions)
     for _ in range(ROUNDS):
@@ -122,13 +146,18 @@ def build(
     catalogs: Catalogs,
     reference: Path,
     report: list[dict],
+    unfilled_now: dict[str, list[str]],
 ) -> TargetState:
     """The target state for these inputs, with `meta.fingerprints`. PlanError when the result is invalid.
 
-    `report` is the Lineage map report's rows for `reference` (`lineage_report(...)["rows"]`).
+    `report` is the Lineage map report's rows for `reference` (`lineage_report(...)["rows"]`);
+    `unfilled_now` is what `unfilled` returns for these decisions.
     """
-    status = {did: decision_status(did, decisions[did], dt)[0] for did, dt in catalogs.decision_types.items()}
-    builder = _Builder(info, current, decisions, catalogs, reference)
+    status = {
+        did: decision_status(did, decisions[did], dt, waits=unfilled_now.get(did))[0]
+        for did, dt in catalogs.decision_types.items()
+    }
+    builder = _Builder(info, current, decisions, catalogs, reference, unfilled_now)
     rows = {r.path: r for r in walk(TargetState).rows}
     proposed = {did for did, s in status.items() if s == "proposed"}
     waits = {r["path"]: {w["decision"] for w in r["waits"]} & proposed for r in report}
@@ -143,6 +172,9 @@ def build(
     builder.config_lists()
     builder.identity()
     builder.flows()
+    for name, value in builder.doc.items():  # a list an unfilled Decision feeds isn't "none"
+        if isinstance(value, list) and any(name in _feeds(catalogs.decision_types[did]) for did in unfilled_now):
+            builder.doc[name] = PENDING
     _fill_gaps(builder.doc, rows, waits, proposed, catalogs, info)
     try:
         target = TargetState.model_validate(builder.doc | {"meta": {"schema_version": SCHEMA_VERSION}})
@@ -180,7 +212,9 @@ class _Builder:
         decisions: dict[str, DecisionFile],
         catalogs: Catalogs,
         reference: Path,
+        unfilled_now: dict[str, list[str]],
     ) -> None:
+        self.unfilled = unfilled_now
         self.info = info.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.current = current.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.dtypes = catalogs.decision_types
@@ -347,7 +381,7 @@ class _Builder:
         All `pending_decision` while any config item is open or stale.
         ponytail: a secret shared by repositories takes the first item's `delivery`; the catalog check flags a clash.
         """
-        if not self._settled("config"):
+        if not self._settled("config") or "config" in self.unfilled:
             for v in self.doc.get("application_repos", {}).values():
                 if isinstance(v, dict) and v.get("will_migrate") is True:
                     v["helm_values"] = PENDING
@@ -380,7 +414,7 @@ class _Builder:
         envs = self.doc.get("environments")
         if not isinstance(envs, list):
             return
-        if self._settled("graph_access"):
+        if self._settled("graph_access") and "graph_access" not in self.unfilled:
             access = next(iter(self._decided("graph_access").values()), None)
             self.doc["workload_identity"] = (
                 {e: {"type": access["calling_identity"]["type"], "permissions": access["permissions"]} for e in envs}

@@ -97,6 +97,8 @@ def _decisions(planner: _Planner, data: TlaData) -> dict[str, list[str]]:
         out[did] = [f"{did}: {line}" for line in lines + failures] + [
             f"{did}: check {c} is unimplemented" for c in unimplemented
         ]
+        if waits := planner.unfilled.get(did):
+            out[did].append(f"{did}: no items yet; waiting on {', '.join(waits)}")
         if status != "made" and not out[did]:
             out[did] = [f"{did}: {status}"]
     return out

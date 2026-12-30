@@ -1,7 +1,7 @@
 """Discovery: run the real extract, target-state and planner code over the evidence discovery_inputs.py prepares.
 
-Works in a temporary root with the catalog changes the page specifies (catalog_patch.py) and #260's rules, which are
-the same patches build_intake.py makes. Argument: output directory for the resulting data/zzt.
+Works in a temporary root with the catalog changes the page specifies (catalog_patch.py), which
+build_intake.py also uses. Argument: output directory for the resulting data/zzt.
 """
 
 import json
@@ -17,9 +17,7 @@ import yaml
 
 yaml.SafeLoader = yaml.CSafeLoader  # same result, much faster
 from click.testing import CliRunner
-from rp_schema import planner as P
 from rp_schema import suggestions as S
-from rp_schema import target_state_agent as T
 from rp_schema.cli import cli
 
 from catalog_patch import patch_reference, patch_suggestions
@@ -45,37 +43,6 @@ S.HOOKS["target_platform"] = S.Hook(
         }
     )
 )
-
-real_status, real_init, real_node, real_fill = P.decision_status, P._Planner.__init__, P._Planner.status, T._fill_gaps
-
-
-# #260, rule 3: a Decision with no items is `made` once everything it requires is complete. The assert below checks it.
-NOTHING_TO_DECIDE = {"external_user_identity", "identity_crosswalk"}
-
-
-def status(did, d, dtype, target=None):
-    s, items = real_status(did, d, dtype, target)
-    return ("proposed" if not (d.suggestions or d.answers) and did not in NOTHING_TO_DECIDE else s), items
-
-
-def init(self, data, catalogs):
-    real_init(self, data, catalogs)
-    self.empty = {
-        k for k, d in data.decisions.items() if not (d.suggestions or d.answers) and k not in NOTHING_TO_DECIDE
-    }
-
-
-def fill(doc, rows, waits, proposed, catalogs, info):
-    for name in [k for k, v in doc.items() if v == []]:
-        if any(name in T._feeds(catalogs.decision_types[d]) for d in proposed):
-            del doc[name]
-    real_fill(doc, rows, waits, proposed, catalogs, info)
-
-
-P.decision_status = T.decision_status = status
-P._Planner.__init__ = init
-T._fill_gaps = fill
-P._Planner.status = lambda self, key: ("waiting_on_inputs", None) if key[0] in self.empty else real_node(self, key)
 
 
 def run(*args):
@@ -110,7 +77,8 @@ ready = {
     and not json.loads(p.read_text())["suggestions"]
     and all(state_of[e["node"]["task_id"]] == "complete" for e in n.get("requires", []))
 }
-assert ready == NOTHING_TO_DECIDE, ready
+# Nothing to decide, and nothing left to wait for.
+assert ready == {"external_user_identity", "identity_crosswalk"}, ready
 print("nodes:", len(nodes), dict(Counter(n["status"] for n in nodes)), "tickets:", sum("ticket" in n for n in nodes))
 for n in nodes:
     if n["status"] != "complete":

@@ -322,15 +322,37 @@ class TestExtractFailures:
         assert ("migrate" if version < SCHEMA_VERSION else "newer") in result.output
         assert snapshot(root) == before
 
-    def test_missing_current_state_fails(self, root: Path):
-        """Missing current state fails."""
-        (root / "data" / "TST" / "current_state.yaml").unlink()
+    @pytest.mark.parametrize("args", [(), (CAP,)])
+    def test_reports_wait_for_current_state_and_still_mark_investigations_done(self, root: Path, args):
+        """current_state.yaml is built only once every investigation is done (#260)."""
+        tla = root / "data" / "TST"
+        state = (tla / "current_state.yaml").read_text()
+        (tla / "current_state.yaml").unlink()
+        put(root, "tla_info.yaml", yaml.safe_dump(TLA_INFO))
         put(root, CAP, REPORT)
 
-        result = run(root, CAP)
+        result = run(root, *args)
+
+        assert result.exit_code == 0, result.output
+        assert not (tla / "current_state.yaml").exists()
+        checks = load(root, "readiness.yaml")["checks"]
+        assert {"status": "done"} in checks.values()
+
+        (tla / "current_state.yaml").write_text(state)
+        result = run(root)
+
+        assert result.exit_code == 0, result.output
+        repos = load(root, "current_state.yaml")["repositories"]
+        assert repos["repo1"]["capabilities"][0]["capability"] == "resilience"
+
+    def test_a_malformed_report_fails_while_current_state_is_missing(self, root: Path):
+        (root / "data" / "TST" / "current_state.yaml").unlink()
+        put(root, CAP, "no yaml block")
+
+        result = run(root)
 
         assert result.exit_code == 1
-        assert "inventory extraction" in result.output
+        assert CAP in result.output
 
     @pytest.mark.parametrize(
         "catalog",
