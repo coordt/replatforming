@@ -37,6 +37,8 @@ if TYPE_CHECKING:
     from .models.base import Model
     from .models.catalogs import ReadinessCheck
 
+type YamlValue = str | int | float | bool | list[YamlValue] | dict[str, YamlValue] | None
+
 CAPABILITY = re.compile(r"evidence/capability-([a-z0-9-]+)\.md")
 TASK = re.compile(r"evidence/tasks/([^/]+)/([^/]+)\.yaml")
 FINDINGS = "evidence/readiness/"
@@ -74,10 +76,10 @@ def _sources(doc: Any) -> dict[str, str]:
     return sources if isinstance(sources, dict) else {}
 
 
-def _yaml(rel: str, text: str) -> Any:
+def _yaml(rel: str, text: str) -> YamlValue:
     try:
         return yaml.safe_load(text)
-    except Exception as e:
+    except yaml.YAMLError as e:
         raise ExtractError([f"{rel}: not valid YAML: {e}"]) from e
 
 
@@ -89,7 +91,7 @@ def _capability_report(rel: str, text: str, catalog: list[str]) -> tuple[str, di
     block = _yaml(rel, blocks[-1])
     if not isinstance(block, dict):
         raise ExtractError([f"{rel}: the YAML block is not a mapping"])
-    cap = block.get("capability")
+    cap = str(block.get("capability"))
     expected = rel.removeprefix("evidence/capability-").removesuffix(".md")
     if cap not in catalog:
         raise ExtractError([f"{rel}: capability {cap!r} is not in the capability catalog"])

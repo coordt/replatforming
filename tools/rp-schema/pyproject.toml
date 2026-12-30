@@ -27,6 +27,7 @@ content-type = "text/markdown"
 dev = [
     "uv",
     "ruff",
+    "types-PyYAML",
 ]
 
 test = [
