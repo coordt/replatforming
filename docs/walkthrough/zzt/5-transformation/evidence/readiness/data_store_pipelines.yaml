@@ -1,0 +1,4 @@
+status: done
+source: target_state.data_storage and the infrastructure repository
+observed_at: 2027-02-05
+basis: Synthetic. The repository has the pipelines, and its pipeline is green.

@@ -1,0 +1,4 @@
+status: done
+source: Certificate authority or Key Vault certificates
+observed_at: 2027-02-04
+basis: Synthetic. The certificate matches the host name.

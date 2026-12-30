@@ -18,6 +18,10 @@ The [Data documents](data-overview.md) own the schemas and the rules for data, d
 One synthetic application, `ZZT`, followed from PCF to CKP.
 
 - [Intake](walkthrough/1-intake.md): the first documents, the first plan and the first tickets
+- [Discovery](walkthrough/2-discovery.md): what the repositories say, and the first questions
+- [Decisions](walkthrough/3-decisions.md): the answers, and the target state they add up to
+- [Planning](walkthrough/4-planning.md): the readiness checks, the order of work and its tickets
+- [Transformation](walkthrough/5-transformation.md): the work itself, from the first code change to acceptance in UAT
 
 ## Data
 

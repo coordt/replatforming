@@ -1,0 +1,18 @@
+# Synthetic. Copied from the closed ticket.
+networks:
+  zzt-prod-vnet:
+    subscription: zzt-prod-sub
+    cidr: 10.10.3.0/25
+    subnets:
+      private-endpoints:
+        cidr: 10.10.3.32/27
+        description: PostgreSQL and Key Vault
+      migration:
+        cidr: 10.10.3.64/28
+        description: The migration VM. Removed after the cutover.
+data_stores:
+  zzt-oracle-prod:
+    ip: 10.10.3.36
+    ports:
+    - 5432
+ticket: https://code.example.invalid/example-org/replatforming/issues/67

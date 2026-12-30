@@ -1,0 +1,4 @@
+status: done
+source: data/zzt/evidence/data-store-assessment.md, the mirror repository and its CI
+observed_at: 2027-02-16
+basis: Synthetic. The Liquibase changesets are on the default branch and CI is green.

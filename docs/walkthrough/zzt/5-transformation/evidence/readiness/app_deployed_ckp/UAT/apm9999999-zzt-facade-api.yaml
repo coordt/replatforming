@@ -1,0 +1,4 @@
+status: done
+source: The CKP cluster
+observed_at: 2027-02-25
+basis: Synthetic. The workload is synchronized and its probes are healthy.
