@@ -414,6 +414,51 @@ def _rebuild_readiness(run: _Run, reference: Path) -> None:
     run.models[path] = Readiness
 
 
+def _parse_evidence(tla: Path, rel: str, catalog: list[str]) -> None:
+    """Parse one capability report or task result as `extract` does, keeping nothing."""
+    text = (tla / rel).read_text(encoding="utf-8")
+    if CAPABILITY.fullmatch(rel):
+        _capability_report(rel, text, catalog)
+        return
+    match = TASK.fullmatch(rel)
+    assert match, rel  # `_disk` yields only matching paths
+    task_id, env = match.groups()
+    if task_id not in TASK_RESULTS:
+        raise ExtractError([f"{rel}: no task result model for task id {task_id!r}"])
+    doc: dict = {"meta": {"schema_version": SCHEMA_VERSION}}
+    _apply_task(doc, rel, task_id, env, text)
+    TASK_RESULTS[task_id].model_validate(doc)  # the environment name in the path
+
+
+def malformed_evidence(tla: Path, reference: Path) -> list[str]:
+    """What is wrong within each deterministic evidence file alone, parsed as `extract` parses it (#259).
+
+    Nothing is compared with another file of the TLA, so a TLA still in progress has no problems.
+    """
+    problems: list[str] = []
+    try:
+        catalog = _catalog(reference / "capabilities.yaml")
+        checks = load_model(ReadinessCatalog, reference / "readiness-checks.yaml", "readiness-checks.yaml").checks
+    except ExtractError as e:
+        return e.problems
+    except PlanError as e:
+        return [str(e)]
+    for rel in _disk(tla):
+        try:
+            _parse_evidence(tla, rel, catalog)
+        except ExtractError as e:
+            problems.extend(e.problems)
+        except ValidationError as e:
+            problems.append(f"{rel}: {e.errors()[0]['loc']} {e.errors()[0]['msg']}")
+        except (OSError, ValueError) as e:  # ValueError: not UTF-8, or a YAML scalar such as an impossible date
+            problems.append(f"{rel}: cannot read: {type(e).__name__}")
+    try:
+        _findings(tla, checks)
+    except ExtractError as e:
+        problems.extend(e.problems)
+    return problems
+
+
 def extract(tla: Path, catalog_file: Path, files: Sequence[str] = (), *, everything: bool = False) -> list[Path]:
     """Extract into `tla` (a `data/<tla>` directory). Returns the files written; raises ExtractError."""
     docs, models = _load(tla)

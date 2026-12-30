@@ -1,6 +1,8 @@
 # Phase gate
 
-One tool in `tools/` runs locally and in CI, and reports each stage below per layer and environment.
+One tool in `tools/` reports each stage below per layer and environment.
+People run it to see whether a stage is complete.
+CI doesn't run it, because CI fails on malformed data, not on unfinished work: `rp-schema check` covers the former.
 Run it as `rp-schema gate [<tla>...]`: it prints each section as `pass` or `FAIL` with its failures,
 and exits non-zero on any failure.
 It stores nothing: every run recomputes each layer's result.

@@ -79,6 +79,8 @@ and the catalogs in `reference/`.
 Task results reach the plan only through `target_state.yaml`.
 It never reads ticket state.
 CI runs the planner too, and fails when the committed `plan.yaml` is out of date.
+A TLA with neither `target_state.yaml` nor `plan.yaml` is still in discovery and passes;
+one with only one of the two fails.
 The orchestrator (Ariad) syncs tickets from the plan: it reads ticket specs with `rp-schema tickets <tla>`,
 which refuses while `plan.yaml` is out of date,
 and records each new ticket's URL with `rp-schema ticket set <tla> <node> <url>`.

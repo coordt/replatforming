@@ -317,6 +317,8 @@ It never deletes a node:
 The planner runs last in the shared-context pass, after extraction and the target-state agent,
 on every change to `data/<tla>/` other than `plan.yaml` and `reports/`, and on every change to `reference/`.
 CI runs it too, and fails when the committed `plan.yaml` is out of date.
+A TLA with neither `target_state.yaml` nor `plan.yaml` is still in discovery and passes;
+one with only one of the two fails.
 
 ## Creating tickets
 

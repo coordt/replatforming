@@ -227,6 +227,8 @@ It refuses to print anything while `plan.yaml` is out of date.
 It runs last in the shared-context pass, after extraction and the target-state agent.
 That covers every change to `data/<tla>/` other than `plan.yaml` and `reports/`, and every change to `reference/`.
 CI runs the planner and fails when the committed `plan.yaml` is out of date.
+A TLA with neither `target_state.yaml` nor `plan.yaml` is still in discovery and passes;
+one with only one of the two fails.
 
 ## Considered Options
 

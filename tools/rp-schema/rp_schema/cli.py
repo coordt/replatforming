@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from .decision_tool import make_server
 from .docs import docs_problems
-from .extract import ExtractError, extract
+from .extract import ExtractError, extract, malformed_evidence
 from .gate import gate
 from .lineage_apply import plan_apply, repo_verify, write_and_verify
 from .lineage_report import lineage_report, render_html
@@ -80,13 +80,16 @@ def migrate_cmd(dataset: tuple[str, ...], root: Path) -> None:
 @click.option("--base", default="origin/main", help="Git ref whose export is the baseline.")
 @click.option("--root", type=ROOT, default=repo_root, help="Repo root.")
 def check_cmd(base: str, root: Path) -> None:
-    """CI: drift, breaking change without bump, bump without hop, data, catalogs and cited paths."""
+    """CI: drift, breaking change without bump, bump without hop, data, evidence, catalogs and cited paths."""
     try:
         problems = run_check(root, base=base_from_git(root, base))
     except MigrationError as e:
         problems = [str(e)]
     problems += check_reference(root / "reference")
     problems += check_refs(root)
+    data = root / "data"
+    for tla in sorted(p for p in data.iterdir() if p.is_dir()) if data.is_dir() else []:
+        problems += [f"{tla.name}: {p}" for p in malformed_evidence(tla, root / "reference")]
     for p in problems:
         click.echo(p, err=True)
     if problems:
@@ -148,7 +151,7 @@ def extract_cmd(tla: str, files: tuple[str, ...], every: bool, root: Path) -> No
 
 @cli.command("plan")
 @click.argument("tla", nargs=-1)
-@click.option("--check", is_flag=True, help="Write nothing; fail when a committed plan.yaml is out of date.")
+@click.option("--check", is_flag=True, help="Write nothing; fail on a stale or half-present plan.")
 @click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
 def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
     """Generate data/<tla>/plan.yaml for each TLA named, default all (ADR 0023)."""
@@ -161,6 +164,9 @@ def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
         raise click.ClickException(str(e)) from None
     for name in names:
         out = data / name / "plan.yaml"
+        # A TLA still in discovery has neither file yet: there is nothing to compare (ADR 0023).
+        if check and (data / name).is_dir() and not out.exists() and not (data / name / "target_state.yaml").exists():
+            continue
         try:
             text = dump(plan(load_tla(data / name, catalogs), catalogs, load_plan(out)))
         except PlanError as e:
