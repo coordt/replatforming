@@ -1,0 +1,10 @@
+# The simulation patches rp_schema at import time and goes away with the walkthrough (#258),
+# so it is formatted and checked for mistakes, without the annotation and docstring rules of tools/rp-schema.
+line-length = 119
+target-version = "py314"
+
+[lint]
+ignore = [
+    "E402", # each script patches or runs something before the later imports
+    "E731", # short stand-ins for the patched functions
+]

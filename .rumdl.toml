@@ -42,6 +42,7 @@ exclude = [
 
     # Frozen walkthrough files, kept byte for byte (#258)
     "docs/walkthrough/zzt",
+    "tools/zzt-simulation/reports-as-found",
 
     # Specific files or patterns
     "CHANGELOG.md",
