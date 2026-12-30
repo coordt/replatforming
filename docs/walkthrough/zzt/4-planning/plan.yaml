@@ -55,6 +55,243 @@ nodes:
     application.UAT.apm9999999-zzt-ui: b113b1a4
     infrastructure.UAT: a20fd467
     provisioned.UAT: 1c175027
+- task_id: app_basic_check_ckp
+  environment: DEV
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: DEV
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.DEV.apm9999999-zzt-api: f0d70d90
+    provisioned.DEV: d36e6692
+- task_id: app_basic_check_ckp
+  environment: DEV
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: DEV
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.DEV.apm9999999-zzt-facade-api: 59770d63
+    provisioned.DEV: d36e6692
+- task_id: app_basic_check_ckp
+  environment: DEV
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_deploy_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: DEV
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.DEV.apm9999999-zzt-ui: 97277ecd
+    provisioned.DEV: d36e6692
+- task_id: app_basic_check_ckp
+  environment: PROD
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: PROD
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: PROD
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.PROD.apm9999999-zzt-api: 6e8d75d8
+    provisioned.PROD: b894e29d
+- task_id: app_basic_check_ckp
+  environment: PROD
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: PROD
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: PROD
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.PROD.apm9999999-zzt-facade-api: d39c5638
+    provisioned.PROD: b894e29d
+- task_id: app_basic_check_ckp
+  environment: PROD
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: PROD
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: PROD
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: PROD
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.PROD.apm9999999-zzt-ui: e3a4041e
+    provisioned.PROD: b894e29d
+- task_id: app_basic_check_ckp
+  environment: UAT
+  repository: apm9999999-zzt-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: UAT
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.UAT.apm9999999-zzt-api: deb0bfa3
+    provisioned.UAT: 1c175027
+- task_id: app_basic_check_ckp
+  environment: UAT
+  repository: apm9999999-zzt-facade-api
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: UAT
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.UAT.apm9999999-zzt-facade-api: 6b0eb868
+    provisioned.UAT: 1c175027
+- task_id: app_basic_check_ckp
+  environment: UAT
+  repository: apm9999999-zzt-ui
+  status: waiting_on_inputs
+  requires:
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: environments_in_order
+  - node:
+      task_id: app_deploy_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_connectivity_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: data_store_move
+      environment: UAT
+    kind: requires
+    when: moves_data_store
+  fingerprints:
+    application.UAT.apm9999999-zzt-ui: b113b1a4
+    provisioned.UAT: 1c175027
 - task_id: app_deploy_ckp
   environment: DEV
   repository: apm9999999-zzt-api
@@ -310,6 +547,36 @@ nodes:
       repository: apm9999999-zzt-api
     kind: environments_in_order
   - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
       task_id: argocd_onboarding
       environment: PROD
     kind: requires
@@ -406,6 +673,36 @@ nodes:
       repository: apm9999999-zzt-facade-api
     kind: environments_in_order
   - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
       task_id: argocd_onboarding
       environment: PROD
     kind: requires
@@ -498,6 +795,36 @@ nodes:
       repository: apm9999999-zzt-ui
     kind: environments_in_order
   - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
       task_id: argocd_onboarding
       environment: PROD
     kind: requires
@@ -568,6 +895,36 @@ nodes:
       environment: DEV
       repository: apm9999999-zzt-api
     kind: environments_in_order
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
   - node:
       task_id: argocd_onboarding
       environment: UAT
@@ -665,6 +1022,36 @@ nodes:
       repository: apm9999999-zzt-facade-api
     kind: environments_in_order
   - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
       task_id: argocd_onboarding
       environment: UAT
     kind: requires
@@ -756,6 +1143,36 @@ nodes:
       environment: DEV
       repository: apm9999999-zzt-ui
     kind: environments_in_order
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
   - node:
       task_id: argocd_onboarding
       environment: UAT
@@ -830,69 +1247,39 @@ nodes:
 - task_id: app_verify_ckp
   environment: DEV
   repository: apm9999999-zzt-api
-  status: waiting_on_inputs
+  status: complete
   requires:
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: DEV
       repository: apm9999999-zzt-api
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: DEV
-      repository: apm9999999-zzt-api
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: DEV
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.DEV.apm9999999-zzt-api: f0d70d90
     provisioned.DEV: d36e6692
 - task_id: app_verify_ckp
   environment: DEV
   repository: apm9999999-zzt-facade-api
-  status: waiting_on_inputs
+  status: complete
   requires:
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: DEV
       repository: apm9999999-zzt-facade-api
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: DEV
-      repository: apm9999999-zzt-facade-api
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: DEV
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.DEV.apm9999999-zzt-facade-api: 59770d63
     provisioned.DEV: d36e6692
 - task_id: app_verify_ckp
   environment: DEV
   repository: apm9999999-zzt-ui
-  status: waiting_on_inputs
+  status: complete
   requires:
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: DEV
       repository: apm9999999-zzt-ui
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: DEV
-      repository: apm9999999-zzt-ui
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: DEV
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.DEV.apm9999999-zzt-ui: 97277ecd
     provisioned.DEV: d36e6692
@@ -907,20 +1294,10 @@ nodes:
       repository: apm9999999-zzt-api
     kind: environments_in_order
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: PROD
       repository: apm9999999-zzt-api
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: PROD
-      repository: apm9999999-zzt-api
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: PROD
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.PROD.apm9999999-zzt-api: 6e8d75d8
     provisioned.PROD: b894e29d
@@ -935,20 +1312,10 @@ nodes:
       repository: apm9999999-zzt-facade-api
     kind: environments_in_order
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: PROD
       repository: apm9999999-zzt-facade-api
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: PROD
-      repository: apm9999999-zzt-facade-api
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: PROD
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.PROD.apm9999999-zzt-facade-api: d39c5638
     provisioned.PROD: b894e29d
@@ -963,20 +1330,10 @@ nodes:
       repository: apm9999999-zzt-ui
     kind: environments_in_order
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: PROD
       repository: apm9999999-zzt-ui
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: PROD
-      repository: apm9999999-zzt-ui
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: PROD
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.PROD.apm9999999-zzt-ui: e3a4041e
     provisioned.PROD: b894e29d
@@ -991,20 +1348,10 @@ nodes:
       repository: apm9999999-zzt-api
     kind: environments_in_order
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: UAT
       repository: apm9999999-zzt-api
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: UAT
-      repository: apm9999999-zzt-api
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: UAT
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.UAT.apm9999999-zzt-api: deb0bfa3
     provisioned.UAT: 1c175027
@@ -1019,20 +1366,10 @@ nodes:
       repository: apm9999999-zzt-facade-api
     kind: environments_in_order
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: UAT
       repository: apm9999999-zzt-facade-api
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: UAT
-      repository: apm9999999-zzt-facade-api
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: UAT
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.UAT.apm9999999-zzt-facade-api: 6b0eb868
     provisioned.UAT: 1c175027
@@ -1047,20 +1384,10 @@ nodes:
       repository: apm9999999-zzt-ui
     kind: environments_in_order
   - node:
-      task_id: app_deploy_ckp
+      task_id: app_basic_check_ckp
       environment: UAT
       repository: apm9999999-zzt-ui
     kind: requires
-  - node:
-      task_id: data_store_connectivity_ckp
-      environment: UAT
-      repository: apm9999999-zzt-ui
-    kind: requires
-  - node:
-      task_id: data_store_move
-      environment: UAT
-    kind: requires
-    when: moves_data_store
   fingerprints:
     application.UAT.apm9999999-zzt-ui: b113b1a4
     provisioned.UAT: 1c175027
@@ -1600,6 +1927,36 @@ nodes:
       environment: UAT
     kind: environments_in_order
   - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: UAT
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
       task_id: data_store_assessment
     kind: requires
   - node:
@@ -1636,6 +1993,36 @@ nodes:
       task_id: data_store_move
       environment: DEV
     kind: environments_in_order
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_basic_check_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-facade-api
+    kind: requires
+  - node:
+      task_id: app_verify_ckp
+      environment: DEV
+      repository: apm9999999-zzt-ui
+    kind: requires
   - node:
       task_id: data_store_assessment
     kind: requires

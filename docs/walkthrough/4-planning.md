@@ -1,6 +1,6 @@
 # Planning
 
-[Decisions](./3-decisions.md) ended with a target state and a plan of 179 nodes, only three of them `planned`.
+[Decisions](./3-decisions.md) ended with a target state and a plan of 188 nodes, only three of them `planned`.
 The other work is defined, but nobody has checked whether it is already done.
 This page is where that happens, and where the plan turns into an order of work with tickets.
 
@@ -19,17 +19,17 @@ The files that this stage added or changed are in [`zzt/4-planning/`](./zzt/4-pl
 ## What is already done?
 
 `rp-schema readiness zzt` lists every check that applies and isn't complete.
-ZZT has 142, counting each environment and repository separately.
+ZZT has 151, counting each environment and repository separately.
 
 | Checks | Count | Who answers |
 | --- | --- | --- |
 | Looked up in GitHub, Azure, Entra ID, the cluster and so on | 80 | Readiness check agent |
-| Looked up by hand | 35 | BSC engineer |
+| Looked up by hand | 38 | BSC engineer |
 | Derived from files already in the repository | 6 | Extraction, nobody looks |
 | Answered at intake and unchanged | 3 | Nobody |
-| Only the task's own ticket can answer | 18 | Nobody yet |
+| Only the task's own ticket can answer | 24 | Nobody yet |
 
-The last row is the data moves, database connectivity and verification.
+The last row is the data moves, database connectivity, basic checks and verification.
 Before their tickets exist there is nothing to look up, so a missing finding counts as `not_started`.
 
 Most answers are `not_started`, because ZZT is new to Azure.
@@ -41,6 +41,7 @@ The others are:
 | [`platform_onboarding` in DEV](./zzt/4-planning/evidence/readiness/platform_onboarding/DEV.yaml) | `requested` | The plan takes over the open request. Ariad doesn't open a second one. |
 | Java 17 and Java 21 for `zzt-ui` | `not_needed` | It has no Java. |
 | Schema, engine change and connectivity for `zzt-ui` | `not_needed` | It has no database. |
+| Application team verification in DEV | `not_needed` | DEV gets only the [basic check](#environments-in-order). |
 
 The findings are in [`evidence/readiness/`](./zzt/4-planning/evidence/readiness/),
 and extraction turns them into [`readiness.yaml`](./zzt/4-planning/readiness.yaml).
@@ -51,11 +52,11 @@ The planner reads the new results and updates [`plan.yaml`](./zzt/4-planning/pla
 
 | Status | Nodes | Which |
 | --- | --- | --- |
-| `complete` | 48 | The 40 from before, `permit_to_build` and the 7 that `zzt-ui` doesn't need |
+| `complete` | 51 | The 40 from before, `permit_to_build`, the 7 that `zzt-ui` doesn't need and the 3 DEV verifications |
 | `planned` | 53 | Work that is defined, with everything it reads known |
-| `waiting_on_inputs` | 78 | Work that reads a value nobody has yet |
+| `waiting_on_inputs` | 84 | Work that reads a value nobody has yet |
 
-The 78 are waiting for one of three kinds of value:
+The 84 are waiting for one of three kinds of value:
 
 | Value | Recorded by | Holds back, for example |
 | --- | --- | --- |
@@ -132,7 +133,21 @@ flowchart TB
 
 ### Environments in order
 
-Deployment, verification, data moves and app registrations go to DEV, then UAT, then PROD.
+Everything is deployed to DEV and validated, then to UAT and validated, then to PROD.
+Validation differs by environment:
+
+| Environment | Validation | Who |
+| --- | --- | --- |
+| DEV | A basic check: the application starts, people can sign in, and its main pages and connections work | BSC team |
+| UAT | The basic check, then functional, integration and performance tests, and written acceptance | BSC team, then the application team |
+
+PROD is the only environment where downtime matters, so its validation is part of the cutover.
+
+An environment's deployment and data move wait until all three repositories are validated in the one before.
+`zzt-api` doesn't go to UAT while `zzt-ui` is still failing in DEV.
+
+Work that doesn't touch the running application starts earlier.
+App registrations and infrastructure go through the environments in order, without waiting for validation.
 Most other requests, such as certificates and firewall rules, run for all three at once.
 
 ## How long it takes
@@ -147,22 +162,25 @@ If each task starts as soon as it can and takes exactly that long, ZZT reaches t
 | Day 23 | The data stores are assessed |
 | Day 27 | `zzt-api` calls Microsoft Graph instead of LDAP |
 | Day 31 | `zzt-api` works with PostgreSQL |
-| Day 34 | All three environments are deployed |
-| Day 38 | DEV is verified |
-| Day 43 | UAT is verified |
-| Day 48 | PROD is verified |
+| Day 32 | DEV is deployed |
+| Day 36 | DEV passes the basic check, with its data |
+| Day 37 | UAT is deployed |
+| Day 45 | The application team accepts UAT |
 
-The longest path, the one that sets the end date, is:
+PROD has no date yet.
+Its data move freezes writes, and ZZT can be down for only eight hours on a weekend,
+so the cutover page plans PROD around that outage.
+
+The longest path to the end of UAT is:
 
 1. `data_store_assessment`, 5 days.
 2. `data_store_pipelines`, then `migrate_secrets` in each environment.
 3. The rest of `zzt-api`'s chain, from `secret_management` to `data_store_schema`.
-4. The three data moves, 5 days each.
-5. Verifying `zzt-api` in PROD, 3 days.
+4. The DEV data move, 5 days, and the basic check, 1 day.
+5. The UAT data move, 5 days, the basic check, 1 day, and the application team's verification, 3 days.
 
 So the delivery owner watches the database team first:
 a day lost on the assessment or a data move is a day lost at the end.
-Switching users to the new application comes after this, on the cutover page.
 
 `rp-schema schedule` charts the catalog for a sample application with one repository.
 These dates come from ZZT's own plan instead.
@@ -174,4 +192,4 @@ These dates come from ZZT's own plan instead.
 | LDAP to Microsoft Graph | `ldap_to_graph`, seventh in `zzt-api`'s chain, and the Graph permission and network requests | The Identity team takes the permission request |
 | Oracle to PostgreSQL | Assessment, schema, engine change, pipelines and three data moves | The Database team takes the assessment |
 
-The next page, on transformation, carries these tickets out.
+The next page, on transformation, carries these tickets out as far as UAT.
