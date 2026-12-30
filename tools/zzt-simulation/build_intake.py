@@ -1,7 +1,6 @@
 """Build ZZT's intake files. Argument: output directory for the finished stage folder.
 
-The real extract/target-state/planner code runs with only #260's rules patched in: a missing
-current_state/readiness is an empty one, and a Decision with no items is not `made`.
+The real extract/target-state/planner code runs, with the catalog changes of catalog_patch.py.
 """
 
 import hashlib
@@ -17,10 +16,7 @@ SRC = REPO / "docs/walkthrough/zzt/1-intake/evidence"
 
 import yaml
 from click.testing import CliRunner
-from rp_schema import planner as P
-from rp_schema import target_state_agent as T
 from rp_schema.cli import cli
-from rp_schema.models import CurrentState
 
 from catalog_patch import patch_reference, patch_suggestions
 
@@ -74,53 +70,6 @@ def run(*args):
 
 
 run("extract", "zzt")
-(tla / "decisions").mkdir()
-# --- #260's rules, until it is built ---
-EMPTY = {
-    "meta": {"schema_version": 1},
-    "repositories": {},
-    "dependency_lifecycles": [],
-    "data_storage": [],
-    "integrations": [],
-    "environments": [],
-    "runtime_profile": {},
-    "deployment": {},
-}
-real_status, real_load, real_init, real_node = P.decision_status, T.load_model, P._Planner.__init__, P._Planner.status
-
-
-def status(did, d, dtype, target=None):
-    s, items = real_status(did, d, dtype, target)
-    return ("proposed" if not (d.suggestions or d.answers) else s), items
-
-
-def load(model, path, name):
-    if model is CurrentState and not path.exists():
-        return CurrentState.model_validate(EMPTY)
-    return real_load(model, path, name)
-
-
-def init(self, data, catalogs):
-    real_init(self, data, catalogs)
-    self.empty = {k for k, d in data.decisions.items() if not (d.suggestions or d.answers)}
-
-
-P.decision_status = T.decision_status = status
-T.load_model = load
-P._Planner.__init__ = init
-real_fill = T._fill_gaps
-
-
-def fill(doc, rows, waits, proposed, catalogs, info):
-    """A list no made Decision has filled is pending, not empty."""
-    for name in [k for k, v in doc.items() if v == []]:
-        if any(name in T._feeds(catalogs.decision_types[d]) for d in proposed):
-            del doc[name]
-    real_fill(doc, rows, waits, proposed, catalogs, info)
-
-
-T._fill_gaps = fill
-P._Planner.status = lambda self, key: ("waiting_on_inputs", None) if key[0] in self.empty else real_node(self, key)
 
 
 def summary():

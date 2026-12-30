@@ -1815,9 +1815,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 1b158cf9
-    application.PROD.apm9999999-zzt-api: 44fd1aef
-    application.UAT.apm9999999-zzt-api: 067107e1
+    application.DEV.apm9999999-zzt-api: e514fa84
+    application.PROD.apm9999999-zzt-api: 4ab7d404
+    application.UAT.apm9999999-zzt-api: 4f598471
 - task_id: config_management
   repository: apm9999999-zzt-api
   n: 1

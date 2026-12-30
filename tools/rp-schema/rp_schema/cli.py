@@ -203,6 +203,7 @@ def target_state_cmd(tla: str, check: bool, root: Path) -> None:
         if check:
             click.echo(f"{tla}: {name} is stale; run `rp-schema target-state {tla}`", err=True)
         else:
+            path.parent.mkdir(exist_ok=True)  # a new TLA has no decisions/
             path.write_text(files[path], encoding="utf-8")
             click.echo(f"wrote {path}")
     if oscillating:

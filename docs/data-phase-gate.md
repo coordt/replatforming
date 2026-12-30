@@ -35,6 +35,8 @@ A Decision passes, and so is `made`, when its file validates against its catalog
 and its catalog `checks` pass.
 Every suggestion must also validate against that schema, with absent fields allowed.
 `obsolete` items are ignored.
+A Decision with no items also needs every investigation and every node it requires to be `complete`;
+until then the gate fails it and names what it waits on.
 See [Decision status](data-decisions.md#decision-status).
 
 `will_migrate` is the first Decision.

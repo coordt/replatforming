@@ -356,11 +356,8 @@ class TestPending:
         assert typo in stderr
         assert good not in stderr
 
-    def test_missing_inputs_fail(self, planned: Path):
-        """Without readiness.yaml the current statuses are unknown."""
+    def test_without_readiness_yaml_every_check_is_unknown(self, planned: Path):
+        """No findings have been recorded yet."""
         (planned / "data" / "TST" / "readiness.yaml").unlink()
 
-        result = readiness(planned)
-
-        assert result.exit_code == 1
-        assert "readiness.yaml: missing" in result.output
+        assert set(pending(planned).values()) == {"unknown"}

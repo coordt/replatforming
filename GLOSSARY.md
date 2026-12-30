@@ -113,6 +113,7 @@ _Avoid_: Trigger (alone)
 the one node of its decision task, and at most one ticket.
 It is `proposed` while some item is `open` or `stale`, `made` when it passes the phase gate,
 and `obsolete` when every item is.
+With no items, it is `proposed` until every investigation and everything it requires is complete.
 _Avoid_: Decision file, decision instance
 
 **Decision item**: One question inside a Decision, with a stable id that starts with its decision type id,

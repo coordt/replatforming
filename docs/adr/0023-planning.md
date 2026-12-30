@@ -97,6 +97,11 @@ A decision task's node is in the plan while its Decision is `proposed`, is `comp
 and is `withdrawn` when it is `obsolete`.
 A `proposed` Decision's node is `planned`, or `waiting_on_inputs` while an edge can't be settled.
 
+A Decision with no items is `made` only when every investigation and every node it requires is `complete`.
+Until then it is `proposed`, its node is `waiting_on_inputs`, so it gets no ticket,
+and each target state list it feeds is `pending_decision`.
+An empty list would say "none" about something nobody has looked at.
+
 ## Readiness checks
 
 Readiness decides whether work is needed and whether it is complete, never the order.
@@ -121,6 +126,7 @@ The planner decides a node's status from data alone, taking the first rule that 
 2. The task trigger can't be evaluated yet because it reads a `pending_decision` or `unknown` input:
    `waiting_on_inputs`.
 3. Every check result is `done` or `not_needed`, or, for a decision task, the Decision is `made`: `complete`.
+   A Decision with no items that isn't `made` is `waiting_on_inputs`.
 4. An edge can't be settled yet: `waiting_on_inputs`.
    The planner can't yet tell which nodes this one requires, because an edge condition, a required task's trigger,
    or the environments or repositories it expands over are undecided.
