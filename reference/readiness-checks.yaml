@@ -432,6 +432,7 @@ checks:
     question: Are the environment's migrating data stores loaded into their targets and reconciled?
     scope: environment
     task: data_store_move
+    missing_finding: not_started
     discovery:
       performer: human
       source: The data store move ticket
@@ -610,6 +611,7 @@ checks:
     question: Can the repository's application resolve, reach and log in to its data stores from the CKP environment?
     scope: environment_repository
     task: data_store_connectivity_ckp
+    missing_finding: not_started
     discovery:
       performer: human
       source: The connectivity ticket
@@ -621,6 +623,7 @@ checks:
     question: Can the repository's application resolve, reach and log in to its data stores from the ACA environment?
     scope: environment_repository
     task: data_store_connectivity_aca
+    missing_finding: not_started
     discovery:
       performer: human
       source: The connectivity ticket
@@ -632,6 +635,7 @@ checks:
     question: Has the repository's application been verified in the CKP environment?
     scope: environment_repository
     task: app_verify_ckp
+    missing_finding: not_started
     discovery:
       performer: human
       source: The verification ticket
@@ -641,6 +645,7 @@ checks:
     question: Has the repository's application been verified in the ACA environment?
     scope: environment_repository
     task: app_verify_aca
+    missing_finding: not_started
     discovery:
       performer: human
       source: The verification ticket
