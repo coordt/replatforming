@@ -24,7 +24,7 @@ HERE = Path(__file__).parent
 out = Path(sys.argv[1])
 sys.argv = ["build_planning.py", str(out)]
 g = runpy.run_path(str(HERE / "build_planning.py"))
-run, tla, tmp, LINK, MARKED, cmd = g["run"], g["tla"], g["tmp"], g["LINK"], g["MARKED"], g["cmd"]
+run, tla, tmp, LINK, cmd = g["run"], g["tla"], g["tmp"], g["LINK"], g["cmd"]
 
 from rp_schema import planner as P
 from rp_schema import target_state_agent as T
@@ -296,16 +296,6 @@ def complete(key, day):
 
 def readiness():
     run("extract", "zzt")
-    p = tla / "readiness.yaml"
-    r = yaml.safe_load(p.read_text())
-    for c in checks:  # #280
-        if c["id"] in MARKED:
-            for k in (k for k in first if k[0] == c["task"]):
-                node = r["checks"].setdefault(c["id"], {})
-                for dim in filter(None, k[1:]):
-                    node = node.setdefault(dim, {})
-                node.setdefault("status", "not_started")
-    p.write_text(yaml.safe_dump(r, sort_keys=False, width=1000))
 
 
 number = max(int(n["ticket"].rsplit("/", 1)[1]) for n in load_nodes() if n.get("ticket", "").startswith(LINK)) + 1

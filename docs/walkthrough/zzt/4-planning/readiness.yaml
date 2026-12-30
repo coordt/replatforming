@@ -295,6 +295,13 @@ checks:
       status: not_needed
   data_store_pipelines:
     status: not_started
+  data_store_move:
+    DEV:
+      status: not_started
+    UAT:
+      status: not_started
+    PROD:
+      status: not_started
   permit_to_build:
     status: done
   ckp_intake:
@@ -445,25 +452,47 @@ checks:
         status: not_started
   data_store_connectivity_ckp:
     DEV:
-      apm9999999-zzt-ui:
-        status: not_needed
       apm9999999-zzt-api:
         status: not_started
       apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_needed
+    UAT:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_needed
+    PROD:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_needed
+  data_store_connectivity_aca:
+    DEV:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
         status: not_started
     UAT:
-      apm9999999-zzt-ui:
-        status: not_needed
       apm9999999-zzt-api:
         status: not_started
       apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
         status: not_started
     PROD:
-      apm9999999-zzt-ui:
-        status: not_needed
       apm9999999-zzt-api:
         status: not_started
       apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
         status: not_started
   app_verified_ckp:
     DEV:
@@ -487,20 +516,28 @@ checks:
         status: not_started
       apm9999999-zzt-ui:
         status: not_started
-  database_engine_change:
-    apm9999999-zzt-api:
-      status: not_started
-    apm9999999-zzt-facade-api:
-      status: not_started
-    apm9999999-zzt-ui:
-      status: not_needed
-  data_store_move:
+  app_verified_aca:
     DEV:
-      status: not_started
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
     UAT:
-      status: not_started
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
     PROD:
-      status: not_started
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
   app_basic_check_ckp:
     DEV:
       apm9999999-zzt-api:
@@ -523,3 +560,10 @@ checks:
         status: not_started
       apm9999999-zzt-ui:
         status: not_started
+  database_engine_change:
+    apm9999999-zzt-api:
+      status: not_started
+    apm9999999-zzt-facade-api:
+      status: not_started
+    apm9999999-zzt-ui:
+      status: not_needed

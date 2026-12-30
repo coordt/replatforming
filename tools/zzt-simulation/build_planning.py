@@ -94,17 +94,6 @@ for p in pending:
 print("pending", len(pending), "written", dict(written), "skipped", dict(skipped))
 
 run("extract", "zzt")
-readiness_path = tla / "readiness.yaml"
-readiness = yaml.safe_load(readiness_path.read_text())
-for p in pending:
-    if p["check"] in MARKED:
-        node = readiness["checks"].setdefault(p["check"], {})
-        node = node.setdefault(p["environment"], {})
-        if p.get("repository"):
-            node = node.setdefault(p["repository"], {})
-        node.setdefault("status", "not_started")
-readiness_path.write_text(yaml.safe_dump(readiness, sort_keys=False, width=1000))
-
 cmd("plan", "zzt")
 specs = json.loads(cmd("tickets", "zzt"))
 number = 38  # the decisions ended with ticket 37

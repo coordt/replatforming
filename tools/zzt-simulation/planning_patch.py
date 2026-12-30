@@ -103,6 +103,7 @@ def patch_planning(ref: Path):
     question: Has the repository's application passed the basic check in the CKP environment?
     scope: environment_repository
     task: app_basic_check_ckp
+    missing_finding: not_started
     discovery:
       performer: human
       source: The basic check ticket
