@@ -864,8 +864,71 @@ class TestOrdering:
         )
 
         assert edges(p, "helm(DEV, repo1)") == {("mirror(repo1)", "same_repository", None)}
-        assert edges(p, "helm(UAT, repo1)") == {("helm(DEV, repo1)", "same_repository", None)}
-        assert edges(p, "upgrade(repo1)") == {("helm(UAT, repo1)", "same_repository", None)}
+        assert edges(p, "helm(UAT, repo1)") == {
+            ("mirror(repo1)", "same_repository", None),
+            ("helm(DEV, repo1)", "same_repository", None),
+        }
+        assert edges(p, "upgrade(repo1)") == {
+            (name, "same_repository", None) for name in ("mirror(repo1)", "helm(DEV, repo1)", "helm(UAT, repo1)")
+        }
+
+    def test_complete_link_does_not_release_the_links_after_it(self):
+        """A task waits for every earlier link, so a complete one in between hides none of them."""
+        app = {"scope": "repository", "changes_repository": "application"}
+
+        p = run(
+            {"mirror": task(**app), "java": task(**app), "deps": task(**app)},
+            results={
+                "chk_mirror": {"repo1": {"status": "not_started"}},
+                "chk_java": {"repo1": {"status": "not_needed"}},
+                "chk_deps": {"repo1": {"status": "not_started"}},
+            },
+        )
+
+        assert node(p, "java(repo1)").status == "complete"
+        assert edges(p, "deps(repo1)") == {
+            ("mirror(repo1)", "same_repository", None),
+            ("java(repo1)", "same_repository", None),
+        }
+
+    @pytest.mark.parametrize("changes", ["application", "infrastructure"])
+    def test_undecided_link_holds_back_only_the_links_after_it(self, changes):
+        """A task that may yet join the chain keeps the later links waiting, not the earlier ones."""
+        link = {"scope": "repository", "changes_repository": changes}
+
+        p = run(
+            {
+                "first": task(**link),
+                "ldap_to_graph": task(**link, trigger="capability_outcome"),
+                "last": task(**link),
+            },
+            dtypes=["capability_disposition"],
+            decisions={"capability_disposition": proposed("directory_lookup")},
+            caps=CAPS,
+            results={f"chk_{t}": {"repo1": {"status": "not_started"}} for t in ("first", "last")},
+        )
+
+        assert node(p, "first(repo1)").status == "planned"
+        assert node(p, "last(repo1)").status == "waiting_on_inputs"
+
+    @pytest.mark.parametrize(
+        ("scope", "target"),
+        [
+            param("environment", {"environments": "unknown"}, id="environments"),
+            param(
+                "repository",
+                {"application_repos": {"repo1": {"will_migrate": "pending_decision"}}},
+                id="repositories",
+            ),
+        ],
+    )
+    def test_link_with_nothing_to_expand_over_holds_back_later_links(self, scope, target):
+        """A task whose environments or repositories are undecided may still join the chain."""
+        infra = {"changes_repository": "infrastructure"}
+
+        p = run({"first": task(scope=scope, **infra), "last": task(**infra)}, **target)
+
+        assert node(p, "last").status == "waiting_on_inputs"
 
     def test_infrastructure_transformation_chain(self):
         """Transformations of any scope that change the infrastructure repository share one chain."""
@@ -874,7 +937,10 @@ class TestOrdering:
         p = run({"scaffold": task(**infra), "secrets": task(scope="environment", **infra)})
 
         assert edges(p, "secrets(DEV)") == {("scaffold", "same_repository", None)}
-        assert edges(p, "secrets(UAT)") == {("secrets(DEV)", "same_repository", None)}
+        assert edges(p, "secrets(UAT)") == {
+            ("scaffold", "same_repository", None),
+            ("secrets(DEV)", "same_repository", None),
+        }
 
     def test_chain_against_requires_is_a_cycle(self):
         """A transformation that requires a later one on the same repository is a catalog cycle."""

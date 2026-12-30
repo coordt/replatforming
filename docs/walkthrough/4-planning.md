@@ -116,6 +116,7 @@ On Day 18, sixteen tasks have nothing ahead of them:
 
 The changes to one repository run one after another, so that two never edit the same code at once.
 Different repositories run side by side.
+Each change waits for every change before it, so one that's already complete doesn't let later ones start early.
 This is the chain for `zzt-api`, with the two threads in bold boxes:
 
 ```mermaid

@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 from functools import cache
-from itertools import pairwise, product
+from itertools import combinations, product
 from typing import TYPE_CHECKING, Any, NamedTuple, get_args, get_origin
 
 import yaml
@@ -564,6 +564,31 @@ class _Planner:
             return True
         return None if found - {"keep"} else False
 
+    def _link_pending(self, tid: str, chain: str) -> bool:
+        """Is it still open whether `tid` has a link in `chain` (a repository, or `infrastructure`)?"""
+        has_env, has_repo = _scope_dims(self.tasks[tid].scope)
+        if chain != "infrastructure":
+            repos = [chain]
+        elif has_repo and self.repos_pending:
+            return True
+        else:
+            repos = self.migrating if has_repo else [None]
+        triggers = [self.trigger(tid, repo) for repo in repos]
+        if has_env and self.envs is None:  # no node yet, whatever a true trigger says
+            return any(t is not False for t in triggers)
+        return None in triggers
+
+    def _wait_behind_pending_links(self, chain: str, keys: list[Key]) -> None:
+        """Mark the links of `chain` that follow, in catalog order, a task that may still join it."""
+        changes = "infrastructure" if chain == "infrastructure" else "application"
+        pending = False
+        for tid, t in self.tasks.items():
+            if t.changes_repository != changes:
+                continue
+            if pending:
+                self.waiting.update(k for k in keys if k[0] == tid)
+            pending = pending or self._link_pending(tid, chain)
+
     def generated_edges(self) -> None:
         """`environments_in_order` and `same_repository` (transformation chain) edges."""
         envs = self.envs or []
@@ -581,8 +606,9 @@ class _Planner:
                 if chain is None:
                     raise PlanError(f"{key[0]}: changes_repository application needs a repository scope")
                 chains.setdefault(chain, []).append(key)
-        for chain in chains.values():
-            for prev, cur in pairwise(chain):
+        for name, chain in chains.items():
+            self._wait_behind_pending_links(name, chain)
+            for prev, cur in combinations(chain, 2):  # every earlier link: a complete one satisfies only itself
                 self.nodes[cur].add((prev, "same_repository", None))
 
     # --- status ---

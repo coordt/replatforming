@@ -130,6 +130,8 @@ The planner decides a node's status from data alone, taking the first rule that 
 4. An edge can't be settled yet: `waiting_on_inputs`.
    The planner can't yet tell which nodes this one requires, because an edge condition, a required task's trigger,
    or the environments or repositories it expands over are undecided.
+   It is also unsettled while a task ahead of it in its transformation chain may still join that chain,
+   because that task has no node to require yet.
 5. Some check result is `unknown`, or a slice the node reads isn't settled for it: `waiting_on_inputs`.
 6. Otherwise: `planned`.
    For a task, some check result is `not_started` or `requested`.
@@ -170,6 +172,8 @@ The planner also generates edges that no `requires` declares:
 - **`same_repository`:** each repository that transformations change gets one **transformation chain**.
   The chain is a total order over the triggered transformations that change that repository:
   `reference/tasks.yaml` order first, then `target_state.environments` order for the nodes of a single task.
+  Each node gets an edge to every earlier node in its chain, not only the one before it,
+  because a `complete` link satisfies only itself and would otherwise release the links after it.
   `mirror_repo` is the first application-changing task in `tasks.yaml`, so it heads its repository's chain.
   A transformation without `changes_repository` isn't chained.
   Different repositories run in parallel.
