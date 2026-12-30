@@ -209,25 +209,29 @@ See [Readiness and completion](#readiness-and-completion).
 
 ### The data store move
 
-A `data_storage` item with `disposition: migrate` triggers four tasks, whatever the store's engine:
+A `data_storage` item with `disposition: migrate` triggers five tasks, whatever the store's engine:
 
 1. `data_store_assessment` records what the others need, in `data/<tla>/evidence/data-store-assessment.md`.
 2. `data_store_schema` puts the target schema in the repository that owns it.
    It uses Liquibase, unless the repository already uses Flyway.
-3. `data_store_pipelines` adds the pipelines that move the data to the infrastructure repository.
-4. `data_store_move` creates the schema, loads the data and reconciles it, environment by environment.
+3. `database_engine_change` moves a repository's driver, dialect,
+   connection settings and native queries to the new engine.
+4. `data_store_pipelines` adds the pipelines that move the data to the infrastructure repository.
+5. `data_store_move` creates the schema, loads the data and reconciles it, environment by environment.
    One node covers every store that migrates in its environment.
 
 The trigger is for the whole TLA, so a repository or environment where nothing moves still has its nodes,
 and their checks report `not_needed`.
 
-`data_store_pipelines` and `data_store_schema` sit apart from the rest of their group in `reference/tasks.yaml`,
+`data_store_pipelines`, `data_store_schema`
+and `database_engine_change` sit apart from the rest of their group in `reference/tasks.yaml`,
 because file order is chain order.
 Behind `migrate_secrets` or `helm_values`, which have a node per environment,
 they would hold the first environment's move until the last environment's infrastructure is deployed.
 In exchange, `migrate_secrets` and `app_config_migration` wait for the pipelines, and so for the assessment.
 
-A deployment waits for `data_store_schema`, through the [selector](#the-transformations-selector), but not for the data.
+A deployment waits for `data_store_schema` and `database_engine_change`,
+through the [selector](#the-transformations-selector), but not for the data.
 `data_store_connectivity_ckp` and `data_store_connectivity_aca` then prove that the deployed application can resolve,
 reach and log in to its stores, kept ones included.
 Verification waits for both the connectivity check and `data_store_move`.
@@ -486,6 +490,7 @@ Delete a line when its file lands; `rp-schema check` fails until you do.
 - `transformations/config_management.md`
 - `transformations/data_store_pipelines.md`
 - `transformations/data_store_schema.md`
+- `transformations/database_engine_change.md`
 - `transformations/eureka_replacement.md`
 - `transformations/helm_values.md`
 - `transformations/infrastructure_scaffold.md`

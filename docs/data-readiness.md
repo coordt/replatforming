@@ -241,6 +241,9 @@ These checks are in `reference/readiness-checks.yaml`:
 - `data_store_schema`, scope `repository`.
   It is `not_needed` only when the repository owns no migrating store's schema,
   or when no conversion is required and Liquibase or Flyway already manages the schema.
+- `database_engine_change`, scope `repository`.
+  It passes when CI runs every native query against the target engine.
+  It is `not_needed` when the engine doesn't change or the repository has no database.
 - `data_store_pipelines`, scope `tla`.
   It is `not_needed` when no `migration_approach` uses pipelines.
 - `data_store_move`, scope `environment`.
@@ -249,7 +252,7 @@ These checks are in `reference/readiness-checks.yaml`:
 - `data_store_connectivity_aca`, scope `environment_repository`.
 <!-- /rp-schema -->
 
-The first four apply when a `data_storage` item has `disposition: migrate`.
+The first five apply when a `data_storage` item has `disposition: migrate`.
 The connectivity checks apply on their target platform, cover kept stores too,
 and are `not_needed` for a repository with no database.
 See [The data store move](flow-planning.md#the-data-store-move).

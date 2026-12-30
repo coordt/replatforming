@@ -416,6 +416,20 @@ checks:
         and that its CI build is green. It is not_needed only when the repository owns no migrating store's
         schema, or when no conversion is required and Liquibase or Flyway already manages the schema.
 
+  - id: database_engine_change
+    question: Does the mirror's code work with the engine of the migrating data stores it uses?
+    scope: repository
+    task: database_engine_change
+    discovery:
+      performer: agent
+      source: data/<tla>/evidence/data-store-assessment.md, target_state.data_storage, the mirror repository and its CI
+      lookup: >
+        Find the migrating stores the repository uses whose engine changes: the assessment names the source engine.
+        Confirm the mirror's default branch has the driver, dialect, connection settings and native queries for the
+        target engine, and that its CI build runs every native query against that engine and is green. A green build
+        that doesn't run them means not_started. It is not_needed when the engine doesn't change or the repository
+        has no database.
+
   - id: data_store_pipelines
     question: Does the infrastructure repository have the pipelines that move the data stores?
     scope: tla

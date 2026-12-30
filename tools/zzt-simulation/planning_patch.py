@@ -1,6 +1,5 @@
 """The catalog changes the planning page needs, applied to the temporary copy of reference/.
 
-- #231: one repository transformation moves the application code to the new database engine.
 - #285: BSC's basic check comes before the app team's verification.
 - #284: an environment's deployment and data move wait until every repository is validated in the previous one.
 """
@@ -30,25 +29,6 @@ P._Planner.generated_edges = _with_gate
 
 def patch_planning(ref: Path):
     p = ref / "tasks.yaml"
-    p.write_text(
-        once(
-            p.read_text(),
-            "  helm_values:\n",
-            """  database_engine_change:
-    duration_days: 0.5
-    scope: repository
-    group: data_stores
-    executor: {skill: transformations/database_engine_change.md}
-    trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
-    reads: [infrastructure]
-    requires: [data_store_schema]
-    changes_repository: application
-
-  helm_values:
-""",
-        )
-    )
-
     t = p.read_text()
     head, verify = t.split("  app_verify_ckp:\n", 1)
     verify, rest = verify.split("  app_verify_aca:\n", 1)
@@ -88,16 +68,5 @@ def patch_planning(ref: Path):
       performer: human
       source: The basic check ticket
       lookup: Confirm the environment's basic check passed and is recorded on the ticket.
-
-  - id: database_engine_change
-    question: Does the mirror's code work with the engine of the migrating data stores it uses?
-    scope: repository
-    task: database_engine_change
-    discovery:
-      performer: agent
-      source: The mirror repository and its CI
-      lookup: >
-        Inspect the mirror's default branch for the change the question names, and confirm its CI build is green.
-        A repository with no database means not_needed.
 """
     )

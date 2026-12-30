@@ -1868,6 +1868,13 @@ class TestVerificationOrder:
             assert node(p, name).status == "planned", name
         assert node(p, "data_store_move(DEV)").status == "waiting_on_inputs"
 
+    def test_the_code_moves_to_the_new_engine_after_the_schema_and_before_deployment(self):
+        """The application may need a new driver and dialect to run on the target store."""
+        p = move_plan()
+
+        assert ("data_store_schema(repo1)", "requires", None) in edges(p, "database_engine_change(repo1)")
+        assert "database_engine_change(repo1)" in upstream(p, "app_deploy_ckp(DEV, repo1)")
+
     def test_a_tla_that_moves_no_store_still_checks_connectivity(self):
         """Kept stores need it too; a repository with no database is `not_needed`."""
         p = move_plan(stores=[])
