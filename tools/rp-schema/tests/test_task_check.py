@@ -647,6 +647,11 @@ class TestMalformedCatalogs:
         d = {**DECISION, "id": "d2", "trigger": {**DECISION["trigger"], "item_id": "d2.{tla}"}, "requires": bad}
         only(run(tmp_path, tasks, decisions=[d]), "decisions.yaml: d2.requires")
 
+    @pytest.mark.parametrize("bad", ["done", "", True, 1, ["not_started"], {"status": "not_started"}])
+    def test_malformed_missing_finding_is_a_problem(self, tmp_path, bad):
+        """The mark's only value is `not_started`; anything else is reported, never raised."""
+        only(run(tmp_path, checks=[CHECK | {"missing_finding": bad}]), "readiness-checks.yaml", "missing_finding")
+
     def test_malformed_readiness_file_is_a_problem(self, tmp_path):
         """A `checks` that isn't a list is reported, never raised."""
         ref = tmp_path / "reference"

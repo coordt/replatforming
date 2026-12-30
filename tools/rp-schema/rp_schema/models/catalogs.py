@@ -149,6 +149,10 @@ class ReadinessCheck(Model):
     scope: TaskScope = Field(description="The scope of its task.")
     discovery: Discovery
     detail: Opt[dict[str, Any]] = None
+    missing_finding: Opt[Literal["not_started"]] = Field(
+        default=None,
+        description="The result while there is no finding, for a check only its task's ticket can answer.",
+    )
     task: str = Field(description="The task whose node this check completes. Its trigger is the check's condition.")
 
 

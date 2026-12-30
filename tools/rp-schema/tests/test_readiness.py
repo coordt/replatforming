@@ -66,6 +66,17 @@ def headings(*repos: str) -> str:
     return "# TST\n\n" + "".join(f"## {r}\n\nText.\n\n" for r in repos)
 
 
+# --- marked checks ---
+
+
+MARKED_BY_REPO = [
+    "data_store_connectivity_ckp",
+    "data_store_connectivity_aca",
+    "app_verified_ckp",
+    "app_verified_aca",
+]
+
+
 # --- pending checks ---
 
 
@@ -296,6 +307,28 @@ class TestDerivedChecks:
 
         assert run(root).exit_code == 0
         assert "inventory_eol" not in checks(root)
+
+
+class TestMissingFindings:
+    def test_a_marked_check_with_no_finding_is_not_started(self, root: Path):
+        """The catalog's five marked checks, at every scope the target has; an unmarked one has no result."""
+        result = run(root)
+
+        assert result.exit_code == 0, result.output
+        got = checks(root)
+        assert got["data_store_move"] == {e: {"status": "not_started"} for e in ("DEV", "UAT")}
+        for check in MARKED_BY_REPO:
+            assert got[check] == {e: {"repo1": {"status": "not_started"}} for e in ("DEV", "UAT")}, check
+        assert "argocd_onboarding" not in got
+
+    @pytest.mark.parametrize("status", ["done", "not_needed", "unknown"])
+    def test_a_finding_overrides_the_mark(self, root: Path, status: str):
+        """Only the scope with no finding gets the default."""
+        put(root, "evidence/readiness/data_store_move/DEV.yaml", finding(status=status))
+
+        run(root)
+
+        assert checks(root)["data_store_move"] == {"DEV": {"status": status}, "UAT": {"status": "not_started"}}
 
 
 class TestPending:

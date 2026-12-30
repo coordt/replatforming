@@ -402,7 +402,8 @@ def _rebuild_readiness(run: _Run, reference: Path) -> None:
     for check in checks:
         has_env, has_repo = _scope_dims(check.scope)
         for dims in product(*([envs] if has_env else []), *([repos] if has_repo else [])):
-            result = findings.get((check.id, *dims))
+            default = {"status": check.missing_finding} if check.missing_finding else None
+            result = findings.get((check.id, *dims), default)
             if check.discovery.performer == "extraction":
                 done = _derived(run, check, tasks, dims[0] if has_env else None)
                 if done:
