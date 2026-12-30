@@ -94,7 +94,7 @@ deployment:
       workloads:
         - name: reponame1
           process_type: web
-          image: pending_decision
+          image: pending_task_result
           ports: [8080]
           probes:
             liveness: {type: http, port: 8080, path: /health, period_seconds: 15, timeout_seconds: 10}
@@ -701,7 +701,7 @@ While the decision item is `open` or `stale`, the record is `pending_decision`.
 
 - **name:** Unique within the repository.
 - **process_type:** The PCF process type, such as `web` or `worker`.
-- **image:** The container image, or `pending_decision` until the mirror repository's pipeline produces it. May be `unknown`.
+- **image:** The container image path, registry and name without a tag, the same in every environment. `pending_task_result` until `mirror_repo` records it. The `deployment` answer's `image` is not used.
 - **command:** Container command. Absent when the image entrypoint runs. Optional.
 - **args:** Container arguments. Absent when the image entrypoint runs. Optional.
 - **ports:** Container ports. Defaults to `[8080]`. Optional.

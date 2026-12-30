@@ -270,6 +270,68 @@ def decided_tla(tmp_path):
     return result, out.read_text() if out.is_file() else ""
 
 
+# --- the container image (#281) ---
+
+DEPLOYMENT = {
+    "deployment.DEV.repo1": {
+        "workloads": [{"name": "app", "process_type": "web", "image": "pending_decision", "ports": [8080]}]
+    }
+}
+
+
+def mirrored(tmp_path, result=None):
+    """A TLA with a decided deployment and, when `result` is text, task_results/mirror_repo.yaml."""
+    root = tla_repo(
+        tmp_path,
+        target_platform=answered(**{"target_platform.TST": PLATFORM}),
+        will_migrate=answered(**{"will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"}}),
+        deployment=answered(**DEPLOYMENT),
+    )
+    if result is not None:
+        path = root / "data" / "tst" / "task_results" / "mirror_repo.yaml"
+        path.parent.mkdir()
+        path.write_text(result)
+    return root
+
+
+def images(ts):
+    """Each DEV workload's image of repo1."""
+    return [w["image"] for w in ts["deployment"]["DEV"]["repo1"]["workloads"]]
+
+
+def test_an_image_is_pending_until_mirror_repo_records_it(tmp_path):
+    """The `deployment` answer doesn't supply the image."""
+    result, ts = target_state(mirrored(tmp_path))
+
+    assert result.exit_code == 0, result.output
+    assert images(ts) == ["pending_task_result"]
+
+
+def test_the_image_comes_from_the_mirror_repo_result(tmp_path):
+    """One path per repository."""
+    value = {"image": "registry/tst/repo1", "ticket": "https://x/1"}
+    recorded = yaml.safe_dump({"meta": META, "repositories": {"repo1": value}})
+
+    result, ts = target_state(mirrored(tmp_path, recorded))
+
+    assert result.exit_code == 0, result.output
+    assert images(ts) == ["registry/tst/repo1"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["- a\n", "repositories: [", "meta: {schema_version: 1}\nrepositories: x\n"],
+    ids=["not-a-mapping", "not-yaml", "scalar-repositories"],
+)
+def test_a_malformed_mirror_repo_result_is_reported(tmp_path, text):
+    """It is named, not crashed on."""
+    result, ts = target_state(mirrored(tmp_path, text))
+
+    assert result.exit_code == 1
+    assert "task_results/mirror_repo.yaml" in result.output
+    assert ts is None
+
+
 # --- capabilities (#217) ---
 
 LDAP = {"capability": "directory_lookup", "mechanisms": ["ldap"], "consumers": [{"file": "a.java"}]}

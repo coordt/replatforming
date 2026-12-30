@@ -18,13 +18,8 @@ g = runpy.run_path(str(HERE / "build_decisions.py"))
 run, tla, tmp, cli, LINK = g["run"], g["tla"], g["tmp"], g["cli"], g["LINK"]
 
 from click.testing import CliRunner
-from rp_schema import planner as P
 
 from basis import MISSING
-
-# #281: mirror_repo records the image path, so it doesn't wait for it
-owned = P._owned
-P._owned = lambda path, tid: (tid == "mirror_repo" and path.endswith(".image")) or owned(path, tid)
 
 # #269's routes aren't in the target-state model yet: take them out while the planner runs
 target_path = tla / "target_state.yaml"

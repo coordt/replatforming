@@ -373,6 +373,23 @@ def catalog_plan(status, stores, previous=None, decisions=None, **target):
     return plan(data, cats, previous), readers
 
 
+@pytest.mark.parametrize(
+    ("image", "later"),
+    [("pending_task_result", "waiting_on_inputs"), ("registry/tst/repo1", "planned")],
+    ids=["unfilled", "recorded"],
+)
+def test_only_mirror_repo_can_start_before_the_image_path_is_recorded(image, later):
+    """mirror_repo fills `image`, so it doesn't wait for it; the tasks after it do (#281)."""
+    workload = {"name": "web", "process_type": "web", "image": image, "ports": [8080]}
+    deployment = {e: {"repo1": {"workloads": [workload]}} for e in ("DEV", "UAT")}
+
+    p, _ = catalog_plan("not_started", [], decisions={"target_platform": decided(**CKP)}, deployment=deployment)
+
+    statuses = {str(n): n.status for n in p.nodes}
+    assert statuses["mirror_repo(repo1)"] == "planned"
+    assert statuses["repository_layout(repo1)"] == later
+
+
 def stores_by_slice(stores, **target):
     """Each slice's `data_storage`, by slice name."""
     cut = slices(TargetState.model_validate(TARGET | {"data_storage": stores} | target))

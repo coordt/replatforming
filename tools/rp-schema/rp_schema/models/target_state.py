@@ -905,8 +905,11 @@ class Workload(Model):
 
     name: str = Field(description="Unique within the repository.", examples=["reponame1"])
     process_type: str = Field(description="The PCF process type, such as `web` or `worker`.", examples=["web"])
-    image: Pending[str] = Field(
-        description="The container image, or `pending_decision` until the mirror repository's pipeline produces it."
+    image: str | PendingTaskResult = Field(
+        description="The container image path, registry and name without a tag, the same in every environment. "
+        "`pending_task_result` until `mirror_repo` records it. The `deployment` answer's `image` is not used.",
+        examples=["registry.example.com/tst/reponame1"],
+        json_schema_extra={"x-origin": {"task": "mirror_repo.{repository}.image"}},
     )
     command: Opt[list[str]] = Field(
         default=None, description="Container command. Absent when the image entrypoint runs."

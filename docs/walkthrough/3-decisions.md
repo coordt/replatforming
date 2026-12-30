@@ -204,15 +204,15 @@ OFSAA stays where it is.
 ## The target state
 
 The agent builds [`target_state.yaml`](./zzt/3-decisions/target_state.yaml) from the answers.
-What it can't fill yet has a marker that says why:
+What it can't fill yet is marked as waiting for a task's result:
 
 | Still open | Marker | Filled by |
 | --- | --- | --- |
-| Container images | `pending_decision` | The first build |
+| Container image paths | `pending_task_result` | `mirror_repo` |
 | Token audiences | `pending_task_result` | Entra onboarding |
 | Firewall flows | `pending_task_result` | Infrastructure work |
 
-Neither marker means `unknown`.
+None of these is `unknown`.
 
 The planner updates [`plan.yaml`](./zzt/3-decisions/plan.yaml).
 It grows from 40 nodes to 185, because it now knows which repositories and environments to plan for:

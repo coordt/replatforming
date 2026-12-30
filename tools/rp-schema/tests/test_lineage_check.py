@@ -75,7 +75,13 @@ class TlaTask(BaseModel):
     url: str
 
 
-TASKS = {"onboard": EnvTask, "once": TlaTask}
+class Mirrors(BaseModel):
+    """A results model keyed by repository."""
+
+    repositories: dict[str, TlaTask]
+
+
+TASKS = {"mirror": Mirrors, "onboard": EnvTask, "once": TlaTask}
 
 
 def target(**fields):
@@ -427,6 +433,15 @@ class TestTaskOrigin:
     )
     def test_dangling_task(self, tmp_path, value):
         """An unknown task id or field, or the wrong scope form, is dangling."""
+        only(run(tmp_path, a=(str, o(task=value))), "dangling task")
+
+    def test_repository_form_resolves_against_a_repository_keyed_model(self, tmp_path):
+        """`<id>.{repository}.<field>` reads the `repositories` map (#281)."""
+        assert run(tmp_path, a=(str, o(task="mirror.{repository}.url"))) == []
+
+    @pytest.mark.parametrize("value", ["mirror.{environment}.url", "onboard.{repository}.client_id"])
+    def test_the_wrong_key_form_is_dangling(self, tmp_path, value):
+        """A model is keyed by environment or by repository, not both."""
         only(run(tmp_path, a=(str, o(task=value))), "dangling task")
 
     def test_task_origin_is_dangling_when_no_task_models_are_given(self, tmp_path):

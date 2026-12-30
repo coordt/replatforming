@@ -571,7 +571,7 @@ decisions:
               name: {type: string, minLength: 1}
               process_type: {type: string, minLength: 1}
               image:
-                description: The container image, or `pending_decision` until the mirror repo pipeline produces it.
+                description: Not used. The target state takes `image` from the `mirror_repo` task result.
                 type: string
                 minLength: 1
               command: {type: array, items: {type: string}}
@@ -628,7 +628,7 @@ decisions:
     suggestion: >
       Apply reference/pcf-to-k8s-mapping.yaml to current_state.deployment for the current environment that
       environment_mapping names. Each process is one workload; a manifest with no processes gives one web
-      workload. image is `pending_decision` and ports is [8080]. Probes follow the mapping, and a probe found in
+      workload. image is `pending_decision`, which the target state doesn't use, and ports is [8080]. Probes follow the mapping, and a probe found in
       current_state runtime_behavior replaces the manifest-derived one. Attributes with disposition
       needs_decision leave their field absent (sidecars give no containers, a process health check gives no probe,
       a tcp route gives no ingress). Attributes with disposition unsupported are ignored. An environment mapped

@@ -215,9 +215,11 @@ def _entry_problem(entry: Any, ctx: dict, *, mapping: bool = False) -> str | Non
 def _resolves(kind: str, value: str, ctx: dict) -> bool:
     """Does a `direct`, `decision`, `task` or `derived` value point at something that exists?"""
     head, _, rest = value.partition(".")
-    if kind == "task":  # `<task_id>.{environment}.<field>` reads the task model's `environments` map
+    if kind == "task":  # `{environment}` and `{repository}` read the task model's map of that name
         model = ctx["tasks"].get(head)
-        return bool(model and rest and _model_has_path(model, re.sub(r"^\{environment\}", "environments.*", rest)))
+        path = re.sub(r"^\{environment\}", "environments.*", rest)
+        path = re.sub(r"^\{repository\}", "repositories.*", path)
+        return bool(model and rest and _model_has_path(model, path))
     if kind == "direct":
         model = {"current_state": ctx["current"], "tla_info": ctx["tla"]}.get(head)
         return bool(model and rest and _model_has_path(model, rest))

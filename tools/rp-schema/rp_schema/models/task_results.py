@@ -2,7 +2,7 @@
 
 One file per task id whose results are an Origin. Extraction writes it from
 `evidence/tasks/<task_id>/<environment>.yaml`. An environment-scoped task keys its
-entries by target environment under `environments`.
+entries by target environment under `environments`, a repository-scoped one by repository under `repositories`.
 """
 
 from pydantic import Field
@@ -88,5 +88,33 @@ class InfrastructureDeployed(Model):
     )
 
 
+class MirrorRepoRepository(Model):
+    """The mirror repository result for one repository."""
+
+    image: str = Field(
+        pattern=r"^[^\s@]+/[^\s@:/]+$",
+        description="The container image path: registry and name, without a tag or digest. It sources "
+        "`deployment.*.*.workloads[*].image` in every target environment. The tag is chosen at each deployment.",
+        examples=["registry.example.com/tst/reponame1"],
+    )
+    ticket: str = Field(
+        description="URL of the ticket that produced this result.",
+        examples=["https://github.com/example/replatforming/issues/79"],
+    )
+
+
+class MirrorRepo(Model):
+    """task_results/mirror_repo.yaml: the image path per repository."""
+
+    meta: ExtractedMeta = Field(description="Standard metadata section: the schema version and the evidence used.")
+    repositories: dict[str, MirrorRepoRepository] = Field(
+        description="Map of repository name to its result. A repository without an entry has no recorded image path."
+    )
+
+
 # task id -> model of task_results/<task_id>.yaml
-TASK_RESULTS = {"entra_onboarding": EntraOnboarding, "infrastructure_deployed": InfrastructureDeployed}
+TASK_RESULTS = {
+    "entra_onboarding": EntraOnboarding,
+    "infrastructure_deployed": InfrastructureDeployed,
+    "mirror_repo": MirrorRepo,
+}

@@ -35,7 +35,7 @@ cache = {}
 
 
 def _slice(dump, layer, env, repo, tid):
-    owner = tid if tid == "mirror_repo" or tid in P._owners()[1] else None
+    owner = tid if tid in P._owners()[1] else None
     if cache.get("dump") is not dump:
         cache.clear()
         cache["dump"] = dump

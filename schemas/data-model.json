@@ -4433,6 +4433,59 @@
       "title": "Metadata",
       "type": "object"
     },
+    "MirrorRepo": {
+      "additionalProperties": false,
+      "description": "task_results/mirror_repo.yaml: the image path per repository.",
+      "properties": {
+        "meta": {
+          "$ref": "#/$defs/ExtractedMeta",
+          "description": "Standard metadata section: the schema version and the evidence used."
+        },
+        "repositories": {
+          "additionalProperties": {
+            "$ref": "#/$defs/MirrorRepoRepository"
+          },
+          "description": "Map of repository name to its result. A repository without an entry has no recorded image path.",
+          "title": "Repositories",
+          "type": "object"
+        }
+      },
+      "required": [
+        "meta",
+        "repositories"
+      ],
+      "title": "MirrorRepo",
+      "type": "object"
+    },
+    "MirrorRepoRepository": {
+      "additionalProperties": false,
+      "description": "The mirror repository result for one repository.",
+      "properties": {
+        "image": {
+          "description": "The container image path: registry and name, without a tag or digest. It sources `deployment.*.*.workloads[*].image` in every target environment. The tag is chosen at each deployment.",
+          "examples": [
+            "registry.example.com/tst/reponame1"
+          ],
+          "pattern": "^[^\\s@]+/[^\\s@:/]+$",
+          "title": "Image",
+          "type": "string"
+        },
+        "ticket": {
+          "description": "URL of the ticket that produced this result.",
+          "examples": [
+            "https://github.com/example/replatforming/issues/79"
+          ],
+          "title": "Ticket",
+          "type": "string"
+        }
+      },
+      "required": [
+        "image",
+        "ticket"
+      ],
+      "title": "MirrorRepoRepository",
+      "type": "object"
+    },
     "Node": {
       "additionalProperties": false,
       "description": "One task node: its key, status, ticket, edges and fingerprints.",
@@ -6891,14 +6944,17 @@
               "type": "string"
             },
             {
-              "$ref": "#/$defs/Unknown"
-            },
-            {
-              "$ref": "#/$defs/PendingDecision"
+              "$ref": "#/$defs/PendingTaskResult"
             }
           ],
-          "description": "The container image, or `pending_decision` until the mirror repository's pipeline produces it.",
-          "title": "Image"
+          "description": "The container image path, registry and name without a tag, the same in every environment. `pending_task_result` until `mirror_repo` records it. The `deployment` answer's `image` is not used.",
+          "examples": [
+            "registry.example.com/tst/reponame1"
+          ],
+          "title": "Image",
+          "x-origin": {
+            "task": "mirror_repo.{repository}.image"
+          }
         },
         "command": {
           "default": null,
