@@ -59,6 +59,7 @@ When in doubt, bump.
    The check is off (`RELEASED = False`) until the schema is released.
 3. **Bump without a migration:** every version up to `SCHEMA_VERSION` has its hop module.
 4. **Data:** every versioned file is at `SCHEMA_VERSION` and valid against the models.
+5. **Evidence:** every evidence file that `rp-schema extract` reads parses on its own.
 
 When two branches each bump to the same version, they conflict on `SCHEMA_VERSION` and the hop file name.
 The second to merge renumbers.

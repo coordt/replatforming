@@ -77,7 +77,7 @@ def _sources(doc: Any) -> dict[str, str]:
 def _yaml(rel: str, text: str) -> Any:
     try:
         return yaml.safe_load(text)
-    except yaml.YAMLError as e:
+    except Exception as e:
         raise ExtractError([f"{rel}: not valid YAML: {e}"]) from e
 
 
@@ -450,7 +450,7 @@ def malformed_evidence(tla: Path, reference: Path) -> list[str]:
             problems.extend(e.problems)
         except ValidationError as e:
             problems.append(f"{rel}: {e.errors()[0]['loc']} {e.errors()[0]['msg']}")
-        except (OSError, ValueError) as e:  # ValueError: not UTF-8, or a YAML scalar such as an impossible date
+        except (OSError, UnicodeDecodeError) as e:
             problems.append(f"{rel}: cannot read: {type(e).__name__}")
     try:
         _findings(tla, checks)
