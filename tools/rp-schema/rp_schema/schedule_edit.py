@@ -73,7 +73,10 @@ def _tree(text: str) -> _Node:
         children = []
         while not isinstance(child := next(events), yaml.CollectionEndEvent):
             children.append(build(child))
-        closing = child.end_mark.index if e.flow_style or not children else children[-1].end
+        if child.end_mark:
+            closing = child.end_mark.index if e.flow_style or not children else children[-1].end
+        else:
+            closing = children[-1].end
         if isinstance(e, yaml.SequenceStartEvent):
             return _Node("seq", start, closing, e.anchor, children, bool(e.flow_style))
         pairs = {k.value: (k, v) for k, v in zip(children[::2], children[1::2], strict=True)}
@@ -144,7 +147,7 @@ def _alias_splice(text: str, entry: _Node, source: _Node, requires: list) -> tup
     """An entry that aliased `source` gets a list of its own; an empty one drops the key."""
     key, v = entry.value["requires"]
     if not requires:
-        return (*_line(text, key.start, v.end), "")
+        return *_line(text, key.start, v.end), ""
     others = iter(text[i.start : i.end] for i in source.value if i.kind != "scalar")
     return v.start, v.end, f"[{', '.join(r if isinstance(r, str) else next(others) for r in requires)}]"
 
@@ -155,7 +158,11 @@ def _number(days: float) -> str:
 
 def _anchored(entries: dict[str, _Node]) -> dict[str, tuple[str, _Node]]:
     """Each anchored `requires` list and the entry that holds it, by anchor name."""
-    return {v.anchor: (eid, v) for eid, e in entries.items() if (v := _requires(e)) and v.kind == "seq" and v.anchor}
+    anchored = {}
+    for eid, e in entries.items():
+        if (v := _requires(e)) and v.kind == "seq" and v.anchor:
+            anchored[v.anchor] = (eid, v)
+    return anchored
 
 
 def _takeovers(text: str, entries: dict[str, _Node], rewritten: set[str]) -> dict[str, tuple[int, int, str]]:
@@ -234,19 +241,19 @@ def view(root: Path, platform: str) -> dict:
     _, version = _read(root)  # before loading: a change in between then reads as stale, never as current
     catalogs = load(root)
     entries = {}
-    for tid, t in catalogs.tasks.tasks.items():
+    for tid, task in catalogs.tasks.tasks.items():
         fixed = [
-            f"requires {r.task} when {r.when}"
-            if isinstance(r, ConditionalRequire)
-            else f"requires every {r.transformations} transformation"
-            for r in t.requires
-            if not isinstance(r, str)
+            f"requires {requirement.task} when {requirement.when}"
+            if isinstance(requirement, ConditionalRequire)
+            else f"requires every {requirement.transformations} transformation"
+            for requirement in task.requires
+            if not isinstance(requirement, str)
         ]
-        if t.environments_in_order:
+        if task.environments_in_order:
             fixed.append("environments_in_order: each environment waits for the previous one")
-        if t.changes_repository:
+        if task.changes_repository:
             fixed.append("transformation chain: its place follows the catalog's order")
-        entries[tid] = {"duration_days": t.duration_days, "requires": _plain(t.requires), "fixed": fixed}
+        entries[tid] = {"duration_days": task.duration_days, "requires": _plain(task.requires), "fixed": fixed}
     for did, d in catalogs.decision_types.items():
         entries[did] = {"duration_days": d.get("duration_days"), "requires": d.get("requires") or [], "fixed": []}
     return _dated(root, catalogs, platform) | {

@@ -17,11 +17,11 @@ uv run --project tools/rp-schema rp-schema decisions [--port N]
 uv run --project tools/rp-schema rp-schema schedule [--port N]
 ```
 
-- `check`: CI check for schema drift, breaking changes without a bump, data, catalogs and cited paths.
+- `check`: CI check for schema drift, breaking changes without a bump, data, evidence, catalogs and cited paths.
 - `migrate`: migrate datasets to the current schema version.
 - `generate`: write the data model JSON schema to `schemas/data-model.json`.
 - `docs`: rewrite the generated regions in `docs/*.md` from the models; `--check` fails when one is stale.
-- `plan`: generate `data/<tla>/plan.yaml`; `--check` fails when a committed plan is out of date.
+- `plan`: generate `data/<tla>/plan.yaml`; `--check` fails on a stale or half-present plan.
 - `tickets`: print a plan's ticket specs as JSON.
 - `ticket set`: record a node's ticket URL in `plan.yaml`.
 - `lineage`: write the Lineage map explorer to `build/lineage.html`;
