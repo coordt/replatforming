@@ -1,0 +1,12 @@
+meta:
+  schema_version: 1
+repositories:
+  apm9999999-zzt-api:
+    image: registry.example.invalid/zzt/zzt-api
+    ticket: https://code.example.invalid/example-org/replatforming/issues/79
+  apm9999999-zzt-facade-api:
+    image: registry.example.invalid/zzt/zzt-facade-api
+    ticket: https://code.example.invalid/example-org/replatforming/issues/80
+  apm9999999-zzt-ui:
+    image: registry.example.invalid/zzt/zzt-ui
+    ticket: https://code.example.invalid/example-org/replatforming/issues/81

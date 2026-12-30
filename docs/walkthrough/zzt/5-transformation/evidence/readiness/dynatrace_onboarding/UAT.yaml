@@ -1,0 +1,4 @@
+status: done
+source: Dynatrace
+observed_at: 2027-02-05
+basis: Synthetic. Dynatrace monitors the namespace.

@@ -1,0 +1,16 @@
+meta:
+  schema_version: 1
+  sources:
+    evidence/tasks/entra_onboarding/DEV.yaml: d3b6e9f4d2588741636317e4fa583d0705f6c7794d374b49b19482265828816c
+    evidence/tasks/entra_onboarding/PROD.yaml: 6224c414029d5d9070a642043734e3895d20657dc594bc672b180e8e849ed892
+    evidence/tasks/entra_onboarding/UAT.yaml: da1d83b4aceaff2e3b1be5ea4f0273114838dd9861dfe3e298a6900040be2d52
+environments:
+  DEV:
+    client_id: 11111111-1111-1111-1111-111111111111
+    ticket: https://code.example.invalid/example-org/replatforming/issues/100
+  UAT:
+    client_id: 22222222-2222-2222-2222-222222222222
+    ticket: https://code.example.invalid/example-org/replatforming/issues/102
+  PROD:
+    client_id: 33333333-3333-3333-3333-333333333333
+    ticket: https://code.example.invalid/example-org/replatforming/issues/101

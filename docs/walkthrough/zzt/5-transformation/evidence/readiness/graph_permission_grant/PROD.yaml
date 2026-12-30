@@ -1,0 +1,4 @@
+status: done
+source: Entra ID
+observed_at: 2027-02-24
+basis: Synthetic. User.Read.All is granted as a delegated permission, with admin consent.

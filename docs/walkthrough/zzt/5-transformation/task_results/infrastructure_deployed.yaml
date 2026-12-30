@@ -1,0 +1,61 @@
+meta:
+  schema_version: 1
+  sources:
+    evidence/tasks/infrastructure_deployed/DEV.yaml: 99ab4fe8a46282d6b787b0950c05876d28c2c3ce4cc174adfe940e85baf85d65
+    evidence/tasks/infrastructure_deployed/PROD.yaml: 8984caa8e1dd224c897e9c33afc796af29d122d89e8028111306f574f2c8ca30
+    evidence/tasks/infrastructure_deployed/UAT.yaml: 5649efbfc1c349a798e91f858a97e20d9e702303c6876ef45bfe177d9f4e7f71
+environments:
+  DEV:
+    networks:
+      zzt-dev-vnet:
+        subscription: zzt-dev-sub
+        cidr: 10.10.1.0/25
+        subnets:
+          private-endpoints:
+            cidr: 10.10.1.32/27
+            description: PostgreSQL and Key Vault
+          migration:
+            cidr: 10.10.1.64/28
+            description: The migration VM. Removed after the cutover.
+    data_stores:
+      zzt-oracle-system:
+        ip: 10.10.1.36
+        ports:
+        - 5432
+    ticket: https://code.example.invalid/example-org/replatforming/issues/66
+  UAT:
+    networks:
+      zzt-uat-vnet:
+        subscription: zzt-uat-sub
+        cidr: 10.10.2.0/25
+        subnets:
+          private-endpoints:
+            cidr: 10.10.2.32/27
+            description: PostgreSQL and Key Vault
+          migration:
+            cidr: 10.10.2.64/28
+            description: The migration VM. Removed after the cutover.
+    data_stores:
+      zzt-oracle-uat:
+        ip: 10.10.2.36
+        ports:
+        - 5432
+    ticket: https://code.example.invalid/example-org/replatforming/issues/68
+  PROD:
+    networks:
+      zzt-prod-vnet:
+        subscription: zzt-prod-sub
+        cidr: 10.10.3.0/25
+        subnets:
+          private-endpoints:
+            cidr: 10.10.3.32/27
+            description: PostgreSQL and Key Vault
+          migration:
+            cidr: 10.10.3.64/28
+            description: The migration VM. Removed after the cutover.
+    data_stores:
+      zzt-oracle-prod:
+        ip: 10.10.3.36
+        ports:
+        - 5432
+    ticket: https://code.example.invalid/example-org/replatforming/issues/67

@@ -1,0 +1,4 @@
+status: done
+source: Entra ID and the cluster or ACA environment
+observed_at: 2027-02-11
+basis: Synthetic. The identity exists and is federated to the workload.

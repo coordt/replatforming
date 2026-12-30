@@ -13,6 +13,9 @@ meta:
     evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-api.yaml: a98f1ddec3259b0f050d9b2ad0e4f71a041a1626dcef029e36721911423e057e
     evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-facade-api.yaml: a98f1ddec3259b0f050d9b2ad0e4f71a041a1626dcef029e36721911423e057e
     evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-ui.yaml: a98f1ddec3259b0f050d9b2ad0e4f71a041a1626dcef029e36721911423e057e
+    evidence/readiness/app_verified_ckp/DEV/apm9999999-zzt-api.yaml: efb35c3ea7f57fd9fdbd197823887fbd895c7102b595a717a93fe5244d062238
+    evidence/readiness/app_verified_ckp/DEV/apm9999999-zzt-facade-api.yaml: efb35c3ea7f57fd9fdbd197823887fbd895c7102b595a717a93fe5244d062238
+    evidence/readiness/app_verified_ckp/DEV/apm9999999-zzt-ui.yaml: efb35c3ea7f57fd9fdbd197823887fbd895c7102b595a717a93fe5244d062238
     evidence/readiness/argocd_onboarding/DEV.yaml: aeab083b595d9180789338f3d7632f06a373b54cea9a7dfc7d0c5664cf3f54e3
     evidence/readiness/argocd_onboarding/PROD.yaml: aeab083b595d9180789338f3d7632f06a373b54cea9a7dfc7d0c5664cf3f54e3
     evidence/readiness/argocd_onboarding/UAT.yaml: aeab083b595d9180789338f3d7632f06a373b54cea9a7dfc7d0c5664cf3f54e3
@@ -462,6 +465,28 @@ checks:
         status: not_started
       apm9999999-zzt-facade-api:
         status: not_started
+  app_verified_ckp:
+    DEV:
+      apm9999999-zzt-api:
+        status: not_needed
+      apm9999999-zzt-facade-api:
+        status: not_needed
+      apm9999999-zzt-ui:
+        status: not_needed
+    UAT:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
+    PROD:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
   database_engine_change:
     apm9999999-zzt-api:
       status: not_started
@@ -476,7 +501,7 @@ checks:
       status: not_started
     PROD:
       status: not_started
-  app_verified_ckp:
+  app_basic_check_ckp:
     DEV:
       apm9999999-zzt-api:
         status: not_started
