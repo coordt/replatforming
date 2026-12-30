@@ -191,6 +191,9 @@ It is a total order, not a DAG: two transformations on one repository at once wo
   Its edges have kind `same_repository`.
 - Each node has an edge to every earlier node in its chain, not only the one before it.
   A `complete` link would otherwise release the links after it while an earlier one is still incomplete.
+- While a transformation ahead in the chain has a trigger that cannot be evaluated yet, it has no node to require,
+  so each node after it is `waiting_on_inputs`.
+  The same holds while the environments or repositories it expands over are undecided.
 - `mirror_repo` is the first application-changing task in `tasks.yaml`, so it heads its repository's chain.
   An existing mirror is a `complete` node, so the chain never points at a missing node.
 - The chain is keyed on the repository changed, not on scope,

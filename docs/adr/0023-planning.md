@@ -130,6 +130,8 @@ The planner decides a node's status from data alone, taking the first rule that 
 4. An edge can't be settled yet: `waiting_on_inputs`.
    The planner can't yet tell which nodes this one requires, because an edge condition, a required task's trigger,
    or the environments or repositories it expands over are undecided.
+   It is also unsettled while a task ahead of it in its transformation chain may still join that chain,
+   because that task has no node to require yet.
 5. Some check result is `unknown`, or a slice the node reads isn't settled for it: `waiting_on_inputs`.
 6. Otherwise: `planned`.
    For a task, some check result is `not_started` or `requested`.

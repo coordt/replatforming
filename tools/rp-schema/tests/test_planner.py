@@ -891,6 +891,45 @@ class TestOrdering:
             ("java(repo1)", "same_repository", None),
         }
 
+    @pytest.mark.parametrize("changes", ["application", "infrastructure"])
+    def test_undecided_link_holds_back_only_the_links_after_it(self, changes):
+        """A task that may yet join the chain keeps the later links waiting, not the earlier ones."""
+        link = {"scope": "repository", "changes_repository": changes}
+
+        p = run(
+            {
+                "first": task(**link),
+                "ldap_to_graph": task(**link, trigger="capability_outcome"),
+                "last": task(**link),
+            },
+            dtypes=["capability_disposition"],
+            decisions={"capability_disposition": proposed("directory_lookup")},
+            caps=CAPS,
+            results={f"chk_{t}": {"repo1": {"status": "not_started"}} for t in ("first", "last")},
+        )
+
+        assert node(p, "first(repo1)").status == "planned"
+        assert node(p, "last(repo1)").status == "waiting_on_inputs"
+
+    @pytest.mark.parametrize(
+        ("scope", "target"),
+        [
+            param("environment", {"environments": "unknown"}, id="environments"),
+            param(
+                "repository",
+                {"application_repos": {"repo1": {"will_migrate": "pending_decision"}}},
+                id="repositories",
+            ),
+        ],
+    )
+    def test_link_with_nothing_to_expand_over_holds_back_later_links(self, scope, target):
+        """A task whose environments or repositories are undecided may still join the chain."""
+        infra = {"changes_repository": "infrastructure"}
+
+        p = run({"first": task(scope=scope, **infra), "last": task(**infra)}, **target)
+
+        assert node(p, "last").status == "waiting_on_inputs"
+
     def test_infrastructure_transformation_chain(self):
         """Transformations of any scope that change the infrastructure repository share one chain."""
         infra = {"changes_repository": "infrastructure"}
