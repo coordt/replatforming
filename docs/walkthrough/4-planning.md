@@ -1,6 +1,6 @@
 # Planning
 
-[Decisions](./3-decisions.md) ended with a target state and a plan of 188 nodes, only three of them `planned`.
+[Decisions](./3-decisions.md) ended with a target state and a plan of 185 nodes, only three of them `planned`.
 The other work is defined, but nobody has checked whether it is already done.
 This page is where that happens, and where the plan turns into an order of work with tickets.
 
@@ -52,7 +52,7 @@ The planner reads the new results and updates [`plan.yaml`](./zzt/4-planning/pla
 
 | Status | Nodes | Which |
 | --- | --- | --- |
-| `complete` | 51 | The 40 from before, `permit_to_build`, the 7 that `zzt-ui` doesn't need and the 3 DEV verifications |
+| `complete` | 48 | The 37 from before, `permit_to_build`, the 7 that `zzt-ui` doesn't need and the 3 DEV verifications |
 | `planned` | 53 | Work that is defined, with everything it reads known |
 | `waiting_on_inputs` | 84 | Work that reads a value nobody has yet |
 

@@ -215,11 +215,11 @@ What it can't fill yet has a marker that says why:
 Neither marker means `unknown`.
 
 The planner updates [`plan.yaml`](./zzt/3-decisions/plan.yaml).
-It grows from 40 nodes to 188, because it now knows which repositories and environments to plan for:
+It grows from 40 nodes to 185, because it now knows which repositories and environments to plan for:
 
 | Status | Nodes | Which |
 | --- | --- | --- |
-| `complete` | 40 | `tla_access`, the 18 investigations, `policy_exceptions` and every Decision |
+| `complete` | 37 | `tla_access`, the 18 investigations, `policy_exceptions` and every Decision |
 | `planned` | 3 | `infrastructure_repo`, `infrastructure_scaffold` and `checkmarx_onboarding` |
 | `waiting_on_inputs` | 145 | Everything that depends on those |
 
@@ -232,4 +232,4 @@ Ariad opens tickets 36 and 37 for the two infrastructure tasks.
 | LDAP to Microsoft Graph | Replace. Three attributes, delegated access, `User.Read.All` | Capture how the lookups behave today, then rewrite them |
 | Oracle to PostgreSQL | Migrate to PostgreSQL 17 with an offline copy | Get the real table definitions, convert the queries and move the data |
 
-The next page, on planning, turns those 188 nodes into an order of work.
+The next page, on planning, turns those 185 nodes into an order of work.

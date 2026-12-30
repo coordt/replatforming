@@ -2635,7 +2635,6 @@ nodes:
     kind: requires
   - node:
       task_id: policy_exceptions
-      n: 3
     kind: requires
   fingerprints:
     infrastructure.DEV: 87bd043e
@@ -2656,7 +2655,6 @@ nodes:
     kind: requires
   - node:
       task_id: policy_exceptions
-      n: 3
     kind: requires
   fingerprints:
     infrastructure.PROD: f79ef21c
@@ -2677,7 +2675,6 @@ nodes:
     kind: requires
   - node:
       task_id: policy_exceptions
-      n: 3
     kind: requires
   fingerprints:
     infrastructure.UAT: a20fd467
@@ -3009,37 +3006,6 @@ nodes:
     infrastructure.UAT: a20fd467
 - task_id: policy_exceptions
   status: complete
-- task_id: policy_exceptions
-  n: 1
-  status: complete
-  requires:
-  - node:
-      task_id: policy_exceptions
-    kind: follow_up
-  fingerprints:
-    infrastructure.DEV: a82852ca
-    infrastructure.PROD: fec42d20
-    infrastructure.UAT: 4fe5c418
-- task_id: policy_exceptions
-  n: 2
-  status: complete
-  requires:
-  - node:
-      task_id: policy_exceptions
-      n: 1
-    kind: follow_up
-  fingerprints:
-    infrastructure.DEV: 7de20d5c
-    infrastructure.PROD: d3e1e4f0
-    infrastructure.UAT: e73542f2
-- task_id: policy_exceptions
-  n: 3
-  status: complete
-  requires:
-  - node:
-      task_id: policy_exceptions
-      n: 2
-    kind: follow_up
   fingerprints:
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
