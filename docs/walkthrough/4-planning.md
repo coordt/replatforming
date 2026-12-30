@@ -74,9 +74,8 @@ Of the 53 `planned` nodes, three have had tickets since earlier stages and one i
 
 | Responsible | New tickets |
 | --- | --- |
-| BSC team, mostly run by agents | 18 |
+| BSC team, mostly run by agents | 25 |
 | Platform team | 8 |
-| Application team | 7 |
 | Cloud team | 6 |
 | Identity team | 3 |
 | Network team | 3 |

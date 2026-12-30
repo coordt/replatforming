@@ -249,7 +249,7 @@ See [Ordering the work](flow-planning.md#ordering-the-work).
 ### Deployed evidence
 
 Once an environment's infrastructure is deployed,
-the app team closes the `infrastructure_deployed` ticket with the deployed values.
+the BSC team closes the `infrastructure_deployed` ticket with the deployed values.
 The agent watching it copies them to `evidence/tasks/infrastructure_deployed/<environment>.yaml`,
 and extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) from it.
 That result is the only source of the migrated data store endpoints that `flows` needs,

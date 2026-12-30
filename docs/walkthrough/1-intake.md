@@ -184,7 +184,7 @@ Ariad runs `rp-schema tickets zzt` and creates one ticket for each `planned` nod
 
 | Ticket | Responsible |
 | --- | --- |
-| `tla_access` | Application team |
+| `tla_access` | BSC team |
 | `checkmarx_onboarding` | Security team |
 | 18 investigations | BSC team, run by agents |
 | `will_migrate`, `target_platform`, `business_unit` | BSC team, who get each question answered |

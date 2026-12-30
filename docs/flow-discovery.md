@@ -112,7 +112,7 @@ Their [findings](data-readiness.md#readiness-findings) are evidence, and decisio
 
 ## Deployed values
 
-`infrastructure_deployed` is a human app team task.
+`infrastructure_deployed` is a human BSC team task.
 Its ticket is closed with the deployed values,
 which the agent watching it copies to `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
 Extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) from it.
