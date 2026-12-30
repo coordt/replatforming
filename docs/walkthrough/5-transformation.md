@@ -1,11 +1,12 @@
 # Transformation
 
 [Planning](./4-planning.md) ended with an order of work and 86 tickets.
-This page is where the work gets done: the code changes, the infrastructure, the data, and the first two environments,
+Transformation carries them out: the code changes, the infrastructure, the data, and the first two environments,
 `DEV` and `UAT`.
 
 It runs from Day 19 to Day 48, when the application team accepts all of ZZT in UAT.
-Two things go wrong on the way, and both show how the process recovers.
+Two things go wrong on the way: a run stops on Day 20 over a setting nobody knew about,
+and a tester finds a defect on Day 43.
 
 | Step | Goes in | Comes out | Who acts |
 | --- | --- | --- | --- |
@@ -81,8 +82,7 @@ Each repository's changes run in the order that planning set, one at a time.
 | `zzt-facade-api` | 14 | Day 31 | The secrets, which aren't all in Key Vault until Day 25 |
 | `zzt-api` | 15 | Day 31 | The same, and one task more: `ldap_to_graph` |
 
-Most of them go like ticket 108.
-This is what each task changes:
+Most of them go like ticket 108, with these results:
 
 | Task | Applies to | Result |
 | --- | --- | --- |
@@ -129,8 +129,8 @@ The assessment, the certificates and everything in `zzt-ui` carry on.
 ### Work that was already finished
 
 The answer changes the inputs of `zzt-api` too, and its `config_management` was already `complete`.
-A finished node whose inputs change isn't done again by default.
-Its check is looked up again first:
+By default, a finished node whose inputs change isn't redone straight away.
+The readiness check agent looks up its check again first:
 
 | The check says | What happens |
 | --- | --- |
@@ -151,7 +151,7 @@ Both repositories are up to date by the end of Day 22.
 While the code changes, other teams work through their own tickets.
 Three of those results are values that the target state was missing.
 The person closing the ticket records the value on it,
-and it is copied into [`evidence/tasks/`](./zzt/5-transformation/evidence/tasks/):
+and an agent copies it from the closed ticket into [`evidence/tasks/`](./zzt/5-transformation/evidence/tasks/):
 
 | Task | Value | Fills | DEV | UAT | PROD |
 | --- | --- | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ A Kafka Connect sink writes to the widget table from outside the application, so
 
 The assessment looks at Oracle's habit of storing an empty string as null.
 Every empty string is already a null in the database, so the data moves correctly, and it notes nothing more.
-That turns out to be [only half of the question](#a-defect).
+[A defect in UAT](#a-defect) traces back to this.
 
 ### The schema and the queries
 
@@ -237,15 +237,15 @@ The first data move proves the method.
 Database Services loads a sample, reconciles it, then clears the target and loads everything.
 The application is stopped while the data loads, and started again once all six rules pass.
 
-The basic check is short:
+The basic check confirms that:
 
 - The application starts, and its probes are healthy.
 - People can sign in, and each role sees what it should.
 - The main pages load.
 - One Graph lookup returns a person, and one page shows data from PostgreSQL.
 
-It shows that the connections work.
-It doesn't show that the answers are right, which is what UAT is for.
+That shows the connections work.
+UAT tests whether the answers are right.
 
 ## UAT
 
@@ -306,9 +306,8 @@ Nothing earlier could have caught it:
 - The new test covered null, but not an empty status.
 - Reconciliation compares the data as it was on the day of the move.
 
-The code is finished work, and every transformation is `complete`.
-The plan doesn't change.
-The defect is recorded separately and linked to ticket 144, which stays open.
+The code is finished work and every transformation is `complete`, so the plan doesn't change.
+Ticket 144 stays open, with the defect recorded separately and linked to it.
 The fix is an ordinary pull request that takes the same path as everything else:
 
 | Day | Step | Who |
