@@ -46,13 +46,17 @@ For every question, record who was asked, the date and the answer, or `unknown`.
    each PCF app with its deployment source and the attributes that source declares.
    Leave out anything that isn't declared, and don't fill in PCF defaults.
    List names of `env` entries and bound `services`, never their values, except as rule 5 says.
-3. **Sizing:** declared instances, memory and disk quota per environment.
+3. **Sizing:** declared instances, CPU, memory and disk quota per environment.
+   CPU is `unknown` when no source declares it, and PCF manifests don't.
+   Where `instances` isn't declared, ask the platform team.
    Actual utilization and peak load are `unknown` unless evidence gives them.
 4. **Conflicts:** places where a manifest, a build file and a workflow disagree.
    Cite each side and say which one the deployment uses, or `unknown`.
 5. **Unused manifests:** each manifest that no environment uses.
 
-Cite the file and line for every fact.
+Cite every fact, and every answer someone gave, in this form:
+`[source:<type>|path:<workspace-relative-path>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`,
+where `type` is `repo-file`, `tla-artifact`, `sdd`, `cmdb` or `user-statement`.
 Don't claim that a source default is what runs in PCF.
 
 ## Layout

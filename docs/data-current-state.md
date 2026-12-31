@@ -38,7 +38,7 @@ deployment:
 - **integrations:** Inbound and outbound connections the migration must preserve or re-route. See [`CurrentIntegration`](data-current-state.md#currentintegration).
 - **environments:** The current environments used by the app.
 - **runtime_profile:** Map of environment name to a map of repository name to runtime profile. See [`RuntimeProfile`](data-current-state.md#runtimeprofile).
-- **deployment:** Map of environment name to a map of repository name to a list of deployment app records, read from the PCF app manifests. A manifest can hold more than one application. See [`DeploymentApp`](data-current-state.md#deploymentapp).
+- **deployment:** Map of environment name to a map of repository name to a list of deployment app records, read from manifests, build files and workflows. One source can hold more than one application. See [`DeploymentApp`](data-current-state.md#deploymentapp).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -857,8 +857,8 @@ Neither a record nor any of its fields accepts `unknown`.
 <!-- rumdl-disable MD013 -->
 <a id="deploymentapp"></a>
 
-- **app_name:** The `name` in the manifest.
-- **manifest_path:** The path to the manifest in the repository. The `vars-file` path, if any, goes in the evidence file.
+- **app_name:** The app name the deployment source declares.
+- **manifest_path:** The path in the repository to the manifest, build file or workflow that the deployment uses. The `vars-file` path, if any, goes in the evidence file.
 - **normalized_from:** Deprecated attributes (`host`, `hosts`, `domain`, `domains`, `no-hostname`, `buildpack`, top-level attributes, inheritance) that were rewritten into the current forms. Optional.
 - **lifecycle:** App lifecycle, as declared. One of `buildpack`, `cnb`, `docker`. Optional.
 - **buildpacks:** Buildpacks, as declared. Optional.
