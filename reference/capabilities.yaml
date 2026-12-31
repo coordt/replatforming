@@ -58,7 +58,13 @@ capabilities:
     retire: {transformations: []}
     mechanisms:
       kubernetes_ingress:
-        description: Ingress rules on the target platform.
+        description: Ingress rules on the target platform, for a user interface.
+        transformations: []
+      central_apim:
+        description: Central API Management, for an API that a user interface or another TLA calls.
+        transformations: []
+      cluster_internal:
+        description: A Kubernetes Service with no route from outside, for an API that only the same TLA calls.
         transformations: []
 
   service_discovery:

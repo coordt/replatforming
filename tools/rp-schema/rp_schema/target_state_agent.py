@@ -26,6 +26,7 @@ from .lineage import Row, holder, strip, walk
 from .lineage_check import load_rule_file, rule_values
 from .lineage_report import lineage_report
 from .models import SCHEMA_VERSION, CurrentState, DecisionFile, Readiness, TargetState, TlaInfo
+from .models.decisions import replacements
 from .models.target_state import ContractSetting
 from .models.task_results import InfrastructureDeployed, MirrorRepo
 from .planner import (
@@ -374,10 +375,14 @@ class _Builder:
                 "from_mechanisms": sorted({m for ms in uses.values() for m in ms}),
                 "repositories": sorted(uses),
             }
-            rec |= {k: answer[k] for k in ("mechanism", "reason") if k in answer}
+            fields = ("mechanism", "routes", "reason") if cap == "edge_routing" else ("mechanism", "reason")
+            rec |= {k: answer[k] for k in fields if k in answer}
             if rec["status"] == "replace":
-                contract = self._contract(iid, cap, answer["mechanism"], catalog)
-                rec["contract"] = contract if uses else None
+                mechs = replacements(cap, answer.get("mechanism"), answer.get("routes"))
+                if None in mechs:
+                    raise PlanError(f"decisions/capability_disposition.json: {iid}: replace has no mechanism")
+                found = [c for m in mechs if (c := self._contract(iid, cap, m, catalog)) is not None]
+                rec["contract"] = [s for c in found for s in c] if uses and found else None
             out.append({k: v for k, v in rec.items() if v is not None})
         self.doc["capabilities"] = out
 

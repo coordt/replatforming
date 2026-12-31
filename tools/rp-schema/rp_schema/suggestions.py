@@ -17,7 +17,8 @@ import yaml
 from pydantic import ValidationError
 
 from . import identity
-from .models.decisions import DecisionFile, DecisionItem
+from .extract import ExtractError, behaviors
+from .models.decisions import DecisionFile, DecisionItem, replacements
 from .planner import PlanError, item_statuses, judgment_fields
 from .workload_suggestions import deployment, runtime_profile, slug
 
@@ -412,8 +413,12 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
     if not envs:
         return {}
     out = {}
-    for cap, answer in ctx.capabilities("replace").items():
-        mech = answer.get("mechanism")
+    replaced = [
+        (cap, mech)
+        for cap, answer in ctx.capabilities("replace").items()
+        for mech in replacements(cap, answer.get("mechanism"), answer.get("routes"))
+    ]
+    for cap, mech in replaced:
         settings = dig(ctx.file("capabilities.yaml"), ["contracts", cap, mech])
         extra = {"client_id"} if cap == "directory_lookup" and identity.user_assigned(ctx) else set()
         names = [
@@ -446,7 +451,47 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
 
 def _capability_disposition(ctx: Ctx, bound: Bound) -> dict:
     s = dig(ctx.file("capabilities.yaml"), ["capabilities", bound["capability"], "suggestion"])
-    return dict(s) if isinstance(s, dict) else {}
+    s = dict(s) if isinstance(s, dict) else {}
+    if bound["capability"] == "edge_routing" and s.get("disposition") == "replace":
+        return _edge_routes(ctx, s)
+    return s
+
+
+EDGE_REPORT = "evidence/capability-edge-routing.md"
+
+
+def _edge_routes(ctx: Ctx, catalog: dict) -> dict:
+    """One mechanism per inbound route, and what the old edge does that no route's mechanism does (#269).
+
+    A route's target is its integration's first repository and its caller the `counterparty`.
+    With no inbound integration there is no route to choose for, so the catalog's suggestion stands.
+    """
+    repos = ctx.current.get("repositories") or {}
+    web = {r for r, v in repos.items() if dig(v, ["description", "type"]) == "web_frontend"}
+    inbound = [
+        i for i in ctx.current.get("integrations") or [] if i["direction"] == "inbound" and i["repositories_affected"]
+    ]
+    # an API with any caller that is a user interface or isn't this TLA's is reached through APIM
+    shared = {
+        i["repositories_affected"][0] for i in inbound if i["counterparty"] in web or i["counterparty"] not in repos
+    }
+    routes = {}
+    for i in inbound:
+        target = i["repositories_affected"][0]
+        routes[slug(i["name"])] = (
+            "kubernetes_ingress" if target in web else "central_apim" if target in shared else "cluster_internal"
+        )
+    out: dict[str, Any] = {"disposition": "replace", "routes": routes} if routes else dict(catalog)
+    read = [f"current_state.integrations.{i['name']}" for i in inbound]
+    if report := ctx.evidence(EDGE_REPORT):
+        try:
+            left = behaviors(EDGE_REPORT, report)
+        except ExtractError as e:
+            raise PlanError("\n".join(e.problems)) from None
+        if left:
+            out["not_covered"] = left
+            read.append(EDGE_REPORT)
+    return out | inputs(*read)
 
 
 def _directory_key_lookups(ctx: Ctx) -> list[str]:

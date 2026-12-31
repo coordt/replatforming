@@ -101,7 +101,7 @@ This is the start of [ticket 79](./zzt/4-planning/tickets/mirror_repo-zzt-api.js
   "requires": [{"node": "tla_access", "kind": "requires"}],
   "executor": {"skill": "transformations/mirror_repo.md"},
   "responsible": "bsc_team",
-  "slices": [{"name": "application.DEV.apm9999999-zzt-api", "fingerprint": "3112313f"}]
+  "slices": [{"name": "application.DEV.apm9999999-zzt-api", "fingerprint": "1352775a"}]
 }
 ```
 

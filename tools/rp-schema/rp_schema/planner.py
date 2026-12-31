@@ -30,6 +30,7 @@ from .models.catalogs import (
     TaskCatalog,
     TransformationsRequire,
 )
+from .models.decisions import replacements
 from .models.plan import Node, NodeKey
 from .models.readiness import CheckResult
 from .models.target_state import keyed_by_environment
@@ -531,10 +532,12 @@ class _Planner:
             cap = self.capabilities.get(rec.capability)
             cap = cap if isinstance(cap, dict) else {}
             mechs = m if isinstance(m := cap.get("mechanisms"), dict) else {}
-            outcome = {"retire": cap.get("retire"), "replace": mechs.get(rec.mechanism)}.get(rec.status)
-            ts = outcome.get("transformations") if isinstance(outcome, dict) else None
-            if isinstance(ts, list) and tid in ts:
-                return True
+            chosen = replacements(rec.capability, rec.mechanism, rec.routes)
+            outcomes = {"retire": [cap.get("retire")], "replace": [mechs.get(m) for m in chosen]}.get(rec.status, [])
+            for outcome in outcomes:
+                ts = outcome.get("transformations") if isinstance(outcome, dict) else None
+                if isinstance(ts, list) and tid in ts:
+                    return True
         return False
 
     def absent(self, key: Key) -> str:

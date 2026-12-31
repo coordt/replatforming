@@ -174,7 +174,8 @@ _Avoid_: Feature, function
 
 **Mechanism**: The library, platform feature or protocol that implements a capability,
 such as `ldap` or `microsoft_graph` for `directory_lookup`.
-The current state records the mechanisms in use; a `replace` answer names the target one.
+The current state records the mechanisms in use; a `replace` answer names the target one,
+or for `edge_routing` one for each inbound route.
 _Avoid_: Implementation, technology
 
 **Missing capability**: A capability that code does but the capability catalog does not yet list,

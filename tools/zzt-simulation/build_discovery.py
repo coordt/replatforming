@@ -1,7 +1,6 @@
 """Discovery: run the real extract, target-state and planner code over the evidence discovery_inputs.py prepares.
 
-Works in a temporary root with the catalog changes the page specifies (catalog_patch.py), which
-build_intake.py also uses. Argument: output directory for the resulting data/zzt.
+Works in a temporary root, with a copy of reference/. Argument: output directory for the resulting data/zzt.
 """
 
 import json
@@ -19,16 +18,13 @@ yaml.SafeLoader = yaml.CSafeLoader  # same result, much faster
 from click.testing import CliRunner
 from rp_schema.cli import cli
 
-from catalog_patch import patch_reference, patch_suggestions
 from discovery_inputs import prepare
 
 out = Path(sys.argv[1])
 tmp = Path(tempfile.mkdtemp())
 shutil.copytree(REPO / "reference", tmp / "reference")
-patch_reference(tmp / "reference")
 tla = tmp / "data/zzt"
 prepare(tla)
-patch_suggestions(tla)
 
 TARGET_ENV = {"system": "DEV", "uat": "UAT", "prod": "PROD"}  # build_decisions.py reads it
 

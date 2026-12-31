@@ -394,6 +394,15 @@ class TargetCapability(Model):
         examples=["microsoft_graph"],
         json_schema_extra={"x-origin": {"decision": "capability_disposition.mechanism"}},
     )
+    routes: Opt[Pending[dict[str, str]]] = Field(
+        default=None,
+        description="For `edge_routing` replaced one route at a time: each inbound route's target mechanism.",
+        examples=[{"browser-to-ui": "kubernetes_ingress"}],
+        json_schema_extra={
+            "x-origin": {"decision": "capability_disposition.routes"},
+            "x-keys": [{"decision": "capability_disposition.routes"}],
+        },
+    )
     from_mechanisms: list[str] = Field(
         description=(
             "The mechanisms the migrating repositories' code uses today. "

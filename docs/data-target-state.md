@@ -535,6 +535,12 @@ A capability that only non-migrating repositories have has an empty `repositorie
 an empty `from_mechanisms` and no `contract`, and produces no transformation work.
 Its replacement may still need infrastructure, such as an ingress.
 
+`edge_routing` can be replaced one route at a time.
+Its record then has `routes`, the mechanism of each inbound route, instead of one `mechanism`.
+APIM enforces only the token contract ([`authorization.apim_policies`](data-target-state.md#authorization)).
+The rest of what the old gateway did is listed in `not_covered` on the `capability_disposition.edge_routing`
+[decision item](data-decisions.md).
+
 <!-- rp-schema:fields TargetCapability -->
 <!-- rumdl-disable MD013 -->
 <a id="targetcapability"></a>
@@ -542,6 +548,7 @@ Its replacement may still need infrastructure, such as an ingress.
 - **capability:** The capability id from `reference/capabilities.yaml`.
 - **status:** What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it. One of `retain`, `replace`, `retire`. May be `unknown`.
 - **mechanism:** For `replace`, the target mechanism, a key of the capability's `mechanisms` in the catalog. Optional.
+- **routes:** For `edge_routing` replaced one route at a time: each inbound route's target mechanism. May be `unknown`. Optional.
 - **from_mechanisms:** The mechanisms the migrating repositories' code uses today. Empty when only repositories that don't migrate have the capability.
 - **repositories:** Migrating repositories that provide or rely on the capability. Empty when only repositories that don't migrate have it.
 - **reason:** Required for `retire`. Optional.

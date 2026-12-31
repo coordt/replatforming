@@ -43,6 +43,22 @@ class CallingIdentity(Model):
     )
 
 
+class NotCovered(Model):
+    """Something the old edge does that no route's mechanism does, and the Decision that settles it."""
+
+    name: str = Field(description="What the old edge does.", examples=["Removes cookies from requests and responses"])
+    decision: Literal["edge_routing", "security"] = Field(
+        description="`security` for browser and sign-in protections, `edge_routing` for the rest."
+    )
+
+
+def replacements(capability: str, mechanism: Any, routes: Any) -> list[Any]:
+    """The mechanisms a `replace` chooses: each route's for `edge_routing` with `routes`, else `[mechanism]`."""
+    if capability == "edge_routing" and isinstance(routes, dict) and routes:
+        return sorted({m for m in routes.values() if isinstance(m, str)})
+    return [mechanism]
+
+
 class DecisionItem(Model):
     """One decision item: the union of every catalog item property.
 
@@ -134,6 +150,18 @@ class DecisionItem(Model):
         ]
     ] = Field(default=None, description="What happens to the item. Allowed values depend on the decision type.")
     mechanism: Opt[str] = Field(default=None, description="The mechanism that replaces the capability's current one.")
+    routes: Opt[dict[str, str]] = Field(
+        default=None,
+        description=(
+            "For `capability_disposition.edge_routing`, instead of `mechanism`: "
+            "map of each inbound route to the mechanism that replaces the gateway for it."
+        ),
+        examples=[{"browser-to-ui": "kubernetes_ingress"}],
+    )
+    not_covered: Opt[list[NotCovered]] = Field(
+        default=None,
+        description="For `capability_disposition.edge_routing`: what the old edge does that no route covers.",
+    )
     # infrastructure_configurations
     needed: Opt[bool] = Field(default=None, description="Whether the infrastructure configuration is needed.")
     rationale: Opt[str] = Field(default=None, description="Why the configuration is or isn't needed.")

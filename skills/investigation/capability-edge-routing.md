@@ -28,6 +28,18 @@ For each repository:
   timeouts and retries.
   Name the file for each.
 - Tests that exercise the routes or filters.
+- **Services exposed automatically.**
+  Zuul adds a route for every registered service unless `ignoredServices` says otherwise.
+  Record the setting, and each service that is exposed only this way.
+- **Known callers of each route**, with the path they use, from the TLA's repositories and existing evidence.
+  Report a caller that no route matches.
+  Each inbound route becomes an `integrations` record with `direction: inbound`: its `counterparty` is the caller
+  (the repository name when it is one of the TLA's own),
+  and its first repository is the target (`../../docs/data-current-state.md#integrations`).
+- **The gateway's access logs.**
+  Request one full month of them from the gateway's owner, and record who was asked.
+  Missing logs are recorded as usage "not known".
+  They don't block discovery.
 
 Record a dependency declared but never configured or used as `present` and `inactive`.
 Keep source defaults separate from effective environment values.
@@ -35,7 +47,7 @@ Keep source defaults separate from effective environment values.
 ## Write the report
 
 Use these sections: `Scope and provenance`, one `## <repository>` section per listed repository, `Routes and filters`,
-`Unknowns and conflicts`.
+`Callers`, `Unknowns and conflicts`.
 Use a compact table per repository (`Route or filter`, `Behavior`, `Configuration`, `Evidence`).
 Say `none found in source` for a repository with nothing.
 Cite each finding once with the normalized citation format in [capability-security.md](capability-security.md).
@@ -56,9 +68,13 @@ Any `unknown` fails the discovery phase gate (`docs/data-phase-gate.md`),
 so name the missing artifact or owner under `Unknowns and conflicts`.
 A mechanism not in `detects` is a catalog change first (`docs/adding-a-capability.md`).
 
+A `present` and `active` entry also lists in `behaviors` each thing the gateway does that its replacements may not,
+with a `name` and the `decision` that settles it: `security` for browser and sign-in protections,
+`edge_routing` for the rest.
+
 ```yaml
 capability: edge_routing
 repositories:
-  repo-a: {applicability: present, activation: active, mechanisms: [zuul], consumers: [{file: src/main/java/example/GatewayApplication.java}]}
+  repo-a: {applicability: present, activation: active, mechanisms: [zuul], consumers: [{file: src/main/java/example/GatewayApplication.java}], behaviors: [{name: Removes cookies from requests and responses, decision: edge_routing}]}
   repo-b: {applicability: absent}
 ```

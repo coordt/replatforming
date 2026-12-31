@@ -23,16 +23,6 @@ from click.testing import CliRunner
 from basis import MISSING
 from lookups import look_up_again, stamp
 
-# #269's routes aren't in the target-state model yet: take them out while the planner runs
-target_path = tla / "target_state.yaml"
-with_routes = target_path.read_text()
-target = yaml.safe_load(with_routes)
-for c in target["capabilities"]:
-    if c["capability"] == "edge_routing":
-        c.pop("routes")
-        c["mechanism"] = "central_apim"
-target_path.write_text(yaml.safe_dump(target, sort_keys=False, allow_unicode=True, width=1000))
-
 UI = "apm9999999-zzt-ui"
 PLATFORM_TICKET = "https://code.example.invalid/example-org/platform-requests/issues/7"
 UI_NOT_NEEDED = {
@@ -127,7 +117,6 @@ print(
         if n["status"] == "complete" and not n["task_id"].startswith(("capability_", "inventory_"))
     ],
 )
-target_path.write_text(with_routes)
 import shutil
 
 shutil.rmtree(out)

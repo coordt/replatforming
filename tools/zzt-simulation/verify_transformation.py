@@ -30,9 +30,6 @@ R.EntraOnboarding.model_validate(load("task_results/entra_onboarding.yaml"))
 findings = list((stage / "evidence/readiness").rglob("*.yaml"))
 for f in findings:
     ReadinessFinding.model_validate(yaml.load(f.read_text(), L))
-for c in target["capabilities"]:  # #269: routes aren't in the model yet
-    if c.pop("routes", None):
-        c["mechanism"] = "central_apim"
 TargetState.model_validate(target)
 assert not re.search(r"pending_|unknown", (stage / "target_state.yaml").read_text().split("integrations:")[0])
 assert "pending_" not in (stage / "target_state.yaml").read_text()

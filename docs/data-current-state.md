@@ -746,6 +746,17 @@ integrations:
 
 Inbound and outbound connections that the migration must preserve or re-route.
 
+Every inbound route is a record with `direction: inbound`.
+Its `counterparty` is the caller, which is the repository name when the caller is one of the TLA's own repositories,
+and its first `repositories_affected` entry is the target.
+The `capability_disposition.edge_routing` suggestion reads these records to choose a mechanism for each route:
+
+| Route | Mechanism |
+| --- | --- |
+| Into a user interface (`description.type: web_frontend`) | `kubernetes_ingress` |
+| Into an API that a user interface or another TLA calls | `central_apim` |
+| Into an API that only the same TLA calls | `cluster_internal` |
+
 <!-- rp-schema:fields CurrentIntegration -->
 <!-- rumdl-disable MD013 -->
 <a id="currentintegration"></a>

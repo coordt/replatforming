@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any, NamedTuple, TypeGuard
 
 from .identity import BASIC_PROPERTIES
+from .models.decisions import replacements
 
 
 class Inputs(NamedTuple):
@@ -300,9 +301,11 @@ def _has_capability(records: list, cap: str) -> bool:
 @check("config_capability_settings")
 def _capability_settings(items: dict[str, Any], given: Inputs) -> list[str]:
     replaced = [
-        (iid.removeprefix("capability_disposition."), item.get("mechanism"))
+        (cap, mech)
         for iid, item in _items(_get(given.decided, "capability_disposition"))
         if item.get("disposition") == "replace"
+        for cap in [iid.removeprefix("capability_disposition.")]
+        for mech in replacements(cap, item.get("mechanism"), item.get("routes"))
     ]
     if not replaced:
         return []

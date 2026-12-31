@@ -272,10 +272,26 @@ decisions:
       properties:
         disposition: {enum: [retain, replace, retire]}
         mechanism: {type: string, minLength: 1}
+        routes:
+          description: For edge_routing only, instead of mechanism. Each inbound integration to its mechanism.
+          type: object
+          minProperties: 1
+          additionalProperties: {enum: [central_apim, kubernetes_ingress, cluster_internal]}
+        not_covered:
+          description: For edge_routing only. What the old edge does that no route's mechanism does.
+          type: array
+          items:
+            type: object
+            required: [name, decision]
+            additionalProperties: false
+            properties:
+              name: {type: string, minLength: 1}
+              decision: {enum: [edge_routing, security]}
         reason: {type: string, minLength: 1}
       allOf:
         - if: {properties: {disposition: {const: replace}}, required: [disposition]}
-          then: {required: [mechanism]}
+          then: {anyOf: [{required: [mechanism]}, {required: [routes]}]}
+        - not: {required: [mechanism, routes]}
         - if: {properties: {disposition: {const: retire}}, required: [disposition]}
           then: {required: [reason]}
     resolves_in: capabilities.yaml#capabilities.{capability}.mechanisms
@@ -704,7 +720,7 @@ decisions:
         - decided: {item: "target_platform.{tla}", field: target_platform}
       item_id: integrations.{slug(name)}
       description: One item per integration. name is lowercase kebab case.
-    requires: [capability_service_discovery, capability_messaging]
+    requires: [capability_service_discovery, capability_messaging, capability_edge_routing]
     schema:
       type: object
       required: [disposition]

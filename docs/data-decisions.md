@@ -104,6 +104,8 @@ Suggestions are validated against the same schema, except that any field may be 
 - **delivery:** How a Key Vault secret is delivered to the application. One of `env_var`, `mounted_file`, `app_reads_vault`. Optional.
 - **disposition:** What happens to the item. Allowed values depend on the decision type. One of `token_claim`, `approved_directory_lookup`, `not_needed`, `app_role`, `drop`, `migrate`, `keep`, `retire`, `reroute`, `retain`, `replace`. Optional.
 - **mechanism:** The mechanism that replaces the capability's current one. Optional.
+- **routes:** For `capability_disposition.edge_routing`, instead of `mechanism`: map of each inbound route to the mechanism that replaces the gateway for it. Optional.
+- **not_covered:** For `capability_disposition.edge_routing`: what the old edge does that no route covers. Optional. See [`NotCovered`](data-decisions.md#notcovered).
 - **needed:** Whether the infrastructure configuration is needed. Optional.
 - **rationale:** Why the configuration is or isn't needed. Optional.
 - **target:** The target the disposition points at. Optional.
@@ -166,6 +168,15 @@ Suggestions are validated against the same schema, except that any field may be 
 <a id="callingidentity"></a>
 
 - **type:** Kind of Azure identity the caller uses. One of `workload_identity`, `system_assigned`, `user_assigned`.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields NotCovered -->
+<!-- rumdl-disable MD013 -->
+<a id="notcovered"></a>
+
+- **name:** What the old edge does.
+- **decision:** `security` for browser and sign-in protections, `edge_routing` for the rest. One of `edge_routing`, `security`.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -277,6 +288,8 @@ The page shows each item's [status](#item-status) and the catalog `question`.
 It builds its inputs from the catalog `schema`, and the server writes the file in place.
 For a `capability_disposition` item it lists the repositories that have the capability, and whether each is migrating
 (yes, no or not decided).
+For the `security` capability it also lists what the old edge does that this item settles,
+from the `edge_routing` suggestion's `not_covered`.
 The user can accept a suggestion, change an answer's fields, confirm a `stale` answer,
 answer an `open` item that has no recommended values, and add an item by hand.
 An `obsolete` answer stays as a record and cannot be changed or deleted.
