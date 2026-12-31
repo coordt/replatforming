@@ -4679,6 +4679,7 @@
           "examples": [
             "Removes cookies from requests and responses"
           ],
+          "minLength": 1,
           "title": "Name",
           "type": "string"
         },

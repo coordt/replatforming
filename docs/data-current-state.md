@@ -749,6 +749,9 @@ Inbound and outbound connections that the migration must preserve or re-route.
 Every inbound route is a record with `direction: inbound`.
 Its `counterparty` is the caller, which is the repository name when the caller is one of the TLA's own repositories,
 and its first `repositories_affected` entry is the target.
+Only an inbound record whose `protocol` is `http`, `https` or `unknown` is a route; others, such as `sftp` or `mq`,
+get no gateway mechanism.
+Two records whose names give the same route key must have the same target, or the agent run fails.
 The `capability_disposition.edge_routing` suggestion reads these records to choose a mechanism for each route:
 
 | Route | Mechanism |

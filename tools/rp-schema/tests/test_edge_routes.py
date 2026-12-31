@@ -10,7 +10,7 @@ import yaml
 from pytest import param
 
 from rp_schema.checks import CHECKS, Inputs
-from rp_schema.decision_tool import save, view
+from rp_schema.decision_tool import ToolError, save, view
 from rp_schema.planner import PlanError, validate_answers
 from tests.conftest import REFERENCE
 
@@ -33,14 +33,14 @@ def report(behaviors):
     return f"```yaml\ncapability: edge_routing\nrepositories:\n  repo1: {entry}, behaviors: {behaviors}}}\n```\n"
 
 
-def inbound(name, caller, target, direction="inbound"):
+def inbound(name, caller, target, direction="inbound", protocol="https"):
     """A current_state integration record."""
     return {
         "name": name,
         "direction": direction,
         "counterparty": caller,
-        "protocol": "https",
-        "repositories_affected": [target],
+        "protocol": protocol,
+        "repositories_affected": [target] if target else [],
         "destinations": {},
     }
 
@@ -98,6 +98,80 @@ def test_an_api_with_one_outside_caller_goes_through_apim_on_every_route(tmp_pat
     }
 
 
+def test_two_records_of_one_route_share_its_key(tmp_path):
+    """Same slug, target and mechanism: nothing is lost."""
+    root = routed(tmp_path, inbound("From ui", "ui", "api"), inbound("from-UI", "ui", "api"))
+    run(root)
+
+    assert suggestions(root, "capability_disposition")[ITEM]["routes"] == {"from-ui": "central_apim"}
+    assert "current_state.integrations.from-UI" in inputs(root, "capability_disposition")[ITEM]
+
+
+@pytest.mark.parametrize(
+    ("second", "message"),
+    [
+        param(inbound("from-ui", "x", "facade"), "'From ui' and 'from-ui'", id="same-slug-other-mechanism"),
+        param(inbound("from-ui", "ui", "facade"), "'From ui' and 'from-ui'", id="same-slug-other-target"),
+        param(inbound("Orphan", "ui", None), "'Orphan' has no repositories_affected", id="no-target"),
+    ],
+)
+def test_a_route_is_never_dropped(tmp_path, second, message):
+    """The run fails instead."""
+    root = routed(tmp_path, inbound("From ui", "ui", "api"), second)
+    result, _ = target_state(root)
+
+    assert result.exit_code == 1 and message in result.output, result.output
+
+
+@pytest.mark.parametrize(
+    ("protocol", "is_route"),
+    [("http", True), ("HTTPS", True), ("unknown", True), ("sftp", False), ("mq", False), ("jdbc", False)],
+)
+def test_only_http_integrations_are_routes(tmp_path, protocol, is_route):
+    """A gateway routes HTTP."""
+    root = routed(tmp_path, inbound("A route", "ui", "api"), inbound("Other", "x", "api", protocol=protocol))
+    run(root)
+
+    assert ("other" in suggestions(root, "capability_disposition")[ITEM]["routes"]) is is_route
+
+
+def test_with_no_inbound_integration_no_mechanism_is_suggested(tmp_path):
+    """Never one mechanism for the whole TLA."""
+    root = routed(tmp_path)
+    run(root)
+
+    assert suggestions(root, "capability_disposition")[ITEM] == {"disposition": "replace"}
+
+
+def test_the_catalogs_route_mechanisms_are_the_capabilitys():
+    """decisions.yaml repeats capabilities.yaml."""
+    edge = yaml.safe_load((REFERENCE / "capabilities.yaml").read_text())["capabilities"]["edge_routing"]
+    routes = CATALOG["schema"]["properties"]["routes"]
+
+    assert set(routes["additionalProperties"]["enum"]) == set(edge["mechanisms"])
+
+
+@pytest.mark.parametrize(
+    ("cap", "fields", "message"),
+    [
+        ("resilience", {"routes": ROUTES}, "resilience: routes"),
+        ("resilience", {"mechanism": "x", "not_covered": []}, "resilience: not_covered"),
+        ("edge_routing", {"mechanism": "kubernetes_ingress"}, "edge_routing: mechanism"),
+    ],
+)
+def test_each_capability_takes_only_its_own_fields(tmp_path, cap, fields, message):
+    """Rejected when the answer is saved."""
+    iid = f"capability_disposition.{cap}"
+    suggestion = {"disposition": "replace"}
+    decision = {"meta": {"schema_version": 1}, "suggestions": {iid: suggestion}, "answers": {}}
+    root = tla_repo(tmp_path, capability_disposition=decision)
+    query = {"tla": ["tst"], "did": ["capability_disposition"]}
+    body = {"version": view(root, query)["version"], "decided_by": "Alice", "answers": {iid: suggestion | fields}}
+
+    with pytest.raises(ToolError, match=message):
+        save(root, query, body)
+
+
 def test_the_reports_behaviors_are_copied_to_not_covered(tmp_path):
     """The suggestion lists what may be lost."""
     root = routed(tmp_path, inbound("A route", "ui", "api"))
@@ -111,7 +185,10 @@ def test_the_reports_behaviors_are_copied_to_not_covered(tmp_path):
     assert REPORT_PATH in inputs(root, "capability_disposition")[ITEM]
 
 
-@pytest.mark.parametrize("behaviors", ["5", "{name: x}", "[x]", "[{name: x}]", "[{name: x, decision: other}]"])
+@pytest.mark.parametrize(
+    "behaviors",
+    ["5", "{name: x}", "[x]", "[{name: x}]", "[{name: '', decision: security}]", "[{name: x, decision: other}]"],
+)
 def test_malformed_behaviors_fail_extraction_and_the_agent(tmp_path, extract_root, behaviors):  # ruff: ignore[redefined-while-unused]
     """Never dropped silently."""
     put(extract_root, REPORT_PATH, report(behaviors))
@@ -192,7 +269,7 @@ def test_routes_the_agent_cannot_use_fail_the_run(tmp_path, item, routes, messag
 @pytest.mark.parametrize(
     ("fields", "valid"),
     [
-        ({"mechanism": "kubernetes_ingress"}, True),
+        ({"mechanism": "kubernetes_ingress"}, False),
         ({"routes": ROUTES, "not_covered": [{"name": "x", "decision": "security"}]}, True),
         ({}, False),
         ({"routes": {}}, False),

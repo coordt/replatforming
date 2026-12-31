@@ -46,7 +46,9 @@ class CallingIdentity(Model):
 class NotCovered(Model):
     """Something the old edge does that no route's mechanism does, and the Decision that settles it."""
 
-    name: str = Field(description="What the old edge does.", examples=["Removes cookies from requests and responses"])
+    name: str = Field(
+        min_length=1, description="What the old edge does.", examples=["Removes cookies from requests and responses"]
+    )
     decision: Literal["edge_routing", "security"] = Field(
         description="`security` for browser and sign-in protections, `edge_routing` for the rest."
     )

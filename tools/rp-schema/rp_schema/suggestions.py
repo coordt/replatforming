@@ -458,30 +458,44 @@ def _capability_disposition(ctx: Ctx, bound: Bound) -> dict:
 
 
 EDGE_REPORT = "evidence/capability-edge-routing.md"
+ROUTE_PROTOCOLS = {"http", "https", "unknown"}
 
 
 def _edge_routes(ctx: Ctx, catalog: dict) -> dict:
     """One mechanism per inbound route, and what the old edge does that no route's mechanism does (#269).
 
-    A route's target is its integration's first repository and its caller the `counterparty`.
-    With no inbound integration there is no route to choose for, so the catalog's suggestion stands.
+    A route is an inbound HTTP integration, or one whose protocol is `unknown`.
+    Its target is the integration's first repository and its caller the `counterparty`.
+    With no route there is no mechanism to suggest.
     """
     repos = ctx.current.get("repositories") or {}
     web = {r for r, v in repos.items() if dig(v, ["description", "type"]) == "web_frontend"}
     inbound = [
-        i for i in ctx.current.get("integrations") or [] if i["direction"] == "inbound" and i["repositories_affected"]
+        i
+        for i in ctx.current.get("integrations") or []
+        if i["direction"] == "inbound" and i["protocol"].lower() in ROUTE_PROTOCOLS
     ]
+    for i in inbound:
+        if not i["repositories_affected"]:
+            raise PlanError(f"current_state.integrations: {i['name']!r} has no repositories_affected to route to")
     # an API with any caller that is a user interface or isn't this TLA's is reached through APIM
     shared = {
         i["repositories_affected"][0] for i in inbound if i["counterparty"] in web or i["counterparty"] not in repos
     }
-    routes = {}
+    routes: dict[str, str] = {}
+    first: dict[str, tuple[str, str]] = {}  # route -> (name, target) of the record that made it
     for i in inbound:
-        target = i["repositories_affected"][0]
-        routes[slug(i["name"])] = (
-            "kubernetes_ingress" if target in web else "central_apim" if target in shared else "cluster_internal"
-        )
-    out: dict[str, Any] = {"disposition": "replace", "routes": routes} if routes else dict(catalog)
+        key, target = slug(i["name"]), i["repositories_affected"][0]
+        mech = "kubernetes_ingress" if target in web else "central_apim" if target in shared else "cluster_internal"
+        name, other = first.setdefault(key, (i["name"], target))
+        if other != target:  # one target has one mechanism, so equal targets lose nothing
+            raise PlanError(
+                f"current_state.integrations: {name!r} and {i['name']!r} are both route {key!r}; rename one"
+            )
+        routes[key] = mech
+    out: dict[str, Any] = {k: v for k, v in catalog.items() if k != "mechanism"}  # one per route, never one for all
+    if routes:
+        out["routes"] = routes
     read = [f"current_state.integrations.{i['name']}" for i in inbound]
     if report := ctx.evidence(EDGE_REPORT):
         try:

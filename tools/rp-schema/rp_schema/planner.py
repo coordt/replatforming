@@ -400,6 +400,14 @@ def validate_answers(did: str, answers: dict[str, dict], schema: Any) -> None:
     _validate_items(did, {}, answers, schema)
 
 
+def _foreign_fields(did: str, iid: str, item: dict) -> list[str]:
+    """`capability_disposition` fields of another capability: the schema cannot see the item id, which names it."""
+    if did != "capability_disposition":
+        return []
+    other = ("mechanism",) if iid == f"{did}.edge_routing" else ("routes", "not_covered")
+    return [f"{field}: not a field of this capability" for field in other if field in item]
+
+
 def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dict], schema: Any) -> None:
     """Raise PlanError listing every item field that violates `schema`; a non-mapping schema checks nothing.
 
@@ -419,6 +427,7 @@ def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dic
         item = {
             k: v for k, v in fields.items() if k not in (ENVELOPE | suggestion_envelope(iid) if source else ENVELOPE)
         }
+        lines += [f"decisions/{did}.json: {source}{iid}: {p}" for p in _foreign_fields(did, iid, item)]
         for e in sorted(validator.iter_errors(item), key=lambda e: [str(p) for p in e.absolute_path]):
             if source and _only_missing(e):
                 continue
