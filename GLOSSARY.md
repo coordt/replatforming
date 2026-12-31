@@ -80,7 +80,7 @@ _Avoid_: Part, tier, half
 
 **Provisioned layer**: The layer holding the target-state values that can't be known
 until an environment's infrastructure or app registration exists, and the values derived from them: `flows`,
-each token `audience`, and each data store's `deployed_endpoint`.
+each token `audience`, each data store's `deployed_endpoint`, and each `from_deployment` `azure` network.
 A task waits for them only if it reads this layer.
 _Avoid_: Deployed layer, results layer, runtime layer
 
