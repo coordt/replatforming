@@ -2,3 +2,5 @@ status: not_started
 source: GitHub and Azure
 observed_at: 2027-01-28
 basis: Synthetic. The isolation zone repository and its Azure resources do not exist.
+fingerprints:
+  infrastructure.DEV: 87bd043e

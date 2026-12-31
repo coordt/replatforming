@@ -1,0 +1,7 @@
+status: not_needed
+source: The connectivity ticket
+observed_at: 2027-02-03
+basis: Synthetic. The repository has no database.
+fingerprints:
+  infrastructure.DEV: 87bd043e
+  provisioned.DEV: b173ab95

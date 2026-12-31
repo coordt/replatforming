@@ -2,3 +2,5 @@ status: done
 source: Azure Resource Manager
 observed_at: 2027-01-29
 basis: Synthetic. The subscription exists.
+fingerprints:
+  infrastructure.UAT: a20fd467

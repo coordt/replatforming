@@ -2,3 +2,6 @@ status: not_started
 source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so it has no Helm values for this environment.
+fingerprints:
+  application.UAT.apm9999999-zzt-facade-api: a39562d1
+  provisioned.UAT: 1c175027

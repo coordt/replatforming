@@ -2,3 +2,7 @@ status: not_started
 source: target_state.data_storage and the infrastructure repository
 observed_at: 2027-01-28
 basis: Synthetic. The infrastructure repository does not exist, so it has no data pipelines.
+fingerprints:
+  infrastructure.DEV: 87bd043e
+  infrastructure.PROD: f79ef21c
+  infrastructure.UAT: a20fd467

@@ -2,3 +2,5 @@ status: not_started
 source: Entra ID and the cluster or ACA environment
 observed_at: 2027-01-28
 basis: Synthetic. Entra ID has no federated workload identity for ZZT in this environment.
+fingerprints:
+  infrastructure.UAT: a20fd467

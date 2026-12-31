@@ -2,3 +2,7 @@ status: done
 source: ArgoCD
 observed_at: 2027-02-11
 basis: Synthetic. The applications exist.
+fingerprints:
+  application.PROD.apm9999999-zzt-api: 09bba32d
+  application.PROD.apm9999999-zzt-facade-api: 66b2086a
+  application.PROD.apm9999999-zzt-ui: 6f5d2545

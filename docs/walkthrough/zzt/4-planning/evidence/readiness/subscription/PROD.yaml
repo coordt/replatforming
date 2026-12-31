@@ -2,3 +2,5 @@ status: not_started
 source: Azure Resource Manager
 observed_at: 2027-01-28
 basis: Synthetic. Azure has no subscription for ZZT in this environment.
+fingerprints:
+  infrastructure.PROD: f79ef21c

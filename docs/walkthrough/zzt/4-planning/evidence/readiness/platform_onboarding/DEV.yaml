@@ -3,3 +3,5 @@ ticket: https://code.example.invalid/example-org/platform-requests/issues/7
 source: Platform team records and cluster/environment
 observed_at: 2027-01-28
 basis: Synthetic. The DEV namespace does not exist. An open request asks for it.
+fingerprints:
+  infrastructure.DEV: 87bd043e

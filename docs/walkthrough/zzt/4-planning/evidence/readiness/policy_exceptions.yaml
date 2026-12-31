@@ -1,0 +1,8 @@
+status: not_needed
+source: evidence/zzt-sdd.md
+observed_at: 2027-01-28
+basis: The section 'Exception to policies & governance' says 'No Exceptions'.
+fingerprints:
+  infrastructure.DEV: 87bd043e
+  infrastructure.PROD: f79ef21c
+  infrastructure.UAT: a20fd467

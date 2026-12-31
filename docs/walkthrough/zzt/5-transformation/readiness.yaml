@@ -1,174 +1,212 @@
 meta:
   schema_version: 1
   sources:
-    evidence/readiness/apim_onboarding/DEV.yaml: d29be4ab4435c7bd4c17022bb32d6c74b4bc65a83919a8fbe6e69172a9221756
-    evidence/readiness/apim_onboarding/PROD.yaml: 106fb7e019a2bd6499ed0ff13ab384b72e0cfbfe82b1d0805acbcaa96a83eed1
-    evidence/readiness/apim_onboarding/UAT.yaml: 9edf4ef3aa136ec05ed9acfaa992387f42d52ed67def13f4e6186c6e072d080d
-    evidence/readiness/app_basic_check_ckp/DEV/apm9999999-zzt-api.yaml: 503346d3440c082850204e37e50f78e6fd699ca4824e3776d3a9c730bea2cad9
-    evidence/readiness/app_basic_check_ckp/DEV/apm9999999-zzt-facade-api.yaml: 503346d3440c082850204e37e50f78e6fd699ca4824e3776d3a9c730bea2cad9
-    evidence/readiness/app_basic_check_ckp/DEV/apm9999999-zzt-ui.yaml: 503346d3440c082850204e37e50f78e6fd699ca4824e3776d3a9c730bea2cad9
-    evidence/readiness/app_basic_check_ckp/UAT/apm9999999-zzt-api.yaml: 06b738e3680a9cfcd13fce39ca3e21027160d639572eb7778e533846df0aca3f
-    evidence/readiness/app_basic_check_ckp/UAT/apm9999999-zzt-facade-api.yaml: 06b738e3680a9cfcd13fce39ca3e21027160d639572eb7778e533846df0aca3f
-    evidence/readiness/app_basic_check_ckp/UAT/apm9999999-zzt-ui.yaml: 06b738e3680a9cfcd13fce39ca3e21027160d639572eb7778e533846df0aca3f
-    evidence/readiness/app_deployed_ckp/DEV/apm9999999-zzt-api.yaml: 7729b0bc97a14ec0a6f6376cbefeb16f993092dcef98e2b1e7729501c5ff9d0b
-    evidence/readiness/app_deployed_ckp/DEV/apm9999999-zzt-facade-api.yaml: 7729b0bc97a14ec0a6f6376cbefeb16f993092dcef98e2b1e7729501c5ff9d0b
-    evidence/readiness/app_deployed_ckp/DEV/apm9999999-zzt-ui.yaml: d8ee9a653d3e88e10accbb1eb1f4ca909bb92087f5c33db9c6c0ea11adf16e49
-    evidence/readiness/app_deployed_ckp/PROD/apm9999999-zzt-api.yaml: a98f1ddec3259b0f050d9b2ad0e4f71a041a1626dcef029e36721911423e057e
-    evidence/readiness/app_deployed_ckp/PROD/apm9999999-zzt-facade-api.yaml: a98f1ddec3259b0f050d9b2ad0e4f71a041a1626dcef029e36721911423e057e
-    evidence/readiness/app_deployed_ckp/PROD/apm9999999-zzt-ui.yaml: a98f1ddec3259b0f050d9b2ad0e4f71a041a1626dcef029e36721911423e057e
-    evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-api.yaml: 617d533872543d96b98656bd5247902e58204bd2fb8a79edfad1f1a7528593d1
-    evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-facade-api.yaml: 617d533872543d96b98656bd5247902e58204bd2fb8a79edfad1f1a7528593d1
-    evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-ui.yaml: 617d533872543d96b98656bd5247902e58204bd2fb8a79edfad1f1a7528593d1
-    evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-api.yaml: 93802b59d7f1aa94b4e0c1fae0b09f7879cef3342f33e1e974c7a594d72e268f
-    evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-facade-api.yaml: 19905696944cf9efbc78573a248a814a4357853b9f0afb8c27b253f19ac26881
-    evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-ui.yaml: 19905696944cf9efbc78573a248a814a4357853b9f0afb8c27b253f19ac26881
-    evidence/readiness/argocd_onboarding/DEV.yaml: c2126269ec160c52c458db47e6ac73664b0db2caa9b6ffc11a53e4163ffe71c9
-    evidence/readiness/argocd_onboarding/PROD.yaml: c2126269ec160c52c458db47e6ac73664b0db2caa9b6ffc11a53e4163ffe71c9
-    evidence/readiness/argocd_onboarding/UAT.yaml: c2126269ec160c52c458db47e6ac73664b0db2caa9b6ffc11a53e4163ffe71c9
-    evidence/readiness/authz_replacement/apm9999999-zzt-api.yaml: 745d7e08e69bcb69158706858b2c820f4567ddfdaf7fabf6e7912277ab62deb3
-    evidence/readiness/authz_replacement/apm9999999-zzt-facade-api.yaml: 745d7e08e69bcb69158706858b2c820f4567ddfdaf7fabf6e7912277ab62deb3
-    evidence/readiness/certificates/DEV.yaml: 7debec0e37b8aafa1712c407faa1dc7f126c28913048e8a2a481df8f82cfe7fe
-    evidence/readiness/certificates/PROD.yaml: 7debec0e37b8aafa1712c407faa1dc7f126c28913048e8a2a481df8f82cfe7fe
-    evidence/readiness/certificates/UAT.yaml: 7debec0e37b8aafa1712c407faa1dc7f126c28913048e8a2a481df8f82cfe7fe
+    evidence/readiness/apim_onboarding/DEV.yaml: af8f491733e57e4d5fa6dba4439de49eb3886698cb9020adfafa888142779606
+    evidence/readiness/apim_onboarding/PROD.yaml: 09a0cd1ecc42fae366a59f8e5d3d600ec0f72f76e92adda82bc2a33ffb260e27
+    evidence/readiness/apim_onboarding/UAT.yaml: ff7089439485adb746c01037c0099d80c7cd6fd846792470e9e5374e9e007e49
+    evidence/readiness/app_basic_check_ckp/DEV/apm9999999-zzt-api.yaml: 2cacd5d73a6bb00ea6112e40294f9eff149dda4dc4475dba828547aa6e53580e
+    evidence/readiness/app_basic_check_ckp/DEV/apm9999999-zzt-facade-api.yaml: c4e4162f2e9b175f09cc446aefd455ef79370511c5971b7a8e4173c2e5bd6c02
+    evidence/readiness/app_basic_check_ckp/DEV/apm9999999-zzt-ui.yaml: a97e1ef1faa3060cc03aa67e1858554f1b47d867c35f993ed86b892fcc3dbf49
+    evidence/readiness/app_basic_check_ckp/UAT/apm9999999-zzt-api.yaml: 107743c334ec2ea3cc4f022ac8a03d0faf2a960feeeb4b7800694a30b3edc1c2
+    evidence/readiness/app_basic_check_ckp/UAT/apm9999999-zzt-facade-api.yaml: 95800ad0a4f5d0a24a799ca2d57dfd83b488890090f023d7c2bb15ebfa3d85c9
+    evidence/readiness/app_basic_check_ckp/UAT/apm9999999-zzt-ui.yaml: d9523c4bb11b53c89bbce98bb0cc90de8e67aaf7b600c9a8f84a1af546fa637c
+    evidence/readiness/app_deployed_ckp/DEV/apm9999999-zzt-api.yaml: 70eb95a310520aeb987e918c4324cfff9e7d0267a81bb79c1fb8060f517ae11d
+    evidence/readiness/app_deployed_ckp/DEV/apm9999999-zzt-facade-api.yaml: 71c0e8137050b61bcbbd4eec4054d4cdc013cb20856a3ed065331429c8439e2e
+    evidence/readiness/app_deployed_ckp/DEV/apm9999999-zzt-ui.yaml: d48321e9635d77c6ee6c062cce8011ed5024c0d4ed19b2017340081ea8eaf0d2
+    evidence/readiness/app_deployed_ckp/PROD/apm9999999-zzt-api.yaml: d72f7a7b8dcd1415bb473b66a8e61f1a18f1ed6352881d8ed5cbf4c9a0d881f5
+    evidence/readiness/app_deployed_ckp/PROD/apm9999999-zzt-facade-api.yaml: 7c72a4ef0c1844382e6dcb3117ca45684f6293541e0b34ce584c0ea3c47e5219
+    evidence/readiness/app_deployed_ckp/PROD/apm9999999-zzt-ui.yaml: 41c5a6230984547762b9be27e023c1cda9cde8e1a277d28f2202c29d78f9370c
+    evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-api.yaml: 331c36f9204d07997e38df53603ffecb80f6d47f87eb60542ad2b342c1fd09ce
+    evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-facade-api.yaml: b5159efede136a4285ff6bad6421c5faca883b961bfc179d40a7fd962292148b
+    evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-ui.yaml: cd8343b339c2cdf3e49d938143d6101fd019f9d9c34170078633aab5fb67c694
+    evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-api.yaml: 287f0c9b8ff98bc28d8e928a97bab189dc5f27cf80f1fbd2f0041b7238150a37
+    evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-facade-api.yaml: ff34da00a1a8c5db07ad2f1fa03a20ae46f8222740e1937cfcb94728fdbf826e
+    evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-ui.yaml: 5bbab8a028b190f905e69112f12ff44c3078436b3fb48fa0773107c99f9b43d4
+    evidence/readiness/argocd_onboarding/DEV.yaml: 31821a44850cb63f1d72f3ed78d8b8735538ad01277d29df8cbb92313461ef11
+    evidence/readiness/argocd_onboarding/PROD.yaml: c89a7fa0000a470dc2d4d88b06f08e4af2ff563008d1ac1373f1cc0217764003
+    evidence/readiness/argocd_onboarding/UAT.yaml: 64094ec99652677f1960ee95fc272ef9e79d841d24fa60301faae0ae3cd43d79
+    evidence/readiness/authz_replacement/apm9999999-zzt-api.yaml: 3c4b043747da9fb1382c097b3060641244bab19075ebbbc721baf5cd9ce14c2f
+    evidence/readiness/authz_replacement/apm9999999-zzt-facade-api.yaml: 40a904442f920b3ea37cf469ec02b6ed40fb2eddb234d424556bfb7bfa8f5164
+    evidence/readiness/certificates/DEV.yaml: 100eb13cc4677fb067bc21f93300aadb259800a0f9101c43d0d1e5098513c2ed
+    evidence/readiness/certificates/PROD.yaml: 211ae2e6354a4903f123a9b17093edfb9419a118a2baca3256af7568ca913e4f
+    evidence/readiness/certificates/UAT.yaml: db48decb221bc5f6cb5200b85bb5d357ef045a52d27bb60f1e4d6936bc7f52c8
     evidence/readiness/checkmarx_onboarding.yaml: d682f4cbff8fb1034fddc8ada55110990bdcf10eeb1664658d7cf5af929042b9
-    evidence/readiness/ckp_intake.yaml: e70b32e1f4176f5d0ac6e51cca701b1dadb2283e53d7260a4d49d510a30051bb
-    evidence/readiness/config_management/apm9999999-zzt-api.yaml: a21a3f26462413a40fccaa701375e6730b7d1f0330aec136373da5e633f425d3
-    evidence/readiness/config_management/apm9999999-zzt-facade-api.yaml: a21a3f26462413a40fccaa701375e6730b7d1f0330aec136373da5e633f425d3
-    evidence/readiness/data_store_assessment.yaml: b752383e468809e3dfda67a2a89e125d39bd5936328877671d4ae953c002c22e
-    evidence/readiness/data_store_connectivity_ckp/DEV/apm9999999-zzt-api.yaml: 33527836e4d0ca487360d3a9601946dec438ab99ba4012bd6b45224af17a2ad1
-    evidence/readiness/data_store_connectivity_ckp/DEV/apm9999999-zzt-facade-api.yaml: 33527836e4d0ca487360d3a9601946dec438ab99ba4012bd6b45224af17a2ad1
-    evidence/readiness/data_store_connectivity_ckp/DEV/apm9999999-zzt-ui.yaml: fc8e0c0be24f515cd66a79aae8d028d7ae94e8ef8e603956de2de751a99e2c4a
-    evidence/readiness/data_store_connectivity_ckp/PROD/apm9999999-zzt-ui.yaml: fc8e0c0be24f515cd66a79aae8d028d7ae94e8ef8e603956de2de751a99e2c4a
-    evidence/readiness/data_store_connectivity_ckp/UAT/apm9999999-zzt-api.yaml: 494cfd72a4ae9bb5c9c525fe83d3fe0636f51c30efa477404627a26c3a783f2f
-    evidence/readiness/data_store_connectivity_ckp/UAT/apm9999999-zzt-facade-api.yaml: 494cfd72a4ae9bb5c9c525fe83d3fe0636f51c30efa477404627a26c3a783f2f
-    evidence/readiness/data_store_connectivity_ckp/UAT/apm9999999-zzt-ui.yaml: fc8e0c0be24f515cd66a79aae8d028d7ae94e8ef8e603956de2de751a99e2c4a
-    evidence/readiness/data_store_move/DEV.yaml: 59ba003912609a20767738cde38daf0613b9f96a7427d28b1beaa155d28c8330
-    evidence/readiness/data_store_move/UAT.yaml: d79364e146e16e7219c08df72d6519d497ac6f3f397c30386d1d10d79da3c576
-    evidence/readiness/data_store_pipelines.yaml: 951f26717b0697d45df218dd1c6736c48e59e9e9927c34ff30d0bd742394469a
-    evidence/readiness/data_store_schema/apm9999999-zzt-api.yaml: ff799d6c906dcc493f228e4f94e55046937821a7a9d1e8291a55fe4440eb542f
-    evidence/readiness/data_store_schema/apm9999999-zzt-facade-api.yaml: ff799d6c906dcc493f228e4f94e55046937821a7a9d1e8291a55fe4440eb542f
-    evidence/readiness/data_store_schema/apm9999999-zzt-ui.yaml: 0175909364b4d85594afd1e4dcd87be87cd8f7f8dce9957ab7250abb5ca02f2c
-    evidence/readiness/database_engine_change/apm9999999-zzt-api.yaml: 27fe0bbe522b376bffd03f8fbedd804998ab0872c4900d0a468f2cfc73b10161
-    evidence/readiness/database_engine_change/apm9999999-zzt-facade-api.yaml: 68b695c4274aabdeef890128bd3e4de3c64253e38298c5ad0d6225e3fb68406b
-    evidence/readiness/database_engine_change/apm9999999-zzt-ui.yaml: 5489651e008a71be860eeefb02ee8db971932b68efd58decb0cb16844e090ea4
+    evidence/readiness/ckp_intake.yaml: 3131ed3ee7ad9435cd0f99a3c2421977de14828679cd9b8612425a3347e94d4a
+    evidence/readiness/config_management/apm9999999-zzt-api.yaml: 247b2337cf581813363d2c624863c12691b15e53ea1ceb1cae2b2dc739a7b9b1
+    evidence/readiness/config_management/apm9999999-zzt-facade-api.yaml: 3ed0c98a651ec716e88ced8e5170cbd92e988b77f26d33c71c14b4767a733819
+    evidence/readiness/data_store_assessment.yaml: 4dbaad7d48883cacbc66e11f77f87adc1d0a7c61897756296c72c57f90204ba8
+    evidence/readiness/data_store_connectivity_ckp/DEV/apm9999999-zzt-api.yaml: 577cb324862767cbfebadb1df4368538bb7e59374ef34740c4daf8f79fa76d0f
+    evidence/readiness/data_store_connectivity_ckp/DEV/apm9999999-zzt-facade-api.yaml: 577cb324862767cbfebadb1df4368538bb7e59374ef34740c4daf8f79fa76d0f
+    evidence/readiness/data_store_connectivity_ckp/DEV/apm9999999-zzt-ui.yaml: 038438a9aa6b4fe32b385e3432254056e9c1a17f3e876f0d384efbddb06280ce
+    evidence/readiness/data_store_connectivity_ckp/PROD/apm9999999-zzt-ui.yaml: 7a15fe281a20a11aed9b18a79b19421952e21d5ee706b0aa258e1da5f65f6781
+    evidence/readiness/data_store_connectivity_ckp/UAT/apm9999999-zzt-api.yaml: 3062e0dca5f3cd61566f0c0e68a492afbafc53960f5031dccaf0b6ef05d3b598
+    evidence/readiness/data_store_connectivity_ckp/UAT/apm9999999-zzt-facade-api.yaml: 3062e0dca5f3cd61566f0c0e68a492afbafc53960f5031dccaf0b6ef05d3b598
+    evidence/readiness/data_store_connectivity_ckp/UAT/apm9999999-zzt-ui.yaml: cb9ce2d3f3a78d76cde96b870b9d1d18a9246f1b0643bfdcadc81d3d5258acb1
+    evidence/readiness/data_store_move/DEV.yaml: 67df70f9c46297a9966df1db6324c711ab78a7ed44680ed1d63791c1c32f7381
+    evidence/readiness/data_store_move/UAT.yaml: 213919fefc6ab152d3dcb5960f83f0b6abd217ed5811f26f0056e6e40685bdb3
+    evidence/readiness/data_store_pipelines.yaml: 3f73532116a65391341400e0aa3fa51db8efebbf7d7782f5a4f0699bbb35f2a9
+    evidence/readiness/data_store_schema/apm9999999-zzt-api.yaml: 222302265d859da283b4621e4bdc45063c61a744490bd252828b5105a6660b52
+    evidence/readiness/data_store_schema/apm9999999-zzt-facade-api.yaml: 222302265d859da283b4621e4bdc45063c61a744490bd252828b5105a6660b52
+    evidence/readiness/data_store_schema/apm9999999-zzt-ui.yaml: 4c0ad19b2db1b560137646131790c9a739258df8752d538ff0e12d1a373cad17
+    evidence/readiness/database_engine_change/apm9999999-zzt-api.yaml: 7c39c09d80f936cd14918c57d213e01470d78446a920ef2400765012fa999d15
+    evidence/readiness/database_engine_change/apm9999999-zzt-facade-api.yaml: d05bb1c99b0094e62a226b54f795aafcde295f8eec896d049f1647d5e447e053
+    evidence/readiness/database_engine_change/apm9999999-zzt-ui.yaml: 3b87df8f6a119da3c33733571ba6409f2852d4aaafa16099edf8a4df2e12036b
     evidence/readiness/dependency_upgrade/apm9999999-zzt-api.yaml: c098f9aa448ce65d3cf8f5eed77d7194f39aa5e49c5be64ede739a0054326db0
     evidence/readiness/dependency_upgrade/apm9999999-zzt-facade-api.yaml: c098f9aa448ce65d3cf8f5eed77d7194f39aa5e49c5be64ede739a0054326db0
     evidence/readiness/dependency_upgrade/apm9999999-zzt-ui.yaml: 9b81887b9032dada48f1ae7e38a55dab17f406f49018e16c06908eb9da0b3ee2
-    evidence/readiness/directory_test_identities/DEV.yaml: 4fd44eaa524d1a8afa3b28ba632011cb70863950a8118c58da537625ee401345
-    evidence/readiness/directory_test_identities/PROD.yaml: 4fd44eaa524d1a8afa3b28ba632011cb70863950a8118c58da537625ee401345
-    evidence/readiness/directory_test_identities/UAT.yaml: 4fd44eaa524d1a8afa3b28ba632011cb70863950a8118c58da537625ee401345
+    evidence/readiness/directory_test_identities/DEV.yaml: 8329f4bcdfbc63f5cd6d1af812bb0312ad17b87fdd0bab4991d940f4fd2ad884
+    evidence/readiness/directory_test_identities/PROD.yaml: dc514c502967a38d59b1d2b1916e8ed04f97637bb5d7be33a41b8761df81390b
+    evidence/readiness/directory_test_identities/UAT.yaml: 2ce65fcebfb0abf981ac1109d761c2a3b63aae6f522f0a6118ba2268b3d10ba3
     evidence/readiness/dynatrace_onboarding/DEV.yaml: 7f799a3b2f17265650e9e4cb9b5b336b910f43df08f846f051f8931d57358118
     evidence/readiness/dynatrace_onboarding/PROD.yaml: 7f799a3b2f17265650e9e4cb9b5b336b910f43df08f846f051f8931d57358118
     evidence/readiness/dynatrace_onboarding/UAT.yaml: 7f799a3b2f17265650e9e4cb9b5b336b910f43df08f846f051f8931d57358118
-    evidence/readiness/entra_sync_scope/DEV.yaml: 9b6d6cb6cf7012cbbd1a91c373929dc3858fc95c73f1115ffb9a67ada36c7beb
-    evidence/readiness/entra_sync_scope/PROD.yaml: 9b6d6cb6cf7012cbbd1a91c373929dc3858fc95c73f1115ffb9a67ada36c7beb
-    evidence/readiness/entra_sync_scope/UAT.yaml: 9b6d6cb6cf7012cbbd1a91c373929dc3858fc95c73f1115ffb9a67ada36c7beb
-    evidence/readiness/eureka_replacement/apm9999999-zzt-api.yaml: 652444d33b34e44fc4db456228a6b5b5fcac2f1b2f58b6bfb3174d27948f3dbd
-    evidence/readiness/eureka_replacement/apm9999999-zzt-facade-api.yaml: 652444d33b34e44fc4db456228a6b5b5fcac2f1b2f58b6bfb3174d27948f3dbd
-    evidence/readiness/firewall_requests/DEV.yaml: 5908f941ad10d1778031f0828fb1542aa2d48481a341929e9b86f8c780b1b595
-    evidence/readiness/firewall_requests/PROD.yaml: f47147cc291b20c531709f511a1bc0d598438b47a85aa240ad0716eddb904a9d
-    evidence/readiness/firewall_requests/UAT.yaml: cfab598d07b1a06e3bcbdbe58c8cb145d3ef0be952cbec7060445a29d9330bb5
-    evidence/readiness/graph_permission_grant/DEV.yaml: 17633e38b883fd12f5f826ee946b337f079a6cff6c136da3711044229ea13f21
-    evidence/readiness/graph_permission_grant/PROD.yaml: 0261ea39bc4e23a369b6b875120ca61fd63f955d91bb381af30da6376cd3352c
-    evidence/readiness/graph_permission_grant/UAT.yaml: 0c7ab52d7fc782487c3f8971e09602414956cf6114852abf5bda2d6a347bb214
-    evidence/readiness/helm_values/DEV/apm9999999-zzt-api.yaml: f36be5c20231748f38dc5f3425c43ebf1b6bf5a4fceb29cb223c52e347566dbc
-    evidence/readiness/helm_values/DEV/apm9999999-zzt-facade-api.yaml: f36be5c20231748f38dc5f3425c43ebf1b6bf5a4fceb29cb223c52e347566dbc
-    evidence/readiness/helm_values/DEV/apm9999999-zzt-ui.yaml: a21a3f26462413a40fccaa701375e6730b7d1f0330aec136373da5e633f425d3
-    evidence/readiness/helm_values/PROD/apm9999999-zzt-api.yaml: b510e1044d8efdf33d03a3f7c2fb794441548b3706ee0881aa23419e0950aebf
-    evidence/readiness/helm_values/PROD/apm9999999-zzt-facade-api.yaml: b510e1044d8efdf33d03a3f7c2fb794441548b3706ee0881aa23419e0950aebf
-    evidence/readiness/helm_values/PROD/apm9999999-zzt-ui.yaml: 3874c69401e8b0819b1520f7da96b9dd5151120b0cf6a326edfb9c16d1231325
-    evidence/readiness/helm_values/UAT/apm9999999-zzt-api.yaml: b510e1044d8efdf33d03a3f7c2fb794441548b3706ee0881aa23419e0950aebf
-    evidence/readiness/helm_values/UAT/apm9999999-zzt-facade-api.yaml: f36be5c20231748f38dc5f3425c43ebf1b6bf5a4fceb29cb223c52e347566dbc
-    evidence/readiness/helm_values/UAT/apm9999999-zzt-ui.yaml: aa4d9655d1b3d24d0604c39df9b7168d17c5fe83f6d9361c15e299342fc29b46
-    evidence/readiness/identity_egress/DEV.yaml: 25f3f2051f117d648db72aebd294937e86f2e07080eb4a4e31d097c33e90448d
-    evidence/readiness/identity_egress/PROD.yaml: 2b70d6c4875b4e5a731f34a16c00b7cb622657a3e6af2da67d1d5a279d7aee25
-    evidence/readiness/identity_egress/UAT.yaml: 25f3f2051f117d648db72aebd294937e86f2e07080eb4a4e31d097c33e90448d
+    evidence/readiness/entra_sync_scope/DEV.yaml: b499e6ec0d87f6b91af0cdcf39d9e86648ecdc8b79ddcd9483a0ba82e129b32c
+    evidence/readiness/entra_sync_scope/PROD.yaml: 918c6283b8e4940da1778b5c93e4d768e2da338a86997182c47187d9c40a2f46
+    evidence/readiness/entra_sync_scope/UAT.yaml: 97359e97ac42b1637cd318ec7225766f52f091ffba2f1d6181e233a7543924a0
+    evidence/readiness/eureka_replacement/apm9999999-zzt-api.yaml: 56c07c50f8ebd97c1de86f576db64c21b788dcca1d726d7b315e1472482cd7ac
+    evidence/readiness/eureka_replacement/apm9999999-zzt-facade-api.yaml: cfe362503d405f0a8b0781cf7e6bc77cf708c4e438d1fc75513232bbde554c0b
+    evidence/readiness/firewall_requests/DEV.yaml: 205bc55af39d79868ec209b918ff166fba53fa529843d83fc2f005acef6a04dd
+    evidence/readiness/firewall_requests/PROD.yaml: ab9bd31cb5e9cfb6a3f15be0fc4a2de319d99c6aa63d87cec72c03e412668a86
+    evidence/readiness/firewall_requests/UAT.yaml: ca71b8e4420e6f5244367ae4ab631c49732870259676befe5b1917e4be19d055
+    evidence/readiness/graph_permission_grant/DEV.yaml: b06f41e4052dc8242df0fd2fa68c76d148ff47ff2408769e67221015fc97ee90
+    evidence/readiness/graph_permission_grant/PROD.yaml: 69b90dc92e3c406dc6dc23ec7823c79eb7b4e1a321272047cf7a704bfe19c953
+    evidence/readiness/graph_permission_grant/UAT.yaml: b4d91a9bd1268d5180497364ca69fe81279ddf4c6cd7a22a84ede934321a923b
+    evidence/readiness/helm_values/DEV/apm9999999-zzt-api.yaml: a69edd465cce247764fcd7b5f8ca09b2374369fab9eb01cc32819f500822a9d8
+    evidence/readiness/helm_values/DEV/apm9999999-zzt-facade-api.yaml: 31d5e6a2c73f0af10afe4ed0b45a2c52ac9e5442ec4149786c9edf931f8e6ae3
+    evidence/readiness/helm_values/DEV/apm9999999-zzt-ui.yaml: 3b9a04f9d9c0f77eb19f9da73026e1933ad88c830a4ad57500f81f1ed6ecd20b
+    evidence/readiness/helm_values/PROD/apm9999999-zzt-api.yaml: b837610fed942652803d8dc9dfc11473a2fbe222e4d2de3ce33ec7cc7d3a3e38
+    evidence/readiness/helm_values/PROD/apm9999999-zzt-facade-api.yaml: da99774fe9aa0c4ffbe394d96bdddfc1405f9cdf1a68aebec38bfc28e69fbaf1
+    evidence/readiness/helm_values/PROD/apm9999999-zzt-ui.yaml: 9cbb9d9a375e64d7fb30d9a42d556d1c3debd658bbd99f988ca4a1c3a97e895a
+    evidence/readiness/helm_values/UAT/apm9999999-zzt-api.yaml: a961a3c4335f2d06b9cb539be3b3f05f1890cb39116931aef7d1765a3f37c2b1
+    evidence/readiness/helm_values/UAT/apm9999999-zzt-facade-api.yaml: 127bac3d4dc1c2e8d00ba29ea28e61af23f588058dacfa4347f2d61cfdbdf935
+    evidence/readiness/helm_values/UAT/apm9999999-zzt-ui.yaml: 2cbe7482e4d9e9610b2fa507487aab1939e599c75e19fa17ba52ccfea8bfac40
+    evidence/readiness/identity_egress/DEV.yaml: 6ab0cbebc6d43f0f60560e2d1cea7e03e6b4c16fc3964d198fbfa9cbc9a7fdf1
+    evidence/readiness/identity_egress/PROD.yaml: 663e08238a90779ec49554d16ae630bfed03af2d398976cfff30f38a014d8020
+    evidence/readiness/identity_egress/UAT.yaml: 0532b8c0632f1d9ae8d750b60fb983ac244cd2328eac4819b4f06e79e71c1d2c
     evidence/readiness/idm_groups/DEV.yaml: f246c02c350731c082614250a315b0b8e79bcef8f129c2bc17672b96a153c18f
     evidence/readiness/idm_groups/PROD.yaml: f246c02c350731c082614250a315b0b8e79bcef8f129c2bc17672b96a153c18f
     evidence/readiness/idm_groups/UAT.yaml: f246c02c350731c082614250a315b0b8e79bcef8f129c2bc17672b96a153c18f
-    evidence/readiness/infrastructure_deployed/DEV.yaml: bc80149f478ba8d5b005f482e4450130e65e04d80e94bfe196d15db8b654b41f
-    evidence/readiness/infrastructure_deployed/PROD.yaml: e31f2e4be93b53bf1ffbac95c9110e5dee5afbbfa85976f7e1401cb2d7b986c8
-    evidence/readiness/infrastructure_deployed/UAT.yaml: bc80149f478ba8d5b005f482e4450130e65e04d80e94bfe196d15db8b654b41f
-    evidence/readiness/infrastructure_repo.yaml: acb7cfbf6b4e79276ccc283c434141fcdbc12abb415fe1fff663bca2edf17422
-    evidence/readiness/infrastructure_scaffolded.yaml: b2d43097fdcf301fa1a3e2f9db61cb30932da78ec7021ccde0f2b744af5de076
-    evidence/readiness/isolation_zone/DEV.yaml: 64f17d6cc7d14b3a36c14548bfcf99f46fa00ea89e04d1aee3c01efc0d28dea9
-    evidence/readiness/isolation_zone/PROD.yaml: 64f17d6cc7d14b3a36c14548bfcf99f46fa00ea89e04d1aee3c01efc0d28dea9
-    evidence/readiness/isolation_zone/UAT.yaml: 64f17d6cc7d14b3a36c14548bfcf99f46fa00ea89e04d1aee3c01efc0d28dea9
+    evidence/readiness/infrastructure_deployed/DEV.yaml: 60ed1a4d71c1105ecb23fc60595a60e77a1d1cc43d645a602b99bcbbf21a63a0
+    evidence/readiness/infrastructure_deployed/PROD.yaml: b0703a85d0fbabed57b537a4cfc88dcaa9f2045df298818dc7f67963514fee67
+    evidence/readiness/infrastructure_deployed/UAT.yaml: d68588cbaabdf32303003a1149c38b8b7ec7b5bd42c5fc542b405f05fb67a4b8
+    evidence/readiness/infrastructure_repo.yaml: 803d4a17843842573fabd817e90e83f287ef342f09e42c47b2fa1362a0b5db49
+    evidence/readiness/infrastructure_scaffolded.yaml: 8362e4f8d343df6193d88c23425e7ea10c9334fe7f2c5ee58c31143259a81413
+    evidence/readiness/isolation_zone/DEV.yaml: 0dff5c4c1067980dcad36c4bd41327fd1a5307a3128d8b8696be880623688203
+    evidence/readiness/isolation_zone/PROD.yaml: 6cb834f2765822292ca108dcc9bd697319cf710754a7fb7eb8ebd4e37ff6c2c9
+    evidence/readiness/isolation_zone/UAT.yaml: cbdffe6be07c48a52d9b58a8c4e6589ca00a188762ad0fafc419976a0d35b8f4
     evidence/readiness/java17_upgrade/apm9999999-zzt-api.yaml: 99e44ca281f7989797944c7850481a97ee663db78068e12cc71019b586f7e634
     evidence/readiness/java17_upgrade/apm9999999-zzt-facade-api.yaml: 99e44ca281f7989797944c7850481a97ee663db78068e12cc71019b586f7e634
     evidence/readiness/java17_upgrade/apm9999999-zzt-ui.yaml: 96f748f6355568f0a16580a13acd7b2c7d6452e8f18eebf6a550ed85fb84a2c6
     evidence/readiness/java21_upgrade/apm9999999-zzt-api.yaml: c098f9aa448ce65d3cf8f5eed77d7194f39aa5e49c5be64ede739a0054326db0
     evidence/readiness/java21_upgrade/apm9999999-zzt-facade-api.yaml: 3874c69401e8b0819b1520f7da96b9dd5151120b0cf6a326edfb9c16d1231325
     evidence/readiness/java21_upgrade/apm9999999-zzt-ui.yaml: 96f748f6355568f0a16580a13acd7b2c7d6452e8f18eebf6a550ed85fb84a2c6
-    evidence/readiness/key_vault_secrets/DEV.yaml: a8e30ab243b3a8e5b1e60122d1e4d451bc18124539a9d9860267ab71c138dcae
-    evidence/readiness/key_vault_secrets/PROD.yaml: f5aa35283b56a9da3f577897948fd514b9f1149de23b0c5daff4d7da6c01d884
-    evidence/readiness/key_vault_secrets/UAT.yaml: f5aa35283b56a9da3f577897948fd514b9f1149de23b0c5daff4d7da6c01d884
-    evidence/readiness/ldap_to_graph/apm9999999-zzt-api.yaml: 652444d33b34e44fc4db456228a6b5b5fcac2f1b2f58b6bfb3174d27948f3dbd
-    evidence/readiness/logging_update/apm9999999-zzt-api.yaml: 3874c69401e8b0819b1520f7da96b9dd5151120b0cf6a326edfb9c16d1231325
-    evidence/readiness/logging_update/apm9999999-zzt-facade-api.yaml: 652444d33b34e44fc4db456228a6b5b5fcac2f1b2f58b6bfb3174d27948f3dbd
-    evidence/readiness/logging_update/apm9999999-zzt-ui.yaml: 99e44ca281f7989797944c7850481a97ee663db78068e12cc71019b586f7e634
-    evidence/readiness/mirror_repo/apm9999999-zzt-api.yaml: 69baef8cc8491039e6a20db3f0f94132b6787ea1ce1148f62c267858a7c89d59
-    evidence/readiness/mirror_repo/apm9999999-zzt-facade-api.yaml: 69baef8cc8491039e6a20db3f0f94132b6787ea1ce1148f62c267858a7c89d59
-    evidence/readiness/mirror_repo/apm9999999-zzt-ui.yaml: 69baef8cc8491039e6a20db3f0f94132b6787ea1ce1148f62c267858a7c89d59
+    evidence/readiness/key_vault_secrets/DEV.yaml: af7ea30b5399e4e8ca2ca881c552168e9523e84d0e8a81c6589116a0e50d851a
+    evidence/readiness/key_vault_secrets/PROD.yaml: eccc7513fee9223e3c28fa970acbdce8ebcb5715f646eabede65b1c2b075a242
+    evidence/readiness/key_vault_secrets/UAT.yaml: 27a0cf35e2ef455d0faa221fcd2a24ae2f33ed921a5b049bab42c33232ffcbf0
+    evidence/readiness/ldap_to_graph/apm9999999-zzt-api.yaml: 2507a946f3884f1790822b1971ed8510a902324d7a919c139f06dbee1987652b
+    evidence/readiness/logging_update/apm9999999-zzt-api.yaml: ca0f94196716839d1cd5905b752173c2e2f322f453c2f34df361af4799dd8172
+    evidence/readiness/logging_update/apm9999999-zzt-facade-api.yaml: cfe362503d405f0a8b0781cf7e6bc77cf708c4e438d1fc75513232bbde554c0b
+    evidence/readiness/logging_update/apm9999999-zzt-ui.yaml: 4c9cf36d069a755f6f08689e3fc466dedc5dd03e0b0b6b7d595e965fa3bafe7e
+    evidence/readiness/mirror_repo/apm9999999-zzt-api.yaml: c002e980c412bca1df0529c20d5e27d606baa0b82b6da5cbae68018e21849ff6
+    evidence/readiness/mirror_repo/apm9999999-zzt-facade-api.yaml: b2feb952e7259ff661cfb557e2996992f7712bcf86dea185fc85546759b504e5
+    evidence/readiness/mirror_repo/apm9999999-zzt-ui.yaml: 0747ee2372d23de3df8e3ef8222790033451e36e316e2d17a3994977ba7fd7cc
     evidence/readiness/permit_to_build.yaml: 7391fb8fa924235fbb44419921abf18239e3b73dc4c8dbbe490aac3ae928cf4e
-    evidence/readiness/platform_onboarding/DEV.yaml: 5821b687f94442a311bc06a3df2486e7483530d31e416fc4a0cdb82bca70420c
-    evidence/readiness/platform_onboarding/PROD.yaml: 5821b687f94442a311bc06a3df2486e7483530d31e416fc4a0cdb82bca70420c
-    evidence/readiness/platform_onboarding/UAT.yaml: 5821b687f94442a311bc06a3df2486e7483530d31e416fc4a0cdb82bca70420c
-    evidence/readiness/policy_exceptions.yaml: 4da3cd228a604f5e12a187d78015cf0509584df497b6f319ef6618639209d697
-    evidence/readiness/probes_update/apm9999999-zzt-api.yaml: 3874c69401e8b0819b1520f7da96b9dd5151120b0cf6a326edfb9c16d1231325
-    evidence/readiness/probes_update/apm9999999-zzt-facade-api.yaml: 3874c69401e8b0819b1520f7da96b9dd5151120b0cf6a326edfb9c16d1231325
-    evidence/readiness/probes_update/apm9999999-zzt-ui.yaml: 9b81887b9032dada48f1ae7e38a55dab17f406f49018e16c06908eb9da0b3ee2
-    evidence/readiness/repository_layout/apm9999999-zzt-api.yaml: d16dc06fe04b694a31082570b0ce398d21d70ee824421956a6d88817b53e52fe
-    evidence/readiness/repository_layout/apm9999999-zzt-facade-api.yaml: c098f9aa448ce65d3cf8f5eed77d7194f39aa5e49c5be64ede739a0054326db0
-    evidence/readiness/repository_layout/apm9999999-zzt-ui.yaml: 8dc21ab77ded142feec08b6b737471029cfc47f0c8ead1788407b6337b2a9630
-    evidence/readiness/role_assignments/DEV.yaml: 3ed5bc837d022b83a96c15f4eb5ba6326a532260024e6eeceec7ca107ba19ff3
-    evidence/readiness/role_assignments/PROD.yaml: 9f56aaf5bec56400207b4d76f8ec6748ee77174af117a8deeb588e90957fcf7a
-    evidence/readiness/role_assignments/UAT.yaml: a63cfaa5245f05b1e296714a9c1e57430d272d2a3224feea35105d85cef18452
-    evidence/readiness/secret_management/apm9999999-zzt-api.yaml: 745d7e08e69bcb69158706858b2c820f4567ddfdaf7fabf6e7912277ab62deb3
-    evidence/readiness/secret_management/apm9999999-zzt-facade-api.yaml: 745d7e08e69bcb69158706858b2c820f4567ddfdaf7fabf6e7912277ab62deb3
-    evidence/readiness/subscription/DEV.yaml: d4c4507905617726d2a80d6f2c22493db79f5ff14ef7f0a17041935e3121f429
-    evidence/readiness/subscription/PROD.yaml: d4c4507905617726d2a80d6f2c22493db79f5ff14ef7f0a17041935e3121f429
-    evidence/readiness/subscription/UAT.yaml: d4c4507905617726d2a80d6f2c22493db79f5ff14ef7f0a17041935e3121f429
+    evidence/readiness/platform_onboarding/DEV.yaml: 2fb0324f9171c7d5a481066805b2fbdb75c1e52257454bb9e273f91325c729a3
+    evidence/readiness/platform_onboarding/PROD.yaml: 25b0a5c7cd50cca205e2daff2f7ac3e6708ec537191018e5844b3f8a7450d6b4
+    evidence/readiness/platform_onboarding/UAT.yaml: e0b6687188cb62607c063500a041973d3f781b99c04c0fbbe34bf48b67b1809e
+    evidence/readiness/policy_exceptions.yaml: 08ce340dbbebe5b8b167508f384eb0aab619057b88b084a1f5bb3532161440ff
+    evidence/readiness/probes_update/apm9999999-zzt-api.yaml: ca0f94196716839d1cd5905b752173c2e2f322f453c2f34df361af4799dd8172
+    evidence/readiness/probes_update/apm9999999-zzt-facade-api.yaml: ff86ab5763f598ff465e7ec4410b1c88aacd9fe88569e16cb3ef67b8477d9ca4
+    evidence/readiness/probes_update/apm9999999-zzt-ui.yaml: f5f31b202a6967b2aa4925c1da9b405e58dd010547fc67d40382d01b4dac69b2
+    evidence/readiness/repository_layout/apm9999999-zzt-api.yaml: 05e5dd3102304dcc2511d087360a94204d17c98ec383c86a7210ab29cf02bcfb
+    evidence/readiness/repository_layout/apm9999999-zzt-facade-api.yaml: c9c168f0334cb1ee5ea2980c0e7d9913d38f9dac59896606586ac322b5a94407
+    evidence/readiness/repository_layout/apm9999999-zzt-ui.yaml: 07e83dfe912d4503e5e489a756bafcbeb9b4b5c3f33d55eeb11b0b40698405f7
+    evidence/readiness/role_assignments/DEV.yaml: a7e0ac532154b8ad59069fc43706ad5e4fc6d93d7dcf94cf8ebb1131572d3cfd
+    evidence/readiness/role_assignments/PROD.yaml: 62216bdfcc49a4aa38acd37de6738be350f1b91de6a05c5a642b90f7c0871a42
+    evidence/readiness/role_assignments/UAT.yaml: 549bff44a226442ea8f8f3d59ff68cc3efc794bf417f1279eca69336d1bf780f
+    evidence/readiness/secret_management/apm9999999-zzt-api.yaml: c2368cda111d7fd0056308d91fb5e19ea9cb31ee2cce968a3411f117cd587921
+    evidence/readiness/secret_management/apm9999999-zzt-facade-api.yaml: 9c704362f717bc370ffe8f1e8bae41df925a5c99f5b08eb035dd75d54ec27f0c
+    evidence/readiness/subscription/DEV.yaml: d874b3fd8f067add6d3af9140e425b8e843eaee495105305f85b48ee1631202b
+    evidence/readiness/subscription/PROD.yaml: 08a9c5d5e44d6193cac1a36db16702061a6a53ef62e6a872a7222e7496025c24
+    evidence/readiness/subscription/UAT.yaml: bda9f90a2888ba8fd588b932024ec5c81c41ecdd012591a1954a86e698d46c9e
     evidence/readiness/tla_access.yaml: 0b894dbeb35e508c0b0e8d20e9317f9f60311fd5a9dd42fe571cb518da3a99b3
-    evidence/readiness/tufin_request/DEV.yaml: dbd90471c258d18a6076fecaab0d1349480f433245b5d317e7b236fd06e30ba2
-    evidence/readiness/tufin_request/PROD.yaml: f300ea5c0546c2e59f8e9bca70036a69ed156c1c9521c3e3aa674847672b8ff5
-    evidence/readiness/tufin_request/UAT.yaml: b980d2b19435405695e1efcc78ca42bdf6edf304528b8edb7cfefb6795af4258
-    evidence/readiness/workload_identity/DEV.yaml: d4cf5efe8fc9efb75edcb3f58e206d25daad437cfa8b1261e46d67190f8f5269
-    evidence/readiness/workload_identity/PROD.yaml: bc18eaa17dbd7e0d4ffb3beefcaaaa8b44c73a97b0c9f0f938be3db2c7394c10
-    evidence/readiness/workload_identity/UAT.yaml: c55f9fd34af556aab78a092a04411ba3d0c776313335903e1531d196fb2b2b2f
+    evidence/readiness/tufin_request/DEV.yaml: 448ed63de0f78dcbd58ee8b2369099a9280d64338c3af269ffcd265c3fc4d244
+    evidence/readiness/tufin_request/PROD.yaml: 71f49736efa2ae1d6b9087fa6d4891a9ae028842ea6bd33fe087327770cf40b0
+    evidence/readiness/tufin_request/UAT.yaml: 4cbe338b50dd090407a37f6a52e3d253fed690be987e57b58e5e4d8227ed99e2
+    evidence/readiness/workload_identity/DEV.yaml: 0f71353af75e2162e2bbb3030bc50a5dc6035a83ca2eefc55ff09d0eb3da251e
+    evidence/readiness/workload_identity/PROD.yaml: db94b6f5e9d1c5ed0dfd9c5e4369a254e3c0ca5ceae5c9375d00d7ea20b75ca7
+    evidence/readiness/workload_identity/UAT.yaml: 0d790abce9814baf15f103639896345b9d7315c688d984434e745722ddc8aae7
 checks:
   subscription:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   policy_exceptions:
     status: not_needed
+    fingerprints:
+      infrastructure.DEV: 87bd043e
+      infrastructure.PROD: f79ef21c
+      infrastructure.UAT: a20fd467
   isolation_zone:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   infrastructure_repo:
     status: done
+    fingerprints:
+      infrastructure.DEV: 87bd043e
+      infrastructure.PROD: f79ef21c
+      infrastructure.UAT: a20fd467
   mirror_repo:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: c9047a12
+        application.PROD.apm9999999-zzt-api: 30ed57e1
+        application.UAT.apm9999999-zzt-api: 3f8ae351
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-facade-api: 075b76fb
+        application.PROD.apm9999999-zzt-facade-api: 3388b3ad
+        application.UAT.apm9999999-zzt-facade-api: fa6a3923
     apm9999999-zzt-ui:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-ui: 55b97b77
+        application.PROD.apm9999999-zzt-ui: 407407d4
+        application.UAT.apm9999999-zzt-ui: 051e5b3e
   platform_onboarding:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   app_registration:
     DEV:
       status: done
@@ -179,59 +217,137 @@ checks:
   workload_identity:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   graph_permission_grant:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   role_assignments:
     DEV:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.DEV.apm9999999-zzt-ui: f4bf6004
     UAT:
       status: done
+      fingerprints:
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
     PROD:
       status: done
+      fingerprints:
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
   entra_sync_scope:
     DEV:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.DEV.apm9999999-zzt-ui: f4bf6004
     UAT:
       status: done
+      fingerprints:
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
     PROD:
       status: done
+      fingerprints:
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
   identity_egress:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   certificates:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   firewall_requests:
     DEV:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.DEV.apm9999999-zzt-ui: f4bf6004
+        infrastructure.DEV: 87bd043e
+        provisioned.DEV: b173ab95
     UAT:
       status: done
+      fingerprints:
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
+        infrastructure.UAT: a20fd467
+        provisioned.UAT: 340ccef6
     PROD:
       status: done
+      fingerprints:
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
+        infrastructure.PROD: f79ef21c
+        provisioned.PROD: d5efdc9d
   directory_test_identities:
     DEV:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.DEV.apm9999999-zzt-ui: f4bf6004
     UAT:
       status: done
+      fingerprints:
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
     PROD:
       status: done
+      fingerprints:
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
   tla_access:
     status: done
   checkmarx_onboarding:
@@ -274,20 +390,36 @@ checks:
     status: done
   infrastructure_scaffolded:
     status: done
+    fingerprints:
+      infrastructure.DEV: 87bd043e
+      infrastructure.PROD: f79ef21c
+      infrastructure.UAT: a20fd467
   key_vault_secrets:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   infrastructure_deployed:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
     PROD:
       status: done
+      fingerprints:
+        infrastructure.PROD: f79ef21c
   infrastructure_endpoints:
     DEV:
       status: done
@@ -297,33 +429,75 @@ checks:
       status: done
   data_store_assessment:
     status: done
+    fingerprints:
+      infrastructure.DEV: 87bd043e
+      infrastructure.PROD: f79ef21c
+      infrastructure.UAT: a20fd467
   data_store_schema:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
     apm9999999-zzt-ui:
       status: not_needed
+      fingerprints:
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
   database_engine_change:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
     apm9999999-zzt-ui:
       status: not_needed
+      fingerprints:
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
   data_store_pipelines:
     status: done
+    fingerprints:
+      infrastructure.DEV: 87bd043e
+      infrastructure.PROD: f79ef21c
+      infrastructure.UAT: a20fd467
   data_store_move:
     DEV:
       status: done
+      fingerprints:
+        infrastructure.DEV: 87bd043e
+        provisioned.DEV: b173ab95
     UAT:
       status: done
+      fingerprints:
+        infrastructure.UAT: a20fd467
+        provisioned.UAT: 340ccef6
     PROD:
       status: not_started
   permit_to_build:
     status: done
   ckp_intake:
     status: done
+    fingerprints:
+      infrastructure.DEV: 87bd043e
+      infrastructure.PROD: f79ef21c
+      infrastructure.UAT: a20fd467
   idm_groups:
     DEV:
       status: done
@@ -334,17 +508,47 @@ checks:
   argocd_onboarding:
     DEV:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.DEV.apm9999999-zzt-ui: f4bf6004
     UAT:
       status: done
+      fingerprints:
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
     PROD:
       status: done
+      fingerprints:
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
   tufin_request:
     DEV:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.DEV.apm9999999-zzt-ui: f4bf6004
+        infrastructure.DEV: 87bd043e
+        provisioned.DEV: b173ab95
     UAT:
       status: done
+      fingerprints:
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
+        infrastructure.UAT: a20fd467
+        provisioned.UAT: 340ccef6
     PROD:
       status: done
+      fingerprints:
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
+        infrastructure.PROD: f79ef21c
+        provisioned.PROD: d5efdc9d
   dynatrace_onboarding:
     DEV:
       status: done
@@ -355,10 +559,28 @@ checks:
   apim_onboarding:
     DEV:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.DEV.apm9999999-zzt-ui: f4bf6004
+        infrastructure.DEV: 87bd043e
+        provisioned.DEV: b173ab95
     UAT:
       status: done
+      fingerprints:
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
+        infrastructure.UAT: a20fd467
+        provisioned.UAT: 340ccef6
     PROD:
       status: done
+      fingerprints:
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
+        infrastructure.PROD: f79ef21c
+        provisioned.PROD: d5efdc9d
   java17_upgrade:
     apm9999999-zzt-api:
       status: done
@@ -369,40 +591,109 @@ checks:
   config_management:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.UAT.apm9999999-zzt-api: 0104e22d
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
   secret_management:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
   authz_replacement:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.UAT.apm9999999-zzt-api: 0104e22d
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
   eureka_replacement:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.UAT.apm9999999-zzt-api: 0104e22d
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
   ldap_to_graph:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.UAT.apm9999999-zzt-api: 0104e22d
+        infrastructure.DEV: 87bd043e
+        infrastructure.PROD: f79ef21c
+        infrastructure.UAT: a20fd467
   logging_update:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.UAT.apm9999999-zzt-api: 0104e22d
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
     apm9999999-zzt-ui:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-ui: f4bf6004
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
   probes_update:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.UAT.apm9999999-zzt-api: 0104e22d
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
     apm9999999-zzt-ui:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-ui: f4bf6004
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
   java21_upgrade:
     apm9999999-zzt-api:
       status: done
@@ -420,69 +711,162 @@ checks:
   repository_layout:
     apm9999999-zzt-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-api: 5fb22537
+        application.PROD.apm9999999-zzt-api: 09bba32d
+        application.UAT.apm9999999-zzt-api: 0104e22d
     apm9999999-zzt-facade-api:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-facade-api: 37d7777a
+        application.PROD.apm9999999-zzt-facade-api: 66b2086a
+        application.UAT.apm9999999-zzt-facade-api: 7c055017
     apm9999999-zzt-ui:
       status: done
+      fingerprints:
+        application.DEV.apm9999999-zzt-ui: f4bf6004
+        application.PROD.apm9999999-zzt-ui: 6f5d2545
+        application.UAT.apm9999999-zzt-ui: 006d9c1d
   helm_values:
     DEV:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-api: 5fb22537
+          provisioned.DEV: b173ab95
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-facade-api: 37d7777a
+          provisioned.DEV: b173ab95
       apm9999999-zzt-ui:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-ui: f4bf6004
+          provisioned.DEV: b173ab95
     UAT:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-api: 0104e22d
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-facade-api: 7c055017
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-ui:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-ui: 006d9c1d
+          provisioned.UAT: 340ccef6
     PROD:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          application.PROD.apm9999999-zzt-api: 09bba32d
+          provisioned.PROD: d5efdc9d
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          application.PROD.apm9999999-zzt-facade-api: 66b2086a
+          provisioned.PROD: d5efdc9d
       apm9999999-zzt-ui:
         status: done
+        fingerprints:
+          application.PROD.apm9999999-zzt-ui: 6f5d2545
+          provisioned.PROD: d5efdc9d
   app_deployed_ckp:
     DEV:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-api: 5fb22537
+          infrastructure.DEV: 87bd043e
+          provisioned.DEV: b173ab95
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-facade-api: 37d7777a
+          infrastructure.DEV: 87bd043e
+          provisioned.DEV: b173ab95
       apm9999999-zzt-ui:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-ui: f4bf6004
+          infrastructure.DEV: 87bd043e
+          provisioned.DEV: b173ab95
     UAT:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-api: 0104e22d
+          infrastructure.UAT: a20fd467
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-facade-api: 7c055017
+          infrastructure.UAT: a20fd467
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-ui:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-ui: 006d9c1d
+          infrastructure.UAT: a20fd467
+          provisioned.UAT: 340ccef6
     PROD:
       apm9999999-zzt-api:
         status: not_started
+        fingerprints:
+          application.PROD.apm9999999-zzt-api: 88ab67f4
+          infrastructure.PROD: f79ef21c
+          provisioned.PROD: b894e29d
       apm9999999-zzt-facade-api:
         status: not_started
+        fingerprints:
+          application.PROD.apm9999999-zzt-facade-api: 4e1ca0f4
+          infrastructure.PROD: f79ef21c
+          provisioned.PROD: b894e29d
       apm9999999-zzt-ui:
         status: not_started
+        fingerprints:
+          application.PROD.apm9999999-zzt-ui: 840a05b3
+          infrastructure.PROD: f79ef21c
+          provisioned.PROD: b894e29d
   data_store_connectivity_ckp:
     DEV:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          infrastructure.DEV: 87bd043e
+          provisioned.DEV: b173ab95
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          infrastructure.DEV: 87bd043e
+          provisioned.DEV: b173ab95
       apm9999999-zzt-ui:
         status: not_needed
+        fingerprints:
+          infrastructure.DEV: 87bd043e
+          provisioned.DEV: b173ab95
     UAT:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          infrastructure.UAT: a20fd467
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          infrastructure.UAT: a20fd467
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-ui:
         status: not_needed
+        fingerprints:
+          infrastructure.UAT: a20fd467
+          provisioned.UAT: 340ccef6
     PROD:
       apm9999999-zzt-api:
         status: not_started
@@ -490,6 +874,9 @@ checks:
         status: not_started
       apm9999999-zzt-ui:
         status: not_needed
+        fingerprints:
+          infrastructure.PROD: f79ef21c
+          provisioned.PROD: d5efdc9d
   data_store_connectivity_aca:
     DEV:
       apm9999999-zzt-api:
@@ -516,17 +903,35 @@ checks:
     DEV:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-api: 5fb22537
+          provisioned.DEV: b173ab95
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-facade-api: 37d7777a
+          provisioned.DEV: b173ab95
       apm9999999-zzt-ui:
         status: done
+        fingerprints:
+          application.DEV.apm9999999-zzt-ui: f4bf6004
+          provisioned.DEV: b173ab95
     UAT:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-api: 0104e22d
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-facade-api: 7c055017
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-ui:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-ui: 006d9c1d
+          provisioned.UAT: 340ccef6
     PROD:
       apm9999999-zzt-api:
         status: not_started
@@ -567,10 +972,19 @@ checks:
     UAT:
       apm9999999-zzt-api:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-api: 0104e22d
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-facade-api:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-facade-api: 7c055017
+          provisioned.UAT: 340ccef6
       apm9999999-zzt-ui:
         status: done
+        fingerprints:
+          application.UAT.apm9999999-zzt-ui: 006d9c1d
+          provisioned.UAT: 340ccef6
     PROD:
       apm9999999-zzt-api:
         status: not_started

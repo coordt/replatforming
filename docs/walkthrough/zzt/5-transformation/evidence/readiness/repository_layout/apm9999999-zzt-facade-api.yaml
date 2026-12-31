@@ -2,3 +2,7 @@ status: done
 source: The mirror repository and its CI
 observed_at: 2027-02-12
 basis: Synthetic. The change is on the mirror's default branch and CI is green.
+fingerprints:
+  application.DEV.apm9999999-zzt-facade-api: 37d7777a
+  application.PROD.apm9999999-zzt-facade-api: 66b2086a
+  application.UAT.apm9999999-zzt-facade-api: 7c055017

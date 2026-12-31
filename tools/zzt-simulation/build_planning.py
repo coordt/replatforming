@@ -3,6 +3,7 @@
 Runs build_decisions.py first. Argument: output directory for the resulting data/zzt.
 """
 
+import datetime as dt
 import json
 import runpy
 import sys
@@ -20,6 +21,7 @@ run, tla, tmp, cli, LINK = g["run"], g["tla"], g["tmp"], g["cli"], g["LINK"]
 from click.testing import CliRunner
 
 from basis import MISSING
+from lookups import look_up_again, stamp
 
 # #269's routes aren't in the target-state model yet: take them out while the planner runs
 target_path = tla / "target_state.yaml"
@@ -53,6 +55,7 @@ def cmd(*args):
 run("extract", "zzt")
 pending = json.loads(cmd("readiness", "zzt"))
 written, skipped = Counter(), Counter()
+found = []
 for p in pending:
     check = p["check"]
     performer = p.get("performer") or p["discovery"]["performer"]
@@ -83,11 +86,17 @@ for p in pending:
             width=1000,
         ).replace("'2027-01-28'", "2027-01-28")
     )
+    found.append(path)
     written[(performer, status)] += 1
 print("pending", len(pending), "written", dict(written), "skipped", dict(skipped))
 
+stamp(tmp, found)
 run("extract", "zzt")
 cmd("plan", "zzt")
+if again := look_up_again(tmp, dt.date(2027, 1, 28)):
+    print("looked up again", again)
+    run("extract", "zzt")
+    cmd("plan", "zzt")
 specs = json.loads(cmd("tickets", "zzt"))
 number = 38  # the decisions ended with ticket 37
 print("new tickets", len(specs), dict(Counter(s["responsible"] for s in specs)))

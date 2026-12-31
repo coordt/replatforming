@@ -2,3 +2,5 @@ status: done
 source: GitHub and Azure
 observed_at: 2027-01-29
 basis: Synthetic. The isolation zone repository and its Azure resources exist.
+fingerprints:
+  infrastructure.DEV: 87bd043e

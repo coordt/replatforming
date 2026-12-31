@@ -43,6 +43,7 @@ A patch for an issue outside the plan, such as #189 or #214, stays until that is
 - `verify_<stage>.py` checks a page and its files.
   The numbers in it come from the page, so change both together.
 - `catalog_patch.py` and `rules_patch.py` hold the larger patches.
+- `lookups.py` puts the fingerprints in the findings, and looks up finished checks whose inputs changed.
 - `discovery_inputs.py` prepares what discovery starts from, including the synthetic answers.
 - `reports-as-found/` holds the six reports that the answers changed, as the investigators left them.
 - `schedule.py <folder>/zzt` prints the dates and the longest path of a planning build that `--keep` saved.

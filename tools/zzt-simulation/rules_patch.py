@@ -1,34 +1,16 @@
 """The planner rules settled for the transformation page. Each is deleted when its issue is built.
 
-1. #289, follow-ups: a complete node whose inputs change has its check looked up again. Still `done` or `not_needed`: it takes
-   the new fingerprints. Otherwise it gets a follow-up.
-2. #290, open questions: an open item that names a repository, on a Decision that already has answers, holds back only readers
+1. #290, open questions: an open item that names a repository, on a Decision that already has answers, holds back only readers
    of that repository's application slice.
-3. #291, azure networks: they are in the provisioned layer, because the deployment result supplies them.
+2. #291, azure networks: they are in the provisioned layer, because the deployment result supplies them.
 
 Import after build_planning's own changes to the planner. `_slice` is cached, only to save time.
 """
 
-from rp_schema import cli as C
 from rp_schema import planner as P
 from rp_schema import target_state_agent as T
 
-real_plan, real_slice, real_settled, real_init = P.plan, P._slice, P._Planner._settled, P._Planner.__init__
-
-
-def plan(data, catalogs, previous=None):
-    if previous:
-        p = P._Planner(data, catalogs)
-        p.expand()
-        latest = {n.key[:3]: n for n in sorted(previous.nodes, key=lambda n: n.n)}
-        nodes = []
-        for n in previous.nodes:
-            key = n.key[:3]
-            if n is latest[key] and n.status == "complete" and key in p.nodes and p.status(key)[0] == "complete":
-                n = n.model_copy(update={"fingerprints": p.fingerprints(key, n.fingerprints)})
-            nodes.append(n)
-        previous = previous.model_copy(update={"nodes": nodes})
-    return real_plan(data, catalogs, previous)
+real_slice, real_settled, real_init = P._slice, P._Planner._settled, P._Planner.__init__
 
 
 cache = {}
@@ -101,10 +83,6 @@ def config_lists(self):
 
 T._Builder._settled = lambda self, did: builder_settled(self, did) or (did == "config" and bool(open_repos(self)))
 T._Builder.config_lists = config_lists
-P.plan = plan
 P._slice = _slice
 P._Planner.__init__ = init
 P._Planner._settled = settled
-for module in (C, T):
-    if getattr(module, "plan", None) is real_plan:
-        module.plan = plan

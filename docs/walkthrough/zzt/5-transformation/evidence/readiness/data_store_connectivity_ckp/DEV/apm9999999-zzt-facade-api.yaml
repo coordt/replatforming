@@ -2,3 +2,6 @@ status: done
 source: The connectivity ticket
 observed_at: 2027-02-22
 basis: Synthetic. The application resolves, reaches and logs in to its stores.
+fingerprints:
+  infrastructure.DEV: 87bd043e
+  provisioned.DEV: b173ab95

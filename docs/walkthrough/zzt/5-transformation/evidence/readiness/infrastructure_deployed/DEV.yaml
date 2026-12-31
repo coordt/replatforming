@@ -2,3 +2,5 @@ status: done
 source: Azure Resource Manager and the infrastructure repository pipeline
 observed_at: 2027-02-01
 basis: Synthetic. The pipeline applied the infrastructure without errors.
+fingerprints:
+  infrastructure.DEV: 87bd043e

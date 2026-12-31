@@ -2,3 +2,7 @@ status: not_started
 source: Entra ID
 observed_at: 2027-01-28
 basis: Synthetic. ZZT has no app registration in this environment, so no roles are assigned.
+fingerprints:
+  application.DEV.apm9999999-zzt-api: d43afa98
+  application.DEV.apm9999999-zzt-facade-api: 53ec9831
+  application.DEV.apm9999999-zzt-ui: 6c27ae42

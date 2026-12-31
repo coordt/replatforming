@@ -2,3 +2,7 @@ status: done
 source: data/zzt/evidence/data-store-assessment.md, target_state.data_storage, the mirror repository and its CI
 observed_at: 2027-02-17
 basis: Synthetic. The change is on the mirror's default branch and CI is green.
+fingerprints:
+  infrastructure.DEV: 87bd043e
+  infrastructure.PROD: f79ef21c
+  infrastructure.UAT: a20fd467
