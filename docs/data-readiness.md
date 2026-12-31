@@ -157,6 +157,10 @@ Each catalog entry has:
 - **missing_finding:** Optional.
   `not_started`, the result while there is no finding.
   See [A missing finding](#a-missing-finding).
+- **first_environment:** Optional.
+  `not_needed`, the result in the first of several environments while there is no finding.
+  Only for a `scope` with an environment.
+  See [A missing finding](#a-missing-finding).
 - **applies_when:** None, and `rp-schema check` rejects one.
   A check applies wherever its task has a node, so its condition is its task's task trigger (ADR 0023).
 - **task:** Required.

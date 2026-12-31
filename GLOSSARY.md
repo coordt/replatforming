@@ -160,7 +160,8 @@ Extraction turns it into the check result.
 _Avoid_: Result, evidence (alone)
 
 **Check result**: A readiness check's status for one scope, recorded in `readiness.yaml`.
-It comes from investigation, or from the check's `missing_finding` default while there is no finding.
+It comes from investigation, or, while there is no finding,
+from the check's `first_environment` value in the first of several environments or else its `missing_finding` default.
 _Avoid_: Readiness, check (alone)
 
 ### Capabilities
