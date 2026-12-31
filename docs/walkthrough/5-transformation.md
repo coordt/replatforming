@@ -123,7 +123,7 @@ Then the shared context catches up, on Day 21:
 4. Morgan Chen answers both the same way: a Helm value, with the same name.
 
 While the questions are open, only work that depends on those two repositories' settings is held back.
-That is 31 of the 64 `planned` nodes.
+That is 32 of the 64 `planned` nodes.
 The assessment, the certificates and everything in `zzt-ui` carry on.
 
 ### Work that was already finished

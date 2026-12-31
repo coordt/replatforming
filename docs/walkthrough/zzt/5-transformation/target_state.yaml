@@ -22,6 +22,18 @@ isolation_zone_repo: https://code.example.invalid/example-org/apm9999999-zzt-iso
 on_prem_access_required: true
 networks:
   DEV:
+  - name: zzt-dev-vnet
+    kind: azure
+    from_deployment: true
+    subscription: zzt-dev-sub
+    cidr: 10.10.1.0/25
+    subnets:
+      private-endpoints:
+        cidr: 10.10.1.32/27
+        description: PostgreSQL and Key Vault
+      migration:
+        cidr: 10.10.1.64/28
+        description: The migration VM. Removed after the cutover.
   - name: PLACEHOLDER-on-prem-dev
     kind: on_prem
     ranges:
@@ -34,18 +46,19 @@ networks:
     - zzt.dev.example.invalid
     egress_ranges:
     - 192.0.2.128/25
-  - name: zzt-dev-vnet
+  UAT:
+  - name: zzt-uat-vnet
     kind: azure
-    subscription: zzt-dev-sub
-    cidr: 10.10.1.0/25
+    from_deployment: true
+    subscription: zzt-uat-sub
+    cidr: 10.10.2.0/25
     subnets:
       private-endpoints:
-        cidr: 10.10.1.32/27
+        cidr: 10.10.2.32/27
         description: PostgreSQL and Key Vault
       migration:
-        cidr: 10.10.1.64/28
+        cidr: 10.10.2.64/28
         description: The migration VM. Removed after the cutover.
-  UAT:
   - name: PLACEHOLDER-on-prem-uat
     kind: on_prem
     ranges:
@@ -58,18 +71,19 @@ networks:
     - zzt.uat.example.invalid
     egress_ranges:
     - 198.51.100.128/25
-  - name: zzt-uat-vnet
+  PROD:
+  - name: zzt-prod-vnet
     kind: azure
-    subscription: zzt-uat-sub
-    cidr: 10.10.2.0/25
+    from_deployment: true
+    subscription: zzt-prod-sub
+    cidr: 10.10.3.0/25
     subnets:
       private-endpoints:
-        cidr: 10.10.2.32/27
+        cidr: 10.10.3.32/27
         description: PostgreSQL and Key Vault
       migration:
-        cidr: 10.10.2.64/28
+        cidr: 10.10.3.64/28
         description: The migration VM. Removed after the cutover.
-  PROD:
   - name: PLACEHOLDER-on-prem-prod
     kind: on_prem
     ranges:
@@ -82,17 +96,6 @@ networks:
     - zzt.prod.example.invalid
     egress_ranges:
     - 203.0.113.128/25
-  - name: zzt-prod-vnet
-    kind: azure
-    subscription: zzt-prod-sub
-    cidr: 10.10.3.0/25
-    subnets:
-      private-endpoints:
-        cidr: 10.10.3.32/27
-        description: PostgreSQL and Key Vault
-      migration:
-        cidr: 10.10.3.64/28
-        description: The migration VM. Removed after the cutover.
 application_repos:
   apm9999999-zzt-api:
     will_migrate: true

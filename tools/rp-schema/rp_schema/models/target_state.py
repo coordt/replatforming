@@ -55,6 +55,7 @@ _MIGRATING_REPOS: dict[str, JsonValue] = {
 }
 ACA_DELEGATION = "Microsoft.App/environments"
 _DEPLOYED = "tla_info.deployed_networks.*.*"
+_OR_RESULT = "When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
 _ON_PREM = "networks.yaml#on_prem.{environment}[*]"
 _CKP_RECORD: dict[str, JsonValue] = {
     "decision": "ckp_cluster.ckp_cluster",
@@ -69,54 +70,64 @@ class AzureSubnet(Model):
         default=None,
         description="The address range of the subnet.",
         examples=["10.1.1.0/27"],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.cidr"}},
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.cidr", "note": _OR_RESULT}},
     )
     delegation: Opt[str] = Field(
         default=None,
         description="The Azure service the subnet is delegated to. `aca` runs in the subnet delegated to "
         "`Microsoft.App/environments`.",
         examples=["Microsoft.App/environments"],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.delegation"}},
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.delegation", "note": _OR_RESULT}},
     )
     description: Opt[str] = Field(
         default=None,
         description="What the subnet is for.",
         examples=["ACA environment"],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.description"}},
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subnets.*.description", "note": _OR_RESULT}},
     )
 
 
 class AzureNetwork(Model):
-    """An `azure` network record, confirmed by the `infrastructure_deployed` task result."""
+    """An `azure` network record, from the documents or, failing them, the `infrastructure_deployed` task result."""
 
     name: str = Field(
         description="The name flows use to refer to the network. The VNet name.",
         examples=["tst-dev-vnet"],
-        json_schema_extra={"x-origin": {"direct": "tla_info.deployed_networks.*", "note": "The map key."}},
+        json_schema_extra={
+            "x-origin": {"direct": "tla_info.deployed_networks.*", "note": f"The map key. {_OR_RESULT}"}
+        },
     )
     kind: Literal["azure"] = Field(
         description="Network kind.",
-        json_schema_extra={"x-origin": {"direct": "tla_info.deployed_networks.*", "note": "Always `azure`."}},
+        json_schema_extra={
+            "x-origin": {"direct": "tla_info.deployed_networks.*", "note": f"Always `azure`. {_OR_RESULT}"}
+        },
     )
     subscription: Opt[Pending[str]] = Field(
         default=None,
         description="The Azure subscription.",
         examples=["tst-dev-sub"],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subscription"}},
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.subscription", "note": _OR_RESULT}},
     )
     cidr: Opt[Pending[str]] = Field(
         default=None,
         description="The address range of the VNet.",
         examples=["10.1.1.0/25"],
-        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.cidr"}},
+        json_schema_extra={"x-origin": {"direct": f"{_DEPLOYED}.cidr", "note": _OR_RESULT}},
     )
     subnets: Opt[Pending[dict[str, AzureSubnet]]] = Field(
         default=None,
         description="Map of subnet name to subnet.",
         json_schema_extra={
-            "x-origin": {"direct": f"{_DEPLOYED}.subnets"},
-            "x-keys": [{"direct": f"{_DEPLOYED}.subnets"}],
+            "x-origin": {"direct": f"{_DEPLOYED}.subnets", "note": _OR_RESULT},
+            "x-keys": [{"direct": f"{_DEPLOYED}.subnets", "note": _OR_RESULT}],
         },
+    )
+    from_deployment: Opt[Literal[True]] = Field(
+        default=None,
+        description="`true` when the record comes from the deployment, which puts it in the `provisioned` layer. "
+        "Absent on a VNet the documents name.",
+        json_schema_extra={"x-origin": {"task": "infrastructure_deployed.{environment}.networks"}},
     )
 
 

@@ -13,7 +13,7 @@ A **ticket** is one instance of it.
 An environment-scoped task has one ticket per environment, and a repository-scoped one has one per repository.
 
 Only a task whose result is an Origin of some target field has a results file.
-That file may also hold results that are not Origins, such as the `networks` of `infrastructure_deployed`.
+That file may also hold results that are not Origins, such as the `ticket` of each result.
 Every other task keeps its validation information on the ticket.
 A value that can be chosen before the task runs is a Decision or a Rule, not a task result:
 the task implements it and verifies it.
@@ -140,6 +140,8 @@ Scope `environment`.
 The BSC team's `infrastructure_deployed` ticket is closed with these values, and the agent watching it copies them,
 with the ticket link, to `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
 Extraction writes this result from that evidence (see [Deployed values](flow-discovery.md#deployed-values)).
+The result is the source of the environment's `azure` records of `target_state.networks`
+when `tla_info.deployed_networks` names no VNet for it, and of each migrated data store's `deployed_endpoint`.
 
 <!-- rp-schema:example InfrastructureDeployed -->
 ```yaml
@@ -176,7 +178,7 @@ environments:
 <!-- rumdl-disable MD013 -->
 <a id="infrastructuredeployedenvironment"></a>
 
-- **networks:** Map of VNet name to the deployed `azure` VNet. They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`, which is known before deployment. The target-state agent compares the two and confirms the seed. See [`DeployedAzureNetwork`](data-task-results.md#deployedazurenetwork).
+- **networks:** Map of VNet name to the deployed `azure` VNet. It sources the environment's `azure` records of `target_state.networks` when `tla_info.deployed_networks` has none for it. When it has, those are used and this is ignored. See [`DeployedAzureNetwork`](data-task-results.md#deployedazurenetwork).
 - **data_stores:** Map of migrated data store name to its deployed endpoint. It sources `data_storage[*].deployed_endpoint`, which `flows.*[*].destination` is Derived from. Kept stores are not listed, because their endpoint is decided. See [`Destination`](data-decisions.md#destination).
 - **ticket:** URL of the ticket that produced this result.
 <!-- rumdl-enable MD013 -->

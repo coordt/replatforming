@@ -580,7 +580,7 @@
     },
     "AzureNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` network record, confirmed by the `infrastructure_deployed` task result.",
+      "description": "An `azure` network record, from the documents or, failing them, the `infrastructure_deployed` task result.",
       "properties": {
         "name": {
           "description": "The name flows use to refer to the network. The VNet name.",
@@ -591,7 +591,7 @@
           "type": "string",
           "x-origin": {
             "direct": "tla_info.deployed_networks.*",
-            "note": "The map key."
+            "note": "The map key. When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
           }
         },
         "kind": {
@@ -601,7 +601,7 @@
           "type": "string",
           "x-origin": {
             "direct": "tla_info.deployed_networks.*",
-            "note": "Always `azure`."
+            "note": "Always `azure`. When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
           }
         },
         "subscription": {
@@ -623,7 +623,8 @@
           ],
           "title": "Subscription",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*.*.subscription"
+            "direct": "tla_info.deployed_networks.*.*.subscription",
+            "note": "When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
           }
         },
         "cidr": {
@@ -645,7 +646,8 @@
           ],
           "title": "Cidr",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*.*.cidr"
+            "direct": "tla_info.deployed_networks.*.*.cidr",
+            "note": "When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
           }
         },
         "subnets": {
@@ -668,11 +670,23 @@
           "title": "Subnets",
           "x-keys": [
             {
-              "direct": "tla_info.deployed_networks.*.*.subnets"
+              "direct": "tla_info.deployed_networks.*.*.subnets",
+              "note": "When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
             }
           ],
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*.*.subnets"
+            "direct": "tla_info.deployed_networks.*.*.subnets",
+            "note": "When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
+          }
+        },
+        "from_deployment": {
+          "const": true,
+          "default": null,
+          "description": "`true` when the record comes from the deployment, which puts it in the `provisioned` layer. Absent on a VNet the documents name.",
+          "title": "From Deployment",
+          "type": "boolean",
+          "x-origin": {
+            "task": "infrastructure_deployed.{environment}.networks"
           }
         }
       },
@@ -706,7 +720,8 @@
           ],
           "title": "Cidr",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*.*.subnets.*.cidr"
+            "direct": "tla_info.deployed_networks.*.*.subnets.*.cidr",
+            "note": "When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
           }
         },
         "delegation": {
@@ -718,7 +733,8 @@
           "title": "Delegation",
           "type": "string",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*.*.subnets.*.delegation"
+            "direct": "tla_info.deployed_networks.*.*.subnets.*.delegation",
+            "note": "When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
           }
         },
         "description": {
@@ -730,7 +746,8 @@
           "title": "Description",
           "type": "string",
           "x-origin": {
-            "direct": "tla_info.deployed_networks.*.*.subnets.*.description"
+            "direct": "tla_info.deployed_networks.*.*.subnets.*.description",
+            "note": "When tla_info has no VNet for the environment, the `infrastructure_deployed` task result's."
           }
         }
       },
@@ -2621,7 +2638,7 @@
     },
     "DeployedAzureNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` VNet as deployed, keyed by its name. It confirms the matching `tla_info.deployed_networks` VNet.",
+      "description": "An `azure` VNet as deployed, keyed by its name. See `InfrastructureDeployedEnvironment.networks`.",
       "properties": {
         "subscription": {
           "description": "The Azure subscription.",
@@ -2695,7 +2712,7 @@
     },
     "DeployedNetwork": {
       "additionalProperties": false,
-      "description": "An `azure` virtual network known from the documents, keyed by its name.\n\nSeeds the `azure` records of `target_state.networks`; the `infrastructure_deployed` task result confirms it.",
+      "description": "An `azure` virtual network known from the documents, keyed by its name.\n\nSources the `azure` records of `target_state.networks`. An environment without one takes them from the\n`infrastructure_deployed` task result.",
       "properties": {
         "subscription": {
           "anyOf": [
@@ -3770,7 +3787,7 @@
           "additionalProperties": {
             "$ref": "#/$defs/DeployedAzureNetwork"
           },
-          "description": "Map of VNet name to the deployed `azure` VNet. They are not an Origin: the `azure` records of `target_state.networks` stay Direct from `tla_info.deployed_networks`, which is known before deployment. The target-state agent compares the two and confirms the seed.",
+          "description": "Map of VNet name to the deployed `azure` VNet. It sources the environment's `azure` records of `target_state.networks` when `tla_info.deployed_networks` has none for it. When it has, those are used and this is ignored.",
           "title": "Networks",
           "type": "object"
         },

@@ -73,8 +73,9 @@ A human confirms `business_unit_abbr` in the [business unit decision](../referen
 
 ## Deployed networks
 
-`deployed_networks` seeds the `azure` records of `target_state.networks`,
-and the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) confirms it.
+`deployed_networks` sources the `azure` records of `target_state.networks`.
+An environment without an entry takes them from the
+[`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed).
 The `on_prem` and `ckp_cluster` records come from `reference/networks.yaml`,
 see `on_prem_access_required` and the [ckp_cluster decision](../reference/decisions.yaml).
 The VNets are the `azure` [VNets](data-target-state.md#network-and-naming) described there.

@@ -1863,6 +1863,23 @@ class TestSlices:
         assert [r["name"] for r in s["infrastructure.UAT"]] == ["logs"]
         assert s["provisioned.UAT"] is None  # no endpoint, so no data_storage at all
 
+    def test_a_network_from_the_deployment_is_in_the_provisioned_layer_only(self):
+        """A network the documents name stays in the infrastructure layer; a deployed one changes nothing there."""
+        on_prem = {"name": "dc", "kind": "on_prem", "ranges": ["192.0.2.0/24"]}
+        documented = {"name": "doc-vnet", "kind": "azure", "cidr": "10.1.0.0/25"}
+        deployed = {"name": "new-vnet", "kind": "azure", "cidr": "10.2.0.0/25", "from_deployment": True}
+
+        def cut(dev):
+            networks = {"DEV": dev, "UAT": [documented]}
+            return slices(TargetState.model_validate(TARGET | {"networks": networks}))
+
+        before, after = cut([on_prem]), cut([on_prem, deployed])
+
+        assert after["infrastructure.DEV"] == before["infrastructure.DEV"]
+        assert [n["name"] for n in after["provisioned.DEV"]["networks"]["DEV"]] == ["new-vnet"]
+        assert [n["name"] for n in after["infrastructure.UAT"]["networks"]["UAT"]] == ["doc-vnet"]
+        assert "networks" not in after["provisioned.UAT"]
+
     def test_a_stores_decided_fields_change_only_its_environments_fingerprint(self):
         """DEV's store is not in UAT's slices."""
 
