@@ -453,6 +453,7 @@
             "status": "replace",
             "mechanism": "platform_config",
             "from_mechanisms": [
+              "conjur",
               "pcf_user_provided_service",
               "vcap_services"
             ],
@@ -896,7 +897,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "8d36d7e6"
+      "fingerprint": "de605662"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1371,6 +1372,7 @@
             "status": "replace",
             "mechanism": "platform_config",
             "from_mechanisms": [
+              "conjur",
               "pcf_user_provided_service",
               "vcap_services"
             ],
@@ -1814,7 +1816,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "74ec40a6"
+      "fingerprint": "df861801"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2289,6 +2291,7 @@
             "status": "replace",
             "mechanism": "platform_config",
             "from_mechanisms": [
+              "conjur",
               "pcf_user_provided_service",
               "vcap_services"
             ],
@@ -2732,7 +2735,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "85507138"
+      "fingerprint": "4aa8d5b5"
     }
   ],
   "executor": {

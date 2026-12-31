@@ -12,11 +12,13 @@ This investigation is independent of `capability-security.md` and may run in par
 It owns detailed LDAP lookup contracts and attribute lineage;
 the `security` capability investigation retains only LDAP context needed to understand identity and authorization flows.
 
+Read [capability-rules.md](capability-rules.md) first:
+it settles the doubtful cases and the citation format for every capability investigation.
+
 ## Inputs and scope
 
 1. Read `data/<tla>/tla_info.yaml` for the TLA, its application repositories,
    and its infrastructure and isolation-zone repositories (`infrastructure_repos`, `isolation_zone_repo`).
-   Skip a repository that doesn't exist yet.
    Resolve each to a local checkout and report missing checkouts.
    Do not silently substitute similarly named mirror repositories.
 2. Investigate every in-scope application repository for LDAP lookup wiring.
@@ -42,14 +44,14 @@ Group lookups only when their evidenced behavior is the same.
 For every lookup, capture when established by code, tests, configuration, or deployment evidence:
 
 - Entrypoint, caller, purpose, lookup-key source, and whether the lookup targets the current user or a supplied user.
-- Base DN, filter, search scope, requested attributes, bind-identity/configuration reference, result limit, ordering,
-  and paging behavior.
+- Base DN, filter, search scope, requested attributes, bind-identity/configuration reference, result limit
+  (`result_limit`), whether the code reads past the first page (`reads_past_first_page`), ordering, and paging behavior.
   Record unavailable properties as unknown rather than inferring them.
 - Returned fields and their consumers, including response/UI mapping, business rules, authorization, persistence,
   and downstream callers.
   Distinguish attributes requested from attributes actually consumed.
-- Existing behavior for blank input, no match, multiple matches, missing attributes, filtering/exclusions, paging,
-  and lookup failures.
+- Existing behavior for blank input, no match, multiple matches, a truncated result set (`truncated`),
+  missing attributes, filtering/exclusions, paging, and lookup failures.
   Cite source and tests; mark behavior not established by code or tests as unknown.
 - Input validation or escaping for user-supplied filter values and the exact behavior evidenced by source/tests.
   Do not prescribe replacement behavior.
@@ -61,6 +63,8 @@ because the `ldap_attributes` decision has no `tbd` value.
 For an approved directory lookup, record the approved mechanism, caller identity, and permissions when evidenced.
 Do not treat an investigator suggestion or provisional target mapping as approval.
 
+In the evidence block, the mechanism is `ldap`.
+
 ## Write the report
 
 Use these sections: `Scope and provenance`, one `## <repository>` section per listed repository,
@@ -68,9 +72,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Target-state comparison`, `Unknowns and conflicts`.
 
 - Use compact tables for lookup contracts and attribute lineage.
-  Cite each distinct finding at its first useful mention using the normalized citation format in
-  [capability-security.md](capability-security.md).
-  Escape citation pipe characters as `\|` inside table cells.
+  Cite each distinct finding at its first useful mention in the format in [citations.md](citations.md).
 - Keep observed behavior separate from provisional target mappings and approved substitutions.
   Use approved discovery/planning inputs for targets;
   investigation records evidence and gaps and does not prescribe new application behavior.

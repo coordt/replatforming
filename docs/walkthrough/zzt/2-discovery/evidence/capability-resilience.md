@@ -21,7 +21,7 @@ The search covered Hystrix dependencies, annotations, command subclasses, Feign 
 Hystrix dashboard, Turbine and `hystrix.stream`, plus Resilience4j, Spring Retry, Sentinel and Failsafe.
 The only match for any of these is the `hystrix` block in the Zuul server.
 Timeouts and fallbacks that don't use Hystrix are recorded as context. They don't make the capability `present`,
-because `detects` lists only `hystrix`.
+because they move with the code.
 
 Related evidence: the Hystrix lifecycle status
 [source:tla-artifact|path:data/zzt/evidence/inventory-eol.md|ref:apm9999999-zzt-zuul-server, Hystrix|observed:2026-12-28]
@@ -88,12 +88,12 @@ Behavior without Hystrix, for context:
 ## apm9999999-zzt-restapi-client
 
 Hystrix: none found in source. The repository only fetches and deploys an external client,
-`acme-restapi-client` 3.0.5, whose source wasn't supplied, so applicability is `unknown` (U4)
+`acme-restapi-client` 3.0.5, which wasn't inspected. The repository configures no circuit breaker, so applicability is `absent`
 [source:repo-file|path:apm9999999-zzt-restapi-client/gradlebuild/dependencies.gradle|ref:L1-L4|observed:2026-12-28].
 
 | Protected call | Dependency | Timeout and thresholds | Fallback | Evidence |
 | --- | --- | --- | --- | --- |
-| Unknown | Unknown | Unknown | Unknown | None |
+| None | None | None | None | None |
 
 ## apm9999999-zzt-ui
 
@@ -148,21 +148,9 @@ Shared settings for the two protected routes:
 | U1 | Whether deployed traffic uses these routes. The UI calls path prefixes that differ from Zuul's routes, and nothing in source connects the service IDs with the names the APIs register under [source:tla-artifact\|path:data/zzt/evidence/inventory-description.md\|ref:Backend paths; Eureka name\|observed:2026-12-28]. | Zuul access logs or metrics per route, and the Eureka registry content, per environment; application team |
 | U2 | The framework inferences above: isolation strategy, thresholds, retries, and which Hystrix modules each Java service resolves | Resolved dependency graph for each Java repository, and Hystrix metrics from a non-production Zuul |
 | U3 | Timeouts and retries on `acmeOAuthRestTemplate` and `acmePropagationOAuthRestTemplate`, used by the API and the facade | Source of the library that defines them, probably `acme-appsec-client-oauth2` 1.0.1; library owner |
-| U4 | Whether the REST client uses Hystrix (`unknown` in the evidence block) | `acme-restapi-client` 3.0.5 source or dependency list; library owner |
 | U5 | Whether an internal library adds a fallback or changes Hystrix settings in Zuul | Source of `acme-edge-starter` 1.0.7; library owner |
 | U6 | Effective values. The Gradle deployment binds `zzt-config-service`, but the Config settings are commented out [source:repo-file\|path:apm9999999-zzt-zuul-server/gradlebuild/deployment.gradle\|ref:L13-L18\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:L7-L11\|observed:2026-12-28]. | Setting names and non-secret values per environment from PCF; application team |
 | C1 | Conflict: the thread pool is configured, but probably has no effect. The limit the team intended may not be the one in force. | Application team for the intent; U2 for the behavior |
-
-## Settled after the first run
-
-Updated 2027-01-11 from `discovery-answers.md`.
-The sections above are unchanged and show what the source alone said.
-
-| Repository | Why the evidence block changed |
-| --- | --- |
-| `apm9999999-zzt-restapi-client` | The repository only deploys somebody else's artifact and configures no circuit breaker itself. |
-
-## Evidence block
 
 ```yaml
 capability: resilience

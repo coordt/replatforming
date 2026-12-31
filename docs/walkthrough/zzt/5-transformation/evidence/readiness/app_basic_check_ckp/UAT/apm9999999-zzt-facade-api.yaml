@@ -3,5 +3,5 @@ source: The basic check ticket
 observed_at: 2027-03-04
 basis: Synthetic. The ticket records a passed basic check.
 fingerprints:
-  application.UAT.apm9999999-zzt-facade-api: b4493d9e
+  application.UAT.apm9999999-zzt-facade-api: 7da0b057
   provisioned.UAT: 697f432d

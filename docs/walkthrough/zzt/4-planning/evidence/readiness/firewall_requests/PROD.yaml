@@ -3,8 +3,8 @@ source: Firewall request records and network configuration
 observed_at: 2027-01-28
 basis: Synthetic. No firewall request for ZZT's flows is approved in this environment.
 fingerprints:
-  application.PROD.apm9999999-zzt-api: 338ceaa6
-  application.PROD.apm9999999-zzt-facade-api: 2430620e
-  application.PROD.apm9999999-zzt-ui: cbc5b07c
+  application.PROD.apm9999999-zzt-api: '47879909'
+  application.PROD.apm9999999-zzt-facade-api: '55963086'
+  application.PROD.apm9999999-zzt-ui: 086fc6a7
   infrastructure.PROD: f79ef21c
   provisioned.PROD: b894e29d

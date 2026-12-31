@@ -10,10 +10,12 @@ This is evidence for discovery, not an approved design and not a change to `tla_
 The capability is `service_discovery` in `reference/capabilities.yaml`; its `detects` lists the mechanisms to look for.
 A Eureka **server** is a repository, covered by `will_migrate`, not this capability.
 
+Read [capability-rules.md](capability-rules.md) first:
+it settles the doubtful cases and the citation format for every capability investigation.
+
 ## Inputs and scope
 
 1. Read `data/<tla>/tla_info.yaml` for the application, infrastructure and isolation-zone repositories.
-   Skip a repository that doesn't exist yet.
    Resolve each to a local checkout and report missing checkouts.
 2. Read existing evidence for the TLA, especially `inventory-configuration.md`, and cite it.
 
@@ -32,6 +34,11 @@ For each repository:
   `<service>.ribbon.*` configuration, and Feign clients that resolve service ids through Ribbon.
 - Every service id the code calls through discovery, and the file that calls it.
   These become `integrations` in planning.
+- **Compare names.**
+  List the name each repository registers under, per profile
+  (`spring.application.name`, `eureka.instance.*`, the manifest application name),
+  beside every service id a caller or gateway looks up.
+  Report each lookup that matches no registered name as a conflict.
 - Whether discovery is switched off in any profile (`eureka.client.enabled: false`) and which profile is deployed.
 
 Record a dependency declared but never configured or used as `present` and `inactive`.
@@ -43,7 +50,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Unknowns and conflicts`.
 Use a compact table per repository (`Client or bean`, `Service id`, `Configuration`, `Evidence`).
 Say `none found in source` for a repository with nothing.
-Cite each finding once with the normalized citation format in [capability-security.md](capability-security.md).
+Cite each finding once in the format in [citations.md](citations.md).
 
 On rerun, refresh affected repositories, preserve unrelated findings,
 and flag conflicts rather than overwriting either side.

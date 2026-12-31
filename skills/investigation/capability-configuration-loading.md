@@ -14,10 +14,12 @@ This capability investigation records **how** code loads configuration.
 The keys themselves are inventoried by `inventory-configuration.md` into
 `data/<tla>/evidence/inventory-configuration.md`; read it and cite it rather than listing keys again.
 
+Read [capability-rules.md](capability-rules.md) first:
+it settles the doubtful cases and the citation format for every capability investigation.
+
 ## Inputs and scope
 
 1. Read `data/<tla>/tla_info.yaml` for the application, infrastructure and isolation-zone repositories.
-   Skip a repository that doesn't exist yet.
    Resolve each to a local checkout and report missing checkouts.
 2. Read `data/<tla>/evidence/inventory-configuration.md` and the PCF manifests, and cite them.
 
@@ -34,6 +36,9 @@ For each repository:
 - **Spring Cloud Connectors** (`spring_cloud_connectors`):
   `spring-cloud-connectors` or `spring-cloud-cloudfoundry-connector` dependencies, `AbstractCloudConfig` subclasses,
   and `CloudFactory` use.
+- **Conjur** (`conjur`): `secrets.yml` variable lists, a `SECRETS_FILE` setting, Conjur service bindings or SDK,
+  and the properties that refer to a variable.
+  Variables that no property or code refers to aren't wired up.
 - The file that consumes each mechanism, and the profile it applies in.
   Never record a value.
 
@@ -46,7 +51,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Unknowns and conflicts`.
 Use a compact table per repository (`Mechanism`, `How it is wired`, `Profiles`, `Evidence`).
 Say `none found in source` for a repository with nothing.
-Cite each finding once with the normalized citation format in [capability-security.md](capability-security.md).
+Cite each finding once in the format in [citations.md](citations.md).
 
 On rerun, refresh affected repositories, preserve unrelated findings,
 and flag conflicts rather than overwriting either side.

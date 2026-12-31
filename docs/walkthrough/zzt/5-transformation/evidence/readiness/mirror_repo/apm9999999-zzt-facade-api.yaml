@@ -3,6 +3,6 @@ source: GitHub
 observed_at: 2027-02-02
 basis: Synthetic. The mirror exists and its first build is green.
 fingerprints:
-  application.DEV.apm9999999-zzt-facade-api: 057c4f56
-  application.PROD.apm9999999-zzt-facade-api: 3a5d1213
-  application.UAT.apm9999999-zzt-facade-api: a6d82d3e
+  application.DEV.apm9999999-zzt-facade-api: e0b76abe
+  application.PROD.apm9999999-zzt-facade-api: c81ff4b1
+  application.UAT.apm9999999-zzt-facade-api: 61f99e98

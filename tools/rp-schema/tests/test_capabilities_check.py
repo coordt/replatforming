@@ -86,3 +86,13 @@ class TestCheck:
     def test_missing_file_is_reported(self, tmp_path):
         """A missing catalog is one problem."""
         assert check_capabilities(tmp_path) == ["capabilities.yaml: cannot read: FileNotFoundError"]
+
+
+def test_every_capability_investigation_points_to_the_shared_rules():
+    """Each skill follows the same rules for doubtful cases, and looks for every mechanism in `detects` (#270)."""
+    catalog = yaml.safe_load((REFERENCE / "capabilities.yaml").read_text())["capabilities"]
+
+    for name, capability in catalog.items():
+        skill = (REFERENCE.parent / "skills" / capability["investigation"]).read_text()
+        assert "](capability-rules.md)" in skill, name
+        assert [m for m in capability["detects"] if f"`{m}`" not in skill] == [], name

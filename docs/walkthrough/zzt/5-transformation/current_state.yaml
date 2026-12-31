@@ -1,16 +1,16 @@
 meta:
   schema_version: 1
   sources:
-    evidence/capability-application-logging.md: 4c94e7007b6303c2b2b245ef544b8d0aa908a53ce0c1f1317a8864e9d70671df
-    evidence/capability-configuration-loading.md: ff88ca40192b5ab3fc557877ed4329c907329b1ca63f7b3317714ce2d4de3a1a
+    evidence/capability-application-logging.md: 3ed5181121a173009d2c592bf2bc87805b069d54a78d9889d411ab45dbc2f5a0
+    evidence/capability-configuration-loading.md: 70d44db570fa9a6683fffb3aeec254d72a435a3ad07b09b210118042bb652ad9
     evidence/capability-data-access.md: b178790a52ae53f3a3c6bababf50a46d9c0f6eda9fadc5383628221477b49808
     evidence/capability-directory-lookup.md: 1ea8223f1d8a38937b33f053ba1cfb874c62260729a8143011a7fe142508134a
     evidence/capability-edge-routing.md: 3fee55d4d140e562e03ac2a8ac8d2b908835763f3c271f4e3327ea5cd3415641
     evidence/capability-health-reporting.md: 6436a51ce8601be43e7485cde039d0f97a357fa055b95087bcdc28422107b641
     evidence/capability-messaging.md: 3e92aab7df651c8d1dfc76801349db67d92b4a6d2cf85137ac99fa1c1fae26e4
-    evidence/capability-resilience.md: 51e1022adfcad03063a990530484bc72ff30f95a2910b9a34fb8c0fc2ee9797e
+    evidence/capability-resilience.md: ac7da2573c466c936168696dd21fece56c8f0aa035edb6f4e1e00f69d93be381
     evidence/capability-schema-migration.md: b836ab654af409c613e3a2f46f6bfb163bf6fbcc8d31ca9f8bb88b77e507d37f
-    evidence/capability-security.md: b2c506398fcfa20b2a59794cd42938e42e2a84d5da1c344015822e456f39c1a4
+    evidence/capability-security.md: 7ff1e0a5a8859d3de3f9ce191c7856fe4c47251ea1bda8d552872c8a7897bb92
     evidence/capability-service-discovery.md: 2d43c553e7ba1d4643edb5f022b3ebdc06262d5998400c14a4588445fa34704c
     evidence/discovery-answers.md: 4bcadaa8a91cf2ab6450d605afe0b744af01df8761739261cb51d8d0339abdf6
     evidence/inventory-configuration.md: ab31d4421cfd099bc804f4c710bcb28a6ab25d1beae490cb44372e9f9948dbd2
@@ -2644,6 +2644,7 @@ repositories:
       mechanisms:
       - vcap_services
       - pcf_user_provided_service
+      - conjur
       consumers:
       - file: src/main/resources/bootstrap.yml
       - file: src/main/resources/bootstrap-system.yml

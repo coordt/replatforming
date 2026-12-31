@@ -67,7 +67,8 @@ and that application logging "will also be done"; it gives no destination or for
 
 Logging: none found in source.
 The repository has no application source. It deploys the external artifact `com.acme.security:acme-restapi-client:3.0.5`
-[source:repo-file|path:workspace/apm9999999-zzt-restapi-client/gradlebuild/dependencies.gradle|ref:L3|observed:2026-12-28], which was not available; see U1.
+[source:repo-file|path:workspace/apm9999999-zzt-restapi-client/gradlebuild/dependencies.gradle|ref:L3|observed:2026-12-28], which was not inspected; see U1.
+The repository configures no logging, so the capability is `absent`.
 
 ## apm9999999-zzt-ui
 
@@ -99,7 +100,7 @@ The repository has no application source. It deploys the external artifact `com.
 
 ## Unknowns and conflicts
 
-U1 and U3 leave a repository `unknown` in the evidence block, so each fails the discovery phase gate until answered.
+U3 leaves a repository `unknown` in the evidence block, so it fails the discovery phase gate until answered.
 
 | ID | Unknown | Repositories | Needed |
 | --- | --- | --- | --- |
@@ -122,7 +123,7 @@ repositories:
   apm9999999-zzt-api: {applicability: present, activation: active, mechanisms: [console], consumers: [{file: src/main/resources/bootstrap.yml}]}
   apm9999999-zzt-eureka-server: {applicability: present, activation: active, mechanisms: [console], consumers: [{file: src/main/resources/application.yml}, {file: src/main/java/com/acme/zzt/RegistryApplication.java}]}
   apm9999999-zzt-facade-api: {applicability: present, activation: active, mechanisms: [console], consumers: [{file: src/main/resources/bootstrap.yml}]}
-  apm9999999-zzt-restapi-client: {applicability: unknown}
+  apm9999999-zzt-restapi-client: {applicability: absent}
   apm9999999-zzt-ui: {applicability: unknown}
   apm9999999-zzt-zuul-server: {applicability: present, activation: active, mechanisms: [console], consumers: [{file: src/main/resources/bootstrap.yml}, {file: src/main/resources/bootstrap-cloud.yml}]}
 ```

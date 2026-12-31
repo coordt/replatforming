@@ -3,6 +3,6 @@ source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so it does not check Entra ID tokens.
 fingerprints:
-  application.DEV.apm9999999-zzt-facade-api: 94c1464c
-  application.PROD.apm9999999-zzt-facade-api: 2430620e
-  application.UAT.apm9999999-zzt-facade-api: dcb54ab5
+  application.DEV.apm9999999-zzt-facade-api: 8e737e74
+  application.PROD.apm9999999-zzt-facade-api: '55963086'
+  application.UAT.apm9999999-zzt-facade-api: 9b0623d2

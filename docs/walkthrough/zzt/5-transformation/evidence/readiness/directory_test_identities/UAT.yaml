@@ -3,6 +3,6 @@ source: Entra ID, and Okta when the TLA has external users
 observed_at: 2027-02-03
 basis: Synthetic. Each role has a test identity.
 fingerprints:
-  application.UAT.apm9999999-zzt-api: 30757a1a
-  application.UAT.apm9999999-zzt-facade-api: b4493d9e
-  application.UAT.apm9999999-zzt-ui: bbb69f10
+  application.UAT.apm9999999-zzt-api: 1a9271e9
+  application.UAT.apm9999999-zzt-facade-api: 7da0b057
+  application.UAT.apm9999999-zzt-ui: 72c98baf

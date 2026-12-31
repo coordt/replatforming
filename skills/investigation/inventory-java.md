@@ -86,7 +86,7 @@ For each repository:
 
 | Module | Launcher | Compiler | Release | Test JVM | Deploy JVM | Citation |
 | --- | --- | --- | --- | --- | --- | --- |
-| `<module path, or .>` | <JDK or Unknown> | <JDK or Unknown> | <release or Unknown> | <JDK or Unknown> | <JDK or Unknown> | `[source:repo-file\|path:<workspace-relative-path>\|ref:L<line>\|observed:<YYYY-MM-DD>]` |
+| `<module path, or .>` | <JDK or Unknown> | <JDK or Unknown> | <release or Unknown> | <JDK or Unknown> | <JDK or Unknown> | `[source:repo-file\|path:workspace/<repository>/<file>\|ref:L<line>\|observed:<YYYY-MM-DD>]` |
 
 - Build entrypoints: <command and citation, or Unknown>
 - Test entrypoints: <command and citation, or Unknown>
@@ -108,15 +108,4 @@ Completion check:
 4. Each repository states its build and test entrypoints and its generated-code owners, or `Unknown` or `None`.
 5. No version, lifecycle, dependency or BOM-owner fact is repeated from the other inventories.
 
-Use normalized citations in findings:
-
-`[source:<type>|path:<workspace-relative-path>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`
-
-Allowed `type` values:
-
-- `repo-file`
-- `tla-artifact`
-- `sdd`
-- `cmdb`
-- `user-statement`
-- `owner-decision`
+Cite findings in the format in [citations.md](citations.md).

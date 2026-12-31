@@ -1,15 +1,15 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: abf47874
-    application.DEV.apm9999999-zzt-facade-api: f72f3323
-    application.DEV.apm9999999-zzt-ui: ca519836
-    application.PROD.apm9999999-zzt-api: 3f846532
-    application.PROD.apm9999999-zzt-facade-api: f4a6ea39
-    application.PROD.apm9999999-zzt-ui: 1ccc1d3b
-    application.UAT.apm9999999-zzt-api: 30757a1a
-    application.UAT.apm9999999-zzt-facade-api: b4493d9e
-    application.UAT.apm9999999-zzt-ui: bbb69f10
+    application.DEV.apm9999999-zzt-api: bfb771ec
+    application.DEV.apm9999999-zzt-facade-api: edc5b646
+    application.DEV.apm9999999-zzt-ui: 0e02aa85
+    application.PROD.apm9999999-zzt-api: a5599636
+    application.PROD.apm9999999-zzt-facade-api: f07388d3
+    application.PROD.apm9999999-zzt-ui: 89d028f2
+    application.UAT.apm9999999-zzt-api: 1a9271e9
+    application.UAT.apm9999999-zzt-facade-api: 7da0b057
+    application.UAT.apm9999999-zzt-ui: 72c98baf
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -1004,6 +1004,7 @@ capabilities:
   status: replace
   mechanism: platform_config
   from_mechanisms:
+  - conjur
   - pcf_user_provided_service
   - vcap_services
   repositories:

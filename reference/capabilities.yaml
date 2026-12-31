@@ -81,7 +81,7 @@ capabilities:
   configuration_loading:
     description: Loads configuration and credentials into the application at startup or runtime.
     investigation: investigation/capability-configuration-loading.md
-    detects: [config_server_client, vcap_services, pcf_user_provided_service, spring_cloud_connectors]
+    detects: [config_server_client, vcap_services, pcf_user_provided_service, spring_cloud_connectors, conjur]
     suggestion: {disposition: replace, mechanism: platform_config}
     retire: {transformations: []}
     mechanisms:
@@ -92,7 +92,7 @@ capabilities:
   resilience:
     description: Protects calls to dependencies with circuit breakers, timeouts, retries and fallbacks.
     investigation: investigation/capability-resilience.md
-    detects: [hystrix]
+    detects: [hystrix, spring_retry]
     suggestion: {disposition: replace, mechanism: resilience4j}
     retire: {transformations: []}
     mechanisms:
@@ -114,7 +114,7 @@ capabilities:
   health_reporting:
     description: Reports whether the application is alive, ready for traffic, and finished starting.
     investigation: investigation/capability-health-reporting.md
-    detects: [actuator_health, custom_health_endpoint, pcf_port_check]
+    detects: [actuator_health, custom_health_endpoint, pcf_port_check, pcf_http_check]
     suggestion: {disposition: replace, mechanism: probe_endpoints}
     retire: {transformations: []}
     mechanisms:

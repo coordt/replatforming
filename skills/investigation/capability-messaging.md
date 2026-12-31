@@ -9,10 +9,12 @@ Produce `data/<tla>/evidence/capability-messaging.md`.
 This is evidence for discovery, not an approved design and not a change to `tla_info.yaml`.
 The capability is `messaging` in `reference/capabilities.yaml`; its `detects` lists the mechanisms to look for.
 
+Read [capability-rules.md](capability-rules.md) first:
+it settles the doubtful cases and the citation format for every capability investigation.
+
 ## Inputs and scope
 
 1. Read `data/<tla>/tla_info.yaml` for the application, infrastructure and isolation-zone repositories.
-   Skip a repository that doesn't exist yet.
    Resolve each to a local checkout and report missing checkouts.
 2. Read existing evidence for the TLA, especially `inventory-configuration.md`, and cite it.
 
@@ -28,6 +30,8 @@ For each repository:
 
 - **Kafka** (`kafka`): `kafka-clients`, `spring-kafka`, `spring-cloud-stream-binder-kafka`, `KafkaTemplate`,
   `@KafkaListener`, `KafkaProducer` and `KafkaConsumer`, and `spring.kafka.*` configuration.
+  Also Kafka Connect: connector files (`connector.class`, `topics`) and worker configuration.
+  A connector runs outside the application, so record which pipeline or script deploys it.
 - **Solace** (`solace`): `solace-jms-spring-boot-starter`, `sol-jcsmp`, `spring-cloud-stream-binder-solace`,
   `JmsTemplate` or `@JmsListener` against a Solace connection factory,
   and `solace.jms.*` or `solace.java.*` configuration.
@@ -43,7 +47,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Unknowns and conflicts`.
 Use a compact table per repository (`Broker`, `Direction`, `Topic or queue`, `Group or subscription`, `Evidence`).
 Say `none found in source` for a repository with nothing.
-Cite each finding once with the normalized citation format in [capability-security.md](capability-security.md).
+Cite each finding once in the format in [citations.md](citations.md).
 
 On rerun, refresh affected repositories, preserve unrelated findings,
 and flag conflicts rather than overwriting either side.
