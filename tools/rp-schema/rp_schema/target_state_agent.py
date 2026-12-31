@@ -335,7 +335,10 @@ class _Builder:
         self.doc[name] = out
 
     def _record(self, did: str, iid: str, bound: dict[str, str], status: str, rows: list[Row]) -> dict[str, Any]:
-        """Item `iid`'s record: its answer's fields, its item ID, and the fields of the current record it names."""
+        """Item `iid`'s record: its answer's fields, its item ID, and the fields of the current record it names.
+
+        An item added by hand names none, so those fields come from its answer.
+        """
         rec: dict[str, Any] = {}
         for r in rows:
             at, origin = _location(r), _origin(rows, r.path)
@@ -348,7 +351,8 @@ class _Builder:
             elif m := re.fullmatch(r"current_state\.(\w+)\[\*\]\.([\w.]+)", origin):
                 # ponytail: the current record is the one whose `name` (or its slug) the item ID binds
                 src = next((x for x in self.current.get(m[1], []) if _binds(x, bound)), None)
-                found = dig(src, m[2].split("."))
+                # no current record: the item was added by hand, so its answer describes it
+                found = dig(src, m[2].split(".")) if src else self.answers[did].get(iid, {}).get(at[2])
                 if found is not None:
                     rec[at[2]] = found
         return rec

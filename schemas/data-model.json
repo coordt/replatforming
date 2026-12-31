@@ -2577,6 +2577,28 @@
           "title": "Migration Approach",
           "type": "string"
         },
+        "direction": {
+          "default": null,
+          "description": "Direction of an integration added by hand.",
+          "enum": [
+            "inbound",
+            "outbound"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "counterparty": {
+          "default": null,
+          "description": "The other side of an integration added by hand.",
+          "title": "Counterparty",
+          "type": "string"
+        },
+        "protocol": {
+          "default": null,
+          "description": "Protocol of an integration added by hand.",
+          "title": "Protocol",
+          "type": "string"
+        },
         "destinations": {
           "additionalProperties": {
             "$ref": "#/$defs/Destination"
@@ -3919,6 +3941,47 @@
           "type": "string",
           "x-origin": {
             "direct": "current_state.integrations[*].name"
+          }
+        },
+        "direction": {
+          "default": null,
+          "description": "Direction of the connection.",
+          "enum": [
+            "inbound",
+            "outbound"
+          ],
+          "title": "Direction",
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.integrations[*].direction",
+            "note": "For an item added by hand, its answer's `direction`."
+          }
+        },
+        "counterparty": {
+          "default": null,
+          "description": "The system, team, or service on the other side.",
+          "title": "Counterparty",
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.integrations[*].counterparty",
+            "note": "For an item added by hand, its answer's `counterparty`."
+          }
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "For example `https`, `jdbc`, `mq`, or `sftp`.",
+          "title": "Protocol",
+          "x-origin": {
+            "direct": "current_state.integrations[*].protocol",
+            "note": "For an item added by hand, its answer's `protocol`."
           }
         },
         "disposition": {

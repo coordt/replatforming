@@ -723,7 +723,11 @@
     "integrations.ofsaa-database": {
       "decided_by": "Morgan Chen",
       "added_by_hand": true,
+      "name": "OFSAA database",
       "disposition": "keep",
+      "direction": "outbound",
+      "counterparty": "OFSAA",
+      "protocol": "jdbc",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.50",

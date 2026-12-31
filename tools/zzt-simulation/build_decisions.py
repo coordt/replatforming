@@ -18,7 +18,6 @@ run, tla, tmp = g["run"], g["tla"], g["tmp"]
 
 import yaml
 from click.testing import CliRunner
-from rp_schema import target_state_agent as T
 from rp_schema.cli import cli
 from rp_schema.decision_tool import _fields, _stamp
 from rp_schema.models import DecisionFile
@@ -49,16 +48,7 @@ for host, i in enumerate(kept, 10):
         d["ip"] = f"{NET[env]}.{host}"
 (tla / "current_state.yaml").write_text(yaml.safe_dump(state, sort_keys=False, allow_unicode=True))
 
-# #277: a hand-added integration has a name
 OFSAA = "integrations.ofsaa-database"
-record = T._Builder._record
-
-
-def with_name(self, did, iid, *args):
-    return record(self, did, iid, *args) | ({"name": "OFSAA database"} if iid == OFSAA else {})
-
-
-T._Builder._record = with_name
 
 
 def capability(iid, s):
@@ -126,6 +116,10 @@ ANSWERS = {
 }
 hand = {
     "hand": True,
+    "name": "OFSAA database",
+    "direction": "outbound",
+    "counterparty": "OFSAA",
+    "protocol": "jdbc",
     "disposition": "keep",
     "destinations": {TARGET_ENV[e]: {"ip": f"{n}.50", "ports": [1521]} for e, n in NET.items()},
 }

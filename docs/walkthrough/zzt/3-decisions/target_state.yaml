@@ -1,15 +1,15 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 41764d09
-    application.DEV.apm9999999-zzt-facade-api: 3d7190f9
-    application.DEV.apm9999999-zzt-ui: cd9a8c98
-    application.PROD.apm9999999-zzt-api: bcd4cc74
-    application.PROD.apm9999999-zzt-facade-api: 8d887052
-    application.PROD.apm9999999-zzt-ui: 9dad5c61
-    application.UAT.apm9999999-zzt-api: 34e9d7a8
-    application.UAT.apm9999999-zzt-facade-api: 2f69cc3c
-    application.UAT.apm9999999-zzt-ui: 813f2a3f
+    application.DEV.apm9999999-zzt-api: 43d37aa8
+    application.DEV.apm9999999-zzt-facade-api: 360e83ec
+    application.DEV.apm9999999-zzt-ui: 1891e9e8
+    application.PROD.apm9999999-zzt-api: c4c07e2a
+    application.PROD.apm9999999-zzt-facade-api: 576fbb05
+    application.PROD.apm9999999-zzt-ui: 4594c3cd
+    application.UAT.apm9999999-zzt-api: 5c690e5c
+    application.UAT.apm9999999-zzt-facade-api: 8c57941f
+    application.UAT.apm9999999-zzt-ui: d8818ac6
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -1058,6 +1058,9 @@ data_storage:
   item: data_storage.zzt-oracle-uat.UAT
 integrations:
 - name: Audit service
+  direction: outbound
+  counterparty: audit.acme.example
+  protocol: https
   disposition: keep
   destinations:
     DEV:
@@ -1074,6 +1077,9 @@ integrations:
       - 443
   item: integrations.audit-service
 - name: Document service
+  direction: outbound
+  counterparty: document.acme.example
+  protocol: https
   disposition: keep
   destinations:
     DEV:
@@ -1090,6 +1096,9 @@ integrations:
       - 443
   item: integrations.document-service
 - name: Job scheduler
+  direction: outbound
+  counterparty: Control-M
+  protocol: https
   disposition: keep
   destinations:
     DEV:
@@ -1106,6 +1115,9 @@ integrations:
       - 443
   item: integrations.job-scheduler
 - name: Ledger service
+  direction: outbound
+  counterparty: ledger.acme.example
+  protocol: https
   disposition: keep
   destinations:
     DEV:
@@ -1122,6 +1134,9 @@ integrations:
       - 443
   item: integrations.ledger-service
 - name: Mail relay
+  direction: outbound
+  counterparty: AppMail
+  protocol: smtp
   disposition: keep
   destinations:
     DEV:
@@ -1138,6 +1153,9 @@ integrations:
       - 25
   item: integrations.mail-relay
 - name: Notification service
+  direction: outbound
+  counterparty: notification.acme.example
+  protocol: https
   disposition: keep
   destinations:
     DEV:
@@ -1154,6 +1172,9 @@ integrations:
       - 443
   item: integrations.notification-service
 - name: OFSAA database
+  direction: outbound
+  counterparty: OFSAA
+  protocol: jdbc
   disposition: keep
   destinations:
     DEV:
@@ -1170,6 +1191,9 @@ integrations:
       - 1521
   item: integrations.ofsaa-database
 - name: Profile service
+  direction: outbound
+  counterparty: profile.acme.example
+  protocol: https
   disposition: keep
   destinations:
     DEV:
@@ -1186,6 +1210,9 @@ integrations:
       - 443
   item: integrations.profile-service
 - name: Reference service
+  direction: outbound
+  counterparty: reference.acme.example
+  protocol: https
   disposition: keep
   destinations:
     DEV:
@@ -1202,6 +1229,9 @@ integrations:
       - 443
   item: integrations.reference-service
 - name: Report service
+  direction: outbound
+  counterparty: report.acme.example
+  protocol: https
   disposition: keep
   destinations:
     DEV:
@@ -1218,6 +1248,9 @@ integrations:
       - 443
   item: integrations.report-service
 - name: Workflow service
+  direction: outbound
+  counterparty: workflow.acme.example
+  protocol: https
   disposition: keep
   destinations:
     DEV:

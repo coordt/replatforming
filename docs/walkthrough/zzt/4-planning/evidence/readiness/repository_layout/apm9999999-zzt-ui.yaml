@@ -3,6 +3,6 @@ source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so it does not have the new layout.
 fingerprints:
-  application.DEV.apm9999999-zzt-ui: cd9a8c98
-  application.PROD.apm9999999-zzt-ui: 9dad5c61
-  application.UAT.apm9999999-zzt-ui: 813f2a3f
+  application.DEV.apm9999999-zzt-ui: 1891e9e8
+  application.PROD.apm9999999-zzt-ui: 4594c3cd
+  application.UAT.apm9999999-zzt-ui: d8818ac6

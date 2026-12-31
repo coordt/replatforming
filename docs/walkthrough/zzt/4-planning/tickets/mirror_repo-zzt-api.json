@@ -613,6 +613,9 @@
         "integrations": [
           {
             "name": "Audit service",
+            "direction": "outbound",
+            "counterparty": "audit.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -626,6 +629,9 @@
           },
           {
             "name": "Document service",
+            "direction": "outbound",
+            "counterparty": "document.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -639,6 +645,9 @@
           },
           {
             "name": "Job scheduler",
+            "direction": "outbound",
+            "counterparty": "Control-M",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -652,6 +661,9 @@
           },
           {
             "name": "Ledger service",
+            "direction": "outbound",
+            "counterparty": "ledger.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -665,6 +677,9 @@
           },
           {
             "name": "Mail relay",
+            "direction": "outbound",
+            "counterparty": "AppMail",
+            "protocol": "smtp",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -678,6 +693,9 @@
           },
           {
             "name": "Notification service",
+            "direction": "outbound",
+            "counterparty": "notification.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -691,6 +709,9 @@
           },
           {
             "name": "OFSAA database",
+            "direction": "outbound",
+            "counterparty": "OFSAA",
+            "protocol": "jdbc",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -704,6 +725,9 @@
           },
           {
             "name": "Profile service",
+            "direction": "outbound",
+            "counterparty": "profile.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -717,6 +741,9 @@
           },
           {
             "name": "Reference service",
+            "direction": "outbound",
+            "counterparty": "reference.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -730,6 +757,9 @@
           },
           {
             "name": "Report service",
+            "direction": "outbound",
+            "counterparty": "report.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -743,6 +773,9 @@
           },
           {
             "name": "Workflow service",
+            "direction": "outbound",
+            "counterparty": "workflow.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -853,7 +886,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "1352775a"
+      "fingerprint": "e474740e"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1488,6 +1521,9 @@
         "integrations": [
           {
             "name": "Audit service",
+            "direction": "outbound",
+            "counterparty": "audit.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1501,6 +1537,9 @@
           },
           {
             "name": "Document service",
+            "direction": "outbound",
+            "counterparty": "document.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1514,6 +1553,9 @@
           },
           {
             "name": "Job scheduler",
+            "direction": "outbound",
+            "counterparty": "Control-M",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1527,6 +1569,9 @@
           },
           {
             "name": "Ledger service",
+            "direction": "outbound",
+            "counterparty": "ledger.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1540,6 +1585,9 @@
           },
           {
             "name": "Mail relay",
+            "direction": "outbound",
+            "counterparty": "AppMail",
+            "protocol": "smtp",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1553,6 +1601,9 @@
           },
           {
             "name": "Notification service",
+            "direction": "outbound",
+            "counterparty": "notification.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1566,6 +1617,9 @@
           },
           {
             "name": "OFSAA database",
+            "direction": "outbound",
+            "counterparty": "OFSAA",
+            "protocol": "jdbc",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1579,6 +1633,9 @@
           },
           {
             "name": "Profile service",
+            "direction": "outbound",
+            "counterparty": "profile.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1592,6 +1649,9 @@
           },
           {
             "name": "Reference service",
+            "direction": "outbound",
+            "counterparty": "reference.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1605,6 +1665,9 @@
           },
           {
             "name": "Report service",
+            "direction": "outbound",
+            "counterparty": "report.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1618,6 +1681,9 @@
           },
           {
             "name": "Workflow service",
+            "direction": "outbound",
+            "counterparty": "workflow.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1728,7 +1794,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "fe047b8b"
+      "fingerprint": "ac61b18e"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2363,6 +2429,9 @@
         "integrations": [
           {
             "name": "Audit service",
+            "direction": "outbound",
+            "counterparty": "audit.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2376,6 +2445,9 @@
           },
           {
             "name": "Document service",
+            "direction": "outbound",
+            "counterparty": "document.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2389,6 +2461,9 @@
           },
           {
             "name": "Job scheduler",
+            "direction": "outbound",
+            "counterparty": "Control-M",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2402,6 +2477,9 @@
           },
           {
             "name": "Ledger service",
+            "direction": "outbound",
+            "counterparty": "ledger.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2415,6 +2493,9 @@
           },
           {
             "name": "Mail relay",
+            "direction": "outbound",
+            "counterparty": "AppMail",
+            "protocol": "smtp",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2428,6 +2509,9 @@
           },
           {
             "name": "Notification service",
+            "direction": "outbound",
+            "counterparty": "notification.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2441,6 +2525,9 @@
           },
           {
             "name": "OFSAA database",
+            "direction": "outbound",
+            "counterparty": "OFSAA",
+            "protocol": "jdbc",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2454,6 +2541,9 @@
           },
           {
             "name": "Profile service",
+            "direction": "outbound",
+            "counterparty": "profile.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2467,6 +2557,9 @@
           },
           {
             "name": "Reference service",
+            "direction": "outbound",
+            "counterparty": "reference.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2480,6 +2573,9 @@
           },
           {
             "name": "Report service",
+            "direction": "outbound",
+            "counterparty": "report.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2493,6 +2589,9 @@
           },
           {
             "name": "Workflow service",
+            "direction": "outbound",
+            "counterparty": "workflow.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2603,7 +2702,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "7882ecbf"
+      "fingerprint": "070a4c77"
     }
   ],
   "executor": {

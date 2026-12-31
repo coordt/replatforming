@@ -225,6 +225,11 @@ class DecisionItem(Model):
     migration_approach: Opt[str] = Field(
         default=None, description="How the data moves.", examples=["Dump and restore during the cutover window."]
     )
+    direction: Opt[Literal["inbound", "outbound"]] = Field(
+        default=None, description="Direction of an integration added by hand."
+    )
+    counterparty: Opt[str] = Field(default=None, description="The other side of an integration added by hand.")
+    protocol: Opt[str] = Field(default=None, description="Protocol of an integration added by hand.")
     destinations: Opt[dict[str, Destination]] = Field(
         default=None, description="Map of environment name to the endpoint `ip` and `ports`."
     )

@@ -871,6 +871,9 @@ Example:
 ```yaml
 integrations:
   - name: Nightly settlement file
+    direction: outbound
+    counterparty: Finance Reporting
+    protocol: sftp
     disposition: reroute
     destinations:
       DEV:
@@ -881,6 +884,8 @@ integrations:
 ```
 
 One record per [integration](data-current-state.md#integrations) that is not retired.
+`name`, `direction`, `counterparty` and `protocol` come from the current record,
+or from the answer of an item added by hand, which needs at least a `name`.
 `destinations` is optional, has the same shape as the current state record,
 and its keys match `target_state.environments`.
 When `destinations` is present, an environment with no entry in it is [unsettled](#slices-and-fingerprints).
@@ -890,6 +895,9 @@ When `destinations` is present, an environment with no entry in it is [unsettled
 <a id="integration"></a>
 
 - **name:** Name of the integration.
+- **direction:** Direction of the connection. One of `inbound`, `outbound`. Optional.
+- **counterparty:** The system, team, or service on the other side. Optional.
+- **protocol:** For example `https`, `jdbc`, `mq`, or `sftp`. May be `unknown`. Optional.
 - **disposition:** Whether the connection is kept as is or re-routed. One of `keep`, `reroute`. May be `unknown`.
 - **destinations:** Per-environment map of `ip` and `ports`. Keys match `environments`. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. Optional. See [`Destination`](data-decisions.md#destination).
 - **item:** The decision item ID.

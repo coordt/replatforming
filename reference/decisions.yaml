@@ -731,6 +731,11 @@ decisions:
       additionalProperties: false
       properties:
         disposition: {enum: [keep, reroute, retire]}
+        # name, direction, counterparty and protocol describe an item added by hand
+        name: {type: string, minLength: 1}
+        direction: {enum: [inbound, outbound]}
+        counterparty: {type: string, minLength: 1}
+        protocol: {type: string, minLength: 1}
         destinations:
           description: Target environment to its target address.
           type: object
