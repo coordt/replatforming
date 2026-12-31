@@ -355,8 +355,9 @@ class _Builder:
     def capabilities(self, catalog: dict) -> None:
         """One target capability per live `capability_disposition` item, over the migrating repositories.
 
-        A `replace` carries its mechanism's `capabilities.yaml#contracts` settings. PlanError names a decided
-        mechanism the catalog lacks, or a malformed contract.
+        A `replace` carries its mechanism's `capabilities.yaml#contracts` settings, unless no migrating
+        repository has the capability, so none would bind them. PlanError names a decided mechanism the
+        catalog lacks, or a malformed contract.
         """
         migrating = {
             r: v.get("capabilities", [])
@@ -375,7 +376,8 @@ class _Builder:
             }
             rec |= {k: answer[k] for k in ("mechanism", "reason") if k in answer}
             if rec["status"] == "replace":
-                rec["contract"] = self._contract(iid, cap, answer["mechanism"], catalog)
+                contract = self._contract(iid, cap, answer["mechanism"], catalog)
+                rec["contract"] = contract if uses else None
             out.append({k: v for k, v in rec.items() if v is not None})
         self.doc["capabilities"] = out
 

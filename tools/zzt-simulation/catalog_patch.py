@@ -1,6 +1,5 @@
 """The catalog changes the discovery page specifies, applied to a temporary copy of reference/ and to the suggestion hook.
 
-- #268, capability_disposition: covers every investigated repository, not only the migrating ones.
 - #269, edge_routing: gets one
   mechanism per route instead of one for the TLA, and lists what the gateway does that no route's mechanism does.
 """
@@ -27,13 +26,6 @@ def patch_reference(ref: Path):
         "requires: [capability_service_discovery, capability_messaging]",
         "requires: [capability_service_discovery, capability_messaging, capability_edge_routing]",
     )
-    t, n = re.subn(
-        r"(for_each: current_state\.repositories\.\{repository\}\.capabilities\.capability as capability\n"
-        r"      when: )\[\*repo_migrates\]",
-        r"\1[]",
-        t,
-    )
-    assert n == 1
     t = once(
         t,
         """        disposition: {enum: [retain, replace, retire]}

@@ -400,7 +400,10 @@ class TargetCapability(Model):
         json_schema_extra={"x-origin": {"direct": "current_state.repositories.*.capabilities[*].mechanisms"}},
     )
     repositories: list[str] = Field(
-        description="Repositories that provide or rely on the capability.",
+        description=(
+            "Migrating repositories that provide or rely on the capability. "
+            "Empty when only repositories that don't migrate have it."
+        ),
         examples=[["reponame1"]],
         json_schema_extra={
             "x-origin": {

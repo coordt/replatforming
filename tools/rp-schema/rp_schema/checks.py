@@ -290,6 +290,13 @@ def _unbound_settings(cap: str, entry: Any, mech: Any, bound: set[str]) -> list[
     return out
 
 
+def _has_capability(records: list, cap: str) -> bool:
+    """Whether any of these current_state repository records lists capability `cap`."""
+    return any(
+        _get(c, "capability") == cap for r in records if isinstance(cs := _get(r, "capabilities"), list) for c in cs
+    )
+
+
 @check("config_capability_settings")
 def _capability_settings(items: dict[str, Any], given: Inputs) -> list[str]:
     replaced = [
@@ -307,8 +314,13 @@ def _capability_settings(items: dict[str, Any], given: Inputs) -> list[str]:
         return ["capabilities.yaml: contracts is missing or not a mapping"]
     # config.{repository}.{setting}: any repository's item binds the setting
     bound = {i.split(".", 2)[-1] for i in raised if isinstance(i, str)}
+    migrating = [r for _, r in _migrating(given)[0]]
+    repos = list(_map(_get(given.current, "repositories")).values())
     out = []
     for cap, mech in replaced:
+        # no item is ever raised for a capability that only repositories which don't migrate have
+        if _has_capability(repos, cap) and not _has_capability(migrating, cap):
+            continue
         if cap in contracts:  # a capability with no contract needs no settings
             out += _unbound_settings(cap, contracts[cap], mech, bound)
     return out

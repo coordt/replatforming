@@ -909,6 +909,26 @@ class TestCapabilities:
             }
         ]
 
+    def test_a_capability_only_a_non_migrating_repository_has_is_listed_without_repositories(self, tmp_path):
+        """It has no contract: no migrating repository would bind its settings."""
+        disposition = answered(
+            **{"capability_disposition.directory_lookup": {"disposition": "replace", "mechanism": "microsoft_graph"}}
+        )
+        root = capability_repo(tmp_path, disposition, repo2=[LDAP])
+
+        result, ts = target_state(root)
+
+        assert result.exit_code == 0, result.output
+        assert ts["capabilities"] == [
+            {
+                "capability": "directory_lookup",
+                "status": "replace",
+                "mechanism": "microsoft_graph",
+                "from_mechanisms": [],
+                "repositories": [],
+            }
+        ]
+
     def test_retain_and_retire_keep_the_current_mechanisms_with_no_contract(self, tmp_path):
         """`retain` keeps its mechanisms; `retire` carries its reason; neither has a contract."""
         disposition = answered(

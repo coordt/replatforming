@@ -259,11 +259,11 @@ decisions:
     question: What happens to each capability the TLA's code has?
     trigger:
       for_each: current_state.repositories.{repository}.capabilities.capability as capability
-      when: [*repo_migrates]
+      when: []
       item_id: capability_disposition.{capability}
       description: >
-        One item per distinct capability across migrating repositories. The same capability in two
-        repositories is one item (ADR 0022).
+        One item per distinct capability across every investigated repository, whether or not it migrates.
+        The same capability in two repositories is one item (ADR 0022).
     requires: *capability_investigations
     schema:
       type: object
