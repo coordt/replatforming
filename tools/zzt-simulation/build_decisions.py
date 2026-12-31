@@ -55,29 +55,6 @@ for host, i in enumerate(kept, 10):
 
 # #276: a TLA's own routes are not integrations
 S.HOOKS["integrations"] = S.Hook(S._integrations, when=lambda _c, b: b["name"] not in INTERNAL)
-# #278: a default CPU request where the current platform declares none
-sizing = S.HOOKS["runtime_profile"].suggest
-
-
-def with_cpu(ctx, bound):
-    found = sizing(ctx, bound)
-    if found:
-        found["assumptions"] = re.sub(
-            r"Sized from (\S+ \S+)\. cpu is unknown there\. Declared sizes\.",
-            r"Sized from the sizes declared in \1.",
-            found["assumptions"],
-        )
-    if found and found.get("storage") in (None, "unknown"):  # #278: Cloud Foundry's default disk
-        found["storage"] = "1024M"
-        found["assumptions"] += " storage is Cloud Foundry's default disk quota."
-    if found and "cpu" not in found:
-        found["cpu"] = "250m" if bound["repository"].endswith("-ui") else "500m"
-        found["assumptions"] += " No CPU is declared, so cpu is a default guess to compare with measured use."
-    return found
-
-
-S.HOOKS["runtime_profile"] = S.Hook(with_cpu)
-
 # #269: a `replace` may carry `routes` instead of `mechanism`. The agent still reads `mechanism`, so stand one in and
 # swap it for the routes in the written file.
 EDGE = "capability_disposition.edge_routing"

@@ -3,8 +3,8 @@ source: Tufin request records
 observed_at: 2027-01-28
 basis: Synthetic. No Tufin request for ZZT's on-premises destinations is approved.
 fingerprints:
-  application.UAT.apm9999999-zzt-api: 13a569cb
-  application.UAT.apm9999999-zzt-facade-api: a39562d1
-  application.UAT.apm9999999-zzt-ui: 787ceb53
+  application.UAT.apm9999999-zzt-api: eb1084d6
+  application.UAT.apm9999999-zzt-facade-api: 3124223e
+  application.UAT.apm9999999-zzt-ui: fed573d0
   infrastructure.UAT: a20fd467
   provisioned.UAT: 1c175027

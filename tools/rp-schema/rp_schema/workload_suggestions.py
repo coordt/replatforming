@@ -23,21 +23,41 @@ SIZING = {"instances": "instances", "cpu": "cpu", "memory": "memory", "storage":
 
 
 def runtime_profile(ctx: Ctx, bound: Bound) -> dict:
-    """Instances, cpu, memory and disk_quota (as storage) copied from current_state; `unknown` is left out, noted."""
+    """Instances, cpu, memory and disk_quota (as storage) copied from current_state.
+
+    An undeclared cpu or disk takes its reference/default-sizing.yaml default; anything else `unknown` is left out.
+    Both are noted in assumptions.
+    """
     env, rec = _current(ctx, bound, "runtime_profile")
     if not isinstance(rec, dict):
         return {}
-    out: dict[str, Any] = {}
+    out = {k: rec[src] for k, src in SIZING.items() if src in rec and rec[src] != "unknown"}
+    defaults = _defaults(ctx, bound["repository"])
+    used = {k: v for k, v in defaults.items() if k not in out}
     notes = [f"Sized from current_state.runtime_profile {env}.{bound['repository']}."]
-    for k, src in SIZING.items():
-        if rec.get(src) == "unknown":
-            notes.append(f"{k} is unknown there.")
-        elif src in rec:
-            out[k] = rec[src]
+    notes += [f"{k} is unknown there." for k, src in SIZING.items() if rec.get(src) == "unknown" and k not in used]
     if isinstance(rec.get("assumptions"), str):
         notes.append(rec["assumptions"])
+    if "storage" in used:
+        notes.append("storage is Cloud Foundry's default disk quota.")
+    if "cpu" in used:
+        notes.append("No CPU is declared, so cpu is a default guess to compare with measured use.")
+    out |= used
     read = {"raised_by": {"inputs": [f"current_state.runtime_profile.{env}.{bound['repository']}"]}}
     return out | {"assumptions": " ".join(notes)} | read
+
+
+def _defaults(ctx: Ctx, repo: str) -> dict[str, str]:
+    """The reference file's storage and cpu defaults for `repo`; no cpu unless it is a Java service or static site."""
+    file = _mapping(ctx.file("default-sizing.yaml"))
+    description = _mapping(_mapping(_mapping(ctx.current.get("repositories")).get(repo)).get("description"))
+    kind = None
+    if re.match(r"java(?!script)", str(description.get("runtime")), re.IGNORECASE):
+        kind = "java_service"
+    elif description.get("type") == "web_frontend":
+        kind = "static_site"
+    found = {"storage": file.get("disk"), "cpu": _mapping(file.get("cpu")).get(kind)}
+    return {k: v for k, v in found.items() if isinstance(v, str) and v}
 
 
 PORT = 8080

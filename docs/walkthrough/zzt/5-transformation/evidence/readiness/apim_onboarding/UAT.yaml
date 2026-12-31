@@ -3,8 +3,8 @@ source: Central APIM
 observed_at: 2027-02-16
 basis: Synthetic. The API is published.
 fingerprints:
-  application.UAT.apm9999999-zzt-api: 0104e22d
-  application.UAT.apm9999999-zzt-facade-api: 7c055017
-  application.UAT.apm9999999-zzt-ui: 006d9c1d
+  application.UAT.apm9999999-zzt-api: 0476255e
+  application.UAT.apm9999999-zzt-facade-api: d133bda1
+  application.UAT.apm9999999-zzt-ui: bd582413
   infrastructure.UAT: a20fd467
   provisioned.UAT: 340ccef6

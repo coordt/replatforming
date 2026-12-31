@@ -3,6 +3,6 @@ source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so its configuration loading is unchanged.
 fingerprints:
-  application.DEV.apm9999999-zzt-facade-api: 53ec9831
-  application.PROD.apm9999999-zzt-facade-api: 4e1ca0f4
-  application.UAT.apm9999999-zzt-facade-api: a39562d1
+  application.DEV.apm9999999-zzt-facade-api: f8ffe027
+  application.PROD.apm9999999-zzt-facade-api: c266ce56
+  application.UAT.apm9999999-zzt-facade-api: 3124223e
