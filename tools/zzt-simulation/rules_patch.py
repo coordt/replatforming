@@ -1,16 +1,13 @@
-"""The planner rules settled for the transformation page. Each is deleted when its issue is built.
+"""The planner rule settled for the transformation page. It is deleted when its issue is built.
 
-1. #290, open questions: an open item that names a repository, on a Decision that already has answers, holds back only readers
-   of that repository's application slice.
-2. #291, azure networks: they are in the provisioned layer, because the deployment result supplies them.
+#291, azure networks: they are in the provisioned layer, because the deployment result supplies them.
 
 Import after build_planning's own changes to the planner. `_slice` is cached, only to save time.
 """
 
 from rp_schema import planner as P
-from rp_schema import target_state_agent as T
 
-real_slice, real_settled, real_init = P._slice, P._Planner._settled, P._Planner.__init__
+real_slice, real_init = P._slice, P._Planner.__init__
 
 
 cache = {}
@@ -43,46 +40,7 @@ def init(self, data, catalogs):
     if dumped.get("target") is not data.target:  # one dump per target, so that _slice's cache is reused
         dumped.update(target=data.target, dump=self.dump)
     self.dump = dumped["dump"]
-    self.only = {}  # Decision -> the repositories its open items name, when that is all that is open
-    for did, d in data.decisions.items():
-        opened = [i for i, s in P.item_statuses(d).items() if s in ("open", "stale")]
-        named = {i.split(".")[1] for i in opened if "." in i}
-        if d.answers and opened and named <= self.repo_names:
-            self.only[did] = named
 
 
-def settled(self, key):
-    slices = self.slices(key)
-    if slices is None:
-        return False
-    for name, s in slices.items():
-        layer, *rest = name.split(".")
-        repo = rest[1] if len(rest) > 1 else None
-        if P._unsettled(s):
-            return False
-        for d in self.feeds[layer]:
-            if self.decisions[d][0] == "proposed" and (d not in self.only or repo in self.only[d]):
-                return False
-    return True
-
-
-builder_settled, builder_lists = T._Builder._settled, T._Builder.config_lists
-
-
-def open_repos(b):
-    """The repositories config's open items name, when it already has answers. Rule 2 for the target-state agent."""
-    opened = [i for i, s in b.items.get("config", {}).items() if s in ("open", "stale")]
-    return {i.split(".")[1] for i in opened} if opened and b.answers.get("config") else set()
-
-
-def config_lists(self):
-    builder_lists(self)
-    for repo in open_repos(self):
-        self.doc["application_repos"][repo]["helm_values"] = T.PENDING
-
-
-T._Builder._settled = lambda self, did: builder_settled(self, did) or (did == "config" and bool(open_repos(self)))
-T._Builder.config_lists = config_lists
 P._slice = _slice
 P._Planner.__init__ = init
-P._Planner._settled = settled

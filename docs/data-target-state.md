@@ -9,6 +9,8 @@ The file is rewritten on every run from the current `reference/`,
 so a rule change applies on the next run and may reopen the layers it affects.
 Completion is tracked per [layer](#layers) and environment by the [phase gate](data-phase-gate.md#gate-scope).
 A field that depends on an `open` or `stale` item is `pending_decision`.
+A list built from many items can instead keep its decided values:
+see [Target Configuration](#target-configuration) for the lists that do.
 
 The target state is rolled out in [layers](#layers), per environment, so its fields are not all available at once.
 
@@ -381,6 +383,12 @@ Environment names are matched to `target_state.environments`.
 A `remove` decision produces a [retired configuration](#retired-configuration) record instead.
 While any config item is `open` or `stale`, `key_vault_secrets`, `app_config_keys`,
 and each `helm_values` are `pending_decision`.
+The exception is a `config` Decision that has answers and whose `open` or `stale` items each name a repository.
+Then only those repositories' `helm_values` are `pending_decision`,
+and the three lists otherwise keep what the decided items give.
+The same applies to `authorization.roles` and `authorization.claims`,
+which keep the values of the decided `app_roles` and `ldap_attributes` items.
+See [An open question about one repository](flow-planning.md#an-open-question-about-one-repository).
 
 <!-- rp-schema:fields HelmValue -->
 <!-- rumdl-disable MD013 -->
