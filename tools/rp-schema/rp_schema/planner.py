@@ -433,6 +433,7 @@ class _Planner:
         self.capabilities = catalogs.capabilities
         self.target = data.target
         self.dump = data.target.model_dump(mode="json", by_alias=True, exclude_none=True)
+        self._slices: dict[tuple, dict] = {}  # `_slice` results for `self.dump`; read them, never change them
         self.readiness = data.readiness.checks
         self.sources = data.readiness.meta.sources or {}
         self.checks: dict[str, list[ReadinessCheck]] = {}
@@ -758,13 +759,16 @@ class _Planner:
         """The slices the node reads, by slice name, without its own task's fields. None while unknown."""
         tid, env, repo = key
         out = {}
+        owner = tid if tid in _owners()[1] else None  # any other task drops no field, so they share a slice
         for layer in self.tasks[tid].reads if tid in self.tasks else []:
             app = layer == "application"
             if (env is None and self.envs is None) or (app and repo is None and self.repos_pending):
                 return None
             repos = ([repo] if repo else self.migrating) if app else [None]
             for e, r in product([env] if env else self.envs or [], repos):
-                out[".".join(x for x in (layer, e, r) if x)] = _slice(self.dump, layer, e, r, tid)
+                if (cut := (layer, e, r, owner)) not in self._slices:
+                    self._slices[cut] = _slice(self.dump, layer, e, r, tid)
+                out[".".join(x for x in (layer, e, r) if x)] = self._slices[cut]
         return out
 
     def fingerprints(self, key: Key, recorded: dict[str, str]) -> dict[str, str]:
