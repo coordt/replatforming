@@ -392,18 +392,24 @@ class TestCostCenter:
 
     LINE = "tla_info.cost_center is unknown; add evidence that contains it and run extraction again"
 
-    def test_discovery_and_readiness_report_an_unknown_cost_center(self, tmp_path):
+    @pytest.fixture
+    def root(self, tmp_path):
         root = passing_tla(tmp_path)
         info = root / "data" / "tst" / "tla_info.yaml"
-        assert self.LINE not in sections(root)["discovery complete"]
-
         info.write_text(yaml.safe_dump(yaml.safe_load(info.read_text()) | {"cost_center": "unknown"}))
+        return root
 
+    def test_discovery_fails_on_an_unknown_cost_center(self, root):
         assert self.LINE in sections(root)["discovery complete"]
+
+    def test_readiness_notes_an_unknown_cost_center(self, root):
         result = CliRunner().invoke(cli, ["readiness", "tst", "--root", str(root)])
+
         assert f"tst: {self.LINE}" in result.stderr
 
-    @pytest.mark.parametrize("text", ["", "null", "5", "x", "- a", "cost_center: {a: 1}", "a: [", None])
+    @pytest.mark.parametrize(
+        "text", ["", "null", "5", "x", "- a", "cost_center: {a: 1}", "a: [", "a: 2026-02-30", None]
+    )
     def test_a_malformed_tla_info_is_not_an_unknown_cost_center(self, tmp_path, text):
         if text is not None:
             (tmp_path / "tla_info.yaml").write_text(text)

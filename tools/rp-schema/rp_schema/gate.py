@@ -10,7 +10,7 @@ import yaml
 
 from .checks import run_checks
 from .extract import YAML_BLOCK, ExtractError, _capability_report
-from .planner import LAYERS, Catalogs, PlanError, TlaData, _Planner, item_statuses, load_tla, slices
+from .planner import LAYERS, Catalogs, PlanError, TlaData, _Planner, item_statuses, load_tla, read_yaml, slices
 from .target_state_agent import outputs
 
 if TYPE_CHECKING:
@@ -87,13 +87,13 @@ def evidence_problems(tla: Path, capabilities: list[str]) -> list[str]:
 def cost_center_problems(tla: Path) -> list[str]:
     """An `unknown` `tla_info.cost_center`, which no Decision or readiness check reports.
 
-    A missing or malformed `tla_info.yaml` gives nothing here; loading it reports that.
+    A missing or malformed `tla_info.yaml` gives nothing here.
     """
     try:
-        info = yaml.safe_load((tla / "tla_info.yaml").read_text(encoding="utf-8"))
-    except OSError, UnicodeDecodeError, yaml.YAMLError:
+        info = read_yaml(tla / "tla_info.yaml", "tla_info.yaml")
+    except PlanError:
         return []
-    if isinstance(info, dict) and info.get("cost_center") == "unknown":
+    if info.get("cost_center") == "unknown":
         return ["tla_info.cost_center is unknown; add evidence that contains it and run extraction again"]
     return []
 
