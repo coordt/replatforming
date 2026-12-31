@@ -40,6 +40,8 @@ from .planner import (
     load_model,
     load_plan,
     load_readiness,
+    open_repositories,
+    placeholders,
     plan,
     read_yaml,
     slices,
@@ -49,6 +51,7 @@ from .suggestions import ROUNDS, Ctx, apply, changed, dig, loc, suggest
 from .workload_suggestions import slug
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
     from pathlib import Path
 
 UNKNOWN, PENDING, PENDING_TASK = "unknown", "pending_decision", "pending_task_result"
@@ -242,6 +245,7 @@ class _Builder:
         self.info = info.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.current = current.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.dtypes = catalogs.decision_types
+        self.decisions = decisions
         self.reference = reference
         self.items = {did: item_statuses(d) for did, d in decisions.items()}
         self.answers = {
@@ -286,7 +290,7 @@ class _Builder:
         for iid, keys, status in self._items(did):
             if status == "decided" and self.answers[did][iid].get("disposition") == "retire":
                 continue  # retired: absent from the target state
-            rec = self._record(did, iid, dict(zip(_placeholders(self.dtypes[did]), keys, strict=True)), status, rows)
+            rec = self._record(did, iid, dict(zip(placeholders(self.dtypes[did]), keys, strict=True)), status, rows)
             try:
                 TypeAdapter(record_model).validate_python(rec)
             except ValidationError as e:
@@ -402,13 +406,12 @@ class _Builder:
     def config_lists(self) -> None:
         """`key_vault_secrets` and `app_config_keys` grouped by target_name, and each repository's `helm_values`.
 
-        All `pending_decision` while any config item is open or stale.
+        All `pending_decision` while config isn't settled; with open or stale items that each name a repository,
+        only those repositories' `helm_values` are.
         ponytail: a secret shared by repositories takes the first item's `delivery`; the catalog check flags a clash.
         """
         if not self._settled("config") or "config" in self.unfilled:
-            for v in self.doc.get("application_repos", {}).values():
-                if isinstance(v, dict) and v.get("will_migrate") is True:
-                    v["helm_values"] = PENDING
+            self._pend_helm_values(self.doc.get("application_repos", {}))
             return
         grouped: dict[str, dict[str, dict[str, Any]]] = {"key_vault_secret": {}, "app_config": {}}
         for iid, answer in self._decided("config").items():
@@ -428,6 +431,14 @@ class _Builder:
         self.doc["app_config_keys"] = [
             {"key": k} | {f: v for f, v in r.items() if f != "delivery"} for k, r in grouped["app_config"].items()
         ]
+        self._pend_helm_values(self._open_repositories("config"))
+
+    def _pend_helm_values(self, repos: Iterable[str]) -> None:
+        """Mark `helm_values` of each of `repos` that migrates `pending_decision`."""
+        for repo in repos:
+            v = self.doc.get("application_repos", {}).get(repo)
+            if isinstance(v, dict) and v.get("will_migrate") is True:
+                v["helm_values"] = PENDING
 
     def identity(self) -> None:
         """`workload_identity` from graph_access per environment, and the derived authorization fields.
@@ -474,8 +485,14 @@ class _Builder:
             self.doc["flows"] = dict.fromkeys(envs, PENDING_TASK)
 
     def _settled(self, did: str) -> bool:
-        """Is no item of `did` open or stale?"""
-        return not {"open", "stale"} & set(self.items.get(did, {}).values())
+        """Can `did`'s decided answers be built from: nothing open or stale, or only items of some repositories?"""
+        return not {"open", "stale"} & set(self.items.get(did, {}).values()) or bool(self._open_repositories(did))
+
+    def _open_repositories(self, did: str) -> set[str]:
+        """`open_repositories` for `did`: the repositories its open and stale items hold back, if only those."""
+        if did not in self.decisions:
+            return set()
+        return open_repositories(did, self.decisions[did], self.dtypes[did], set(self.info["application_repos"]))
 
     def _decided(self, did: str) -> dict[str, dict]:
         """The decided answers of `did`, by item ID, in item ID order."""
@@ -517,7 +534,7 @@ class _Builder:
 
     def _items(self, did: str) -> list[tuple[str, list[str], str]]:
         """(item ID, its placeholder values in template order, status) for every live item of `did`."""
-        names = _placeholders(self.dtypes.get(did, {}))
+        names = placeholders(self.dtypes.get(did, {}))
         out = []
         for iid, status in sorted(self.items.get(did, {}).items()):
             rest = iid.removeprefix(f"{did}.")
@@ -551,13 +568,6 @@ def _binds(record: dict, bound: dict[str, str]) -> bool:
     if "slug(name)" in bound:
         return isinstance(record.get("name"), str) and slug(record["name"]) == bound["slug(name)"]
     return record.get("name") == bound.get("name")
-
-
-def _placeholders(dtype: Any) -> list[str]:
-    """The item ID template's placeholders other than `{tla}`, in order."""
-    trigger = dtype.get("trigger") if isinstance(dtype, dict) else None
-    template = trigger.get("item_id") if isinstance(trigger, dict) else None
-    return [p for p in re.findall(r"\{([^}]*)\}", template) if p != "tla"] if isinstance(template, str) else []
 
 
 def _feeds(dtype: dict) -> set[str]:

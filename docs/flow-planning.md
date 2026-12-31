@@ -125,8 +125,30 @@ They depend on a Decision in two ways:
   because `replace` and `retire` plan different work.
   The nodes that require it are `waiting_on_inputs` until then.
 - A node that reads a slice the Decision feeds is `waiting_on_inputs` until the slice is settled for it.
+  See [An open question about one repository](#an-open-question-about-one-repository).
 
 So a task's ticket has no relationship to the decision ticket.
+
+### An open question about one repository
+
+A `proposed` Decision normally leaves every slice it feeds unsettled, for every reader.
+It holds back less when all of these are true:
+
+- It already has answers.
+- Every `open` or `stale` item names a repository of the TLA,
+  in the `{repository}` position of the decision type's `item_id`, as `config.{repository}.{name}` does.
+- Its catalog `checks` pass on the decided items.
+
+Then only the nodes that read one of those repositories' `application` slices wait.
+A node that reads every repository's slice is one of them.
+Other work carries on, and if the answer later changes a finished node's inputs,
+its checks are [looked up again](#the-plan-never-forgets).
+
+A Decision with no answers yet, or with an open item that names no repository, such as a `data_storage` one,
+still holds back every reader of the layers it feeds.
+A task whose task trigger reads the Decision waits either way, because the trigger can't be evaluated.
+
+An open or stale item ID that doesn't fit its template is reported, and the planner stops.
 
 ## Nodes
 

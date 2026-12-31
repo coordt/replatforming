@@ -258,6 +258,37 @@ def decision_status(
     return ("obsolete" if statuses == {"obsolete"} else "made"), decided
 
 
+def placeholders(dtype: Any) -> list[str]:
+    """The item ID template's placeholders other than `{tla}`, in order."""
+    trigger = dtype.get("trigger") if isinstance(dtype, dict) else None
+    template = trigger.get("item_id") if isinstance(trigger, dict) else None
+    return [p for p in re.findall(r"\{([^}]*)\}", template) if p != "tla"] if isinstance(template, str) else []
+
+
+def open_repositories(did: str, d: DecisionFile, dtype: dict, repos: set[str]) -> set[str]:
+    """The repositories that are all an open or stale item of `did` holds back, empty when it holds back everything.
+
+    Non-empty only when the Decision has answers and every open or stale item names one of `repos`.
+    PlanError names each open or stale item ID that doesn't fit a template with a `{repository}`.
+    """
+    names = placeholders(dtype)
+    if "repository" not in names:
+        return set()
+    named, problems = set(), []
+    for iid, status in sorted(item_statuses(d).items()):
+        if status not in ("open", "stale"):
+            continue
+        keys = iid.removeprefix(f"{did}.").split(".", len(names) - 1)
+        if not iid.startswith(f"{did}.") or len(keys) != len(names) or not all(keys):
+            template = dtype["trigger"]["item_id"]
+            problems.append(f"decisions/{did}.json: {iid}: item ID doesn't match {template}")
+            continue
+        named.add(keys[names.index("repository")])
+    if problems:
+        raise PlanError("\n".join(problems))
+    return named if d.answers and named <= repos else set()
+
+
 def _decision_requires(dtype: dict) -> tuple[list[str], list[str]]:
     """(required ids, ids only `data:` conditions name) of a decision type."""
     decided, listed = when_requires(dtype)
@@ -421,6 +452,15 @@ class _Planner:
         self.migrating = [r for r, v in repos.items() if v.will_migrate is True]
         self.repos_pending = any(not isinstance(v.will_migrate, bool) for v in repos.values())
         self.feeds = {layer: self._feeding(fields | COMMON) for layer, fields in LAYERS.items()}
+        # Decision -> the repositories whose application slices are all it leaves unsettled. A failing catalog
+        # check isn't any one repository's, so it holds back everything.
+        self.only = {
+            did: named
+            for did, (status, items) in self.decisions.items()
+            if status == "proposed"
+            and (named := open_repositories(did, data.decisions[did], self.dtypes[did], self.repo_names))
+            and not run_checks(self.dtypes[did], items, self.dump)[0]
+        }
         self.nodes: dict[Key, set[tuple[Key, str, str | None]]] = {}
         self.waiting: set[Key] = set()
 
@@ -737,7 +777,12 @@ class _Planner:
         if slices is None:
             return False
         for name, s in slices.items():
-            if _unsettled(s) or any(self.decisions[d][0] == "proposed" for d in self.feeds[name.split(".")[0]]):
+            layer, *cut = name.split(".")
+            repo = cut[1] if len(cut) > 1 else None
+            if _unsettled(s) or any(
+                self.decisions[d][0] == "proposed" and (d not in self.only or repo in self.only[d])
+                for d in self.feeds[layer]
+            ):
                 return False
         return True
 

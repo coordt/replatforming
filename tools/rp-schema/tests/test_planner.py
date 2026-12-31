@@ -137,6 +137,27 @@ def data_condition(*decisions, did="d"):
     return {"id": did, "trigger": {"when": [{"data": "prose", "decisions": list(decisions)}]}}
 
 
+def open_config_run(*, answered, opened):
+    """Plan readers of each layer while `opened` is open on `config` and `answered` (if any) is decided."""
+    d = {"id": "config", "trigger": {"item_id": "config.{repository}.{name}"}}
+    decision = decided(**({answered: {}} if answered else {}))
+    decision["suggestions"] = {opened: {}}
+    tasks = {
+        "app": task(scope="repository", reads=["application"]),
+        "infra": task(reads=["infrastructure"]),
+        "both": task(reads=["application"]),
+    }
+    results = {f"chk_{t}": {"status": "not_started"} for t in ("infra", "both")}
+    results["chk_app"] = {r: {"status": "not_started"} for r in TWO_REPOS}
+    return run(
+        tasks,
+        dtypes=[d | {"feeds": ["key_vault_secrets", "app_config_keys"]}],
+        decisions={"config": decision},
+        results=results,
+        application_repos=TWO_REPOS,
+    )
+
+
 def real_decision_plan():
     """A plan over the real catalogs with every Decision still to be made."""
     cats = load_catalogs(REFERENCE)
@@ -1056,6 +1077,74 @@ class TestWaiting:
         )
 
         assert node(p, "t").status == "waiting_on_inputs"
+
+    # --- an open item that names a repository (#290) ---
+
+    def test_an_open_item_holds_back_only_its_repositorys_readers(self):
+        """repo1's config item is open: its readers wait; repo2's and infrastructure readers don't."""
+        p = open_config_run(answered="config.repo2.a", opened="config.repo1.b")
+
+        assert node(p, "app(repo1)").status == "waiting_on_inputs"
+        assert node(p, "app(repo2)").status == "planned"
+        assert node(p, "infra").status == "planned"
+        assert node(p, "both").status == "waiting_on_inputs"  # it reads every repository
+
+    def test_an_open_item_of_a_decision_without_answers_holds_back_every_reader(self):
+        p = open_config_run(answered=None, opened="config.repo1.b")
+
+        assert [node(p, n).status for n in ("app(repo1)", "app(repo2)", "infra")] == ["waiting_on_inputs"] * 3
+
+    def test_an_open_item_that_names_no_repository_of_the_tla_holds_back_every_reader(self):
+        p = open_config_run(answered="config.repo2.a", opened="config.elsewhere.b")
+
+        assert [node(p, n).status for n in ("app(repo2)", "infra")] == ["waiting_on_inputs"] * 2
+
+    def test_an_item_id_without_a_repository_placeholder_holds_back_every_reader(self):
+        """`data_storage` items name a store, even one called like a repository."""
+        d = {"id": "data_storage", "trigger": {"item_id": "data_storage.{name}.{environment}"}}
+        decision = decided(**{"data_storage.repo2.DEV": {}})
+        decision["suggestions"] = {"data_storage.repo1.DEV": {}}
+
+        p = run(
+            {"t": task(reads=["infrastructure"])},
+            dtypes=[d | {"feeds": ["data_storage"]}],
+            decisions={"data_storage": decision},
+            results={"chk_t": {"status": "not_started"}},
+        )
+
+        assert node(p, "t").status == "waiting_on_inputs"
+
+    def test_the_repository_is_read_from_its_place_in_the_item_id(self):
+        """`runtime_profile.{environment}.{repository}` names it last."""
+        template = "runtime_profile.{environment}.{repository}"
+        d = {"id": "runtime_profile", "trigger": {"item_id": template}, "feeds": ["runtime_profile"]}
+        decision = decided(**{"runtime_profile.DEV.repo2": {}})
+        decision["suggestions"] = {"runtime_profile.DEV.repo1": {}}
+
+        p = run(
+            {"app": task(scope="repository", reads=["application"])},
+            dtypes=[d],
+            decisions={"runtime_profile": decision},
+            results={"chk_app": {r: {"status": "not_started"} for r in TWO_REPOS}},
+            application_repos=TWO_REPOS,
+        )
+
+        assert node(p, "app(repo1)").status == "waiting_on_inputs"
+        assert node(p, "app(repo2)").status == "planned"
+
+    @pytest.mark.parametrize(
+        "item",
+        [
+            param("config.repo1", id="too-few-parts"),
+            param("repo1.b", id="wrong-prefix"),
+            param("config..b", id="empty-part"),
+        ],
+    )
+    def test_a_malformed_open_item_id_is_reported(self, item):
+        message = rf"^decisions/config\.json: {re.escape(item)}: item ID doesn't match config"
+
+        with pytest.raises(PlanError, match=message):
+            open_config_run(answered="config.repo2.a", opened=item)
 
     def test_own_task_field_doesnt_hold_back_its_node(self):
         """entra_onboarding(DEV) sources the DEV audience, so it ignores it; other readers of DEV wait."""

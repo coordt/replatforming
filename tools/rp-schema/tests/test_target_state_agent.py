@@ -355,6 +355,54 @@ def capability_repo(tmp_path, disposition, **repos):
     return root
 
 
+# --- an open item that names a repository (#290) ---
+
+
+def both_repos_migrate(tmp_path, config):
+    """The target state when repo1 and repo2 migrate, `repo2` has a config item `new`, and config is `config`."""
+    moves = {"will_migrate": True, "mirror_repo_url": "create"}
+    repos = answered(**{"will_migrate.repo1": moves, "will_migrate.repo2": moves})
+    platform = answered(**{"target_platform.TST": PLATFORM})
+    root = tla_repo(tmp_path, will_migrate=repos, target_platform=platform, config=config)
+    item = {"name": "new", "kind": "env_var", "location": "NEW", "access": "env_var", "is_secret": False}
+    record = {"url": "https://x/repo2", "capabilities": [], "config_items": [item | {"environments": ["DEV"]}]}
+    path = root / "data" / "tst" / "current_state.yaml"
+    path.write_text(yaml.safe_dump(CURRENT | {"repositories": {"repo2": record}}))
+    result, ts = target_state(root)
+    assert result.exit_code == 0, result.output
+    return ts
+
+
+def settled_config():
+    """Decided answers: a secret, an App Config key, and a Helm value of repo1 and of repo2."""
+    helm = config_answer("port", "helm_value", "app.port")["config.repo1.port"]
+    return answered(
+        **config_answer("db-password", "key_vault_secret", "tst-db-password", delivery="env_var"),
+        **config_answer("feature", "app_config", "orders/feature"),
+        **{"config.repo1.port": helm, "config.repo2.port": helm | {"repository": "repo2"}},
+    )
+
+
+def test_an_open_config_item_keeps_the_other_repositories_values(tmp_path):
+    """repo2 has an open item: its Helm values wait; the rest keeps what was answered."""
+    ts = both_repos_migrate(tmp_path, settled_config())
+
+    assert ts["application_repos"]["repo1"]["helm_values"] == [
+        {"key": "app.port", "item": "config.repo1.port", "environments": ["DEV"]}
+    ]
+    assert ts["application_repos"]["repo2"]["helm_values"] == "pending_decision"
+    assert [s["name"] for s in ts["key_vault_secrets"]] == ["tst-db-password"]
+    assert [k["key"] for k in ts["app_config_keys"]] == ["orders/feature"]
+
+
+def test_an_open_config_item_of_an_unanswered_decision_leaves_every_value_pending(tmp_path):
+    """With no answers there is nothing to keep."""
+    ts = both_repos_migrate(tmp_path, opened())
+
+    assert ts["key_vault_secrets"] == ts["app_config_keys"] == "pending_decision"
+    assert {r["helm_values"] for r in ts["application_repos"].values()} == {"pending_decision"}
+
+
 # --- retired configuration (#218) ---
 
 RETIRE_LOOKUP = {"capability_disposition.directory_lookup": {"disposition": "retire", "reason": "unused"}}
