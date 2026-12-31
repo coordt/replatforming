@@ -19,12 +19,12 @@ The files that this stage added or changed are in [`zzt/4-planning/`](./zzt/4-pl
 ## What is already done?
 
 `rp-schema readiness zzt` lists every check that applies and isn't complete.
-ZZT has 151, counting each environment and repository separately.
+ZZT has 148, counting each environment and repository separately.
 
 | Checks | Count | Who answers |
 | --- | --- | --- |
 | Looked up in GitHub, Azure, Entra ID, the cluster and so on | 80 | Readiness check agent |
-| Looked up by hand | 38 | BSC engineer |
+| Looked up by hand | 35 | BSC engineer |
 | Derived from files already in the repository | 6 | Extraction, nobody looks |
 | Answered at intake and unchanged | 3 | Nobody |
 | Only the task's own ticket can answer | 24 | Nobody yet |
@@ -41,7 +41,7 @@ The others are:
 | [`platform_onboarding` in DEV](./zzt/4-planning/evidence/readiness/platform_onboarding/DEV.yaml) | `requested` | The plan takes over the open request. Ariad doesn't open a second one. |
 | Java 17 and Java 21 for `zzt-ui` | `not_needed` | It has no Java. |
 | Schema, engine change and connectivity for `zzt-ui` | `not_needed` | It has no database. |
-| Application team verification in DEV | `not_needed` | DEV gets only the [basic check](#environments-in-order). |
+| Application team verification in DEV | `not_needed` | DEV gets only the [basic check](#environments-in-order). Ariad works this out, so there is no finding. |
 
 The findings are in [`evidence/readiness/`](./zzt/4-planning/evidence/readiness/),
 and extraction turns them into [`readiness.yaml`](./zzt/4-planning/readiness.yaml).

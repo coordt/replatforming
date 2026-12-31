@@ -19,9 +19,6 @@ meta:
     evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-api.yaml: 617d533872543d96b98656bd5247902e58204bd2fb8a79edfad1f1a7528593d1
     evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-facade-api.yaml: 617d533872543d96b98656bd5247902e58204bd2fb8a79edfad1f1a7528593d1
     evidence/readiness/app_deployed_ckp/UAT/apm9999999-zzt-ui.yaml: 617d533872543d96b98656bd5247902e58204bd2fb8a79edfad1f1a7528593d1
-    evidence/readiness/app_verified_ckp/DEV/apm9999999-zzt-api.yaml: efb35c3ea7f57fd9fdbd197823887fbd895c7102b595a717a93fe5244d062238
-    evidence/readiness/app_verified_ckp/DEV/apm9999999-zzt-facade-api.yaml: efb35c3ea7f57fd9fdbd197823887fbd895c7102b595a717a93fe5244d062238
-    evidence/readiness/app_verified_ckp/DEV/apm9999999-zzt-ui.yaml: efb35c3ea7f57fd9fdbd197823887fbd895c7102b595a717a93fe5244d062238
     evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-api.yaml: 93802b59d7f1aa94b4e0c1fae0b09f7879cef3342f33e1e974c7a594d72e268f
     evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-facade-api.yaml: 19905696944cf9efbc78573a248a814a4357853b9f0afb8c27b253f19ac26881
     evidence/readiness/app_verified_ckp/UAT/apm9999999-zzt-ui.yaml: 19905696944cf9efbc78573a248a814a4357853b9f0afb8c27b253f19ac26881
@@ -515,6 +512,50 @@ checks:
         status: not_started
       apm9999999-zzt-ui:
         status: not_started
+  app_basic_check_ckp:
+    DEV:
+      apm9999999-zzt-api:
+        status: done
+      apm9999999-zzt-facade-api:
+        status: done
+      apm9999999-zzt-ui:
+        status: done
+    UAT:
+      apm9999999-zzt-api:
+        status: done
+      apm9999999-zzt-facade-api:
+        status: done
+      apm9999999-zzt-ui:
+        status: done
+    PROD:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
+  app_basic_check_aca:
+    DEV:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
+    UAT:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
+    PROD:
+      apm9999999-zzt-api:
+        status: not_started
+      apm9999999-zzt-facade-api:
+        status: not_started
+      apm9999999-zzt-ui:
+        status: not_started
   app_verified_ckp:
     DEV:
       apm9999999-zzt-api:
@@ -540,11 +581,11 @@ checks:
   app_verified_aca:
     DEV:
       apm9999999-zzt-api:
-        status: not_started
+        status: not_needed
       apm9999999-zzt-facade-api:
-        status: not_started
+        status: not_needed
       apm9999999-zzt-ui:
-        status: not_started
+        status: not_needed
     UAT:
       apm9999999-zzt-api:
         status: not_started
@@ -552,28 +593,6 @@ checks:
         status: not_started
       apm9999999-zzt-ui:
         status: not_started
-    PROD:
-      apm9999999-zzt-api:
-        status: not_started
-      apm9999999-zzt-facade-api:
-        status: not_started
-      apm9999999-zzt-ui:
-        status: not_started
-  app_basic_check_ckp:
-    DEV:
-      apm9999999-zzt-api:
-        status: done
-      apm9999999-zzt-facade-api:
-        status: done
-      apm9999999-zzt-ui:
-        status: done
-    UAT:
-      apm9999999-zzt-api:
-        status: done
-      apm9999999-zzt-facade-api:
-        status: done
-      apm9999999-zzt-ui:
-        status: done
     PROD:
       apm9999999-zzt-api:
         status: not_started
