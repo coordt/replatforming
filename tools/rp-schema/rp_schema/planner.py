@@ -63,7 +63,8 @@ LAYERS = {
         "deployment",
     },
     # What can't be known until an environment's infrastructure or app registration exists. `_slice` also puts
-    # each token `audience` and each `deployed_endpoint` here, out of `authorization` and `data_storage`.
+    # each token `audience`, each `deployed_endpoint` and each `from_deployment` network here, out of
+    # `authorization`, `data_storage` and `networks`.
     "provisioned": {"flows"},
 }
 COMMON = {"target_platform", "environments", "environment_mapping", "regions"}  # in every slice
@@ -816,6 +817,17 @@ def _slice(dump: dict, layer: str, env: str, repo: str | None, tid: str | None) 
         fields["data_storage"] = stores
     if layer == "provisioned" and "authorization" in dump:
         fields["authorization"] = dump["authorization"]
+    networks = dump.get("networks")
+    if layer != "application" and isinstance(networks, dict) and isinstance(records := networks.get(env), list):
+        from_result = layer == "provisioned"
+        # The marker only picks the layer, so it is no part of either slice.
+        cut = [
+            {k: v for k, v in n.items() if k != "from_deployment"}
+            for n in records
+            if ("from_deployment" in n) is from_result
+        ]
+        if cut or not from_result:  # no `networks` at all, so a documented one leaves this slice as it was
+            fields["networks"] = {env: cut}
     out = _cut(fields, TargetState, "", _Cut(env, others, tid))
     if layer == "provisioned":
         _keep_provisioned(out)

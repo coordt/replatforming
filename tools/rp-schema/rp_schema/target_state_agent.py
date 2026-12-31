@@ -27,7 +27,7 @@ from .lineage_check import load_rule_file, rule_values
 from .lineage_report import lineage_report
 from .models import SCHEMA_VERSION, CurrentState, DecisionFile, Readiness, TargetState, TlaInfo
 from .models.target_state import ContractSetting
-from .models.task_results import MirrorRepo
+from .models.task_results import InfrastructureDeployed, MirrorRepo
 from .planner import (
     Catalogs,
     PlanError,
@@ -75,8 +75,8 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
             if path.exists()  # first run: an empty Decision; this run never writes `answers`
             else DecisionFile(meta={"schema_version": SCHEMA_VERSION}, suggestions={}, answers={})
         )
-    images = _load_images(tla)
-    oscillating, target = _cascade(info, current, readiness, decisions, catalogs, reference, images)
+    images, deployed = _load_images(tla), _load_deployed(tla)
+    oscillating, target = _cascade(info, current, readiness, decisions, catalogs, reference, images, deployed)
     out = {tla / "target_state.yaml": dump(target)}
     out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
     without_oscillating = _without_answers(decisions, oscillating)  # plan.yaml agrees with target_state.yaml
@@ -111,6 +111,25 @@ def _load_images(tla: Path) -> dict[str, str]:
     return {repo: r.image for repo, r in results.repositories.items()}
 
 
+def _load_deployed(tla: Path) -> dict[str, dict[str, dict]]:
+    """Each environment's VNets from `task_results/infrastructure_deployed.yaml`, none until it is extracted."""
+    path = tla / "task_results" / "infrastructure_deployed.yaml"
+    if not path.exists():
+        return {}
+    results = load_model(InfrastructureDeployed, path, "task_results/infrastructure_deployed.yaml")
+    return {
+        env: {name: vnet.model_dump(exclude_none=True) for name, vnet in e.networks.items()}
+        for env, e in results.environments.items()
+    }
+
+
+def azure_records(info: dict, deployed: dict[str, dict[str, dict]], env: str) -> list[dict]:
+    """`env`'s `azure` records: tla_info's VNets, else the deployed ones, marked `from_deployment`."""
+    if known := dig(info, ["deployed_networks", env]):
+        return [{"name": n, "kind": "azure"} | v for n, v in known.items()]
+    return [{"name": n, "kind": "azure", "from_deployment": True} | v for n, v in deployed.get(env, {}).items()]
+
+
 def set_images(deployment: Any, images: dict[str, str]) -> None:
     """Give every workload of `deployment` (environment, repository) its repository's image path."""
     for repos in deployment.values() if isinstance(deployment, dict) else ():
@@ -128,6 +147,7 @@ def _cascade(
     catalogs: Catalogs,
     reference: Path,
     images: dict[str, str],
+    deployed: dict[str, dict[str, dict]],
 ) -> tuple[list[str], TargetState]:
     """Loop suggestions -> target state -> suggestions until nothing changes, for at most `ROUNDS` rounds.
 
@@ -141,7 +161,8 @@ def _cascade(
     report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
 
     def rebuild(ds: dict[str, DecisionFile]) -> TargetState:
-        return build(info, current, ds, catalogs, reference, report, unfilled(ds, readiness, catalogs), images)
+        waits = unfilled(ds, readiness, catalogs)
+        return build(info, current, ds, catalogs, reference, report, waits, images, deployed)
 
     target = rebuild(decisions)
     for _ in range(ROUNDS):
@@ -173,6 +194,7 @@ def build(
     report: list[dict],
     unfilled_now: dict[str, list[str]],
     images: dict[str, str],
+    deployed: dict[str, dict[str, dict]],
 ) -> TargetState:
     """The target state for these inputs, with `meta.fingerprints`. PlanError when the result is invalid.
 
@@ -194,7 +216,7 @@ def build(
             builder.records(name, [r for p, r in rows.items() if p.startswith(f"{name}[*].")])
     builder.capabilities(catalogs.capabilities)
     builder.retired_config()
-    builder.networks()
+    builder.networks(deployed)
     builder.config_lists()
     builder.identity()
     builder.flows()
@@ -366,10 +388,11 @@ class _Builder:
             )
         self.doc["retired_config"] = out
 
-    def networks(self) -> None:
+    def networks(self, deployed: dict[str, dict[str, dict]]) -> None:
         """Per target environment: the `azure`, `on_prem` and `ckp_cluster` network records.
 
-        tla_info's `azure` VNets, the catalog `on_prem` record when access is required, and on ckp the decided
+        The `azure` VNets (see `azure_records`), the catalog `on_prem` record when access is required,
+        and on ckp the decided
         cluster with its catalog subscription and egress ranges.
 
         Left to `_fill_gaps` while a Decision feeding it (target_platform, business_unit, ckp_cluster) is open or
@@ -385,8 +408,7 @@ class _Builder:
         clusters = self._decided("ckp_cluster")
         out = {}
         for env in envs:
-            azure = dig(self.info, ["deployed_networks", env]) or {}
-            records = [{"name": n, "kind": "azure"} | v for n, v in azure.items()]
+            records = azure_records(self.info, deployed, env)
             if self.info.get("on_prem_access_required") is True:
                 records += self._rule("networks.yaml", "on_prem", env) or []
             if platform == "ckp":

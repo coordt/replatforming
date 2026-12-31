@@ -53,7 +53,8 @@ Each task has:
 
 A value that can't be known until an environment's infrastructure
 or app registration exists is not an input to building it, and most application work doesn't need it.
-So `flows`, each token `audience`, and each data store's `deployed_endpoint` are in a third layer, `provisioned`,
+So `flows`, each token `audience`, each data store's `deployed_endpoint`,
+and each `azure` network that comes from the deployment are in a third layer, `provisioned`,
 with one slice per environment.
 Only the tasks that use those values name it in `reads`, and no repository-scoped task does.
 Otherwise the tasks that deploy the infrastructure would wait for their own result,

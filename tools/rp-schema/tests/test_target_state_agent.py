@@ -259,15 +259,65 @@ DECIDED_CURRENT = CURRENT | {
 }
 
 
-def decided_tla(tmp_path):
-    """Run the agent on a TLA where every Decision is made; returns (result, the target_state.yaml text)."""
+def decided_tla(tmp_path, info=DECIDED_INFO, deployed=None):
+    """Run the agent on a TLA where every Decision is made; returns (result, the target_state.yaml text).
+
+    `deployed` is the text of task_results/infrastructure_deployed.yaml, absent when None.
+    """
     root = tla_repo(tmp_path, **{did: answered(**items) for did, items in EVERY_DECISION.items()})
     tla = root / "data" / "tst"
-    (tla / "tla_info.yaml").write_text(yaml.safe_dump(DECIDED_INFO))
+    (tla / "tla_info.yaml").write_text(yaml.safe_dump(info))
     (tla / "current_state.yaml").write_text(yaml.safe_dump(DECIDED_CURRENT))
+    if deployed is not None:
+        (tla / "task_results").mkdir()
+        (tla / "task_results" / "infrastructure_deployed.yaml").write_text(deployed)
     result, _ = target_state(root)
     out = tla / "target_state.yaml"
     return result, out.read_text() if out.is_file() else ""
+
+
+# --- azure networks from the deployment (#291) ---
+
+VNET = {"subscription": "sub2", "cidr": "10.2.0.0/25", "subnets": {"private": {"cidr": "10.2.0.0/27"}}}
+
+
+def deployment_result(vnet=VNET):
+    """task_results/infrastructure_deployed.yaml with one VNet, `tst-dev-deployed`, in DEV."""
+    env = {"networks": {"tst-dev-deployed": vnet}, "ticket": "https://x/2"}
+    return yaml.safe_dump({"meta": META, "environments": {"DEV": env}})
+
+
+def azure(text):
+    """DEV's `azure` records."""
+    return [n for n in yaml.safe_load(text)["networks"]["DEV"] if n["kind"] == "azure"]
+
+
+def test_without_a_tla_info_entry_the_azure_records_come_from_the_deployment(tmp_path):
+    """The record says so, which puts it in the `provisioned` layer."""
+    info = {k: v for k, v in DECIDED_INFO.items() if k != "deployed_networks"}
+
+    result, text = decided_tla(tmp_path, info, deployment_result())
+
+    assert result.exit_code == 0, result.output
+    assert azure(text) == [{"name": "tst-dev-deployed", "kind": "azure", "from_deployment": True} | VNET]
+
+
+def test_a_tla_info_entry_is_used_instead_of_the_deployment(tmp_path):
+    """The two aren't compared."""
+    result, text = decided_tla(tmp_path, deployed=deployment_result())
+
+    assert result.exit_code == 0, result.output
+    assert azure(text) == [{"name": "tst-dev-vnet", "kind": "azure", "subscription": "sub1", "cidr": "10.1.1.0/25"}]
+
+
+@pytest.mark.parametrize("vnet", ["x", {"subscription": "sub2"}], ids=["scalar", "no-cidr"])
+def test_a_malformed_deployed_network_is_reported(tmp_path, vnet):
+    """It is named, not crashed on."""
+    result, text = decided_tla(tmp_path, deployed=deployment_result(vnet))
+
+    assert result.exit_code == 1
+    assert "task_results/infrastructure_deployed.yaml" in result.output
+    assert not text
 
 
 # --- the container image (#281) ---

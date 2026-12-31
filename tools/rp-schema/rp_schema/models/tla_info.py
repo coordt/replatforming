@@ -34,7 +34,8 @@ class DeployedSubnet(Model):
 class DeployedNetwork(Model):
     """An `azure` virtual network known from the documents, keyed by its name.
 
-    Seeds the `azure` records of `target_state.networks`; the `infrastructure_deployed` task result confirms it.
+    Sources the `azure` records of `target_state.networks`. An environment without one takes them from the
+    `infrastructure_deployed` task result.
     """
 
     subscription: Opt[Maybe[str]] = Field(

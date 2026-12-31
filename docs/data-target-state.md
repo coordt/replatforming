@@ -223,12 +223,17 @@ Each layer is tracked and gated separately, see the [phase gate](data-phase-gate
 
 - **Infrastructure layer:** `infrastructure_repos`, `isolation_zone_repo`, `on_prem_access_required`, `infrastructure`,
   `data_storage`, `networks`, `workload_identity`, and `key_vault_secrets`.
+  Its `networks` leave out the records marked `from_deployment`.
 - **Application layer:** `application_repos`, `app_config_keys`, `retired_config`, `capabilities`, `integrations`,
   `authorization`, `runtime_profile`, and `deployment`.
 - **Provisioned layer:** the values that can't be known until an environment's infrastructure
   or app registration exists, and the values derived from them: `flows`,
   each `authorization.token_contract.by_environment.<environment>.audience`, and the `name`, `item`,
   and `deployed_endpoint` of each store that has a `deployed_endpoint`.
+  So are the `networks` records marked `from_deployment`: the `azure` records that come from the deployment.
+  An `azure` record from `tla_info`, and every `on_prem` and `ckp_cluster` record, is in the infrastructure layer,
+  so early infrastructure work sees the networks the documents name.
+  A task that needs a deployed network must name `provisioned` in its `reads`.
 
 `data_storage` and `authorization` are split.
 The infrastructure layer has the `data_storage` records without `deployed_endpoint`.
@@ -255,7 +260,7 @@ the BSC team closes the `infrastructure_deployed` ticket with the deployed value
 The agent watching it copies them to `evidence/tasks/infrastructure_deployed/<environment>.yaml`,
 and extraction writes the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed) from it.
 That result is the only source of the migrated data store endpoints that `flows` needs,
-and it confirms the `tla_info.deployed_networks` entries for `networks`.
+and it supplies the `azure` records of `networks` when `tla_info.deployed_networks` has no entry for the environment.
 Until it has an entry for the target environment, `flows` for that environment is `pending_task_result`,
 and the application layer is computed as usual.
 
@@ -292,7 +297,11 @@ This is a map of environment name to a list of network records.
 Keys must match `target_state.environments`, and `name` is unique within an environment.
 The kinds:
 
-- `azure`: confirmed by the [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed).
+- `azure`: the environment's VNets in `tla_info.deployed_networks`, in the infrastructure layer.
+  When it has none, the VNets of the
+  [`infrastructure_deployed` task result](data-task-results.md#infrastructure_deployed), marked `from_deployment` and in
+  the provisioned layer, absent until the environment is deployed.
+  When both name one, `tla_info` is used and the two are not compared.
 - `on_prem`: present only when `on_prem_access_required` is `true`.
 - `ckp_cluster`: present only when `target_platform` is `ckp`.
   There is no `ckp_cluster` record for `aca`, which deploys into the `azure` networks.
@@ -315,6 +324,7 @@ The file currently holds placeholder values only.
 - **subscription:** The Azure subscription. May be `unknown`. Optional.
 - **cidr:** The address range of the VNet. May be `unknown`. Optional.
 - **subnets:** Map of subnet name to subnet. May be `unknown`. Optional. See [`AzureSubnet`](data-target-state.md#azuresubnet).
+- **from_deployment:** `true` when the record comes from the deployment, which puts it in the `provisioned` layer. Absent on a VNet the documents name. One of `True`. Optional.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 

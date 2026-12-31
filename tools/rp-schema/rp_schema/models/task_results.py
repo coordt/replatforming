@@ -49,7 +49,7 @@ class DeployedAzureSubnet(Model):
 
 
 class DeployedAzureNetwork(Model):
-    """An `azure` VNet as deployed, keyed by its name. It confirms the matching `tla_info.deployed_networks` VNet."""
+    """An `azure` VNet as deployed, keyed by its name. See `InfrastructureDeployedEnvironment.networks`."""
 
     subscription: str = Field(description="The Azure subscription.", examples=["tst-dev-sub"])
     # ponytail: `cidr` is one string; it becomes a list if a multi-prefix VNet appears.
@@ -61,9 +61,9 @@ class InfrastructureDeployedEnvironment(Model):
     """The deployed values for one environment."""
 
     networks: dict[str, DeployedAzureNetwork] = Field(
-        description="Map of VNet name to the deployed `azure` VNet. They are not an Origin: the `azure` records of "
-        "`target_state.networks` stay Direct from `tla_info.deployed_networks`, which is known before deployment. "
-        "The target-state agent compares the two and confirms the seed."
+        description="Map of VNet name to the deployed `azure` VNet. It sources the environment's `azure` records of "
+        "`target_state.networks` when `tla_info.deployed_networks` has none for it. When it has, those are used "
+        "and this is ignored."
     )
     data_stores: dict[str, Destination] = Field(
         default_factory=dict,
