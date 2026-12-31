@@ -83,6 +83,15 @@ tasks:
     reads: []
     requires: [inventory_repositories]
 
+  inventory_deployment:
+    duration_days: 0.5
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/inventory-deployment.md}
+    trigger: always
+    reads: []
+    requires: [inventory_repositories]
+
   inventory_eol:
     duration_days: 0.5
     scope: tla

@@ -840,14 +840,16 @@ deployment:
         config_refs: [log-level, db-binding]
 ```
 
-The deployment facts the PCF manifests declare for each environment, found by reading the manifest files.
-The manifests are the only source; the record does not try to detect drift from the running app.
+The deployment facts declared for each environment,
+found by the [deployment inventory](../skills/investigation/inventory-deployment.md).
+They come from whichever source the deployment uses: a manifest, a build file or a workflow.
+The record does not try to detect drift from the running app.
 It is always keyed by environment, then repository, then a list of app records,
-because a manifest can hold more than one application.
+because one source can hold more than one application.
 A repository with one app has a one-item list.
 
-Only attributes the manifest declares are recorded, after `vars-file` substitution.
-An attribute the manifest does not declare is absent,
+Only attributes the deployment source declares are recorded, after `vars-file` substitution.
+An attribute it does not declare is absent,
 and its PCF default lives in [`reference/pcf-to-k8s-mapping.yaml`](../reference/pcf-to-k8s-mapping.yaml).
 Neither a record nor any of its fields accepts `unknown`.
 

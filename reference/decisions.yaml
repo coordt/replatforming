@@ -88,7 +88,7 @@ decisions:
       when: []
       item_id: target_platform.{tla}
       description: Always raised, once per TLA.
-    requires: [inventory_description, inventory_configuration]
+    requires: [inventory_description, inventory_configuration, inventory_deployment]
     schema:
       type: object
       required: [target_platform, environments, environment_mapping]
@@ -563,7 +563,7 @@ decisions:
         - decided: {item: "target_platform.{tla}", field: target_platform, equals: ckp}
       item_id: deployment.{environment}.{repository}
       description: One item per target environment and migrating repository, only when the target platform is ckp.
-    requires: [capability_health_reporting]
+    requires: [capability_health_reporting, inventory_deployment]
     schema:
       type: object
       required: [workloads]

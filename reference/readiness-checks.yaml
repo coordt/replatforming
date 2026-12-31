@@ -272,6 +272,12 @@ checks:
     task: inventory_repositories
     discovery: *investigation_discovery
 
+  - id: inventory_deployment
+    question: Has the deployment inventory been written for every in-scope repository?
+    scope: tla
+    task: inventory_deployment
+    discovery: *investigation_discovery
+
   - id: inventory_eol
     question: Has the end-of-life inventory been written for every in-scope repository?
     scope: tla
