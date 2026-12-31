@@ -4068,6 +4068,7 @@ integrations:
       ip: unknown
       ports:
       - 443
+  own_route: true
 - name: Browser to API, through the gateway
   direction: inbound
   counterparty: apm9999999-zzt-ui
@@ -4088,6 +4089,7 @@ integrations:
       ip: unknown
       ports:
       - 443
+  own_route: true
 - name: API to facade
   direction: inbound
   counterparty: apm9999999-zzt-api
@@ -4107,6 +4109,7 @@ integrations:
       ip: unknown
       ports:
       - 443
+  own_route: true
 - name: Token service
   direction: outbound
   counterparty: Identity team

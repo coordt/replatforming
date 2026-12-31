@@ -18,7 +18,6 @@ run, tla, tmp = g["run"], g["tla"], g["tmp"]
 
 import yaml
 from click.testing import CliRunner
-from rp_schema import suggestions as S
 from rp_schema import target_state_agent as T
 from rp_schema.cli import cli
 from rp_schema.decision_tool import _fields, _stamp
@@ -29,7 +28,6 @@ WHO = "Morgan Chen"
 LINK = "https://code.example.invalid/example-org/replatforming/issues/"
 MIGRATES = {"api", "ui", "facade-api"}
 ENVELOPE = {"raised_by", "decided_by", "fingerprint", "added_by_hand"}
-INTERNAL = {"Browser to UI", "Browser to API, through the gateway", "API to facade"}
 REPLACED = {
     "token-service": "Entra ID issues the tokens.",
     "single-sign-on": "Entra ID signs people in.",
@@ -44,17 +42,13 @@ TARGET_ENV = g["TARGET_ENV"]
 # Discovery couldn't find the addresses. The Network team gives them, and extraction puts them in current_state.
 state = yaml.safe_load((tla / "current_state.yaml").read_text())
 kept = [
-    i
-    for i in state["integrations"]
-    if i["name"] not in INTERNAL and i["name"].lower().replace(" ", "-") not in REPLACED
+    i for i in state["integrations"] if not i.get("own_route") and i["name"].lower().replace(" ", "-") not in REPLACED
 ]
 for host, i in enumerate(kept, 10):
     for env, d in i["destinations"].items():
         d["ip"] = f"{NET[env]}.{host}"
 (tla / "current_state.yaml").write_text(yaml.safe_dump(state, sort_keys=False, allow_unicode=True))
 
-# #276: a TLA's own routes are not integrations
-S.HOOKS["integrations"] = S.Hook(S._integrations, when=lambda _c, b: b["name"] not in INTERNAL)
 # #277: a hand-added integration has a name
 OFSAA = "integrations.ofsaa-database"
 record = T._Builder._record

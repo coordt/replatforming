@@ -522,8 +522,8 @@ stores = [
 ]
 
 
-def link(name, who, protocol, repos, ports, direction="outbound", envs=ENVS):
-    return {
+def link(name, who, protocol, repos, ports, direction="outbound", envs=ENVS, own=False):
+    record = {
         "name": name,
         "direction": direction,
         "counterparty": who,
@@ -531,6 +531,7 @@ def link(name, who, protocol, repos, ports, direction="outbound", envs=ENVS):
         "repositories_affected": repos,
         "destinations": {e: {"ip": U, "ports": ports} for e in envs},
     }
+    return record | ({"own_route": True} if own else {})
 
 
 NINE_APIS = [
@@ -545,9 +546,9 @@ NINE_APIS = [
     "authorization",
 ]
 integrations = [
-    link("Browser to UI", "Internal users", "https", [UI], [443], "inbound"),
-    link("Browser to API, through the gateway", UI, "https", [API, ZUUL], [443], "inbound"),
-    link("API to facade", API, "https", [FAC], [443], "inbound"),
+    link("Browser to UI", "Internal users", "https", [UI], [443], "inbound", own=True),
+    link("Browser to API, through the gateway", UI, "https", [API, ZUUL], [443], "inbound", own=True),
+    link("API to facade", API, "https", [FAC], [443], "inbound", own=True),
     link("Token service", "Identity team", "https", [API, FAC], [443]),
     link("Single sign-on", "Identity team", "https", [ZUUL], [443]),
     link("Authorization policy service", "Identity team", "https", [API], [443]),

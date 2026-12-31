@@ -6,7 +6,7 @@ Fields are optional because investigation passes fill a repository in over time.
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, StrictBool, model_validator
 
 from .base import ExtractedMeta, Maybe, Model, Opt
 from .decisions import Destination  # ruff: ignore[typing-only-first-party-import] -- pydantic needs it at runtime
@@ -585,6 +585,9 @@ class CurrentDataStore(Model):
     )  # for example liquibase, none
 
 
+ROUTE_PROTOCOLS = {"http", "https", "unknown"}  # an inbound record using one is a route
+
+
 class CurrentIntegration(Model):
     """An inbound or outbound connection the migration must preserve or re-route."""
 
@@ -596,6 +599,21 @@ class CurrentIntegration(Model):
     protocol: Maybe[str] = Field(description="For example `https`, `jdbc`, `mq`, or `sftp`.", examples=["sftp"])
     repositories_affected: list[str] = Field(description="Repository names that use this integration.")
     destinations: dict[str, Destination] = Field(description="Per-environment map of `ip` and `ports`.")
+    own_route: Opt[StrictBool] = Field(
+        default=None,
+        description=(
+            "True for traffic between the TLA's own repositories, or from its users to them. "
+            "`edge_routing` decides it, so the `integrations` Decision raises no item for it."
+        ),
+        examples=[True],
+    )
+
+    @model_validator(mode="after")
+    def _own_route_is_a_route(self) -> CurrentIntegration:
+        """Only a route has a decider besides `integrations`."""
+        if self.own_route and (self.direction != "inbound" or self.protocol.lower() not in ROUTE_PROTOCOLS):
+            raise ValueError("own_route: only an inbound http, https or unknown record is a route")
+        return self
 
 
 class RuntimeProfile(Model):

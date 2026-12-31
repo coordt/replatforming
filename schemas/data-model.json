@@ -1754,6 +1754,15 @@
           "description": "Per-environment map of `ip` and `ports`.",
           "title": "Destinations",
           "type": "object"
+        },
+        "own_route": {
+          "default": null,
+          "description": "True for traffic between the TLA's own repositories, or from its users to them. `edge_routing` decides it, so the `integrations` Decision raises no item for it.",
+          "examples": [
+            true
+          ],
+          "title": "Own Route",
+          "type": "boolean"
         }
       },
       "required": [

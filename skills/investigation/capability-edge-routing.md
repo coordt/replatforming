@@ -36,6 +36,8 @@ For each repository:
   Each inbound route becomes an `integrations` record with `direction: inbound`: its `counterparty` is the caller
   (the repository name when it is one of the TLA's own),
   and its first repository is the target (`../../docs/data-current-state.md#integrations`).
+  Say which callers are the TLA's own repositories or users: their records get `own_route: true`,
+  and calls from another TLA don't.
 - **The gateway's access logs.**
   Request one full month of them from the gateway's owner, and record who was asked.
   Missing logs are recorded as usage "not known".
