@@ -13,7 +13,13 @@ from rp_schema import checks as checks_module
 from rp_schema import gate as gate_module
 from rp_schema.checks import CHECKS, check_bindings, run_checks
 from rp_schema.cli import cli
-from rp_schema.gate import detail_problem, evidence_problems, readiness_problems, unsettled_paths
+from rp_schema.gate import (
+    cost_center_problems,
+    detail_problem,
+    evidence_problems,
+    readiness_problems,
+    unsettled_paths,
+)
 from rp_schema.gate import gate as gate_report
 from rp_schema.models import DecisionFile
 from rp_schema.models.catalogs import ReadinessCheck
@@ -379,6 +385,30 @@ class TestGate:
         assert result.exit_code == 1
         assert "tst: input: FAIL" in result.output
         assert "missing: input: FAIL" in result.output
+
+
+class TestCostCenter:
+    """No Decision or readiness check reports a missing cost center, so discovery does (#263)."""
+
+    LINE = "tla_info.cost_center is unknown; add evidence that contains it and run extraction again"
+
+    def test_discovery_and_readiness_report_an_unknown_cost_center(self, tmp_path):
+        root = passing_tla(tmp_path)
+        info = root / "data" / "tst" / "tla_info.yaml"
+        assert self.LINE not in sections(root)["discovery complete"]
+
+        info.write_text(yaml.safe_dump(yaml.safe_load(info.read_text()) | {"cost_center": "unknown"}))
+
+        assert self.LINE in sections(root)["discovery complete"]
+        result = CliRunner().invoke(cli, ["readiness", "tst", "--root", str(root)])
+        assert f"tst: {self.LINE}" in result.stderr
+
+    @pytest.mark.parametrize("text", ["", "null", "5", "x", "- a", "cost_center: {a: 1}", "a: [", None])
+    def test_a_malformed_tla_info_is_not_an_unknown_cost_center(self, tmp_path, text):
+        if text is not None:
+            (tmp_path / "tla_info.yaml").write_text(text)
+
+        assert cost_center_problems(tmp_path) == []
 
 
 class TestLayers:

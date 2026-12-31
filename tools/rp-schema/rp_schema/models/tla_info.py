@@ -53,7 +53,7 @@ class TlaInfo(Model):
     tla: str = Field(description="Three-letter acronym for the application portfolio.", examples=["TST"])
     apm_id: str = Field(description="Application portfolio identifier.", examples=["apm0000001"])
     business_unit: str = Field(description="Owning business unit.", examples=["Testing"])
-    business_unit_abbr: str = Field(
+    business_unit_abbr: Maybe[str] = Field(
         description=(
             "Business unit abbreviation, used in tagging and CKP cluster assignment. The sources disagree, "
             "so a human always confirms it in the business unit decision; consumers read the decision, "
@@ -61,10 +61,10 @@ class TlaInfo(Model):
         ),
         examples=["TEST"],
     )
-    cost_center: int | str = Field(description="Cost center code.", examples=[1234])
+    cost_center: Maybe[int | str] = Field(description="Cost center code.", examples=[1234])
     dr_tier: Literal[0, 1, 2, 3, 4] = Field(description="Disaster recovery tier, from 0 to 4.")
     app_owner: str = Field(description="Application owner.", examples=["Alice Smith"])
-    app_architect: str = Field(description="Application architect.", examples=["Bob Chambers"])
+    app_architect: Maybe[str] = Field(description="Application architect.", examples=["Bob Chambers"])
     health_notifications: list[HealthNotification] = Field(
         description="Name and email records for recipients of health notifications."
     )

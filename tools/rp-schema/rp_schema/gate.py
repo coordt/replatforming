@@ -84,6 +84,20 @@ def evidence_problems(tla: Path, capabilities: list[str]) -> list[str]:
     return out
 
 
+def cost_center_problems(tla: Path) -> list[str]:
+    """An `unknown` `tla_info.cost_center`, which no Decision or readiness check reports.
+
+    A missing or malformed `tla_info.yaml` gives nothing here; loading it reports that.
+    """
+    try:
+        info = yaml.safe_load((tla / "tla_info.yaml").read_text(encoding="utf-8"))
+    except OSError, UnicodeDecodeError, yaml.YAMLError:
+        return []
+    if isinstance(info, dict) and info.get("cost_center") == "unknown":
+        return ["tla_info.cost_center is unknown; add evidence that contains it and run extraction again"]
+    return []
+
+
 def _decisions(planner: _Planner, data: TlaData) -> dict[str, list[str]]:
     """Decisions stage: each non-obsolete Decision's failures by decision type id."""
     out: dict[str, list[str]] = {}
@@ -169,4 +183,5 @@ def gate(root: Path, name: str, catalogs: Catalogs) -> Report:
     discovery += [f"target_state.{p} is unsettled" for p in unsettled_paths(dump)]
     discovery += [f"{s}: failing" for s, lines in report[2:] if lines]
     discovery += evidence_problems(tla, list(catalogs.capabilities))
+    discovery += cost_center_problems(tla)
     return [*report, ("discovery complete", discovery)]

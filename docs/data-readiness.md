@@ -121,7 +121,8 @@ Who writes a finding depends on the check's `performer`:
 each check whose task has a node and whose result is not `done` or `not_needed`, with its `performer`,
 its lookup and the path of the finding to write.
 `--all` adds the completed ones, to look for regressions.
-On stderr it names what an open decision leaves out, and findings that answer no live check.
+On stderr it names what an open decision leaves out, findings that answer no live check,
+and an `unknown` [`cost_center`](data-tla-info.md).
 
 `rp-schema extract <tla>` rebuilds `readiness.yaml` from every finding on each run.
 A finding for an environment or repository the target state doesn't have gives no result until it does.

@@ -37,6 +37,12 @@ The [readiness checks](data-readiness.md) record whether it exists.
 Both follow the [naming convention](../reference/repository-naming.yaml).
 A human confirms `business_unit_abbr` in the [business unit decision](../reference/decisions.yaml).
 
+A fact that no document gives is recorded as `unknown`, where the field list below allows it.
+It is filled by adding evidence that contains it and running extraction again, not by editing `tla_info.yaml`.
+No Decision or readiness check asks for `cost_center`,
+so while it is `unknown` `rp-schema readiness` prints it as a note
+and [discovery is not complete](data-phase-gate.md#discovery-complete).
+
 <!-- rp-schema:fields TlaInfo -->
 <!-- rumdl-disable MD013 -->
 <a id="tlainfo"></a>
@@ -45,11 +51,11 @@ A human confirms `business_unit_abbr` in the [business unit decision](../referen
 - **tla:** Three-letter acronym for the application portfolio.
 - **apm_id:** Application portfolio identifier.
 - **business_unit:** Owning business unit.
-- **business_unit_abbr:** Business unit abbreviation, used in tagging and CKP cluster assignment. The sources disagree, so a human always confirms it in the business unit decision; consumers read the decision, not this field.
-- **cost_center:** Cost center code.
+- **business_unit_abbr:** Business unit abbreviation, used in tagging and CKP cluster assignment. The sources disagree, so a human always confirms it in the business unit decision; consumers read the decision, not this field. May be `unknown`.
+- **cost_center:** Cost center code. May be `unknown`.
 - **dr_tier:** Disaster recovery tier, from 0 to 4. One of `0`, `1`, `2`, `3`, `4`.
 - **app_owner:** Application owner.
-- **app_architect:** Application architect.
+- **app_architect:** Application architect. May be `unknown`.
 - **health_notifications:** Name and email records for recipients of health notifications. See [`HealthNotification`](data-tla-info.md#healthnotification).
 - **application_repos:** Map of repository name to URL. The repository name is used in other sections.
 - **infrastructure_repos:** Infrastructure repository URLs. Always includes the repository named by `reference/repository-naming.yaml`, plus any others the documents name.
