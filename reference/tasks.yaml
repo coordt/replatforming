@@ -15,7 +15,8 @@
 #
 # groups: task group id -> title, in display order. A group is a display label,
 # never a phase: it orders and gates nothing. Each group's tasks sit together, in `groups` order,
-# except data_store_pipelines and data_store_schema, which sit where their transformation chain needs them.
+# except data_store_pipelines, data_store_schema and database_engine_change,
+# which sit where their transformation chain needs them.
 #
 # Order matters: each repository's transformation chain follows this file's order,
 # so mirror_repo is the first application-changing task and App Repo modernization tasks run in the order listed.
@@ -495,6 +496,16 @@ tasks:
     trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
     reads: [infrastructure]
     requires: [data_store_assessment]
+    changes_repository: application
+
+  database_engine_change:
+    duration_days: 0.5
+    scope: repository
+    group: data_stores
+    executor: {skill: transformations/database_engine_change.md}
+    trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
+    reads: [infrastructure]
+    requires: [data_store_schema]
     changes_repository: application
 
   helm_values:

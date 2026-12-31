@@ -36,9 +36,9 @@ meta:
     evidence/readiness/data_store_schema/apm9999999-zzt-api.yaml: 6cd031d1bc210e25ea4f14f8410cad237470e54a260423e891a8f600948dea0f
     evidence/readiness/data_store_schema/apm9999999-zzt-facade-api.yaml: 6cd031d1bc210e25ea4f14f8410cad237470e54a260423e891a8f600948dea0f
     evidence/readiness/data_store_schema/apm9999999-zzt-ui.yaml: 0175909364b4d85594afd1e4dcd87be87cd8f7f8dce9957ab7250abb5ca02f2c
-    evidence/readiness/database_engine_change/apm9999999-zzt-api.yaml: 07b106517a9a535bf9f1a74bcc7e1263692425e499ba293da0da24ad12d1f394
-    evidence/readiness/database_engine_change/apm9999999-zzt-facade-api.yaml: 07b106517a9a535bf9f1a74bcc7e1263692425e499ba293da0da24ad12d1f394
-    evidence/readiness/database_engine_change/apm9999999-zzt-ui.yaml: 44f203294f3446b758062fd96ccd485ec03329b299fa847d75058dc481122aef
+    evidence/readiness/database_engine_change/apm9999999-zzt-api.yaml: d5feb277fd5254331eccd9d947511b219edef63e9c0d8d98b7fcf12bd18c34eb
+    evidence/readiness/database_engine_change/apm9999999-zzt-facade-api.yaml: d5feb277fd5254331eccd9d947511b219edef63e9c0d8d98b7fcf12bd18c34eb
+    evidence/readiness/database_engine_change/apm9999999-zzt-ui.yaml: 5489651e008a71be860eeefb02ee8db971932b68efd58decb0cb16844e090ea4
     evidence/readiness/dependency_upgrade/apm9999999-zzt-api.yaml: 54a15b2e22cb9ed7f73e1ace2a7cfb1c1d91e409b452b187851f016e2337ac30
     evidence/readiness/dependency_upgrade/apm9999999-zzt-facade-api.yaml: 54a15b2e22cb9ed7f73e1ace2a7cfb1c1d91e409b452b187851f016e2337ac30
     evidence/readiness/dependency_upgrade/apm9999999-zzt-ui.yaml: 54a15b2e22cb9ed7f73e1ace2a7cfb1c1d91e409b452b187851f016e2337ac30
@@ -287,6 +287,13 @@ checks:
   data_store_assessment:
     status: not_started
   data_store_schema:
+    apm9999999-zzt-api:
+      status: not_started
+    apm9999999-zzt-facade-api:
+      status: not_started
+    apm9999999-zzt-ui:
+      status: not_needed
+  database_engine_change:
     apm9999999-zzt-api:
       status: not_started
     apm9999999-zzt-facade-api:
@@ -560,10 +567,3 @@ checks:
         status: not_started
       apm9999999-zzt-ui:
         status: not_started
-  database_engine_change:
-    apm9999999-zzt-api:
-      status: not_started
-    apm9999999-zzt-facade-api:
-      status: not_started
-    apm9999999-zzt-ui:
-      status: not_needed
