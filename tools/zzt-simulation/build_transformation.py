@@ -4,8 +4,8 @@ Runs build_planning.py first. Argument: output directory for the resulting data/
 
 Each task ends when schedule.py says it does. At the end of each day the finished tasks get `done` findings and their
 values, then the real extract, target-state and planner code runs. Specified but not built, so patched in here:
-the values in target_state (#189, `flows`, `audience`, `deployed_endpoint`),
-the extraction of a new setting (#214) and the azure network records. rules_patch.py has the planner rules.
+the values in target_state (#189, `flows`, `audience`, `deployed_endpoint`)
+and the extraction of a new setting (#214).
 """
 
 import datetime as dt
@@ -201,11 +201,6 @@ routes = json.loads((tla / "decisions/capability_disposition.json").read_text())
 ]["routes"]
 
 
-def azure_network(env):
-    nets = yaml.safe_load((tla / f"evidence/tasks/infrastructure_deployed/{env}.yaml").read_text())["networks"]
-    return {"name": vnet(env), "kind": "azure", **nets[vnet(env)]}
-
-
 def fill_target():
     t = yaml.safe_load(target_path.read_text())
     for c in t["capabilities"]:
@@ -214,12 +209,15 @@ def fill_target():
             c.pop("contract", None)
             c["mechanism"] = "central_apim"
     T.set_images(t["deployment"], T._load_images(tla))
+    info, networks = yaml.safe_load((tla / "tla_info.yaml").read_text()), T._load_deployed(tla)
     for env in t["environments"]:
         if env in clients:
             t["authorization"]["token_contract"]["by_environment"][env]["audience"] = clients[env]
         if env in deployed:
+            t["networks"][env] = T.azure_records(info, networks, env) + [
+                n for n in t["networks"][env] if n["kind"] != "azure"
+            ]
             t["flows"][env] = flows(t, env)
-            t["networks"][env] = [n for n in t["networks"][env] if n["kind"] != "azure"] + [azure_network(env)]
         for s in t["data_storage"]:
             if s["item"].endswith("." + env) and env in deployed:
                 s["deployed_endpoint"] = deployed[env]
