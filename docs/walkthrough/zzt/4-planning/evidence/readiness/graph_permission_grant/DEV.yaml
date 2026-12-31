@@ -2,3 +2,5 @@ status: not_started
 source: Entra ID
 observed_at: 2027-01-28
 basis: Synthetic. There is no calling identity, so it holds no Graph permission.
+fingerprints:
+  infrastructure.DEV: 87bd043e

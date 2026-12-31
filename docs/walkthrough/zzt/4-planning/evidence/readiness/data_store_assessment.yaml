@@ -2,3 +2,7 @@ status: not_started
 source: data/zzt/evidence/data-store-assessment.md
 observed_at: 2027-01-28
 basis: Synthetic. data/zzt/evidence/data-store-assessment.md does not exist.
+fingerprints:
+  infrastructure.DEV: 87bd043e
+  infrastructure.PROD: f79ef21c
+  infrastructure.UAT: a20fd467

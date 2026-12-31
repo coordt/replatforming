@@ -96,7 +96,8 @@ class Node(NodeKey):
         default_factory=dict,
         description=(
             "Map of slice name to hash for the slices of `target_state.yaml` the node reads, which come from the "
-            "task's `reads`. Tracks the current values until the node is complete, then freezes. Excludes the "
+            "task's `reads`. Tracks the current values until the node is complete; then they change only once "
+            "every check has been looked up against the new values. Excludes the "
             "fields sourced from the node's own task id."
         ),
         examples=[{"application.DEV.repo1": "71d4b8fa"}],

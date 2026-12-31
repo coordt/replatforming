@@ -2,3 +2,5 @@ status: done
 source: Platform team records and cluster/environment
 observed_at: 2027-02-04
 basis: Synthetic. The namespace zzt exists.
+fingerprints:
+  infrastructure.UAT: a20fd467

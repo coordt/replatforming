@@ -32,6 +32,8 @@ from rp_schema.decision_tool import _fields, _stamp
 from rp_schema.models import DecisionFile
 from rp_schema.models.decisions import DecisionItem
 
+from lookups import look_up_again, stamp
+
 API, FACADE, UI = (f"apm9999999-zzt-{r}" for r in ("api", "facade-api", "ui"))
 ENVS = ["DEV", "UAT", "PROD"]
 TODAY = {"DEV": "system", "UAT": "uat", "PROD": "prod"}
@@ -263,6 +265,9 @@ DONE = {
 MERGED = "The change is on the mirror's default branch and CI is green."
 
 
+found = []  # findings written since the last readiness()
+
+
 def finding(check, key, day, status="done", basis=None):
     path = tla / "evidence/readiness" / "/".join([check["id"], *filter(None, key[1:])])
     path = path.with_name(path.name + ".yaml")
@@ -275,6 +280,7 @@ def finding(check, key, day, status="done", basis=None):
         width=1000,
     )
     path.write_text(body.replace("DATE", str(date(day))))
+    found.append(path)
 
 
 BASIS = {
@@ -291,6 +297,8 @@ def complete(key, day):
 
 
 def readiness():
+    stamp(tmp, found)
+    found.clear()
     run("extract", "zzt")
 
 
@@ -301,6 +309,10 @@ opened = {}
 def plan(day, note=""):
     global number
     cmd("plan", "zzt")
+    if again := look_up_again(tmp, date(day)):
+        print(f"DAY {day} looked up again", again)
+        readiness()
+        cmd("plan", "zzt")
     new = []
     needs = any(n["status"] == "planned" and "ticket" not in n for n in load_nodes())
     for s in json.loads(cmd("tickets", "zzt")) if needs else []:

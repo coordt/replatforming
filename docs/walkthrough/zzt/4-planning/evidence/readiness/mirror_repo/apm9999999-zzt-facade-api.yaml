@@ -2,3 +2,7 @@ status: not_started
 source: GitHub
 observed_at: 2027-01-28
 basis: Synthetic. GitHub has no mirror of this repository.
+fingerprints:
+  application.DEV.apm9999999-zzt-facade-api: 7a1b9d5d
+  application.PROD.apm9999999-zzt-facade-api: c767f82e
+  application.UAT.apm9999999-zzt-facade-api: fefc00e0

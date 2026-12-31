@@ -122,7 +122,7 @@ for want, *check in [
     (31, "helm_values", "DEV", F),
     (31, "helm_values", "DEV", A),
     (25, "key_vault_secrets", "PROD"),
-    (19, "mirror_repo", A),
+    (21, "mirror_repo", A),  # looked up again when the config answer changed its inputs (#289)
     (20, "infrastructure_deployed", "DEV"),
     (20, "infrastructure_deployed", "UAT"),
     (21, "infrastructure_deployed", "PROD"),

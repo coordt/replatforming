@@ -344,11 +344,20 @@ It never deletes a node:
 - A node whose task trigger goes away,
   for example when the `capability_disposition.directory_lookup` item changes from `replace` to `retire`,
   is kept as `withdrawn`.
-- A node's fingerprints track the current ones until it is complete, then freeze.
+- A node's fingerprints track the current ones until it is complete.
   They exclude the fields sourced from the node's own task id, so completing a task does not make its own follow-up.
-  A `complete` node whose frozen fingerprints no longer match, or whose check regresses,
-  gets a follow-up node with the next `n`.
+- A `complete` node whose fingerprints no longer match has its checks looked up again.
+  It stays `complete` meanwhile, so what depends on it isn't held back,
+  at the risk that dependent work starts shortly before a check fails.
+  `rp-schema readiness` lists the checks, with the fingerprints to copy into each finding.
+  Once every check is `done` or `not_needed` against the current fingerprints, the node takes them.
+  A finding made before the change doesn't count.
+  A result with no finding (a `performer: extraction` check, or a `first_environment` default) always counts.
+- A `complete` node with a check that is no longer `done` or `not_needed` gets a follow-up node with the next `n`.
   The follow-up requires its predecessor, and dependents wait on the latest follow-up that is not `withdrawn`.
+  Until it is complete, a `done` made before the inputs changed doesn't count for it either,
+  and `rp-schema readiness` lists the check.
+  A made Decision whose items change gets its follow-up this way, with no lookup.
 
 ### When the planner runs
 

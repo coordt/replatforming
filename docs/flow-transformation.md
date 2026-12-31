@@ -99,7 +99,10 @@ When those slices change, the planner handles the node by its status
 
 - A node that is not complete takes the new fingerprints, and Ariad rewrites its ticket.
   A run already under way stops at its next input check.
-- A `complete` node gets a follow-up node, and the follow-up gets its own ticket.
+- A `complete` node stays `complete` and has its checks looked up again.
+  The readiness check agent looks up its own, and a person does the `performer: human` ones.
+  Still `done` or `not_needed`, the node takes the new fingerprints.
+  Anything else, it gets a follow-up node, and the follow-up gets its own ticket.
   A complete node whose check regresses gets one too.
 - A node whose transformation is no longer required becomes `withdrawn`.
 

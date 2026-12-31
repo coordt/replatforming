@@ -2,3 +2,5 @@ status: done
 source: Azure Key Vault and the infrastructure repository
 observed_at: 2027-02-08
 basis: Synthetic. Every secret in the target state has a value.
+fingerprints:
+  infrastructure.PROD: f79ef21c

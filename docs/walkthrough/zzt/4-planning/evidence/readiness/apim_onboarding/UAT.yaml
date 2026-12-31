@@ -2,3 +2,9 @@ status: not_started
 source: Central APIM
 observed_at: 2027-01-28
 basis: Synthetic. Central APIM publishes no ZZT API in this environment.
+fingerprints:
+  application.UAT.apm9999999-zzt-api: 13a569cb
+  application.UAT.apm9999999-zzt-facade-api: a39562d1
+  application.UAT.apm9999999-zzt-ui: 787ceb53
+  infrastructure.UAT: a20fd467
+  provisioned.UAT: 1c175027

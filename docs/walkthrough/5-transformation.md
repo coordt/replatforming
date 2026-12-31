@@ -146,6 +146,11 @@ Its [run summary](./zzt/5-transformation/evidence/config_management/apm9999999-z
 one.
 Both repositories are up to date by the end of Day 22.
 
+Each new finding copies the fingerprints that `rp-schema readiness` lists,
+which is how the planner knows it was made after the change.
+The mirrors of `zzt-api` and `zzt-facade-api` get the same lookup, and both still pass.
+So do `zzt-ui`'s database connectivity checks, as each environment's client ID arrives: they are still `not_needed`.
+
 ## Infrastructure and access
 
 While the code changes, the infrastructure and access tickets are worked through.

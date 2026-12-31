@@ -2,3 +2,7 @@ status: not_started
 source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so its logging is unchanged.
+fingerprints:
+  application.DEV.apm9999999-zzt-ui: 6c27ae42
+  application.PROD.apm9999999-zzt-ui: 840a05b3
+  application.UAT.apm9999999-zzt-ui: 787ceb53

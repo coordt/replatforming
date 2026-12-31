@@ -2,3 +2,9 @@ status: done
 source: Firewall request records and network configuration
 observed_at: 2027-02-19
 basis: Synthetic. Every flow in the target state is approved and in place.
+fingerprints:
+  application.PROD.apm9999999-zzt-api: 09bba32d
+  application.PROD.apm9999999-zzt-facade-api: 66b2086a
+  application.PROD.apm9999999-zzt-ui: 6f5d2545
+  infrastructure.PROD: f79ef21c
+  provisioned.PROD: d5efdc9d

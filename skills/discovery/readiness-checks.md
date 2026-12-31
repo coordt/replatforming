@@ -18,11 +18,14 @@ Never write a secret or configuration value into a finding; names are enough.
 1. Run `uv run --project tools/rp-schema rp-schema extract <tla>`, so the list starts from the current evidence.
 2. Run `uv run --project tools/rp-schema rp-schema readiness <tla>`.
    It prints the pending checks as JSON.
+   One marked `inputs_changed` belongs to finished work whose inputs changed:
+   look it up again against the current target state, even though it says `done`.
    On stderr it names what an open decision leaves out, and findings that answer no live check.
    It needs `target_state.yaml` and `decisions/`, so `rp-schema target-state <tla>` must have run before.
    Add `--all` only when asked to look for regressions: it lists completed checks too.
 3. For each entry with `performer: agent`, do its `lookup` against its `source`
    (see [Where to look](#where-to-look)) and write the file its `finding` names.
+   Copy the entry's `fingerprints`, when it has them, into the finding unchanged.
    Skip entries with `performer: human` or `performer: extraction`.
 4. Run `uv run --project tools/rp-schema rp-schema extract <tla>` again.
    Fix any finding it rejects; it writes nothing until all of them pass.

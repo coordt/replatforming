@@ -36,6 +36,7 @@ from .models.target_state import keyed_by_environment
 from .task_check import validate
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from pathlib import Path
 
     from pydantic.fields import FieldInfo
@@ -69,8 +70,14 @@ COMMON = {"target_platform", "environments", "environment_mapping", "regions"}  
 FIELDS = COMMON.union(*LAYERS.values())
 UNSETTLED = {"", "unknown", "pending_decision", "pending_task_result"}
 DONE = {"done", "not_needed"}
+FINDINGS = "evidence/readiness/"
 
 Key = tuple[str, str | None, str | None]  # (task id, environment, repository)
+
+
+def finding_path(check: str, key: Key) -> str:
+    """The evidence file for one check at the node's environment and repository."""
+    return FINDINGS + "/".join(x for x in (check, *key[1:]) if x) + ".yaml"
 
 
 class PlanError(Exception):
@@ -92,6 +99,11 @@ class TlaData(NamedTuple):
     target: TargetState
     readiness: Readiness
     decisions: dict[str, DecisionFile]  # by decision type id
+
+
+def in_first_of_several(env: str | None, envs: list[str] | None) -> bool:
+    """Is `env` the first of several environments, where a check's `first_environment` result applies?"""
+    return bool(envs) and len(envs) > 1 and env == envs[0]
 
 
 def fingerprint(record: dict, exclude_task: str | None = None) -> str:
@@ -390,6 +402,7 @@ class _Planner:
         self.target = data.target
         self.dump = data.target.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.readiness = data.readiness.checks
+        self.sources = data.readiness.meta.sources or {}
         self.checks: dict[str, list[ReadinessCheck]] = {}
         for c in catalogs.checks:
             self.checks.setdefault(c.task, []).append(c)
@@ -635,8 +648,8 @@ class _Planner:
 
     # --- status ---
 
-    def status(self, key: Key) -> tuple[str, str | None]:
-        """(status, ticket) by the first status rule that matches."""
+    def status(self, key: Key, outdated: Collection[str] = ()) -> tuple[str, str | None]:
+        """(status, ticket) by the first status rule that matches. A `done` of a check in `outdated` doesn't count."""
         if key[0] in self.dtypes:
             if self.decisions[key[0]][0] == "made":
                 return "complete", None
@@ -644,6 +657,10 @@ class _Planner:
             return ("waiting_on_inputs" if waiting else "planned"), None
         results = [self._result(c, key) for c in self.checks.get(key[0], [])]
         statuses = [r.model_dump(mode="json")["status"] if r else "unknown" for r in results]
+        statuses = [
+            "unknown" if s in DONE and c.id in outdated else s
+            for c, s in zip(self.checks.get(key[0], []), statuses, strict=True)
+        ]
         ticket = next((r.ticket for r in results if r and r.ticket and r.status == "requested"), None)
         if all(s in DONE for s in statuses):
             return "complete", ticket
@@ -651,12 +668,48 @@ class _Planner:
             return "waiting_on_inputs", ticket
         return "planned", ticket
 
+    def status_after(self, key: Key, chain: list[Node], prints: dict[str, str]) -> tuple[str, str | None]:
+        """`status`, given the node's `chain` in the previous plan.
+
+        For a follow-up, new or not yet complete, a `done` from before the inputs changed doesn't count.
+        """
+        status, ticket = self.status(key)
+        base = None  # the complete node the follow-up redoes
+        if chain and chain[-1].n and chain[-1].status != "complete":
+            base = chain[-2]
+        elif chain and chain[-1].status == "complete" and status != "complete":
+            base = chain[-1]
+        if base:
+            return self.status(key, {c.id for c in self.outdated(key, prints, base)})
+        return status, ticket
+
     def _result(self, check: ReadinessCheck, key: Key) -> CheckResult | None:
         value: Any = self.readiness.get(check.id)
         for dim in key[1:]:
             if dim is not None:
                 value = value.get(dim) if isinstance(value, dict) else None
         return value if isinstance(value, CheckResult) else None
+
+    def stale_checks(self, key: Key, prints: dict[str, str]) -> list[ReadinessCheck]:
+        """The node's checks to look up again: those whose finding wasn't made against `prints`.
+
+        A result the tool works out itself has no finding and is always current.
+        """
+        out = []
+        for c in self.checks.get(key[0], []):
+            derived = c.discovery.performer == "extraction" or bool(
+                c.first_environment
+                and in_first_of_several(key[1], self.envs)
+                and finding_path(c.id, key) not in self.sources
+            )
+            result = self._result(c, key)
+            if not derived and (result is None or (result.fingerprints or {}) != prints):
+                out.append(c)
+        return out
+
+    def outdated(self, key: Key, prints: dict[str, str], base: Node | None) -> list[ReadinessCheck]:
+        """`stale_checks`, if the inputs changed since `base`, the node's last complete one, took its fingerprints."""
+        return self.stale_checks(key, prints) if base and base.fingerprints != prints else []
 
     # --- slices ---
 
@@ -851,8 +904,8 @@ def plan(data: TlaData, catalogs: Catalogs, previous: PlanFile | None = None) ->
         if gone and last:  # not in p.nodes, so it came from `chains`
             drafts[*key, last.n] = _kept(last, gone, follow=gone != "withdrawn")
             continue
-        status, ticket = p.status(key)
         prints = p.fingerprints(key, last.fingerprints if last else {})
+        status, ticket = p.status_after(key, chain, prints)
         edges = [(b, None, kind, when) for b, kind, when in p.nodes[key]]
         fresh = {"status": status, "ticket": ticket, "fingerprints": prints, "edges": edges}
         if last is None:
@@ -861,9 +914,10 @@ def plan(data: TlaData, catalogs: Catalogs, previous: PlanFile | None = None) ->
         follow = [(key, last.n - 1, "follow_up", None)] if last.n else []
         if last.status != "complete":
             drafts[*key, last.n] = fresh | {"ticket": last.ticket or ticket, "edges": edges + follow}
-        elif last.fingerprints == prints and status == "complete":
-            drafts[*key, last.n] = _kept(last, "complete") | {"edges": edges + follow}
-        else:  # complete, but its inputs changed or a check regressed
+        elif status == "complete":  # changed inputs are taken only once every check has been looked up for them
+            taken = last.fingerprints if p.stale_checks(key, prints) else prints
+            drafts[*key, last.n] = _kept(last, "complete") | {"edges": edges + follow, "fingerprints": taken}
+        else:  # a check no longer passes
             drafts[*key, last.n] = _kept(last, "complete")
             drafts[*key, last.n + 1] = fresh | {
                 "ticket": None if ticket == last.ticket else ticket,  # a follow-up gets its own ticket

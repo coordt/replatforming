@@ -2,3 +2,7 @@ status: not_started
 source: The CKP cluster
 observed_at: 2027-01-28
 basis: Synthetic. The CKP cluster runs no ZZT workload in this environment.
+fingerprints:
+  application.PROD.apm9999999-zzt-facade-api: 4e1ca0f4
+  infrastructure.PROD: f79ef21c
+  provisioned.PROD: b894e29d

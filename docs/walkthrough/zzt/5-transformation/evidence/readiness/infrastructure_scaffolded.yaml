@@ -2,3 +2,7 @@ status: done
 source: GitHub
 observed_at: 2027-01-29
 basis: Synthetic. The repository has the configurations the target state needs, and its pipeline is green.
+fingerprints:
+  infrastructure.DEV: 87bd043e
+  infrastructure.PROD: f79ef21c
+  infrastructure.UAT: a20fd467

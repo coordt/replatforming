@@ -282,7 +282,9 @@ def readiness_cmd(tla: str, every: bool, root: Path) -> None:
     """Print the readiness checks of data/<tla> still to look up as JSON; write nothing (docs/data-readiness.md)."""
     try:
         catalogs = load_catalogs(root / "reference")
-        entries, notes = pending(load_tla(root / "data" / tla, catalogs), catalogs, every=every)
+        tla_dir = root / "data" / tla
+        committed = load_plan(tla_dir / "plan.yaml")
+        entries, notes = pending(load_tla(tla_dir, catalogs), catalogs, committed, every=every)
     except PlanError as e:
         raise click.ClickException(f"{tla}: {e}") from None
     for note in notes:

@@ -2,3 +2,5 @@ status: done
 source: Network configuration and firewall rules
 observed_at: 2027-02-08
 basis: Synthetic. The workload can reach Microsoft Graph and the sign-in service.
+fingerprints:
+  infrastructure.DEV: 87bd043e

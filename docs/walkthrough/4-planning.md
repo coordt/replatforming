@@ -18,8 +18,9 @@ The files that this stage added or changed are in [`zzt/4-planning/`](./zzt/4-pl
 
 ## What is already done?
 
-`rp-schema readiness zzt` lists every check that applies and isn't complete.
-ZZT has 148, counting each environment and repository separately.
+`rp-schema readiness zzt` lists every check that applies and isn't complete,
+and every finished one whose inputs have changed since it was looked up.
+ZZT has 149, counting each environment and repository separately.
 
 | Checks | Count | Who answers |
 | --- | --- | --- |
@@ -27,7 +28,15 @@ ZZT has 148, counting each environment and repository separately.
 | Looked up by hand | 35 | BSC engineer |
 | Derived from files already in the repository | 6 | Extraction, nobody looks |
 | Answered at intake and unchanged | 3 | Nobody |
+| Answered at intake, with inputs that have changed since | 1 | Readiness check agent |
 | Only the task's own ticket can answer | 24 | Nobody yet |
+
+The one with changed inputs is [`policy_exceptions`](./zzt/4-planning/evidence/readiness/policy_exceptions.yaml).
+At intake the environments weren't decided, and it reads the infrastructure decided for each.
+It is still `not_needed`.
+
+Each new finding copies the `fingerprints` that `rp-schema readiness` lists for it.
+They say which inputs the lookup was made against.
 
 The last row is the data moves, database connectivity, basic checks and verification.
 Before their tickets exist there is nothing to look up, so a missing finding counts as `not_started`.

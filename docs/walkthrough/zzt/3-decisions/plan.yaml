@@ -3976,10 +3976,6 @@ nodes:
     infrastructure.UAT: a20fd467
 - task_id: policy_exceptions
   status: complete
-  fingerprints:
-    infrastructure.DEV: 87bd043e
-    infrastructure.PROD: f79ef21c
-    infrastructure.UAT: a20fd467
 - task_id: probes_update
   repository: apm9999999-zzt-api
   status: waiting_on_inputs
