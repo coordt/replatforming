@@ -62,6 +62,15 @@ Examples:
 - configuration keys
 - runtime behavior
 
+The first investigation is the [repository inventory](../skills/investigation/inventory-repositories.md),
+because the documents may not name every repository the TLA has.
+It lists the organization's repositories whose name starts with `{apm_id}-{tla}-`,
+and asks the application team about any that don't follow the naming convention.
+The extraction agent adds every one it finds to `application_repos` in `tla_info.yaml`, without anybody's approval.
+Every other investigation reads those repositories, so it waits for this one.
+So does the `will_migrate` decision, which suggests `true` for a repository the SDD or CMDB record names,
+and `false` for one only the listing found.
+
 Inventory investigations write their findings into `data/<tla>/evidence`, like any other evidence.
 Each finding records the observed behavior with its citation, where it applies, the evidence gaps, and its limits.
 An investigation records what it observed and never chooses a replacement policy; that is for decisions.

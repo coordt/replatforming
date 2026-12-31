@@ -29,6 +29,10 @@ deployed_networks: ...
 ```
 
 This data comes from static documents and describes the TLA and the work scope.
+`application_repos` is the exception: it holds the repositories the documents name,
+and then every other one that the [repository inventory](../skills/investigation/inventory-repositories.md) finds
+(`evidence/inventory-repositories.md`, listed in `meta.sources`).
+The infrastructure and isolation zone repositories are not application repositories.
 
 Both repository conventions write `{apm_id}` as is and `{tla}` lowercased,
 so `apm0000001` and `TST` give `apm0000001-tst-infrastructure` and `apm0000001-tst-isolation-zone`.

@@ -63,6 +63,68 @@ POSTGRES = {
 }
 
 
+# --- will_migrate ---
+
+
+LISTING = "evidence/inventory-repositories.md"
+NAMED = {"will_migrate": True, "mirror_repo_url": "create"}
+LISTED_ONLY = {"will_migrate": False, "reason": "Not in the SDD. Only the organization's repository listing found it."}
+
+
+def with_evidence(root, **documents):
+    """Make tla_info.yaml's sources the listing (which names every repository) and these documents (None: missing)."""
+    tla = root / "data" / "tst"
+    (tla / "evidence").mkdir()
+    files = {LISTING: "## repo1\n\n## repo2\n"} | {f"evidence/{n}.md": text for n, text in documents.items()}
+    for rel, text in files.items():
+        if isinstance(text, bytes):
+            (tla / rel).write_bytes(text)
+        elif text is not None:
+            (tla / rel).write_text(text)
+    info = yaml.safe_load((tla / "tla_info.yaml").read_text())
+    info["meta"]["sources"] = dict.fromkeys(files, "0" * 64)
+    (tla / "tla_info.yaml").write_text(yaml.safe_dump(info))
+
+
+class TestSuggestedMigration:
+    def test_a_repository_the_documents_name_migrates_and_one_only_the_listing_found_does_not(self, tmp_path):
+        root = tla_repo(tmp_path)
+        with_evidence(root, sdd="GitHub Repo: <https://x/REPO1/>", cmdb="nothing here")
+        run(root)
+
+        assert suggestions(root, "will_migrate") == {"will_migrate.repo1": NAMED, "will_migrate.repo2": LISTED_ONLY}
+        assert inputs(root, "will_migrate")["will_migrate.repo2"] == [
+            "evidence/cmdb.md",
+            "evidence/sdd.md",
+            "tla_info.application_repos.repo2",
+        ]
+
+    def test_the_cmdb_record_counts_and_a_longer_name_does_not(self, tmp_path):
+        root = tla_repo(tmp_path)
+        with_evidence(root, sdd="https://x/repo1-client", cmdb="The service is in repo2.")
+        run(root)
+
+        assert suggestions(root, "will_migrate") == {"will_migrate.repo1": LISTED_ONLY, "will_migrate.repo2": NAMED}
+
+    @pytest.mark.parametrize("cmdb", [param(None, id="missing"), param(b"\xff\xfe\x00", id="not-utf8")])
+    def test_an_unreadable_document_leaves_an_unnamed_repository_unanswered(self, tmp_path, cmdb):
+        root = tla_repo(tmp_path)
+        with_evidence(root, sdd="repo1", cmdb=cmdb)
+        run(root)
+
+        assert suggestions(root, "will_migrate") == {
+            "will_migrate.repo1": NAMED,
+            "will_migrate.repo2": {"mirror_repo_url": "create"},
+        }
+
+    def test_the_listing_alone_answers_nothing(self, tmp_path):
+        root = tla_repo(tmp_path)
+        with_evidence(root)
+        run(root)
+
+        assert suggestions(root, "will_migrate")["will_migrate.repo1"] == {"mirror_repo_url": "create"}
+
+
 # --- target_platform ---
 
 
@@ -157,10 +219,8 @@ STATUS_ANSWERS = answers(
         "will_migrate.repo1": accepted(
             {"will_migrate": True, "mirror_repo_url": "https://x/m"}, {"mirror_repo_url": "https://x/m"}
         ),  # its suggestion is now `create`: stale
-        "will_migrate.repo2": accepted({"will_migrate": False, "reason": "kept"}, {"mirror_repo_url": "create"}),
-        "will_migrate.gone": accepted(
-            {"will_migrate": True, "mirror_repo_url": "create"}, {"mirror_repo_url": "create"}
-        ),
+        "will_migrate.repo2": accepted({"will_migrate": False, "reason": "kept"}, NAMED),
+        "will_migrate.gone": accepted(NAMED),
     }
 )
 
@@ -183,8 +243,8 @@ class TestSuggestedItems:
         run(root)
 
         assert suggestions(root, "will_migrate") == {
-            "will_migrate.repo1": {"mirror_repo_url": "create"},
-            "will_migrate.repo2": {"mirror_repo_url": "create"},
+            "will_migrate.repo1": {"will_migrate": True, "mirror_repo_url": "create"},
+            "will_migrate.repo2": {"will_migrate": True, "mirror_repo_url": "create"},
         }
         assert suggestions(root, "target_platform") == {
             "target_platform.TST": {
@@ -226,7 +286,7 @@ class TestSuggestionReasons:
 
     def test_every_suggestion_names_the_inputs_behind_it(self, tmp_path):
         """Item IDs it waits on, and the current_state and tla_info fields it reads."""
-        accepted_repo1 = accepted({"will_migrate": True, "mirror_repo_url": "create"}, {"mirror_repo_url": "create"})
+        accepted_repo1 = accepted(NAMED)
         root = tla_repo(tmp_path, **DECIDED | {"will_migrate": answers(**{"will_migrate.repo1": accepted_repo1})})
         with_current(root, repositories=repos(repo1={"config_items": [config_item("port")]}))
         run(root)

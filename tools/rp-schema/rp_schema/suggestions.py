@@ -44,7 +44,9 @@ class Ctx:
         dtypes: dict[str, dict],
         reference: Path,
         target: TargetState,
+        tla_dir: Path,
     ) -> None:
+        self.tla_dir = tla_dir
         self.tla = info.tla
         self.info = info.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.current = current.model_dump(mode="json", by_alias=True, exclude_none=True)
@@ -93,6 +95,13 @@ class Ctx:
         """current_state repositories that migrate."""
         repos = self.current.get("repositories") or {}
         return {r: v for r, v in repos.items() if self.migrating(r) and isinstance(v, dict)}
+
+    def evidence(self, rel: str) -> str | None:
+        """An evidence file's text by its path in the TLA's directory, None when missing or unreadable."""
+        try:
+            return (self.tla_dir / rel).read_text(encoding="utf-8")
+        except OSError, UnicodeDecodeError:
+            return None
 
     def file(self, name: str) -> Any:
         """A reference file as parsed YAML, `{}` when missing or unreadable."""
@@ -564,8 +573,32 @@ def _integrations(ctx: Ctx, bound: Bound) -> dict:
     return {"disposition": "keep", "destinations": {t: current[c] for t, c in mapping.items() if c in current}}
 
 
+REPOSITORY_LISTING = "evidence/inventory-repositories.md"
+
+
+def _will_migrate(ctx: Ctx, bound: Bound) -> dict:
+    """Suggest true for a repository the documents name, false for one only the listing found.
+
+    The documents (SDD, CMDB record) are tla_info's sources other than the listing. Until the listing is a source,
+    every repository came from them. An unreadable document might name the repository, so it leaves no answer.
+    """
+    create = {"mirror_repo_url": "create"}
+    sources = ctx.info["meta"].get("sources") or {}
+    if REPOSITORY_LISTING not in sources:
+        return {"will_migrate": True} | create
+    documents = sorted(s for s in sources if s != REPOSITORY_LISTING)
+    texts = [ctx.evidence(d) for d in documents]
+    name = re.compile(rf"(?<![\w-]){re.escape(bound['repository'])}(?![\w-])", re.IGNORECASE)
+    if any(name.search(t) for t in texts if t):
+        return {"will_migrate": True} | create | inputs(*documents)
+    if not texts or None in texts:
+        return create | inputs(*documents)
+    reason = "Not in the SDD. Only the organization's repository listing found it."
+    return {"will_migrate": False, "reason": reason} | inputs(*documents)
+
+
 HOOKS: dict[str, Hook] = {
-    "will_migrate": Hook(lambda _c, _b: {"mirror_repo_url": "create"}),
+    "will_migrate": Hook(_will_migrate),
     "target_platform": Hook(_target_platform),
     "business_unit": Hook(_business_unit),
     "ckp_cluster": Hook(_ckp_cluster),

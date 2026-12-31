@@ -77,7 +77,7 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
             else DecisionFile(meta={"schema_version": SCHEMA_VERSION}, suggestions={}, answers={})
         )
     images, deployed = _load_images(tla), _load_deployed(tla)
-    oscillating, target = _cascade(info, current, readiness, decisions, catalogs, reference, images, deployed)
+    oscillating, target = _cascade(info, current, readiness, decisions, catalogs, reference, tla, images, deployed)
     out = {tla / "target_state.yaml": dump(target)}
     out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
     without_oscillating = _without_answers(decisions, oscillating)  # plan.yaml agrees with target_state.yaml
@@ -153,6 +153,7 @@ def _cascade(
     decisions: dict[str, DecisionFile],
     catalogs: Catalogs,
     reference: Path,
+    tla: Path,
     images: dict[str, str],
     deployed: dict[str, dict[str, dict]],
 ) -> tuple[list[str], TargetState]:
@@ -163,7 +164,7 @@ def _cascade(
     """
 
     def round_of(target: TargetState) -> dict[str, dict[str, dict]]:
-        return suggest(Ctx(info, current, decisions, catalogs.decision_types, reference, target))
+        return suggest(Ctx(info, current, decisions, catalogs.decision_types, reference, target, tla))
 
     report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
 
