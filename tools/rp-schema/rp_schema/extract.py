@@ -30,7 +30,7 @@ from .models import SCHEMA_VERSION, TASK_RESULTS
 from .models.catalogs import ReadinessCatalog, TaskCatalog
 from .models.current_state import Capability
 from .models.readiness import Readiness, ReadinessFinding
-from .planner import PlanError, _scope_dims, load_model, read_yaml
+from .planner import FINDINGS, PlanError, _scope_dims, load_model, read_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -42,7 +42,6 @@ type YamlValue = str | int | float | bool | list[YamlValue] | dict[str, YamlValu
 
 CAPABILITY = re.compile(r"evidence/capability-([a-z0-9-]+)\.md")
 TASK = re.compile(r"evidence/tasks/([^/]+)/([^/]+)\.yaml")
-FINDINGS = "evidence/readiness/"
 YAML_BLOCK = re.compile(r"```ya?ml\n(.*?)```", re.DOTALL)
 SECTION = re.compile(r"^## +(.+?) *$", re.MULTILINE)
 SKILL_HINT = "it is not a deterministic evidence path; the extraction skill handles it"

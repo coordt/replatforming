@@ -220,9 +220,23 @@ and which the planner carries through every regeneration.
 
 **The plan never forgets.**
 Regenerating it merges by node key and never deletes a node.
-A node's fingerprints track the current values until the node is complete, then freeze.
-A complete node gets a follow-up node with the next `n`, which requires its predecessor,
-when either of two things happens: its frozen fingerprints stop matching, or one of its check results regresses.
+A node's fingerprints track the current values until the node is complete.
+When a complete node's fingerprints stop matching, its checks are looked up again.
+The node stays `complete` until a new lookup says otherwise, so what depends on it isn't held back,
+at the risk that dependent work starts shortly before a check fails.
+Each finding stores the fingerprints it was made against, which is how the planner tells a new lookup from an old one;
+`observed_at` can't, because it holds only a date.
+
+- Every check `done` or `not_needed` against the current fingerprints: the node takes them, and there is no follow-up.
+- A check neither `done` nor `not_needed`: the node gets a follow-up node with the next `n`,
+  which requires its predecessor.
+  A regression of a check whose inputs didn't change does the same.
+- Otherwise, a finding being older than the change or having no fingerprints, the node stays as recorded,
+  so the lookup is still listed.
+
+A result the tool works out itself (a `performer: extraction` check, or a `first_environment` default) has no finding
+and always counts as current.
+A decision node has no checks: a made Decision whose items change still gets its follow-up.
 Dependents wait on the latest follow-up that isn't `withdrawn`.
 Node and ticket fingerprints both exclude the fields sourced from the node's own task id,
 so completing `entra_onboarding(UAT)` doesn't create a follow-up of its own.

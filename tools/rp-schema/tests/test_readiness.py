@@ -151,6 +151,14 @@ class TestFindings:
 
         assert checks(root)["infrastructure_repo"] == fields
 
+    def test_a_finding_keeps_its_fingerprints(self, root: Path):
+        """The planner compares them, so they reach readiness.yaml."""
+        fields = {"status": "done", "fingerprints": {"infrastructure.DEV": "3112313f"}}
+        put(root, "evidence/readiness/infrastructure_repo.yaml", finding(**fields))
+        run(root)
+
+        assert checks(root)["infrastructure_repo"] == fields
+
     def test_a_changed_or_deleted_finding_updates_the_result(self, root: Path):
         """readiness.yaml follows the findings on disk."""
         rel = "evidence/readiness/policy_exceptions.yaml"
@@ -226,6 +234,10 @@ class TestFindings:
             param("policy_exceptions.yaml", finding(status=None), "not a readiness finding", id="null-status"),
             param("policy_exceptions.yaml", "status: done\n", "not a readiness finding", id="no-basis"),
             param("policy_exceptions.yaml", finding(basis=""), "not a readiness finding", id="empty-basis"),
+            param("policy_exceptions.yaml", finding(fingerprints="3112313f"), "fingerprints", id="scalar-prints"),
+            param("policy_exceptions.yaml", finding(fingerprints=["a"]), "fingerprints", id="list-prints"),
+            param("policy_exceptions.yaml", finding(fingerprints=None), "fingerprints", id="null-prints"),
+            param("policy_exceptions.yaml", finding(fingerprints={"a": 5}), "fingerprints", id="number-print"),
             param("nope.yaml", finding(), "no readiness check 'nope'", id="unknown-check"),
             param("policy_exceptions/DEV.yaml", finding(), "scope tla", id="too-deep-for-scope"),
             param("argocd_onboarding.yaml", finding(), "scope environment", id="too-shallow-for-scope"),
@@ -352,6 +364,84 @@ class TestMissingFindings:
         run(root)
 
         assert checks(root)["app_verified_ckp"]["DEV"] == {"repo1": {"status": "requested"}}
+
+
+@pytest.fixture
+def looked_up(tmp_path: Path) -> Path:
+    """A repo whose committed plan has `t` complete, looked up before `regions` changed."""
+    write_reference(tmp_path, {"t": {"scope": "tla", "executor": SKILL, "reads": ["infrastructure"]}})
+    put(tmp_path, "target_state.yaml", yaml.safe_dump(TARGET))
+    record(tmp_path, {"status": "done"})
+    record(tmp_path, {"status": "done", "fingerprints": listed(tmp_path, "--all")["fingerprints"]})
+    assert CliRunner().invoke(cli, ["plan", "TST", "--root", str(tmp_path)]).exit_code == 0
+    put(tmp_path, "target_state.yaml", yaml.safe_dump(TARGET | {"regions": ["eastus"]}))
+    return tmp_path
+
+
+def record(root: Path, result: dict) -> None:
+    """readiness.yaml with `result` for chk_t."""
+    put(root, "readiness.yaml", yaml.safe_dump({"meta": META, "checks": {"chk_t": result}}))
+
+
+def listed(root: Path, *args: str) -> dict | None:
+    """The entry for chk_t, when it is listed."""
+    result = readiness(root, *args)
+    assert result.exit_code == 0, result.output
+    return next(iter(json.loads(result.stdout)), None)
+
+
+def regenerate(root: Path) -> dict:
+    """plan.yaml after `rp-schema plan TST`."""
+    assert CliRunner().invoke(cli, ["plan", "TST", "--root", str(root)]).exit_code == 0
+    return load(root, "plan.yaml")
+
+
+class TestNewLookups:
+    @pytest.mark.parametrize("regenerated", [False, True])
+    def test_a_done_check_whose_inputs_changed_is_listed_until_looked_up_again(self, looked_up: Path, regenerated):
+        """The entry's fingerprints are the ones to copy: with them the plan takes them and adds no node."""
+        was = load(looked_up, "plan.yaml")["nodes"][0]["fingerprints"]
+        if regenerated:
+            regenerate(looked_up)
+
+        entry = listed(looked_up)
+
+        assert (entry["status"], entry["inputs_changed"]) == ("done", True)
+        assert entry["fingerprints"] != was
+
+        record(looked_up, {"status": "done", "fingerprints": entry["fingerprints"]})
+        assert listed(looked_up) is None
+        nodes = regenerate(looked_up)["nodes"]
+        assert [(n["status"], n["fingerprints"]) for n in nodes] == [("complete", entry["fingerprints"])]
+        assert listed(looked_up) is None
+
+    def test_a_finding_with_no_fingerprints_is_reported(self, looked_up: Path):
+        """It can't be told from one made before the change."""
+        record(looked_up, {"status": "done"})
+
+        result = readiness(looked_up)
+
+        assert result.exit_code == 0, result.output
+        assert "evidence/readiness/chk_t.yaml: has no fingerprints" in result.stderr
+
+    def test_no_new_lookup_means_no_report(self, looked_up: Path):
+        """Unchanged inputs ask nothing of a finding, with fingerprints or without."""
+        put(looked_up, "target_state.yaml", yaml.safe_dump(TARGET))
+        record(looked_up, {"status": "done"})
+
+        result = readiness(looked_up)
+
+        assert (json.loads(result.stdout), result.stderr) == ([], "")
+
+    @pytest.mark.parametrize("text", ["a: [", "5", "meta: {schema_version: 1}\nnodes: 5"])
+    def test_a_malformed_plan_is_a_clear_error(self, looked_up: Path, text: str):
+        """plan.yaml says which nodes are complete."""
+        put(looked_up, "plan.yaml", text)
+
+        result = readiness(looked_up)
+
+        assert result.exit_code == 1
+        assert "plan.yaml" in result.output
 
 
 class TestPending:

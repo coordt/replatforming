@@ -78,15 +78,18 @@ def proposed(item):
     return {"meta": META, "suggestions": {item: {}}, "answers": {}}
 
 
-def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, previous=None, **target):
+def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, previous=None, check_fields=None, **target):
     """Plan `tasks` (one check each, `chk_<task>`) over TARGET with `target` overridden, merged into `previous`."""
     checks = [
         ReadinessCheck(
-            id=f"chk_{tid}",
-            question="?",
-            scope=t["scope"],
-            discovery={"performer": "agent", "source": "s", "lookup": "l"},
-            task=tid,
+            **{
+                "id": f"chk_{tid}",
+                "question": "?",
+                "scope": t["scope"],
+                "discovery": {"performer": "agent", "source": "s", "lookup": "l"},
+                "task": tid,
+            }
+            | (check_fields or {})
         )
         for tid, t in tasks.items()
     ]
@@ -266,6 +269,11 @@ def with_ticket(p, name, url):
 
 READER = {"t": task(scope="environment", reads=["application"]), "d": task(scope="environment", requires=["t"])}
 T_DONE = {"chk_t": {"DEV": {"status": "done"}, "UAT": {"status": "done"}}}
+
+
+def looked_up(fingerprints, status="done"):
+    """T_DONE after t(DEV)'s check was looked up against `fingerprints`."""
+    return {"chk_t": {"DEV": {"status": status, "fingerprints": fingerprints}, "UAT": {"status": "done"}}}
 
 
 # --- decided answers against the catalog schema (#154) ---
@@ -1326,18 +1334,64 @@ class TestRegeneration:
         with pytest.raises(PlanError, match=r"^a requires b, which is withdrawn$"):
             run(tasks, dtypes=["x", "y"], decisions={"x": proposed("x.tla"), "y": decided()}, previous=before)
 
-    def test_changed_input_of_a_complete_node_creates_a_follow_up(self):
-        """t(DEV) froze its fingerprints; a change to its slice adds t(DEV)#1, and d(DEV) moves to it."""
+    @pytest.mark.parametrize("status", ["done", "not_needed"])
+    def test_a_new_lookup_that_still_passes_moves_the_fingerprints(self, status):
+        """A finding with the current fingerprints keeps t(DEV) complete, with them and no follow-up."""
         before = run(READER, results=T_DONE)
+        current = node(run(READER, results=T_DONE, regions=["eastus"]), "t(DEV)").fingerprints
 
-        assert set(node(before, "t(DEV)").fingerprints) == {"application.DEV.repo1"}
+        after = run(READER, results=looked_up(current, status), regions=["eastus"], previous=before)
 
-        after = run(READER, results=T_DONE, regions=["eastus"], previous=before)
+        assert set(current) == {"application.DEV.repo1"}
+        assert node(after, "t(DEV)").fingerprints == current
+        assert names(after) == names(before)
+
+    @pytest.mark.parametrize("old", [param(True, id="old-fingerprints"), param(False, id="none")])
+    def test_a_finding_made_before_the_change_is_no_new_lookup(self, old):
+        """t(DEV) stays complete and keeps the fingerprints it was looked up for, so it stays listed."""
+        was = node(run(READER, results=T_DONE), "t(DEV)").fingerprints
+        results = looked_up(was) if old else T_DONE
+        before = run(READER, results=results)
+
+        after = run(READER, results=results, regions=["eastus"], previous=before)
+
+        assert node(after, "t(DEV)").status == "complete"
+        assert node(after, "t(DEV)").fingerprints == was
+        assert names(after) == names(before)
+
+    def test_a_new_lookup_that_fails_creates_a_follow_up(self):
+        """A check that no longer passes adds t(DEV)#1, which has no ticket yet, and d(DEV) moves to it."""
+        before = with_ticket(run(READER, results=T_DONE), "t(DEV)", "https://example.com/1")
+        current = node(run(READER, results=T_DONE, regions=["eastus"]), "t(DEV)").fingerprints
+        results = looked_up(current, "not_started")
+
+        after = run(READER, results=results, regions=["eastus"], previous=before)
+
         assert edges(after, "t(DEV)#1") == {("t(DEV)", "follow_up", None)}
         assert edges(after, "d(DEV)") == {("t(DEV)#1", "requires", None)}
+        assert (node(after, "t(DEV)#1").status, node(after, "t(DEV)#1").ticket) == ("planned", None)
         assert node(after, "t(DEV)").fingerprints == node(before, "t(DEV)").fingerprints  # frozen
-        assert node(after, "t(DEV)#1").fingerprints != node(before, "t(DEV)").fingerprints
-        assert dump(run(READER, results=T_DONE, regions=["eastus"], previous=after)) == dump(after)
+        assert node(after, "t(DEV)#1").fingerprints == current
+        assert dump(run(READER, results=results, regions=["eastus"], previous=after)) == dump(after)
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            param({"discovery": {"performer": "extraction", "source": "s", "lookup": "l"}}, id="extraction"),
+            param({"first_environment": "not_needed"}, id="first-environment"),
+        ],
+    )
+    def test_a_result_the_tool_works_out_is_always_current(self, fields):
+        """There is no finding to carry fingerprints."""
+        tasks = {"t": task(scope="environment", reads=["infrastructure"])}
+        status = fields.get("first_environment", "done")
+        results = {"chk_t": {"DEV": {"status": status}, "UAT": {"status": "done"}}}
+        before = run(tasks, results=results, check_fields=fields)
+
+        after = run(tasks, results=results, check_fields=fields, regions=["eastus"], previous=before)
+
+        assert node(after, "t(DEV)").fingerprints != node(before, "t(DEV)").fingerprints
+        assert names(after) == names(before)
 
     def test_slices_that_cant_be_listed_yet_create_no_follow_up(self):
         """repo1's will_migrate going back to pending hides t's slices: no mismatch, so no follow-up, then or after."""
@@ -1633,13 +1687,13 @@ class TestSlices:
         assert {"infrastructure_scaffold", "isolation_zone(DEV)", "policy_exceptions"} <= statuses.keys()
         assert set(statuses.values()) == {"planned"}, statuses
 
-    def test_recording_an_endpoint_creates_no_follow_up_upstream(self):
+    def test_recording_an_endpoint_changes_nothing_upstream_tasks_read(self):
         """The endpoint is a result of the infrastructure, so recording it changes nothing those tasks read."""
         complete, upstream = catalog_plan("done", PENDING_STORES)
 
-        recorded, _ = catalog_plan("done", [store("DEV", ENDPOINT), store("UAT", ENDPOINT)], complete)
-
-        assert not [str(n) for n in recorded.nodes if n.n and n.task_id in upstream]
+        was = {n.key: n.fingerprints for n in complete.nodes if n.task_id in upstream}
+        fresh, _ = catalog_plan("done", [store("DEV", ENDPOINT), store("UAT", ENDPOINT)])
+        assert {n.key: n.fingerprints for n in fresh.nodes if n.task_id in upstream} == was
 
     def test_pending_endpoint_holds_back_provisioned_readers_of_its_environment_only(self):
         """DEV's pending endpoint says nothing about UAT, and nothing to a reader of another layer."""
@@ -1757,15 +1811,16 @@ class TestSlices:
         assert {name: node(p, name).status for name in statuses} == statuses
 
     @pytest.mark.parametrize("value", VALUES)
-    def test_recording_a_provisioned_value_follows_up_only_its_readers(self, value):
+    def test_recording_a_provisioned_value_sends_only_its_readers_to_look_up_again(self, value):
         """Completed work that doesn't use the value is left alone."""
         complete = real_plan(value, "done")
         recorded = real_plan(value, "done", recorded=True, previous=complete)
         tasks = load_catalogs(REFERENCE).tasks.tasks
-        followed = {n.task_id for n in recorded.nodes if n.n}
+        current = {n.key: n.fingerprints for n in real_plan(value, "done", recorded=True).nodes}
+        stale = {n.task_id for n in recorded.nodes if n.fingerprints != current[n.key]}
 
-        assert followed
-        assert all("provisioned" in tasks[t].reads for t in followed), followed
+        assert stale
+        assert all("provisioned" in tasks[t].reads for t in stale), stale
 
     def test_no_repository_task_reads_the_provisioned_layer(self):
         """It would then wait for every environment."""

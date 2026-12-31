@@ -69,8 +69,14 @@ COMMON = {"target_platform", "environments", "environment_mapping", "regions"}  
 FIELDS = COMMON.union(*LAYERS.values())
 UNSETTLED = {"", "unknown", "pending_decision", "pending_task_result"}
 DONE = {"done", "not_needed"}
+FINDINGS = "evidence/readiness/"
 
 Key = tuple[str, str | None, str | None]  # (task id, environment, repository)
+
+
+def finding_path(check: str, key: Key) -> str:
+    """The evidence file for one check at the node's environment and repository."""
+    return FINDINGS + "/".join(x for x in (check, *key[1:]) if x) + ".yaml"
 
 
 class PlanError(Exception):
@@ -390,6 +396,7 @@ class _Planner:
         self.target = data.target
         self.dump = data.target.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.readiness = data.readiness.checks
+        self.sources = data.readiness.meta.sources or {}
         self.checks: dict[str, list[ReadinessCheck]] = {}
         for c in catalogs.checks:
             self.checks.setdefault(c.task, []).append(c)
@@ -658,6 +665,25 @@ class _Planner:
                 value = value.get(dim) if isinstance(value, dict) else None
         return value if isinstance(value, CheckResult) else None
 
+    def stale_checks(self, key: Key, prints: dict[str, str]) -> list[ReadinessCheck]:
+        """The node's checks to look up again: those whose finding wasn't made against `prints`.
+
+        A result the tool works out itself has no finding and is always current.
+        """
+        out = []
+        for c in self.checks.get(key[0], []):
+            derived = c.discovery.performer == "extraction" or bool(
+                c.first_environment
+                and self.envs
+                and len(self.envs) > 1
+                and key[1] == self.envs[0]
+                and finding_path(c.id, key) not in self.sources
+            )
+            result = self._result(c, key)
+            if not derived and (result is None or (result.fingerprints or {}) != prints):
+                out.append(c)
+        return out
+
     # --- slices ---
 
     def slices(self, key: Key) -> dict[str, dict] | None:
@@ -861,9 +887,10 @@ def plan(data: TlaData, catalogs: Catalogs, previous: PlanFile | None = None) ->
         follow = [(key, last.n - 1, "follow_up", None)] if last.n else []
         if last.status != "complete":
             drafts[*key, last.n] = fresh | {"ticket": last.ticket or ticket, "edges": edges + follow}
-        elif last.fingerprints == prints and status == "complete":
-            drafts[*key, last.n] = _kept(last, "complete") | {"edges": edges + follow}
-        else:  # complete, but its inputs changed or a check regressed
+        elif status == "complete":  # changed inputs are taken only once every check has been looked up for them
+            taken = last.fingerprints if p.stale_checks(key, prints) else prints
+            drafts[*key, last.n] = _kept(last, "complete") | {"edges": edges + follow, "fingerprints": taken}
+        else:  # a check no longer passes
             drafts[*key, last.n] = _kept(last, "complete")
             drafts[*key, last.n + 1] = fresh | {
                 "ticket": None if ticket == last.ticket else ticket,  # a follow-up gets its own ticket

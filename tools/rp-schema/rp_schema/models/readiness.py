@@ -34,6 +34,14 @@ class CheckResult(Model):
         description="URL of the request tracking the work. Expected when status is `requested`.",
         examples=["https://github.com/example/replatforming/issues/41"],
     )
+    fingerprints: Opt[dict[str, str]] = Field(
+        default=None,
+        description=(
+            "Slice name to fingerprint: the inputs the check was looked up against, copied from what "
+            "`rp-schema readiness` prints. Absent when the check's task reads no slice, and on a derived result."
+        ),
+        examples=[{"application.DEV.repo1": "3112313f"}],
+    )
 
 
 class ReadinessFinding(CheckResult):

@@ -306,7 +306,8 @@ that lets the required task legitimately have no node, so a repository that cons
 _Avoid_: Guard, filter
 
 **Follow-up**: The node with the next ordinal that the planner adds
-when a `complete` node's frozen fingerprints no longer match, or its readiness check regresses.
+when a readiness check of a `complete` node is no longer `done` or `not_needed`,
+including on the new lookup that changed fingerprints call for.
 It requires its predecessor, and dependents wait on the latest follow-up that is not `withdrawn`.
 _Avoid_: Rework, reopen
 

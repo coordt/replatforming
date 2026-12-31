@@ -81,15 +81,23 @@ basis: Application zzt-api-dev exists in namespace zzt-dev and is synced.
 - **status:** Whether the task's work is needed and how far it has got. The evidence files say why a result is `unknown` or `not_needed`. One of `not_needed`, `not_started`, `requested`, `done`. May be `unknown`.
 - **detail:** Check-specific fields defined by the catalog entry in `reference/readiness-checks.yaml`. Optional.
 - **ticket:** URL of the request tracking the work. Expected when status is `requested`. Optional.
+- **fingerprints:** Slice name to fingerprint: the inputs the check was looked up against, copied from what `rp-schema readiness` prints. Absent when the check's task reads no slice, and on a derived result. Optional.
 - **source:** The system or document that was looked at.
 - **observed_at:** The day of the observation.
 - **basis:** What was looked at and what it showed, so a reader can repeat the lookup. When sources disagree, it cites each side and `status` is `unknown`.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
-Extraction copies `status`, `detail` and `ticket` into the [`CheckResult`](#checkresult).
+Extraction copies `status`, `detail`, `ticket` and `fingerprints` into the [`CheckResult`](#checkresult).
 
 A later finding replaces the file, and Git keeps the earlier one.
+
+`rp-schema readiness <tla>` lists the checks to look up.
+They are those not `done` or `not_needed`, and those of a `complete` node whose inputs have changed since,
+marked `inputs_changed` ([The plan never forgets](flow-planning.md#the-plan-never-forgets)).
+Copy an entry's `fingerprints` into its finding.
+Where a new lookup is needed, a finding without them doesn't count, and `rp-schema readiness` says so.
+Malformed ones fail `rp-schema extract`.
 
 Who writes a finding depends on the check's `performer`:
 
@@ -353,6 +361,7 @@ checks:
 - **status:** Whether the task's work is needed and how far it has got. The evidence files say why a result is `unknown` or `not_needed`. One of `not_needed`, `not_started`, `requested`, `done`. May be `unknown`.
 - **detail:** Check-specific fields defined by the catalog entry in `reference/readiness-checks.yaml`. Optional.
 - **ticket:** URL of the request tracking the work. Expected when status is `requested`. Optional.
+- **fingerprints:** Slice name to fingerprint: the inputs the check was looked up against, copied from what `rp-schema readiness` prints. Absent when the check's task reads no slice, and on a derived result. Optional.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -377,6 +386,7 @@ While a task's node exists, its checks set its status:
 
 When a task has several checks, its node is complete only when all of them are `done` or `not_needed`.
 A complete node whose check later regresses gets a follow-up node.
+A complete node whose inputs change stays complete while its checks are looked up again.
 See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
 
 Ordering comes only from the `requires` of the tasks in `reference/tasks.yaml`.

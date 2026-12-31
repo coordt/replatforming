@@ -78,7 +78,7 @@ See [The plan never forgets](flow-planning.md#the-plan-never-forgets).
 - **status:** Where the node stands. Blocked is not stored: it follows from the edges. One of `waiting_on_inputs`, `planned`, `complete`, `withdrawn`.
 - **ticket:** URL of the node's ticket. Written once by the orchestrator, or copied from a `requested` check result. Optional.
 - **requires:** The nodes this node waits on. See [`Edge`](data-plan.md#edge).
-- **fingerprints:** Map of slice name to hash for the slices of `target_state.yaml` the node reads, which come from the task's `reads`. Tracks the current values until the node is complete, then freezes. Excludes the fields sourced from the node's own task id.
+- **fingerprints:** Map of slice name to hash for the slices of `target_state.yaml` the node reads, which come from the task's `reads`. Tracks the current values until the node is complete; then they change only once every check has been looked up against the new values. Excludes the fields sourced from the node's own task id.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 

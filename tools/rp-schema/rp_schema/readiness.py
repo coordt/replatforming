@@ -5,15 +5,17 @@ The readiness check agent works through the `performer: agent` entries; a person
 
 from typing import TYPE_CHECKING, Any
 
-from .extract import FINDINGS
-from .planner import DONE, Catalogs, TlaData, _Planner
+from .planner import DONE, FINDINGS, Catalogs, TlaData, _Planner, finding_path
 
 if TYPE_CHECKING:
+    from .models import PlanFile
     from .models.catalogs import ReadinessCheck
     from .planner import Key
 
 
-def _entry(planner: _Planner, check: ReadinessCheck, key: Key) -> dict[str, Any]:
+def _entry(
+    planner: _Planner, check: ReadinessCheck, key: Key, prints: dict[str, str], stale: set[str]
+) -> dict[str, Any]:
     """One check at one scope: who looks where, its current status, and the finding file to write."""
     _, env, repo = key
     result = planner._result(check, key)
@@ -27,20 +29,36 @@ def _entry(planner: _Planner, check: ReadinessCheck, key: Key) -> dict[str, Any]
         "lookup": check.discovery.lookup,
         "detail": check.detail,
         "status": result.model_dump(mode="json")["status"] if result else "unknown",
-        "finding": FINDINGS + "/".join(x for x in (check.id, env, repo) if x) + ".yaml",
+        "inputs_changed": True if check.id in stale else None,
+        "fingerprints": prints or None,
+        "finding": finding_path(check.id, key),
     }
     return {k: v for k, v in entry.items() if v is not None}
 
 
-def pending(data: TlaData, catalogs: Catalogs, *, every: bool = False) -> tuple[list[dict[str, Any]], list[str]]:
-    """The checks whose task has a node and that aren't complete (`every`: complete ones too), in catalog order.
+def pending(
+    data: TlaData, catalogs: Catalogs, committed: PlanFile | None = None, *, every: bool = False
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """The checks to look up, in catalog order, for the tasks that have a node.
 
-    Also returns notes: what is left out because it is still undecided, and findings that answer no live check.
+    Those that aren't complete, and those of a node `committed` has complete whose inputs have changed since
+    (`every`: all of them). Also returns notes: what is left out because it is still undecided, findings that
+    answer no live check, and findings that can't count as a new lookup for lack of fingerprints.
     """
     planner = _Planner(data, catalogs)
     planner.expand()
-    entries = [_entry(planner, c, key) for key in planner.nodes for c in planner.checks.get(key[0], [])]
-    notes = []
+    latest = {n.key[:3]: n for n in sorted(committed.nodes if committed else [], key=lambda n: n.n)}
+    entries, notes = [], []
+    for key in planner.nodes:
+        node = latest.get(key)
+        prints = planner.fingerprints(key, node.fingerprints if node else {})
+        stale = set()
+        if node and node.status == "complete" and node.fingerprints != prints:
+            for check in planner.stale_checks(key, prints):
+                stale.add(check.id)
+                if (result := planner._result(check, key)) and result.fingerprints is None:
+                    notes.append(f"{finding_path(check.id, key)}: has no fingerprints, so it isn't a new lookup")
+        entries += [_entry(planner, c, key, prints, stale) for c in planner.checks.get(key[0], [])]
     if planner.envs is None:
         notes.append("environments are not decided yet, so environment checks can't be listed")
     if planner.repos_pending:
@@ -53,4 +71,4 @@ def pending(data: TlaData, catalogs: Catalogs, *, every: bool = False) -> tuple[
         for rel in data.readiness.meta.sources or {}
         if rel.startswith(FINDINGS) and rel not in live
     ]
-    return [e for e in entries if every or e["status"] not in DONE], notes
+    return [e for e in entries if every or e["status"] not in DONE or "inputs_changed" in e], notes

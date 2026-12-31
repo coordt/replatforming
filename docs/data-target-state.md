@@ -198,7 +198,7 @@ It includes `pending_decision` values, so a slice that settles gets a new finger
 The fingerprints a ticket or a plan node records exclude the fields sourced from its own task id
 (`{task: <task_id>...}`, see [Task Results](data-task-results.md)).
 Otherwise completing the task would change a slice the ticket read,
-and the done ticket would get a follow-up ticket each time.
+and the done task's checks would have to be looked up again each time.
 The planner computes these fingerprints itself with the same hash; it does not read `meta.fingerprints`.
 
 A slice is **settled** when the [phase gate](data-phase-gate.md#decisions-stage) reports it settled.

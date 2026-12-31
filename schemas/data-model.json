@@ -870,6 +870,20 @@
           ],
           "title": "Ticket",
           "type": "string"
+        },
+        "fingerprints": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "Slice name to fingerprint: the inputs the check was looked up against, copied from what `rp-schema readiness` prints. Absent when the check's task reads no slice, and on a derived result.",
+          "examples": [
+            {
+              "application.DEV.repo1": "3112313f"
+            }
+          ],
+          "title": "Fingerprints",
+          "type": "object"
         }
       },
       "required": [
@@ -4555,7 +4569,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "Map of slice name to hash for the slices of `target_state.yaml` the node reads, which come from the task's `reads`. Tracks the current values until the node is complete, then freezes. Excludes the fields sourced from the node's own task id.",
+          "description": "Map of slice name to hash for the slices of `target_state.yaml` the node reads, which come from the task's `reads`. Tracks the current values until the node is complete; then they change only once every check has been looked up against the new values. Excludes the fields sourced from the node's own task id.",
           "examples": [
             {
               "application.DEV.repo1": "71d4b8fa"
