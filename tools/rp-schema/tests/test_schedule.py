@@ -141,9 +141,12 @@ class TestSchedule:
         everything = set(catalog.tasks.tasks) | set(catalog.decision_types)
         missing = {p: everything - {b["task"] for b in r["bars"]} for p, r in (("ckp", ckp), ("aca", aca))}
 
-        assert missing["ckp"] == {"app_deploy_aca", "app_verify_aca", "data_store_connectivity_aca"}
+        assert missing["ckp"] == {
+            "app_deploy_aca", "app_basic_check_aca", "app_verify_aca", "data_store_connectivity_aca",
+        }  # fmt: skip
         assert missing["aca"] == {
-            "app_deploy_ckp", "app_verify_ckp", "data_store_connectivity_ckp", "argocd_onboarding", "ckp_intake",
+            "app_deploy_ckp", "app_basic_check_ckp", "app_verify_ckp", "data_store_connectivity_ckp",
+            "argocd_onboarding", "ckp_intake",
             "dynatrace_onboarding", "helm_values", "idm_groups", "permit_to_build", "repository_layout",
             "tufin_request", "ckp_cluster", "deployment",
         }  # fmt: skip

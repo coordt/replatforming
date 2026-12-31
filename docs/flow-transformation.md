@@ -123,6 +123,7 @@ A successful repository build never proves that they work.
 ## Verification
 
 The last step confirms that the target state in `target_state.yaml` was reached.
-Each repository's verification in an environment requires only its own deployment there,
-and follows its verification in the previous environment,
+Each repository has a basic check after its deployment in every environment, run by BSC,
+and then the app team's verification, except in the first of several environments.
+Both require only that repository's own work there, and follow the same task in the previous environment,
 as set out in [Planning and orchestration](flow-planning.md#ordering-the-work).

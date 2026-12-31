@@ -160,9 +160,13 @@ What used to be implicit is written out in the catalog:
   The runtime [producer-consumer links](data-target-state.md#producer-consumer-links) add no nodes.
   They are named conditions on a `requires` edge, such as `consumes_secret`:
   a repository's deployment waits for secret migration in an environment only if it consumes a secret delivered there.
-- **Data before verification.**
-  An application's verification waits for its environment's [`data_store_move`](#the-data-store-move),
+- **Data before validation.**
+  An application's basic check waits for its environment's [`data_store_move`](#the-data-store-move),
   through the edge condition `moves_data_store`; its deployment doesn't.
+- **Basic check before verification.**
+  BSC's `app_basic_check_ckp` or `app_basic_check_aca` shows the deployed application does its basic work.
+  The app team's verification requires it.
+  In the first of several environments the verification is `not_needed`, so only the basic check applies.
 - **Values marked `create`.**
   A `create` value means its readiness check is `not_started`, so the check's task's node is `planned`,
   and whatever needs the result `requires` that task.
@@ -234,7 +238,7 @@ A deployment waits for `data_store_schema` and `database_engine_change`,
 through the [selector](#the-transformations-selector), but not for the data.
 `data_store_connectivity_ckp` and `data_store_connectivity_aca` then prove that the deployed application can resolve,
 reach and log in to its stores, kept ones included.
-Verification waits for both the connectivity check and `data_store_move`.
+The basic check waits for both the connectivity check and `data_store_move`, and verification waits for it.
 `moves_data_store` holds for an environment when a store migrates there, whichever repository uses it.
 
 ### The transformations selector

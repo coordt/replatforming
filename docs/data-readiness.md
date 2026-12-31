@@ -123,7 +123,11 @@ A check with no finding has no result, which planning reads as `unknown`.
 For some checks the only source is the task's own ticket, so before the ticket exists there is nothing to look up.
 The catalog marks them with `missing_finding: not_started`, and `rp-schema extract` gives that result,
 so the node is `planned` and gets its ticket: `data_store_move`, `data_store_connectivity_ckp`,
-`data_store_connectivity_aca`, `app_verified_ckp` and `app_verified_aca`.
+`data_store_connectivity_aca`, `app_basic_check_ckp`, `app_basic_check_aca`, `app_verified_ckp` and `app_verified_aca`.
+
+A check marked `first_environment: not_needed` gets that result instead in the first of several environments:
+`app_verified_ckp` and `app_verified_aca`, because only the basic check applies there.
+A TLA with one environment has no such exception.
 
 A finding always wins.
 After the ticket's work passes, a person writes one with `done`.
@@ -312,6 +316,8 @@ Each entry's `question`, `scope` and `discovery` are in `reference/readiness-che
 - `helm_values`.
 - `app_deployed_ckp`.
 - `app_deployed_aca`.
+- `app_basic_check_ckp`.
+- `app_basic_check_aca`.
 - `app_verified_ckp`.
 - `app_verified_aca`.
 <!-- /rp-schema -->

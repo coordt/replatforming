@@ -652,6 +652,17 @@ class TestMalformedCatalogs:
         """The mark's only value is `not_started`; anything else is reported, never raised."""
         only(run(tmp_path, checks=[CHECK | {"missing_finding": bad}]), "readiness-checks.yaml", "missing_finding")
 
+    @pytest.mark.parametrize("bad", ["done", "", True, 1, ["not_needed"], {"status": "not_needed"}])
+    def test_malformed_first_environment_is_a_problem(self, tmp_path, bad):
+        """Its only value is `not_needed`; anything else is reported, never raised."""
+        only(run(tmp_path, checks=[CHECK | {"first_environment": bad}]), "readiness-checks.yaml", "first_environment")
+
+    def test_first_environment_needs_an_environment_scope(self, tmp_path):
+        """A check without environments has no first one."""
+        check = CHECK | {"scope": "tla", "first_environment": "not_needed", "task": "a"}
+
+        only(run(tmp_path, {"a": task()}, checks=[check]), "chk", "first_environment", "scope")
+
     def test_malformed_readiness_file_is_a_problem(self, tmp_path):
         """A `checks` that isn't a list is reported, never raised."""
         ref = tmp_path / "reference"

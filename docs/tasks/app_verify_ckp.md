@@ -3,9 +3,10 @@
 Verify the repository's deployed application in the environment on CKP.
 
 It comes from ADR 0023 verification.
-It starts once the application is deployed, its [data store connectivity](data_store_connectivity_ckp.md) is proven and,
-where a store migrates in the environment, [`data_store_move`](data_store_move.md) is done.
-There is one ticket per environment and repository.
+It starts once the [basic check](app_basic_check_ckp.md) passes.
+There is one ticket per environment and repository, except in the first environment of a TLA that has more than one.
+There only the basic check applies, and Ariad marks the verification `not_needed` with no finding.
+A TLA with one environment verifies in it.
 
 ## Test
 

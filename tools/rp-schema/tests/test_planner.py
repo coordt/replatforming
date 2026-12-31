@@ -1848,10 +1848,24 @@ class TestVerificationOrder:
         p = move_plan()
 
         assert {
+            ("app_deploy_ckp(DEV, repo1)", "requires", None),
             ("data_store_connectivity_ckp(DEV, repo1)", "requires", None),
             ("data_store_move(DEV)", "requires", "moves_data_store"),
-        } <= edges(p, "app_verify_ckp(DEV, repo1)")
+        } <= edges(p, "app_basic_check_ckp(DEV, repo1)")
+        assert edges(p, "app_verify_ckp(DEV, repo1)") == {("app_basic_check_ckp(DEV, repo1)", "requires", None)}
         assert "data_store_move(DEV)" not in upstream(p, "app_deploy_ckp(DEV, repo1)")
+
+    def test_the_aca_verification_follows_the_aca_basic_check(self):
+        """Both platforms have the pair."""
+        p = catalog_plan(
+            "not_started",
+            [],
+            decisions={"target_platform": decided(**{k: v | {"target_platform": "aca"} for k, v in CKP.items()})},
+            target_platform="aca",
+        )[0]
+
+        assert ("app_basic_check_aca(DEV, repo1)", "requires", None) in edges(p, "app_verify_aca(DEV, repo1)")
+        assert ("app_deploy_aca(DEV, repo1)", "requires", None) in edges(p, "app_basic_check_aca(DEV, repo1)")
 
     def test_a_later_environments_move_doesnt_wait_for_an_earlier_ones_verification(self):
         """DEV has already proven the method."""

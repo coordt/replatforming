@@ -10,7 +10,7 @@ A repository with no database is `not_needed`.
 The stores don't need their data yet: an empty target passes.
 If the schema changesets create the application's login,
 the login check can't pass until [the move](data_store_move.md) has run them, so leave this ticket open until then.
-Checking the application's behavior is a [later task](app_verify_ckp.md).
+Checking the application's behavior is a [later task](app_basic_check_ckp.md).
 
 ## Before you start
 

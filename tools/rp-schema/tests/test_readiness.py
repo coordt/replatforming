@@ -72,9 +72,12 @@ def headings(*repos: str) -> str:
 MARKED_BY_REPO = [
     "data_store_connectivity_ckp",
     "data_store_connectivity_aca",
+    "app_basic_check_ckp",
+    "app_basic_check_aca",
     "app_verified_ckp",
     "app_verified_aca",
 ]
+VERIFICATION = ("app_verified_ckp", "app_verified_aca")
 
 
 # --- pending checks ---
@@ -311,14 +314,17 @@ class TestDerivedChecks:
 
 class TestMissingFindings:
     def test_a_marked_check_with_no_finding_is_not_started(self, root: Path):
-        """The catalog's five marked checks, at every scope the target has; an unmarked one has no result."""
+        """The catalog's marked checks, at every scope the target has; an unmarked one has no result."""
         result = run(root)
 
         assert result.exit_code == 0, result.output
         got = checks(root)
         assert got["data_store_move"] == {e: {"status": "not_started"} for e in ("DEV", "UAT")}
         for check in MARKED_BY_REPO:
-            assert got[check] == {e: {"repo1": {"status": "not_started"}} for e in ("DEV", "UAT")}, check
+            dev = "not_needed" if check in VERIFICATION else "not_started"
+            assert got[check] == {"DEV": {"repo1": {"status": dev}}, "UAT": {"repo1": {"status": "not_started"}}}, (
+                check
+            )
         assert "argocd_onboarding" not in got
 
     @pytest.mark.parametrize("status", ["done", "not_needed", "unknown"])
@@ -329,6 +335,23 @@ class TestMissingFindings:
         run(root)
 
         assert checks(root)["data_store_move"] == {"DEV": {"status": status}, "UAT": {"status": "not_started"}}
+
+    def test_the_only_environment_is_still_verified(self, root: Path):
+        """With one environment nothing else verifies the application."""
+        put(root, "target_state.yaml", yaml.safe_dump(TARGET | {"environments": ["PROD"]}))
+
+        run(root)
+
+        for check in VERIFICATION:
+            assert checks(root)[check] == {"PROD": {"repo1": {"status": "not_started"}}}, check
+
+    def test_a_finding_overrides_the_first_environments_default(self, root: Path):
+        """A finding written by hand always wins."""
+        put(root, "evidence/readiness/app_verified_ckp/DEV/repo1.yaml", finding(status="requested"))
+
+        run(root)
+
+        assert checks(root)["app_verified_ckp"]["DEV"] == {"repo1": {"status": "requested"}}
 
 
 class TestPending:

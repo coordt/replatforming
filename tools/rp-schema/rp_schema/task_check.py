@@ -274,6 +274,8 @@ def _check_task_problems(
                 f"readiness-checks.yaml: {c.id}: scope {c.scope!r} differs from task {c.task!r} "
                 f"scope {tasks[c.task].scope!r}"
             )
+        if c.first_environment and c.scope not in {"environment", "environment_repository"}:
+            problems.append(f"readiness-checks.yaml: {c.id}: first_environment needs a scope with an environment")
         if c.discovery.performer == "extraction" and c.task in tasks and not _derivable(c.task, tasks[c.task]):
             problems.append(
                 f"readiness-checks.yaml: {c.id}: extraction can't derive the result of task {c.task!r}; "

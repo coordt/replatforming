@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from planning_patch import patch_planning
+import planning_patch  # noqa: F401
 
 REPO = Path(__file__).resolve().parents[2]
 import shutil
@@ -20,7 +20,6 @@ shutil.copytree(REPO / "reference", ref)
 from catalog_patch import patch_reference
 
 patch_reference(ref)
-patch_planning(ref)
 tasks = yaml.safe_load((ref / "tasks.yaml").read_text())["tasks"]
 nodes = yaml.safe_load((Path(sys.argv[1]) / "plan.yaml").read_text())["nodes"]
 

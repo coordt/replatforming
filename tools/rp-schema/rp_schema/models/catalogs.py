@@ -153,6 +153,11 @@ class ReadinessCheck(Model):
         default=None,
         description="The result while there is no finding, for a check only its task's ticket can answer.",
     )
+    first_environment: Opt[Literal["not_needed"]] = Field(
+        default=None,
+        description="The result in the first of several environments while there is no finding. "
+        "Wins over `missing_finding` there.",
+    )
     task: str = Field(description="The task whose node this check completes. Its trigger is the check's condition.")
 
 
