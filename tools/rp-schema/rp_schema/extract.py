@@ -3,7 +3,8 @@
 Each evidence path pattern with a fixed format owns one slice of one output file:
 
 - `evidence/capability-<id>.md` owns the `current_state` capabilities entries with that capability id.
-- `evidence/tasks/<task_id>/<env>.yaml` owns `task_results/<task_id>.yaml` `environments[<env>]`.
+- `evidence/tasks/<task_id>/<env>.yaml` owns `task_results/<task_id>.yaml` `environments[<env>]`,
+  or `evidence/tasks/<task_id>/<repo>.yaml` owns `repositories[<repo>]` for a repository-scoped task.
 - `evidence/readiness/<check_id>[/<env>][/<repo>].yaml` holds one readiness finding.
 
 `meta.sources` (evidence path to sha256) in the outputs is the ledger. Everything is built and validated in memory
@@ -157,15 +158,21 @@ def _apply_capability(state: dict, rel: str, cap: str, entries: dict[str, dict |
             repo.pop("capabilities", None)
 
 
-def _apply_task(doc: dict, rel: str, task_id: str, env: str, text: str | None) -> None:
-    envs = doc.setdefault("environments", {})
+def _keyed_by(task_id: str) -> str:
+    """The field of `task_id`'s results file that holds its entries."""
+    return "repositories" if "repositories" in TASK_RESULTS[task_id].model_fields else "environments"
+
+
+def _apply_task(doc: dict, rel: str, task_id: str, key: str, text: str | None) -> None:
+    field = _keyed_by(task_id)
+    entries = doc.setdefault(field, {})
     if text is None:
-        envs.pop(env, None)
+        entries.pop(key, None)
         return
-    model = get_args(TASK_RESULTS[task_id].model_fields["environments"].annotation)[1]
+    model = get_args(TASK_RESULTS[task_id].model_fields[field].annotation)[1]
     raw = _yaml(rel, text)
     try:
-        envs[env] = model.model_validate(raw).model_dump(mode="json", exclude_none=True)
+        entries[key] = model.model_validate(raw).model_dump(mode="json", exclude_none=True)
     except ValidationError as e:
         raise ExtractError([f"{rel}: not a {task_id} result: {e.errors()[0]['loc']} {e.errors()[0]['msg']}"]) from e
 
@@ -295,7 +302,7 @@ class _Run:
     def _apply_task(self, rel: str, text: str | None) -> None:
         task_match = TASK.fullmatch(rel)
         assert task_match, rel  # callers pass matching paths
-        task_id, env = task_match.groups()
+        task_id, key = task_match.groups()
         if task_id not in TASK_RESULTS:
             if text is not None:
                 raise ExtractError([f"{rel}: no task result model for task id {task_id!r}"])
@@ -304,9 +311,9 @@ class _Run:
         if path not in self.out:
             if text is None:
                 return  # nothing was extracted, so there is nothing to remove
-            self.out[path] = {"meta": {"schema_version": SCHEMA_VERSION}, "environments": {}}
+            self.out[path] = {"meta": {"schema_version": SCHEMA_VERSION}, _keyed_by(task_id): {}}
             self.models[path] = TASK_RESULTS[task_id]
-        _apply_task(self.out[path], rel, task_id, env, text)
+        _apply_task(self.out[path], rel, task_id, key, text)
 
 
 def _finding(rel: str, path: Path, by_id: dict[str, ReadinessCheck]) -> tuple[tuple[str, ...], dict]:
@@ -433,12 +440,12 @@ def _parse_evidence(tla: Path, rel: str, catalog: list[str]) -> None:
         return
     match = TASK.fullmatch(rel)
     assert match, rel  # `_disk` yields only matching paths
-    task_id, env = match.groups()
+    task_id, key = match.groups()
     if task_id not in TASK_RESULTS:
         raise ExtractError([f"{rel}: no task result model for task id {task_id!r}"])
     doc: dict = {"meta": {"schema_version": SCHEMA_VERSION}}
-    _apply_task(doc, rel, task_id, env, text)
-    TASK_RESULTS[task_id].model_validate(doc)  # the environment name in the path
+    _apply_task(doc, rel, task_id, key, text)
+    TASK_RESULTS[task_id].model_validate(doc)  # the environment or repository name in the path
 
 
 def malformed_evidence(tla: Path, reference: Path) -> list[str]:

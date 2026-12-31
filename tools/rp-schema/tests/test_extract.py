@@ -232,6 +232,41 @@ class TestTaskEvidence:
             "environments": {"DEV": TASK_ENV},
         }
 
+    def test_mirror_repo_evidence_is_keyed_by_repository(self, root: Path):
+        """A repository-scoped task's results are keyed by repository (#281)."""
+        value = {"image": "registry.example.com:5000/tst/repo1", "ticket": "https://x/issues/1"}
+        rel = "evidence/tasks/mirror_repo/repo1.yaml"
+        put(root, rel, yaml.safe_dump(value))
+
+        result = run(root)
+
+        assert result.exit_code == 0, result.output
+        results = load(root, "task_results/mirror_repo.yaml")
+        assert results["repositories"] == {"repo1": value}
+        assert list(results["meta"]["sources"]) == [rel]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            param("- a\n", id="not-a-mapping"),
+            param("ticket: https://x/1\n", id="no-image"),
+            param("{image: null, ticket: https://x/1}\n", id="null-image"),
+            param("{image: 'registry/tst/repo1:1.0', ticket: https://x/1}\n", id="tagged"),
+            param("{image: 'registry/tst/repo1@sha256:ab', ticket: https://x/1}\n", id="digest"),
+            param("{image: repo1, ticket: https://x/1}\n", id="no-registry"),
+        ],
+    )
+    def test_malformed_mirror_repo_evidence_is_reported(self, root: Path, text: str):
+        """A malformed result is reported and nothing is written."""
+        put(root, "evidence/tasks/mirror_repo/repo1.yaml", text)
+        before = snapshot(root)
+
+        result = run(root)
+
+        assert result.exit_code == 1
+        assert "not a mirror_repo result" in result.output
+        assert snapshot(root) == before
+
     def test_task_evidence_keeps_other_environments(self, root: Path):
         """Task evidence keeps other environments."""
         put(root, TASK, yaml.safe_dump(TASK_ENV))

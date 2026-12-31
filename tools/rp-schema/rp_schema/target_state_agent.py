@@ -12,7 +12,8 @@ Two Origin shapes are built generically from the Lineage map:
 The rest have a `_Builder` method each: target capabilities (steps 1-2), one per live `capability_disposition`
 item; retired configuration (step 3), one per decided `remove` config item; `networks`; the config lists
 (`key_vault_secrets`, `app_config_keys`, `helm_values`); `workload_identity` and the derived `authorization` fields;
-`flows`. Task-sourced fields (`audience`, `flows`, `deployed_endpoint`) are `pending_task_result` or absent.
+`flows`. Each workload `image` comes from `task_results/mirror_repo.yaml`. The other task-sourced fields
+(`audience`, `flows`, `deployed_endpoint`) are `pending_task_result` or absent.
 Suggestions (step 4) come from `suggestions.suggest`; `_cascade` loops suggestions -> target state -> suggestions.
 """
 
@@ -26,6 +27,7 @@ from .lineage_check import load_rule_file, rule_values
 from .lineage_report import lineage_report
 from .models import SCHEMA_VERSION, CurrentState, DecisionFile, Readiness, TargetState, TlaInfo
 from .models.target_state import ContractSetting
+from .models.task_results import MirrorRepo
 from .planner import (
     Catalogs,
     PlanError,
@@ -70,7 +72,8 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
             if path.exists()  # first run: an empty Decision; this run never writes `answers`
             else DecisionFile(meta={"schema_version": SCHEMA_VERSION}, suggestions={}, answers={})
         )
-    oscillating, target = _cascade(info, current, readiness, decisions, catalogs, reference)
+    images = _load_images(tla)
+    oscillating, target = _cascade(info, current, readiness, decisions, catalogs, reference, images)
     out = {tla / "target_state.yaml": dump(target)}
     out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
     without_oscillating = _without_answers(decisions, oscillating)  # plan.yaml agrees with target_state.yaml
@@ -96,6 +99,24 @@ def _load_current(tla: Path) -> CurrentState:
     )
 
 
+def _load_images(tla: Path) -> dict[str, str]:
+    """Each repository's image path from `task_results/mirror_repo.yaml`, none until it is extracted."""
+    path = tla / "task_results" / "mirror_repo.yaml"
+    if not path.exists():
+        return {}
+    results = load_model(MirrorRepo, path, "task_results/mirror_repo.yaml")
+    return {repo: r.image for repo, r in results.repositories.items()}
+
+
+def set_images(deployment: Any, images: dict[str, str]) -> None:
+    """Give every workload of `deployment` (environment, repository) its repository's image path."""
+    for repos in deployment.values() if isinstance(deployment, dict) else ():
+        for repo, dep in repos.items():
+            for w in dep.get("workloads") or () if isinstance(dep, dict) else ():
+                if isinstance(w, dict):
+                    w["image"] = images.get(repo, PENDING_TASK)
+
+
 def _cascade(
     info: TlaInfo,
     current: CurrentState,
@@ -103,6 +124,7 @@ def _cascade(
     decisions: dict[str, DecisionFile],
     catalogs: Catalogs,
     reference: Path,
+    images: dict[str, str],
 ) -> tuple[list[str], TargetState]:
     """Loop suggestions -> target state -> suggestions until nothing changes, for at most `ROUNDS` rounds.
 
@@ -116,7 +138,7 @@ def _cascade(
     report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
 
     def rebuild(ds: dict[str, DecisionFile]) -> TargetState:
-        return build(info, current, ds, catalogs, reference, report, unfilled(ds, readiness, catalogs))
+        return build(info, current, ds, catalogs, reference, report, unfilled(ds, readiness, catalogs), images)
 
     target = rebuild(decisions)
     for _ in range(ROUNDS):
@@ -147,6 +169,7 @@ def build(
     reference: Path,
     report: list[dict],
     unfilled_now: dict[str, list[str]],
+    images: dict[str, str],
 ) -> TargetState:
     """The target state for these inputs, with `meta.fingerprints`. PlanError when the result is invalid.
 
@@ -172,6 +195,7 @@ def build(
     builder.config_lists()
     builder.identity()
     builder.flows()
+    set_images(builder.doc.get("deployment"), images)
     for name, value in builder.doc.items():  # a list an unfilled Decision feeds isn't "none"
         if isinstance(value, list) and any(name in _feeds(catalogs.decision_types[did]) for did in unfilled_now):
             builder.doc[name] = PENDING

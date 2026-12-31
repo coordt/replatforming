@@ -31,7 +31,7 @@ The entry is a single-key mapping whose key is the Origin kind, with an optional
 | Decision | `{decision: <decision>.<item_field>}` | A human choice |
 | Rule | `{rule: <file>#<path>}` | A value in a YAML file under `reference/` |
 | Derived | `{derived: <target path>}` | Computed from another target field |
-| Task | `{task: <task_id>.{environment}.<field>}` or `{task: <task_id>.<field>}` | A value that exists only after migration work |
+| Task | `{task: <task_id>.{environment}.<field>}`, `{task: <task_id>.{repository}.<field>}` or `{task: <task_id>.<field>}` | A value that exists only after migration work |
 | Gap | `{gap: "<what is missing>"}` | A known missing Origin |
 
 - **Dict keys.**
@@ -83,16 +83,16 @@ and the endpoints of deployed infrastructure.
   A task id has a results file only when a target field takes its Origin from it.
 - **One file per task id.**
   Results live in `task_results/<task_id>.yaml`, a versioned file type,
-  keyed by target environment when the task is environment-scoped.
+  keyed by target environment when the task is environment-scoped, and by repository when it is repository-scoped.
   Each entry records the URL of the ticket that produced it.
   Each task id's result shape is a Pydantic model.
 - **Evidence comes first.**
   The ticket is closed with the required values.
-  The agent watching it copies them, with the ticket link, to `evidence/tasks/<task_id>/<environment>.yaml`,
-  and extraction then writes the `task_results/` file.
+  The agent watching it copies them, with the ticket link, to `evidence/tasks/<task_id>/<environment>.yaml`
+  (`<repository>.yaml` for a repository-scoped task), and extraction then writes the `task_results/` file.
 - **Not done yet is `pending_task_result`.**
-  Until a task's result exists for a target environment,
-  the fields it sources are `pending_task_result` in that environment.
+  Until a task's result exists for a target environment or repository,
+  the fields it sources are `pending_task_result` there.
   Target environments keep their keys,
   so a TLA onboarded only in dev reads as dev done and the other environments pending.
 - **A task's own results don't make its work stale.**

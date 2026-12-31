@@ -1,5 +1,9 @@
 meta:
   schema_version: 1
+  sources:
+    evidence/tasks/mirror_repo/apm9999999-zzt-api.yaml: 3a91dd28e550aa681ecae5f74a1e0a362e4bdb397cd7365aaaabbaa52c4094b3
+    evidence/tasks/mirror_repo/apm9999999-zzt-facade-api.yaml: c54890ab35ba82212d362cc746b3bfdc6a3549cad8e4ff9320231ebb3b584870
+    evidence/tasks/mirror_repo/apm9999999-zzt-ui.yaml: cfc4fe793170f243818f47a25ae425b1c51a4816c756c088550645feac6ba7e8
 repositories:
   apm9999999-zzt-api:
     image: registry.example.invalid/zzt/zzt-api

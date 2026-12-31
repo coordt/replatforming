@@ -4,7 +4,7 @@ Runs build_planning.py first. Argument: output directory for the resulting data/
 
 Each task ends when schedule.py says it does. At the end of each day the finished tasks get `done` findings and their
 values, then the real extract, target-state and planner code runs. Specified but not built, so patched in here:
-the values in target_state (#189, `flows`, `audience`, `deployed_endpoint`), the mirror_repo result (#281),
+the values in target_state (#189, `flows`, `audience`, `deployed_endpoint`),
 the extraction of a new setting (#214) and the azure network records. rules_patch.py has the planner rules.
 """
 
@@ -24,7 +24,7 @@ HERE = Path(__file__).parent
 out = Path(sys.argv[1])
 sys.argv = ["build_planning.py", str(out)]
 g = runpy.run_path(str(HERE / "build_planning.py"))
-run, tla, tmp, LINK, MARKED, cmd = g["run"], g["tla"], g["tmp"], g["LINK"], g["MARKED"], g["cmd"]
+run, tla, tmp, LINK, cmd = g["run"], g["tla"], g["tmp"], g["LINK"], g["cmd"]
 
 from rp_schema import planner as P
 from rp_schema import target_state_agent as T
@@ -103,7 +103,7 @@ todo = {
 VNET = {"DEV": "10.10.1", "UAT": "10.10.2", "PROD": "10.10.3"}
 ONPREM = {"DEV": "192.0.2", "UAT": "198.51.100", "PROD": "203.0.113"}
 STORE = {e: f"zzt-oracle-{TODAY[e]}" for e in ENVS}
-images, clients, deployed = {}, {}, {}
+clients, deployed = {}, {}
 tickets = {}
 
 
@@ -120,10 +120,8 @@ def task_evidence(tid, env, value):
 def record_values(key):
     tid, env, repo = key
     if tid == "mirror_repo":
-        images[repo] = {
-            "image": f"registry.example.invalid/zzt/{repo.removeprefix('apm9999999-')}",
-            "ticket": tickets[key],
-        }
+        image = f"registry.example.invalid/zzt/{repo.removeprefix('apm9999999-')}"
+        task_evidence(tid, repo, {"image": image, "ticket": tickets[key]})
     elif tid == "entra_onboarding":
         n = ENVS.index(env) + 1
         clients[env] = f"{str(n) * 8}-{str(n) * 4}-{str(n) * 4}-{str(n) * 4}-{str(n) * 12}"
@@ -213,10 +211,8 @@ def fill_target():
             c.pop("routes", None)
             c.pop("contract", None)
             c["mechanism"] = "central_apim"
+    T.set_images(t["deployment"], T._load_images(tla))
     for env in t["environments"]:
-        for repo, i in images.items():
-            for w in t["deployment"][env][repo]["workloads"]:
-                w["image"] = i["image"]
         if env in clients:
             t["authorization"]["token_contract"]["by_environment"][env]["audience"] = clients[env]
         if env in deployed:
@@ -296,16 +292,6 @@ def complete(key, day):
 
 def readiness():
     run("extract", "zzt")
-    p = tla / "readiness.yaml"
-    r = yaml.safe_load(p.read_text())
-    for c in checks:  # #280
-        if c["id"] in MARKED:
-            for k in (k for k in first if k[0] == c["task"]):
-                node = r["checks"].setdefault(c["id"], {})
-                for dim in filter(None, k[1:]):
-                    node = node.setdefault(dim, {})
-                node.setdefault("status", "not_started")
-    p.write_text(yaml.safe_dump(r, sort_keys=False, width=1000))
 
 
 number = max(int(n["ticket"].rsplit("/", 1)[1]) for n in load_nodes() if n.get("ticket", "").startswith(LINK)) + 1
@@ -449,12 +435,6 @@ for c in t["capabilities"]:
         c.pop("mechanism")
         c["routes"] = routes
 target_path.write_text(yaml.safe_dump(json.loads(json.dumps(t)), sort_keys=False, allow_unicode=True, width=1000))
-# #281: the result extraction can't write yet
-for repo, value in images.items():
-    task_evidence("mirror_repo", repo, value)
-(tla / "task_results/mirror_repo.yaml").write_text(
-    yaml.safe_dump({"meta": {"schema_version": 1}, "repositories": images}, sort_keys=False)
-)
 shutil.rmtree(out)
 shutil.copytree(tla, out)
 (out.parent / "opened.json").write_text(json.dumps(opened, indent=1))

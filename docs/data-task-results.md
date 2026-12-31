@@ -10,7 +10,7 @@ See ADR 0021.
 
 A **task id** is a stable name for a unit of work, for example `entra_onboarding`.
 A **ticket** is one instance of it.
-An environment-scoped task has one ticket per environment.
+An environment-scoped task has one ticket per environment, and a repository-scoped one has one per repository.
 
 Only a task whose result is an Origin of some target field has a results file.
 That file may also hold results that are not Origins, such as the `networks` of `infrastructure_deployed`.
@@ -21,7 +21,8 @@ the task implements it and verifies it.
 ## Files
 
 `task_results/<task_id>.yaml` has the standard meta section.
-An environment-scoped task keys its entries by target environment under `environments`.
+An environment-scoped task keys its entries by target environment under `environments`,
+and a repository-scoped one by repository name under `repositories`.
 Each entry records the URL of the ticket that produced it.
 The shape of each task id's file is a model in `rp-schema` (`rp_schema/models/task_results.py`),
 and the file is migrated like the other versioned files.
@@ -38,6 +39,7 @@ environments:
 ```
 
 A target field cites a result as `{task: <task_id>.{environment}.<field>}`,
+`{task: <task_id>.{repository}.<field>}` for a repository-scoped task,
 or `{task: <task_id>.<field>}` for a TLA-scoped task.
 Until a task's result exists for a target environment,
 the fields it sources are `pending_task_result` in that target environment.
@@ -49,7 +51,8 @@ Results follow the evidence-first principle, the same way `readiness.yaml` is ge
 
 1. The ticket is closed with the values the task produced.
 2. The agent watching the ticket copies those values, with the ticket link,
-   to `evidence/tasks/<task_id>/<environment>.yaml`.
+   to `evidence/tasks/<task_id>/<environment>.yaml`,
+   or `evidence/tasks/<task_id>/<repository>.yaml` for a repository-scoped task.
 3. Extraction writes `task_results/<task_id>.yaml` from that evidence.
 
 The [readiness check](data-readiness.md#infrastructure-and-registration-checks) whose work is the task passes
@@ -60,6 +63,48 @@ the fingerprints a ticket records exclude the fields sourced from its own task i
 See [Slices and fingerprints](data-target-state.md#slices-and-fingerprints).
 
 ## Task ids
+
+### `mirror_repo`
+
+Copies a repository to the new organization and gets its first build green.
+Scope `repository`.
+The ticket is closed with the container image path the repository's pipeline publishes to: registry and name,
+without a tag or digest.
+The path is the same in every target environment.
+The tag is chosen at each deployment and isn't in the target state.
+It sources `deployment.*.*.workloads[*].image` for that repository.
+
+<!-- rp-schema:example MirrorRepo -->
+```yaml
+meta:
+  schema_version: 1
+repositories:
+  reponame1:
+    image: registry.example.com/tst/reponame1
+    ticket: https://github.com/example/replatforming/issues/79
+```
+
+<!-- rp-schema:fields MirrorRepo -->
+<!-- rumdl-disable MD013 -->
+<a id="mirrorrepo"></a>
+
+- **meta:** Standard metadata section: the schema version and the evidence used. See `ExtractedMeta`.
+- **repositories:** Map of repository name to its result. A repository without an entry has no recorded image path. See [`MirrorRepoRepository`](data-task-results.md#mirrorreporepository).
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+<!-- rp-schema:fields MirrorRepoRepository -->
+<!-- rumdl-disable MD013 -->
+<a id="mirrorreporepository"></a>
+
+- **image:** The container image path: registry and name, without a tag or digest. It sources `deployment.*.*.workloads[*].image` in every target environment. The tag is chosen at each deployment.
+- **ticket:** URL of the ticket that produced this result.
+<!-- rumdl-enable MD013 -->
+<!-- /rp-schema -->
+
+A mirror that already exists has its readiness check `done` and gets no ticket, so nothing records its path.
+Its images stay `pending_task_result` until someone writes `evidence/tasks/mirror_repo/<repository>.yaml`,
+with the link of a ticket that gives the path.
 
 ### `entra_onboarding`
 

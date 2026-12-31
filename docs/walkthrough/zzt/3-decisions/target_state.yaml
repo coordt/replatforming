@@ -1,15 +1,15 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: f0d70d90
-    application.DEV.apm9999999-zzt-facade-api: 59770d63
-    application.DEV.apm9999999-zzt-ui: 97277ecd
-    application.PROD.apm9999999-zzt-api: 6e8d75d8
-    application.PROD.apm9999999-zzt-facade-api: d39c5638
-    application.PROD.apm9999999-zzt-ui: e3a4041e
-    application.UAT.apm9999999-zzt-api: deb0bfa3
-    application.UAT.apm9999999-zzt-facade-api: 6b0eb868
-    application.UAT.apm9999999-zzt-ui: b113b1a4
+    application.DEV.apm9999999-zzt-api: d43afa98
+    application.DEV.apm9999999-zzt-facade-api: 53ec9831
+    application.DEV.apm9999999-zzt-ui: 6c27ae42
+    application.PROD.apm9999999-zzt-api: 88ab67f4
+    application.PROD.apm9999999-zzt-facade-api: 4e1ca0f4
+    application.PROD.apm9999999-zzt-ui: 840a05b3
+    application.UAT.apm9999999-zzt-api: 13a569cb
+    application.UAT.apm9999999-zzt-facade-api: a39562d1
+    application.UAT.apm9999999-zzt-ui: 787ceb53
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -1347,7 +1347,7 @@ deployment:
       workloads:
       - name: apm9999999-zzt-api-system
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
@@ -1368,7 +1368,7 @@ deployment:
       workloads:
       - name: zzt-facade-api-system
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
@@ -1390,7 +1390,7 @@ deployment:
       workloads:
       - name: zzt-ui
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
@@ -1410,7 +1410,7 @@ deployment:
       workloads:
       - name: apm9999999-zzt-api-prod
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
@@ -1431,7 +1431,7 @@ deployment:
       workloads:
       - name: zzt-facade-api-prod
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
@@ -1453,7 +1453,7 @@ deployment:
       workloads:
       - name: zzt-ui
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
@@ -1473,7 +1473,7 @@ deployment:
       workloads:
       - name: apm9999999-zzt-api-uat
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
@@ -1494,7 +1494,7 @@ deployment:
       workloads:
       - name: zzt-facade-api-uat
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
@@ -1516,7 +1516,7 @@ deployment:
       workloads:
       - name: zzt-ui
         process_type: web
-        image: pending_decision
+        image: pending_task_result
         ports:
         - 8080
         probes:
