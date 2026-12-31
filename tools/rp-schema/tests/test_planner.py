@@ -382,6 +382,12 @@ def catalog_plan(status, stores, previous=None, decisions=None, **target):
         moved = {"target_service": "s", "target_engine_version": "1", "migration_approach": "m"}
         answers = {s["item"]: {"disposition": s["disposition"]} | moved for s in stores}
         decisions = {"data_storage": decided(**answers)} | (decisions or {})
+    # an item per configuration, or `infrastructure_every_configuration` holds every plan back
+    platform = (decisions or {}).get("target_platform")
+    needed = {"core", "aks"} if platform else set()
+    configurations = cats.reference["infrastructure-configurations.yaml"]["configurations"]
+    items = {f"infrastructure_configurations.{c}": {"needed": c in needed, "rationale": "r"} for c in configurations}
+    decisions = {"infrastructure_configurations": decided(**items)} | (decisions or {})
     results = {}
     for check in cats.checks:
         investigation = (cats.tasks.tasks[check.task].executor.skill or "").startswith("investigation/")

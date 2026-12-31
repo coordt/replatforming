@@ -32,6 +32,7 @@ from .planner import (
     Catalogs,
     PlanError,
     TlaData,
+    check_inputs,
     decision_status,
     dump,
     dump_json,
@@ -81,7 +82,10 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
     out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
     without_oscillating = _without_answers(decisions, oscillating)  # plan.yaml agrees with target_state.yaml
     plan_path = tla / "plan.yaml"
-    out[plan_path] = dump(plan(TlaData(target, readiness, without_oscillating), catalogs, load_plan(plan_path)))
+    data = TlaData(
+        target, readiness, without_oscillating, current.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
+    out[plan_path] = dump(plan(data, catalogs, load_plan(plan_path)))
     return out, oscillating
 
 
@@ -160,8 +164,10 @@ def _cascade(
 
     report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
 
+    current_dump = current.model_dump(mode="json", by_alias=True, exclude_none=True)
+
     def rebuild(ds: dict[str, DecisionFile]) -> TargetState:
-        waits = unfilled(ds, readiness, catalogs)
+        waits = unfilled(ds, readiness, catalogs, check_inputs(ds, catalogs, current=current_dump))
         return build(info, current, ds, catalogs, reference, report, waits, images, deployed)
 
     target = rebuild(decisions)
@@ -201,8 +207,11 @@ def build(
     `report` is the Lineage map report's rows for `reference` (`lineage_report(...)["rows"]`);
     `unfilled_now` is what `unfilled` returns for these decisions.
     """
+    given = check_inputs(
+        decisions, catalogs, current=current.model_dump(mode="json", by_alias=True, exclude_none=True)
+    )
     status = {
-        did: decision_status(did, decisions[did], dt, waits=unfilled_now.get(did))[0]
+        did: decision_status(did, decisions[did], dt, given, unfilled_now.get(did))[0]
         for did, dt in catalogs.decision_types.items()
     }
     builder = _Builder(info, current, decisions, catalogs, reference, unfilled_now)

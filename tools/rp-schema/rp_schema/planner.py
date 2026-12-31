@@ -18,7 +18,7 @@ from jsonschema.exceptions import SchemaError
 from jsonschema.exceptions import ValidationError as SchemaViolation
 from pydantic import BaseModel, ValidationError
 
-from .checks import run_checks
+from .checks import Inputs, run_checks
 from .lineage import extra, holder, strip, under, walk
 from .lineage_check import when_requires
 from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetState
@@ -92,6 +92,8 @@ class Catalogs(NamedTuple):
     checks: list[ReadinessCheck]
     decision_types: dict[str, dict]  # raw decisions.yaml entries by decision type id
     capabilities: dict  # raw capabilities.yaml `capabilities`
+    # the other reference files the catalog checks read, by file name
+    reference: dict[str, dict] = {}  # ruff: ignore[mutable-class-default]
 
 
 class TlaData(NamedTuple):
@@ -100,6 +102,7 @@ class TlaData(NamedTuple):
     target: TargetState
     readiness: Readiness
     decisions: dict[str, DecisionFile]  # by decision type id
+    current: dict = {}  # ruff: ignore[mutable-class-default]  # current_state.yaml, {} until built
 
 
 def in_first_of_several(env: str | None, envs: list[str] | None) -> bool:
@@ -232,29 +235,45 @@ def suggestion_envelope(iid: str) -> set[str]:
     return {"raised_by", "reason"} if judgment_fields(iid) else {"raised_by"}
 
 
+def check_inputs(
+    decisions: dict[str, DecisionFile], catalogs: Catalogs, target: dict | None = None, current: dict | None = None
+) -> Inputs:
+    """What the catalog checks read besides their own Decision's items."""
+    decided, raised = {}, {}
+    for did, d in decisions.items():
+        statuses = item_statuses(d)
+        decided[did] = _decided(d, statuses)
+        raised[did] = {i for i, s in statuses.items() if s != "obsolete"}
+    return Inputs(target or {}, current or {}, decided, raised, catalogs.reference)
+
+
+def _decided(d: DecisionFile, statuses: dict[str, str]) -> dict[str, dict]:
+    return {
+        i: d.answers[i].model_dump(mode="json", by_alias=True, exclude_none=True)
+        for i, s in statuses.items()
+        if s == "decided"
+    }
+
+
 def decision_status(
-    did: str, d: DecisionFile, dtype: dict, target: dict | None = None, waits: list[str] | None = None
+    did: str, d: DecisionFile, dtype: dict, given: Inputs | None = None, waits: list[str] | None = None
 ) -> tuple[str, dict[str, dict]]:
     """The Decision's status (`proposed`, `made`, `obsolete`) and its decided items' fields.
 
     This is the one definition of "passes" the phase gate uses. Raises PlanError, one line per failure,
     when a suggestion or a decided answer violates its decision type's catalog `schema` (JSON Schema 2020-12).
     A suggestion may leave fields absent. A failing catalog check (`checks.py`) makes the Decision `proposed`;
-    `target` is the dumped target state those checks read. `waits` is what an empty Decision still waits on
+    `given` is what those checks read (`check_inputs`). `waits` is what an empty Decision still waits on
     (`unfilled`): while it has any, it is `proposed`.
 
     ponytail: a catalog check with no function yet does not block `made`; the gate reports it as `unimplemented`.
     """
     items = item_statuses(d)
     suggested = {i: s.model_dump(mode="json", by_alias=True, exclude_none=True) for i, s in d.suggestions.items()}
-    decided = {
-        i: d.answers[i].model_dump(mode="json", by_alias=True, exclude_none=True)
-        for i, s in items.items()
-        if s == "decided"
-    }
+    decided = _decided(d, items)
     _validate_items(did, suggested, decided, dtype.get("schema"))
     statuses = set(items.values())
-    if waits or {"open", "stale"} & statuses or run_checks(dtype, decided, target or {})[0]:
+    if waits or {"open", "stale"} & statuses or run_checks(dtype, decided, given)[0]:
         return "proposed", decided
     return ("obsolete" if statuses == {"obsolete"} else "made"), decided
 
@@ -311,7 +330,7 @@ def _investigations(catalog: TaskCatalog) -> list[str]:
 
 
 def unfilled(
-    decisions: dict[str, DecisionFile], readiness: Readiness, catalogs: Catalogs, target: dict | None = None
+    decisions: dict[str, DecisionFile], readiness: Readiness, catalogs: Catalogs, given: Inputs | None = None
 ) -> dict[str, list[str]]:
     """Each Decision with no items that isn't `made` yet, with the incomplete task and Decision ids it waits on.
 
@@ -332,7 +351,7 @@ def unfilled(
         if r not in catalogs.decision_types or r not in decisions:
             return r in catalogs.tasks.tasks and not done(r)
         visit(r)
-        return decision_status(r, decisions[r], catalogs.decision_types[r], target, out.get(r))[0] == "proposed"
+        return decision_status(r, decisions[r], catalogs.decision_types[r], given, out.get(r))[0] == "proposed"
 
     def visit(did: str) -> None:
         d = decisions.get(did)
@@ -442,9 +461,10 @@ class _Planner:
         missing = sorted(self.dtypes.keys() - data.decisions.keys())
         if missing:
             raise PlanError(f"no Decision for decision type(s) {', '.join(missing)}")
-        self.unfilled = unfilled(data.decisions, data.readiness, catalogs, self.dump)
+        self.inputs = check_inputs(data.decisions, catalogs, self.dump, data.current)
+        self.unfilled = unfilled(data.decisions, data.readiness, catalogs, self.inputs)
         self.decisions = {
-            did: decision_status(did, data.decisions[did], dt, self.dump, self.unfilled.get(did))
+            did: decision_status(did, data.decisions[did], dt, self.inputs, self.unfilled.get(did))
             for did, dt in self.dtypes.items()
         }
         envs = data.target.environments
@@ -461,7 +481,7 @@ class _Planner:
             for did, (status, items) in self.decisions.items()
             if status == "proposed"
             and (named := open_repositories(did, data.decisions[did], self.dtypes[did], self.repo_names))
-            and not run_checks(self.dtypes[did], items, self.dump)[0]
+            and not run_checks(self.dtypes[did], items, self.inputs)[0]
         }
         self.nodes: dict[Key, set[tuple[Key, str, str | None]]] = {}
         self.waiting: set[Key] = set()
@@ -1116,11 +1136,14 @@ def load_catalogs(reference: Path) -> Catalogs:
         raise PlanError("decisions.yaml: decisions is not a mapping from decision type id to a mapping")
     caps_path = reference / "capabilities.yaml"
     caps = read_yaml(caps_path, "capabilities.yaml").get("capabilities") if caps_path.exists() else {}
-    return Catalogs(tasks, checks, entries, caps if isinstance(caps, dict) else {})
+    files = ("capabilities.yaml", "infrastructure-configurations.yaml", "networks.yaml")
+    docs = {f: read_yaml(reference / f, f) for f in files if (reference / f).exists()}
+    return Catalogs(tasks, checks, entries, caps if isinstance(caps, dict) else {}, docs)
 
 
 def load_tla(tla: Path, catalogs: Catalogs) -> TlaData:
-    """`target_state.yaml`, `readiness.yaml` and one decision file per decision type."""
+    """`target_state.yaml`, `readiness.yaml`, one decision file per decision type and `current_state.yaml`, if any."""
+    current = tla / "current_state.yaml"
     return TlaData(
         load_model(TargetState, tla / "target_state.yaml", "target_state.yaml"),
         load_readiness(tla),
@@ -1128,4 +1151,5 @@ def load_tla(tla: Path, catalogs: Catalogs) -> TlaData:
             did: load_model(DecisionFile, tla / "decisions" / f"{did}.json", f"decisions/{did}.json")
             for did in catalogs.decision_types
         },
+        read_yaml(current, "current_state.yaml") if current.exists() else {},
     )

@@ -104,7 +104,7 @@ def _decisions(planner: _Planner, data: TlaData) -> dict[str, list[str]]:
     for did, (status, items) in planner.decisions.items():
         if status == "obsolete":
             continue
-        failures, unimplemented = run_checks(planner.dtypes[did], items, planner.dump)
+        failures, unimplemented = run_checks(planner.dtypes[did], items, planner.inputs)
         lines = [
             f"item {i} is {s}" for i, s in sorted(item_statuses(data.decisions[did]).items()) if s in {"open", "stale"}
         ]
