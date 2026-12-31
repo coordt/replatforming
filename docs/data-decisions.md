@@ -152,7 +152,8 @@ Suggestions are validated against the same schema, except that any field may be 
 <!-- rumdl-disable MD013 -->
 <a id="destination"></a>
 
-- **ip:** Endpoint IP address.
+- **ip:** Endpoint IP address. `unknown` when only the host name is known. May be `unknown`.
+- **host:** Host name, as repositories give it. Required when `ip` is `unknown`. Optional.
 - **ports:** Ports used at the endpoint.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->

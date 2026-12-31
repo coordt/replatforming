@@ -3,5 +3,5 @@ source: The verification ticket
 observed_at: 2027-03-12
 basis: Synthetic. The ticket records one defect, fixed and retested, and the application team's written acceptance.
 fingerprints:
-  application.UAT.apm9999999-zzt-api: 7950a1e4
-  provisioned.UAT: 340ccef6
+  application.UAT.apm9999999-zzt-api: 30757a1a
+  provisioned.UAT: 697f432d

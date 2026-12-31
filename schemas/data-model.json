@@ -3109,11 +3109,29 @@
       "description": "An endpoint address and ports.",
       "properties": {
         "ip": {
-          "description": "Endpoint IP address.",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Endpoint IP address. `unknown` when only the host name is known.",
           "examples": [
             "10.20.1.5"
           ],
-          "title": "Ip",
+          "title": "Ip"
+        },
+        "host": {
+          "default": null,
+          "description": "Host name, as repositories give it. Required when `ip` is `unknown`.",
+          "examples": [
+            "mail.example.com"
+          ],
+          "minLength": 1,
+          "title": "Host",
           "type": "string"
         },
         "ports": {

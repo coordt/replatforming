@@ -174,7 +174,7 @@ Each part has a source:
 | `repositories` | Most of the reports | Six, with their capabilities, configuration, lookups and permission rules |
 | `dependency_lifecycles` | `inventory-dependencies.md` | 84 dependency versions |
 | `data_storage` | `capability-data-access.md`, the answers | One Oracle database in each environment |
-| `integrations` | Several capability reports, the answers | 3 inbound and 15 outbound connections |
+| `integrations` | Several capability reports, the answers | 3 inbound and 15 outbound connections, each with its host names |
 | `environments`, `deployment`, `runtime_profile` | `inventory-deployment.md`, the answers | Three environments, with the REST client missing from `prod` |
 
 A capability is copied only if its report says `present` and `active`.

@@ -3,6 +3,6 @@ source: ArgoCD
 observed_at: 2027-02-11
 basis: Synthetic. The applications exist.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: 8f46dafa
-  application.DEV.apm9999999-zzt-facade-api: e0f6364f
-  application.DEV.apm9999999-zzt-ui: 86abbf12
+  application.DEV.apm9999999-zzt-api: abf47874
+  application.DEV.apm9999999-zzt-facade-api: f72f3323
+  application.DEV.apm9999999-zzt-ui: ca519836

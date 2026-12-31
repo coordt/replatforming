@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from pytest import param
 
 from rp_schema.models.current_state import CurrentIntegration
+from rp_schema.models.decisions import Destination
 
 from .test_edge_routes import inbound, routed
 from .test_suggestions import run, suggestions
@@ -97,3 +98,46 @@ def test_a_bad_hand_added_field_is_rejected(tmp_path, change):
 
     assert result.exit_code != 0
     assert "integrations.ofsaa-database" in result.output
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        param({"ip": "unknown", "host": "mail.example"}, id="host-only"),
+        param({"ip": "10.0.0.2"}, id="ip-only"),
+    ],
+)
+def test_a_destination_needs_a_host_or_a_known_ip(tmp_path, endpoint):
+    """Either one will do, in current_state and in an answer."""
+    destinations = {"DEV": endpoint | {"ports": [25]}}
+    ts = built(tmp_path, integrations=answered(**{"integrations.mail": HAND | {"destinations": destinations}}))
+
+    assert Destination.model_validate(destinations["DEV"])
+    assert destinations in [i["destinations"] for i in ts["integrations"]]
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        param({"ip": "unknown"}, id="neither"),
+        param({"ip": "unknown", "host": ""}, id="empty-host"),
+        param({"ip": "unknown", "host": None}, id="null-host"),
+        param({"ip": "", "host": "mail.example"}, id="empty-ip"),
+        param({"host": "mail.example"}, id="no-ip"),
+        param({"ip": "10.0.0.2", "host": {"a": 1}}, id="mapping-host"),
+    ],
+)
+def test_a_bad_destination_is_rejected(tmp_path, endpoint):
+    """The model and the catalog schema agree."""
+    destinations = {"DEV": endpoint | {"ports": [25]}}
+    with pytest.raises(ValidationError):
+        Destination.model_validate(destinations["DEV"])
+    root = tla_repo(
+        tmp_path,
+        target_platform=answered(**{"target_platform.TST": PLATFORM}),
+        integrations=answered(**{"integrations.mail": HAND | {"destinations": destinations}}),
+    )
+    result, _ = target_state(root)
+
+    assert result.exit_code != 0
+    assert "integrations.mail" in result.output

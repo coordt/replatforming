@@ -522,14 +522,14 @@ stores = [
 ]
 
 
-def link(name, who, protocol, repos, ports, direction="outbound", envs=ENVS, own=False):
+def link(name, who, protocol, repos, ports, host, direction="outbound", envs=ENVS, own=False):
     record = {
         "name": name,
         "direction": direction,
         "counterparty": who,
         "protocol": protocol,
         "repositories_affected": repos,
-        "destinations": {e: {"ip": U, "ports": ports} for e in envs},
+        "destinations": {e: {"ip": U, "host": host.format(e=e), "ports": ports} for e in envs},
     }
     return record | ({"own_route": True} if own else {})
 
@@ -546,16 +546,28 @@ NINE_APIS = [
     "authorization",
 ]
 integrations = [
-    link("Browser to UI", "Internal users", "https", [UI], [443], "inbound", own=True),
-    link("Browser to API, through the gateway", UI, "https", [API, ZUUL], [443], "inbound", own=True),
-    link("API to facade", API, "https", [FAC], [443], "inbound", own=True),
-    link("Token service", "Identity team", "https", [API, FAC], [443]),
-    link("Single sign-on", "Identity team", "https", [ZUUL], [443]),
-    link("Authorization policy service", "Identity team", "https", [API], [443]),
-    link("Directory", "Identity team", "ldaps", [API], [636]),
-    link("Job scheduler", "Control-M", "https", [API, FAC], [443]),
-    link("Mail relay", "AppMail", "smtp", [API], [25]),
-    *(link(f"{n.capitalize()} service", f"{n}.acme.example", "https", [API], [443]) for n in NINE_APIS),
+    link("Browser to UI", "Internal users", "https", [UI], [443], "zzt-ui.{e}.acme.example", "inbound", own=True),
+    link(
+        "Browser to API, through the gateway",
+        UI,
+        "https",
+        [API, ZUUL],
+        [443],
+        "zzt-zuul-server-{e}.apps.acme.example",
+        "inbound",
+        own=True,
+    ),
+    link("API to facade", API, "https", [FAC], [443], "zzt-facade-api", "inbound", own=True),
+    link("Token service", "Identity team", "https", [API, FAC], [443], "auth.{e}.acme.example"),
+    link("Single sign-on", "Identity team", "https", [ZUUL], [443], "sso-{e}.acme.example"),
+    link("Authorization policy service", "Identity team", "https", [API], [443], "authz.{e}.acme.example"),
+    link("Directory", "Identity team", "ldaps", [API], [636], "directory.{e}.acme.example"),
+    link("Job scheduler", "Control-M", "https", [API, FAC], [443], "scheduler.{e}.acme.example"),
+    link("Mail relay", "AppMail", "smtp", [API], [25], "smtp.{e}.acme.example"),
+    *(
+        link(f"{n.capitalize()} service", f"{n}.acme.example", "https", [API], [443], f"{n}.acme.example")
+        for n in NINE_APIS
+    ),
 ]
 
 

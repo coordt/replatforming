@@ -3,6 +3,6 @@ source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so it still uses Eureka.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: 43d37aa8
-  application.PROD.apm9999999-zzt-api: c4c07e2a
-  application.UAT.apm9999999-zzt-api: 5c690e5c
+  application.DEV.apm9999999-zzt-api: 8c46e07e
+  application.PROD.apm9999999-zzt-api: 338ceaa6
+  application.UAT.apm9999999-zzt-api: 8cf757d7

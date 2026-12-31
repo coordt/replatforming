@@ -739,12 +739,18 @@ integrations:
       - reponame2
     destinations:
       DEV:
-        ip: 192.168.1.1
+        ip: unknown
+        host: sftp.finance.example.com
         ports:
           - 22
 ```
 
 Inbound and outbound connections that the migration must preserve or re-route.
+
+Repositories name hosts, not addresses.
+Record the host name of each destination in `host`, and `ip: unknown` when nobody has given the address.
+A destination needs a `host` or a known `ip`.
+Discovery doesn't ask the network team for addresses.
 
 Every inbound route is a record with `direction: inbound`.
 Its `counterparty` is the caller, which is the repository name when the caller is one of the TLA's own repositories,

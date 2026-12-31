@@ -4032,14 +4032,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: zzt-ui.system.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: zzt-ui.uat.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: zzt-ui.prod.acme.example
       ports:
       - 443
   own_route: true
@@ -4053,14 +4056,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: zzt-zuul-server-system.apps.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: zzt-zuul-server-uat.apps.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: zzt-zuul-server-prod.apps.acme.example
       ports:
       - 443
   own_route: true
@@ -4073,14 +4079,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: zzt-facade-api
       ports:
       - 443
     uat:
       ip: unknown
+      host: zzt-facade-api
       ports:
       - 443
     prod:
       ip: unknown
+      host: zzt-facade-api
       ports:
       - 443
   own_route: true
@@ -4094,14 +4103,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: auth.system.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: auth.uat.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: auth.prod.acme.example
       ports:
       - 443
 - name: Single sign-on
@@ -4113,14 +4125,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: sso-system.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: sso-uat.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: sso-prod.acme.example
       ports:
       - 443
 - name: Authorization policy service
@@ -4132,14 +4147,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: authz.system.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: authz.uat.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: authz.prod.acme.example
       ports:
       - 443
 - name: Directory
@@ -4151,14 +4169,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: directory.system.acme.example
       ports:
       - 636
     uat:
       ip: unknown
+      host: directory.uat.acme.example
       ports:
       - 636
     prod:
       ip: unknown
+      host: directory.prod.acme.example
       ports:
       - 636
 - name: Job scheduler
@@ -4171,14 +4192,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: scheduler.system.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: scheduler.uat.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: scheduler.prod.acme.example
       ports:
       - 443
 - name: Mail relay
@@ -4190,14 +4214,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: smtp.system.acme.example
       ports:
       - 25
     uat:
       ip: unknown
+      host: smtp.uat.acme.example
       ports:
       - 25
     prod:
       ip: unknown
+      host: smtp.prod.acme.example
       ports:
       - 25
 - name: Reference service
@@ -4209,14 +4236,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: reference.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: reference.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: reference.acme.example
       ports:
       - 443
 - name: Report service
@@ -4228,14 +4258,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: report.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: report.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: report.acme.example
       ports:
       - 443
 - name: Notification service
@@ -4247,14 +4280,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: notification.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: notification.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: notification.acme.example
       ports:
       - 443
 - name: Profile service
@@ -4266,14 +4302,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: profile.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: profile.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: profile.acme.example
       ports:
       - 443
 - name: Workflow service
@@ -4285,14 +4324,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: workflow.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: workflow.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: workflow.acme.example
       ports:
       - 443
 - name: Document service
@@ -4304,14 +4346,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: document.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: document.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: document.acme.example
       ports:
       - 443
 - name: Ledger service
@@ -4323,14 +4368,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: ledger.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: ledger.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: ledger.acme.example
       ports:
       - 443
 - name: Audit service
@@ -4342,14 +4390,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: audit.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: audit.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: audit.acme.example
       ports:
       - 443
 - name: Authorization service
@@ -4361,14 +4412,17 @@ integrations:
   destinations:
     system:
       ip: unknown
+      host: authorization.acme.example
       ports:
       - 443
     uat:
       ip: unknown
+      host: authorization.acme.example
       ports:
       - 443
     prod:
       ip: unknown
+      host: authorization.acme.example
       ports:
       - 443
 environments:

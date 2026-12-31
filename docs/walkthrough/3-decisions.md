@@ -80,7 +80,8 @@ What happens next depends on what needs the fact:
 
 The addresses are the second kind.
 The repositories give host names, and a firewall rule needs an address and a port.
-So the `integrations` suggestion copies `unknown`, and accepting it would leave the target state incomplete.
+So the `integrations` suggestion copies `unknown`, with the host name beside it,
+and accepting it would leave the target state without the address that the firewall request needs.
 
 The BSC engineer doesn't type an address into the answer.
 A fact about today belongs in the current state, with its evidence:

@@ -3,6 +3,6 @@ source: Entra ID
 observed_at: 2027-01-28
 basis: Synthetic. ZZT has no app registration in this environment, so no roles are assigned.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: 43d37aa8
-  application.DEV.apm9999999-zzt-facade-api: 360e83ec
-  application.DEV.apm9999999-zzt-ui: 1891e9e8
+  application.DEV.apm9999999-zzt-api: 8c46e07e
+  application.DEV.apm9999999-zzt-facade-api: 94c1464c
+  application.DEV.apm9999999-zzt-ui: 04dd71a3
