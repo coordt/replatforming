@@ -28,6 +28,26 @@ class TestCheck:
         """The real catalog in `reference/` has no problems."""
         assert check_capabilities(REFERENCE) == []
 
+    def test_repo_catalog_names_each_capability_outcome_task(self):
+        """The mechanisms with a task list it; `retire` and the other mechanisms stay empty (#187, #294)."""
+        catalog = yaml.safe_load((REFERENCE / "capabilities.yaml").read_text())["capabilities"]
+
+        filled = {
+            f"{name}/{outcome}": entry["transformations"]
+            for name, capability in catalog.items()
+            for outcome, entry in [("retire", capability["retire"]), *capability["mechanisms"].items()]
+            if entry["transformations"]
+        }
+
+        assert filled == {
+            "security/entra_id": ["authz_replacement"],
+            "directory_lookup/microsoft_graph": ["ldap_to_graph"],
+            "service_discovery/kubernetes_dns": ["eureka_replacement"],
+            "configuration_loading/platform_config": ["config_management", "secret_management"],
+            "application_logging/console": ["logging_update"],
+            "health_reporting/probe_endpoints": ["probes_update"],
+        }
+
     def test_good_entry_passes(self, tmp_path):
         """A well-formed entry has no problems."""
         assert run(tmp_path, {"capabilities": {"directory_lookup": GOOD}}) == []

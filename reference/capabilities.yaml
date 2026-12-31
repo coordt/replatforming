@@ -29,7 +29,7 @@ capabilities:
     mechanisms:
       entra_id:
         description: Entra ID tokens checked at APIM and in the API, with App Roles for authorization.
-        transformations: []
+        transformations: [authz_replacement]
 
   directory_lookup:
     description: Looks up user or group attributes in a directory.
@@ -40,7 +40,7 @@ capabilities:
     mechanisms:
       microsoft_graph:
         description: Microsoft Graph called with a workload or managed identity.
-        transformations: []
+        transformations: [ldap_to_graph]
 
   data_access:
     description: Reads and writes a database.
@@ -70,7 +70,7 @@ capabilities:
     mechanisms:
       kubernetes_dns:
         description: Kubernetes Service names resolved through cluster DNS.
-        transformations: []
+        transformations: [eureka_replacement]
 
   configuration_loading:
     description: Loads configuration and credentials into the application at startup or runtime.
@@ -81,7 +81,7 @@ capabilities:
     mechanisms:
       platform_config:
         description: Helm values, App Config keys and Key Vault secrets, as the `config` decisions place them.
-        transformations: []
+        transformations: [config_management, secret_management]
 
   resilience:
     description: Protects calls to dependencies with circuit breakers, timeouts, retries and fallbacks.
@@ -103,7 +103,7 @@ capabilities:
     mechanisms:
       console:
         description: Logging to stdout or stderr, collected by the target platform.
-        transformations: []
+        transformations: [logging_update]
 
   health_reporting:
     description: Reports whether the application is alive, ready for traffic, and finished starting.
@@ -114,7 +114,7 @@ capabilities:
     mechanisms:
       probe_endpoints:
         description: Separate liveness, readiness and startup endpoints the target platform's probes call.
-        transformations: []
+        transformations: [probes_update]
 
   messaging:
     description: Publishes and consumes messages through a message broker.

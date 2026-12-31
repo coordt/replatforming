@@ -1,6 +1,5 @@
 """The catalog changes the planning page needs, applied to the temporary copy of reference/.
 
-- #187's proposed mapping fills the capability outcomes' transformations.
 - #231: one repository transformation moves the application code to the new database engine.
 - #285: BSC's basic check comes before the app team's verification.
 - #284: an environment's deployment and data move wait until every repository is validated in the previous one.
@@ -11,15 +10,6 @@ from pathlib import Path
 from rp_schema import planner as P
 
 from catalog_patch import once
-
-OUTCOMES = {
-    "Entra ID tokens checked at APIM and in the API, with App Roles for authorization.": "authz_replacement",
-    "Microsoft Graph called with a workload or managed identity.": "ldap_to_graph",
-    "Kubernetes Service names resolved through cluster DNS.": "eureka_replacement",
-    "Helm values, App Config keys and Key Vault secrets, as the `config` decisions place them.": "config_management, secret_management",
-    "Logging to stdout or stderr, collected by the target platform.": "logging_update",
-    "Separate liveness, readiness and startup endpoints the target platform's probes call.": "probes_update",
-}
 
 VALIDATION = ("app_basic_check_ckp", "app_verify_ckp")  # ponytail: ckp only, ZZT has no aca nodes
 _generated_edges = P._Planner.generated_edges
@@ -39,16 +29,6 @@ P._Planner.generated_edges = _with_gate
 
 
 def patch_planning(ref: Path):
-    p = ref / "capabilities.yaml"
-    t = p.read_text()
-    for description, tasks in OUTCOMES.items():
-        t = once(
-            t,
-            f"description: {description}\n        transformations: []",
-            f"description: {description}\n        transformations: [{tasks}]",
-        )
-    p.write_text(t)
-
     p = ref / "tasks.yaml"
     p.write_text(
         once(
