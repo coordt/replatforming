@@ -62,8 +62,6 @@ for p in pending:
     status, basis, extra = "not_started", MISSING.get(check), {}
     if repo == UI and check in UI_NOT_NEEDED:
         status, basis = "not_needed", UI_NOT_NEEDED[check]
-    elif check == "app_verified_ckp" and env == "DEV":  # #285
-        status, basis = "not_needed", "DEV is the first environment, so only the basic check applies there."
     elif check == "permit_to_build":
         status, basis = "done", "The records show ZZT's permit to build."
     elif check == "platform_onboarding" and env == "DEV":

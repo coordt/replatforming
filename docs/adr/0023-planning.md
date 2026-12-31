@@ -154,6 +154,14 @@ Instead they are named conditions on a `requires` edge, such as `consumes_secret
 so a repository that consumes nothing doesn't wait.
 A real dependency between two transformations, such as Java 21 on Java 17, is a `requires` too.
 
+A `requires` entry may also be `{previous_environment: [<task_id>, ...]}`:
+the listed tasks' nodes in the environment before the node's own, for every migrating repository.
+A task whose trigger is false is left out, and the first environment has no edge.
+It is shorthand for ordinary `requires` edges too.
+The static cycle check leaves it out, because it ignores environments and these edges go one environment back.
+The plan's own cycle check covers them.
+The deployment tasks and `data_store_move` use it, so an environment is validated before the next is deployed.
+
 A `requires` entry may also be the selector `{transformations: application}`:
 every task with `changes_repository: application`.
 The deployment tasks, one per target platform, use it to wait for their repository's application transformations.

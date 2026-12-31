@@ -645,11 +645,32 @@ checks:
         Confirm the ticket records a passed DNS, network and login check for every data store the repository
         uses in the environment, kept stores included. A repository with no database means not_needed.
 
+  - id: app_basic_check_ckp
+    question: Has the repository's application passed the basic check in the CKP environment?
+    scope: environment_repository
+    task: app_basic_check_ckp
+    missing_finding: not_started
+    discovery:
+      performer: human
+      source: The basic check ticket
+      lookup: Confirm the environment's basic check passed and is recorded on the ticket.
+
+  - id: app_basic_check_aca
+    question: Has the repository's application passed the basic check in the ACA environment?
+    scope: environment_repository
+    task: app_basic_check_aca
+    missing_finding: not_started
+    discovery:
+      performer: human
+      source: The basic check ticket
+      lookup: Confirm the environment's basic check passed and is recorded on the ticket.
+
   - id: app_verified_ckp
     question: Has the repository's application been verified in the CKP environment?
     scope: environment_repository
     task: app_verify_ckp
     missing_finding: not_started
+    first_environment: not_needed
     discovery:
       performer: human
       source: The verification ticket
@@ -660,6 +681,7 @@ checks:
     scope: environment_repository
     task: app_verify_aca
     missing_finding: not_started
+    first_environment: not_needed
     discovery:
       performer: human
       source: The verification ticket

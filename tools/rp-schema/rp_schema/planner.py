@@ -22,7 +22,14 @@ from .checks import run_checks
 from .lineage import extra, holder, strip, under, walk
 from .lineage_check import when_requires
 from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetState
-from .models.catalogs import DEFAULT_RESPONSIBLE, ReadinessCatalog, ReadinessCheck, TaskCatalog, TransformationsRequire
+from .models.catalogs import (
+    DEFAULT_RESPONSIBLE,
+    PreviousEnvironmentRequire,
+    ReadinessCatalog,
+    ReadinessCheck,
+    TaskCatalog,
+    TransformationsRequire,
+)
 from .models.plan import Node, NodeKey
 from .models.readiness import CheckResult
 from .models.target_state import keyed_by_environment
@@ -489,33 +496,48 @@ class _Planner:
 
     # --- edges ---
 
-    def requires(self, tid: str) -> list[tuple[str, str | None, bool]]:
-        """(required task, edge condition, selected): declared for a task, derived for a decision task.
+    def requires(self, tid: str) -> list[tuple[str, str | None, bool, bool]]:
+        """(required task, edge condition, selected, previous): declared for a task, derived for a decision task.
 
         `selected` marks a task that may have no node, which gets no edge: one a selector stands for,
         or a decision type only `data:` conditions name.
+        `previous` marks one whose nodes are required in the previous environment, for every repository.
         """
         if tid in self.tasks:
             out = []
             for r in self.tasks[tid].requires:
                 if isinstance(r, TransformationsRequire):
-                    out += [(s, None, True) for s in r.select(self.tasks)]
+                    out += [(s, None, True, False) for s in r.select(self.tasks)]
+                elif isinstance(r, PreviousEnvironmentRequire):
+                    out += [(s, None, True, True) for s in r.previous_environment]
                 else:
-                    out.append((r, None, False) if isinstance(r, str) else (r.task, r.when, False))
+                    out.append((r, None, False, False) if isinstance(r, str) else (r.task, r.when, False, False))
             return out
         strict, listed = _decision_requires(self.dtypes[tid])
-        return [(r, None, r in listed) for r in strict + listed if r != tid]
+        return [(r, None, r in listed, False) for r in strict + listed if r != tid]
 
-    def connect(self, a: Key, b: str, when: str | None, selected: bool) -> None:
+    def _previous_environment(self, a: Key, b: str) -> list[str]:
+        """The environment before a's node, as a list that is empty for the first one."""
+        env, envs = a[1], self.envs
+        if env is None or envs is None or not _scope_dims(self.scope(b))[0]:
+            raise PlanError(f"{a[0]}: previous_environment needs an environment scope on it and on {b}")
+        i = envs.index(env)
+        return envs[i - 1 : i] if i else []
+
+    def connect(self, a: Key, b: str, when: str | None, selected: bool, previous: bool = False) -> None:
         """Add a's edges to every node of `b` it needs; mark a waiting, or fail, where one is missing.
 
         A `selected` task whose trigger is false is left out instead of failing.
+        With `previous`, the nodes are those of the environment before a's, for every migrating repository.
         """
         a_env, a_repo = _scope_dims(self.scope(a[0]))
         b_env, b_repo = _scope_dims(self.scope(b))
         envs = [a[1]] if a_env and b_env else (self.envs if b_env else [None])
+        if previous:
+            envs = self._previous_environment(a, b)
+            a_repo = False  # the whole TLA's validation, not only this repository's
         repos = [a[2]] if a_repo and b_repo else (self.migrating if b_repo else [None])
-        if envs is None or (b_repo and not a_repo and self.repos_pending):
+        if envs is None or (envs and b_repo and not a_repo and self.repos_pending):
             self.waiting.add(a)
             return
         for env, repo in product(envs, repos):
@@ -813,8 +835,8 @@ def plan(data: TlaData, catalogs: Catalogs, previous: PlanFile | None = None) ->
     p = _Planner(data, catalogs)
     p.expand()
     for key in list(p.nodes):
-        for b, when, selected in p.requires(key[0]):
-            p.connect(key, b, when, selected)
+        for b, when, selected, earlier in p.requires(key[0]):
+            p.connect(key, b, when, selected, earlier)
     p.generated_edges()
     chains: dict[Key, list[Node]] = {}
     for old in sorted(previous.nodes if previous else [], key=lambda n: n.n):

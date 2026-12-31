@@ -533,7 +533,13 @@ tasks:
     executor: {human: {role: database_team, instructions: docs/tasks/data_store_move.md}}
     trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
     reads: [infrastructure, provisioned]
-    requires: [data_store_assessment, data_store_schema, data_store_pipelines, infrastructure_deployed, firewall_requests]
+    requires:
+      - data_store_assessment
+      - data_store_schema
+      - data_store_pipelines
+      - infrastructure_deployed
+      - firewall_requests
+      - {previous_environment: [app_basic_check_ckp, app_basic_check_aca, app_verify_ckp, app_verify_aca]}
     environments_in_order: true
 
   platform_onboarding:
@@ -638,6 +644,7 @@ tasks:
       - {task: app_config_migration, when: consumes_app_config_key}
       - argocd_onboarding
       - {transformations: application}
+      - {previous_environment: [app_basic_check_ckp, app_basic_check_aca, app_verify_ckp, app_verify_aca]}
     environments_in_order: true
 
   app_deploy_aca:
@@ -654,6 +661,7 @@ tasks:
       - {task: migrate_secrets, when: consumes_secret}
       - {task: app_config_migration, when: consumes_app_config_key}
       - {transformations: application}
+      - {previous_environment: [app_basic_check_ckp, app_basic_check_aca, app_verify_ckp, app_verify_aca]}
     environments_in_order: true
 
   data_store_connectivity_ckp:
@@ -674,6 +682,32 @@ tasks:
     reads: [infrastructure, provisioned]
     requires: [app_deploy_aca]
 
+  app_basic_check_ckp:
+    duration_days: 1
+    scope: environment_repository
+    group: deployment
+    executor: {human: {role: bsc_team, instructions: docs/tasks/app_basic_check_ckp.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
+    reads: [application, provisioned]
+    requires:
+      - app_deploy_ckp
+      - data_store_connectivity_ckp
+      - {task: data_store_move, when: moves_data_store}
+    environments_in_order: true
+
+  app_basic_check_aca:
+    duration_days: 1
+    scope: environment_repository
+    group: deployment
+    executor: {human: {role: bsc_team, instructions: docs/tasks/app_basic_check_aca.md}}
+    trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
+    reads: [application, provisioned]
+    requires:
+      - app_deploy_aca
+      - data_store_connectivity_aca
+      - {task: data_store_move, when: moves_data_store}
+    environments_in_order: true
+
   app_verify_ckp:
     duration_days: 3
     scope: environment_repository
@@ -681,10 +715,7 @@ tasks:
     executor: {human: {role: app_team, instructions: docs/tasks/app_verify_ckp.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: [application, provisioned]
-    requires:
-      - app_deploy_ckp
-      - data_store_connectivity_ckp
-      - {task: data_store_move, when: moves_data_store}
+    requires: [app_basic_check_ckp]
     environments_in_order: true
 
   app_verify_aca:
@@ -694,8 +725,5 @@ tasks:
     executor: {human: {role: app_team, instructions: docs/tasks/app_verify_aca.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
     reads: [application, provisioned]
-    requires:
-      - app_deploy_aca
-      - data_store_connectivity_aca
-      - {task: data_store_move, when: moves_data_store}
+    requires: [app_basic_check_aca]
     environments_in_order: true

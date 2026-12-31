@@ -6,7 +6,7 @@
    of that repository's application slice.
 3. #291, azure networks: they are in the provisioned layer, because the deployment result supplies them.
 
-Import after build_planning's and planning_patch's own changes to the planner. `_slice` is cached, only to save time.
+Import after build_planning's own changes to the planner. `_slice` is cached, only to save time.
 """
 
 from rp_schema import cli as C

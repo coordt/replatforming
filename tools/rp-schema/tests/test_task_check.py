@@ -652,6 +652,60 @@ class TestMalformedCatalogs:
         """The mark's only value is `not_started`; anything else is reported, never raised."""
         only(run(tmp_path, checks=[CHECK | {"missing_finding": bad}]), "readiness-checks.yaml", "missing_finding")
 
+    @pytest.mark.parametrize("bad", ["done", "", True, 1, ["not_needed"], {"status": "not_needed"}])
+    def test_malformed_first_environment_is_a_problem(self, tmp_path, bad):
+        """Its only value is `not_needed`; anything else is reported, never raised."""
+        only(run(tmp_path, checks=[CHECK | {"first_environment": bad}]), "readiness-checks.yaml", "first_environment")
+
+    def test_first_environment_needs_an_environment_scope(self, tmp_path):
+        """A check without environments has no first one."""
+        check = CHECK | {"scope": "tla", "first_environment": "not_needed", "task": "a"}
+
+        only(run(tmp_path, {"a": task()}, checks=[check]), "chk", "first_environment", "scope")
+
+    @pytest.mark.parametrize(
+        "entry",
+        [
+            param({"previous_environment": "b"}, id="not-a-list"),
+            param({"previous_environment": []}, id="empty"),
+            param({"previous_environment": [5]}, id="not-strings"),
+            param({"previous_environment": None}, id="null"),
+            param({"previous_environment": ["b"], "when": "x"}, id="extra-key"),
+        ],
+    )
+    def test_malformed_previous_environment_is_a_problem(self, tmp_path, entry):
+        """Reported, never raised."""
+        tasks = {"a": task(scope="environment", requires=[entry]), "b": task(scope="environment")}
+
+        assert any("requires" in p for p in run(tmp_path, tasks))
+
+    @pytest.mark.parametrize(
+        ("scope", "required", "text"),
+        [
+            param("environment", "ghost", "unknown task id 'ghost'", id="unknown-id"),
+            param("environment", "c", "c has no environment", id="required-without-environment"),
+            param("tla", "b", "a has no environment", id="requiring-without-environment"),
+        ],
+    )
+    def test_previous_environment_names_tasks_with_environments(self, tmp_path, scope, required, text):
+        """Both ends need environments."""
+        tasks = {
+            "a": task(scope=scope, requires=[{"previous_environment": [required]}]),
+            "b": task(scope="environment"),
+            "c": task(),
+        }
+
+        only(run(tmp_path, tasks), "tasks.yaml: a.requires", text)
+
+    def test_previous_environment_is_no_requires_cycle(self, tmp_path):
+        """The validation requires the deployment, one environment earlier than the deployment requires it."""
+        tasks = {
+            "a": task(scope="environment", requires=[{"previous_environment": ["b"]}]),
+            "b": task(scope="environment", requires=["a"]),
+        }
+
+        assert run(tmp_path, tasks) == []
+
     def test_malformed_readiness_file_is_a_problem(self, tmp_path):
         """A `checks` that isn't a list is reported, never raised."""
         ref = tmp_path / "reference"

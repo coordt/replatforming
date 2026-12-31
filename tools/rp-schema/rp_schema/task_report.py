@@ -7,7 +7,13 @@ order (prerequisite -> dependent, trigger -> task). `to_mermaid` draws them; `re
 import json
 from pathlib import Path
 
-from .models.catalogs import AppliesWhen, ConditionalRequire, Task, TransformationsRequire
+from .models.catalogs import (
+    AppliesWhen,
+    ConditionalRequire,
+    PreviousEnvironmentRequire,
+    Task,
+    TransformationsRequire,
+)
 from .task_check import _tasks
 
 CAPABILITY_OUTCOME = "capability_outcome"
@@ -57,8 +63,9 @@ def task_report(reference: Path) -> tuple[dict, list[str]]:
             )
             edges.append({"from": "g_cap", "to": me, "kind": "trigger"})
         for r in t.requires:
-            if isinstance(r, TransformationsRequire):  # one node; the chain edges already show its members
-                sel = f"sel_{r.transformations}"
+            # one node per selector; drawing its members would repeat the chain, or draw a loop
+            if isinstance(r, TransformationsRequire | PreviousEnvironmentRequire):
+                sel = f"sel_{r.transformations}" if isinstance(r, TransformationsRequire) else "sel_previous"
                 nodes.setdefault(sel, {"label": str(r), "kind": "selector", "detail": {"requires": r.model_dump()}})
                 edges.append({"from": sel, "to": me, "kind": "requires"})
                 continue
