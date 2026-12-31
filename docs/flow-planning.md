@@ -156,6 +156,12 @@ What used to be implicit is written out in the catalog:
   See [Layers](data-target-state.md#layers).
 - **Environment order.**
   `environments_in_order` chains a task's nodes environment by environment.
+- **One environment is validated before the next is deployed.**
+  In every environment after the first, `app_deploy_ckp`,
+  `app_deploy_aca` and `data_store_move` wait for the previous environment's validation:
+  the basic check of every repository, and the app team's verification of every repository where it applies.
+  It covers the whole TLA, through the [`previous_environment` selector](#the-previous_environment-selector).
+  Infrastructure, certificates, registrations and access requests don't wait, so they can still run early.
 - **Producer-consumer links.**
   The runtime [producer-consumer links](data-target-state.md#producer-consumer-links) add no nodes.
   They are named conditions on a `requires` edge, such as `consumes_secret`:
@@ -256,6 +262,25 @@ Both deployment tasks use it, so a deployment waits for its repository's applica
 - A selected task whose trigger cannot be evaluated yet makes the requiring node `waiting_on_inputs`.
 - Every selected node gets its own edge,
   because a later link in a transformation chain can be `complete` while an earlier one is not.
+
+### The previous_environment selector
+
+A `requires` entry may be `{previous_environment: [<task_id>, ...]}`.
+Each listed task, and the task that requires it, has an environment in its scope.
+
+- A node in an environment requires the listed tasks' nodes in the environment before it,
+  in `target_state.environments` order, for every migrating repository.
+  `app_deploy_ckp(UAT, repo1)` requires `app_basic_check_ckp(DEV, repo2)` as well as `repo1`'s.
+- The first environment has no edge, so a TLA with one environment has none.
+- A listed task whose trigger is false is left out.
+  This is not a missing-node error.
+- While a listed task's trigger can't be evaluated, or a repository's `will_migrate` is undecided,
+  the requiring node in a later environment is `waiting_on_inputs`.
+- A `not_needed` task's node is `complete`, so it holds nothing back.
+- The edges have kind `requires`, with no edge condition.
+
+The entry is left out of the static cycle check, which ignores environments:
+a deployment requires a basic check that requires a deployment, one environment earlier.
 
 ### A required task with no node
 

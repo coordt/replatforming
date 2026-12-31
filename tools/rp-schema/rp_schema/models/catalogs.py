@@ -75,6 +75,20 @@ class TransformationsRequire(Model):
         return [tid for tid, t in tasks.items() if t.changes_repository == self.transformations]
 
 
+class PreviousEnvironmentRequire(Model):
+    """A `requires` entry selecting tasks' nodes in the previous environment, for every migrating repository."""
+
+    previous_environment: list[str] = Field(
+        min_length=1,
+        description="Task ids with an environment scope. One whose trigger is false is left out, "
+        "and the first environment has no edge.",
+    )
+
+    def __str__(self) -> str:
+        """The entry as `tasks.yaml` writes it."""
+        return f"previous_environment: [{', '.join(self.previous_environment)}]"
+
+
 class Task(Model):
     """One `tasks.yaml` entry."""
 
@@ -95,7 +109,7 @@ class Task(Model):
     trigger: Literal["always", "capability_outcome"] | AppliesWhen = Field(
         description="What decides whether the task has a node."
     )
-    requires: list[str | ConditionalRequire | TransformationsRequire] = Field(
+    requires: list[str | ConditionalRequire | TransformationsRequire | PreviousEnvironmentRequire] = Field(
         default_factory=list, description="Task ids it depends on, or a selector standing for several."
     )
     environments_in_order: bool = Field(default=False, description="Each environment's node waits on the previous.")

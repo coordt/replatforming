@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import yaml
 
 from .decision_tool import _WRITE, NAME, ToolError
-from .models.catalogs import ConditionalRequire
+from .models.catalogs import ConditionalRequire, TransformationsRequire
 from .planner import Catalogs, PlanError, load_catalogs
 from .schedule import schedule
 from .schedule_dates import load_holidays, with_dates
@@ -246,6 +246,8 @@ def view(root: Path, platform: str) -> dict:
             f"requires {requirement.task} when {requirement.when}"
             if isinstance(requirement, ConditionalRequire)
             else f"requires every {requirement.transformations} transformation"
+            if isinstance(requirement, TransformationsRequire)
+            else f"the previous environment's {', '.join(requirement.previous_environment)}"
             for requirement in task.requires
             if not isinstance(requirement, str)
         ]

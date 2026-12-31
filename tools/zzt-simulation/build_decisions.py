@@ -25,7 +25,6 @@ from rp_schema.decision_tool import _fields, _stamp
 from rp_schema.models import DecisionFile
 from rp_schema.models.decisions import DecisionItem
 
-import planning_patch  # noqa: F401
 import rules_patch  # noqa: F401 - imported for its patches: #289, #290, #291
 
 WHO = "Morgan Chen"

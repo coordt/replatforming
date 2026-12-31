@@ -23,7 +23,15 @@ from .lineage_check import (
     when_requires,
 )
 from .models import TASK_RESULTS, CurrentState, TargetState, TlaInfo
-from .models.catalogs import AppliesWhen, CatalogMeta, ReadinessCheck, Task, TransformationsRequire
+from .models.catalogs import (
+    AppliesWhen,
+    CatalogMeta,
+    ConditionalRequire,
+    PreviousEnvironmentRequire,
+    ReadinessCheck,
+    Task,
+    TransformationsRequire,
+)
 
 
 def _load(path: Path) -> tuple[dict, list[str]]:
@@ -188,6 +196,27 @@ def _requires_trigger_problems(tasks: dict[str, Task], transformations: list[tup
     return problems
 
 
+def _previous_environment_problems(tid: str, tasks: dict[str, Task], ids: set[str], decisions: dict) -> list[str]:
+    """A `previous_environment` entry names tasks, and it and they have an environment scope.
+
+    Its edges go one environment back, so they are left out of the cycle check, which ignores environments.
+    """
+    problems = []
+    for r in tasks[tid].requires:
+        if not isinstance(r, PreviousEnvironmentRequire):
+            continue
+        for required in r.previous_environment:
+            if err := task_id_problem(required, ids, decisions):
+                problems.append(f"tasks.yaml: {tid}.requires: {err}")
+                continue
+            problems.extend(
+                f"tasks.yaml: {tid}.requires: previous_environment: {end} has no environment"
+                for end in (tid, required)
+                if end in decisions or (end in tasks and tasks[end].scope not in _ENVIRONMENT_SCOPES)
+            )
+    return problems
+
+
 def check_reference(reference: Path) -> list[str]:
     """Every `rp-schema check` rule that reads the catalogs under `reference/`."""
     reference = Path(reference)
@@ -220,7 +249,8 @@ def check_tasks(reference: Path) -> list[str]:
 
     problems += [f"tasks.yaml: {t}: is also a decision type id" for t in sorted(ids & decisions.keys())]
     for tid, t in tasks.items():
-        refs = [r if isinstance(r, str) else r.task for r in t.requires if not isinstance(r, TransformationsRequire)]
+        refs = [r if isinstance(r, str) else r.task for r in t.requires if isinstance(r, str | ConditionalRequire)]
+        problems += _previous_environment_problems(tid, tasks, ids, decisions)
         selected = [s for r in t.requires if isinstance(r, TransformationsRequire) for s in r.select(tasks)]
         edges[tid] = refs + selected
         problems += [f"tasks.yaml: {tid}.requires: {e}" for r in refs if (e := task_id_problem(r, ids, decisions))]
@@ -254,6 +284,9 @@ def check_tasks(reference: Path) -> list[str]:
     return problems + [f"tasks.yaml: requires cycle: {c}" for c in find_cycles(edges)]
 
 
+_ENVIRONMENT_SCOPES = {"environment", "environment_repository"}
+
+
 def _derivable(tid: str, task: Task) -> bool:
     """Whether `rp-schema extract` can derive the result of the task's `performer: extraction` checks."""
     if tid in TASK_RESULTS:
@@ -274,7 +307,7 @@ def _check_task_problems(
                 f"readiness-checks.yaml: {c.id}: scope {c.scope!r} differs from task {c.task!r} "
                 f"scope {tasks[c.task].scope!r}"
             )
-        if c.first_environment and c.scope not in {"environment", "environment_repository"}:
+        if c.first_environment and c.scope not in _ENVIRONMENT_SCOPES:
             problems.append(f"readiness-checks.yaml: {c.id}: first_environment needs a scope with an environment")
         if c.discovery.performer == "extraction" and c.task in tasks and not _derivable(c.task, tasks[c.task]):
             problems.append(

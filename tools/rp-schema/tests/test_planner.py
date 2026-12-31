@@ -1827,6 +1827,62 @@ class TestSlices:
         assert "pending_decision" in json.dumps(s["provisioned.DEV"])
 
 
+TWO_REPOS = {r: {"will_migrate": True, "mirror_repo_url": "create"} for r in ("repo1", "repo2")}
+GATE = {"previous_environment": ["check", "off"]}
+GATED = {
+    "deploy": task(scope="environment_repository", requires=[GATE]),
+    "move": task(scope="environment", requires=[GATE]),
+    "check": task(scope="environment_repository"),
+    "off": task(scope="environment_repository", trigger=ACA_ONLY),
+}
+
+
+class TestPreviousEnvironment:
+    def plan(self, envs=("DEV", "UAT"), results=None, **target):
+        target |= {
+            "environments": list(envs),
+            "environment_mapping": {e: e for e in envs},
+            "networks": {e: [] for e in envs},
+            "flows": {e: [] for e in envs},
+            "runtime_profile": {e: {} for e in envs},
+        }
+        return run(
+            GATED,
+            results=results,
+            dtypes=("target_platform",),
+            decisions={"target_platform": CKP_DECIDED},
+            **{"application_repos": TWO_REPOS} | target,
+        )
+
+    @pytest.mark.parametrize("name", ["deploy(UAT, repo1)", "move(UAT)"])
+    def test_a_node_waits_for_every_repository_in_the_previous_environment(self, name):
+        """A selected task whose trigger is false is left out."""
+        assert edges(self.plan(), name) == {
+            ("check(DEV, repo1)", "requires", None),
+            ("check(DEV, repo2)", "requires", None),
+        }
+
+    def test_only_the_one_before_counts(self):
+        """Earlier environments are reached through the chain."""
+        p = self.plan(envs=("DEV", "UAT", "PROD"))
+
+        assert {n for n, _, _ in edges(p, "deploy(PROD, repo1)")} == {"check(UAT, repo1)", "check(UAT, repo2)"}
+
+    def test_the_first_environment_waits_for_nothing(self):
+        """There is no previous one, which a TLA with one environment also plans with."""
+        assert edges(self.plan(), "deploy(DEV, repo1)") == set()
+        assert edges(self.plan(envs=("DEV",)), "move(DEV)") == set()
+
+    def test_an_undecided_repository_holds_the_later_environment(self):
+        """It may have validation to wait for."""
+        repos = TWO_REPOS | {"repo2": {"will_migrate": "pending_decision", "mirror_repo_url": "create"}}
+        todo = {e: {"repo1": {"status": "not_started"}} for e in ("DEV", "UAT")}
+        p = self.plan(application_repos=repos, results={"chk_deploy": todo})
+
+        assert node(p, "deploy(UAT, repo1)").status == "waiting_on_inputs"
+        assert node(p, "deploy(DEV, repo1)").status != "waiting_on_inputs"
+
+
 class TestVerificationOrder:
     @pytest.mark.parametrize(
         "name",
@@ -1867,12 +1923,26 @@ class TestVerificationOrder:
         assert ("app_basic_check_aca(DEV, repo1)", "requires", None) in edges(p, "app_verify_aca(DEV, repo1)")
         assert ("app_deploy_aca(DEV, repo1)", "requires", None) in edges(p, "app_basic_check_aca(DEV, repo1)")
 
-    def test_a_later_environments_move_doesnt_wait_for_an_earlier_ones_verification(self):
-        """DEV has already proven the method."""
-        before = upstream(move_plan(), "data_store_move(UAT)")
+    @pytest.mark.parametrize(
+        "name",
+        [param("app_deploy_ckp(UAT, repo1)", id="app-deploy"), param("data_store_move(UAT)", id="data-store-move")],
+    )
+    def test_a_later_environment_waits_for_the_previous_ones_validation(self, name):
+        """Deployment and data move alike."""
+        assert {
+            ("app_basic_check_ckp(DEV, repo1)", "requires", None),
+            ("app_verify_ckp(DEV, repo1)", "requires", None),
+        } <= edges(move_plan(), name)
 
-        assert "data_store_move(DEV)" in before
-        assert not [n for n in before if n.startswith("app_")]
+    def test_the_aca_deployment_waits_for_the_aca_validation(self):
+        """The rule covers both platforms."""
+        aca = {k: v | {"target_platform": "aca"} for k, v in CKP.items()}
+        p = catalog_plan("not_started", [], decisions={"target_platform": decided(**aca)}, target_platform="aca")[0]
+
+        assert {
+            ("app_basic_check_aca(DEV, repo1)", "requires", None),
+            ("app_verify_aca(DEV, repo1)", "requires", None),
+        } <= edges(p, "app_deploy_aca(UAT, repo1)")
 
     def test_data_store_work_before_deployment_doesnt_wait_for_endpoints(self):
         """Only the move needs its environment's endpoint."""

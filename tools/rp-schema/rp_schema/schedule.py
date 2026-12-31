@@ -60,10 +60,12 @@ class _Representative(_Planner):
     def _condition(self, when: str, repo: str | None, env: str | None) -> bool:
         return True  # the chart shows every conditional edge as holding
 
-    def edges_to(self, key: tuple, task: str, when: str | None = None, *, selected: bool = False) -> list:
+    def edges_to(
+        self, key: tuple, task: str, when: str | None = None, *, selected: bool = False, previous: bool = False
+    ) -> list:
         """The node keys of `task` that `key` waits for, by the planner's expansion rule."""
         kept, self.nodes[key] = self.nodes[key], set()
-        self.connect(key, task, when, selected)
+        self.connect(key, task, when, selected, previous)
         found, self.nodes[key] = self.nodes[key], kept
         return sorted((b for b, _, _ in found), key=lambda b: ENVIRONMENTS.index(b[1]) if b[1] else 0)
 
@@ -97,13 +99,15 @@ class _Representative(_Planner):
     def _catalog_waits(self, key: tuple, wait: "Callable[[tuple, tuple, str], None]") -> None:
         """The waits `requires` declares or derives, also kept as the node's edges."""
         tid = key[0]
-        for b, when, selected in self.requires(tid):
+        for b, when, selected, previous in self.requires(tid):
             reason = f"requires (when {when})" if when else "requires"
             if tid in self.dtypes:
                 reason = "the decision requires it"
+            elif previous:
+                reason = "the previous environment is validated first"
             elif selected:
                 reason = "requires every application transformation"
-            for node in self.edges_to(key, b, when, selected=selected):
+            for node in self.edges_to(key, b, when, selected=selected, previous=previous):
                 wait(key, node, reason)
                 self.nodes[key].add((node, "requires", when))
 

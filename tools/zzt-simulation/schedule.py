@@ -9,8 +9,6 @@ from pathlib import Path
 
 import yaml
 
-import planning_patch  # noqa: F401
-
 REPO = Path(__file__).resolve().parents[2]
 import shutil
 import tempfile

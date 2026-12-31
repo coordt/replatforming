@@ -11,6 +11,7 @@ Environments go in order, so each one repeats a method the previous one proved.
 
 You need:
 
+- after the first environment, the previous environment validated, as the plan orders it;
 - the assessment, `data/<tla>/evidence/data-store-assessment.md`, for the type mapping,
   exceptions and reconciliation rules;
 - the schema changesets from each repository that owns a schema, and the pipelines in the infrastructure repository;

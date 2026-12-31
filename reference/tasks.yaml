@@ -533,7 +533,13 @@ tasks:
     executor: {human: {role: database_team, instructions: docs/tasks/data_store_move.md}}
     trigger: {applies_when: {item: "data_storage.*", disposition: migrate}}
     reads: [infrastructure, provisioned]
-    requires: [data_store_assessment, data_store_schema, data_store_pipelines, infrastructure_deployed, firewall_requests]
+    requires:
+      - data_store_assessment
+      - data_store_schema
+      - data_store_pipelines
+      - infrastructure_deployed
+      - firewall_requests
+      - {previous_environment: [app_basic_check_ckp, app_basic_check_aca, app_verify_ckp, app_verify_aca]}
     environments_in_order: true
 
   platform_onboarding:
@@ -638,6 +644,7 @@ tasks:
       - {task: app_config_migration, when: consumes_app_config_key}
       - argocd_onboarding
       - {transformations: application}
+      - {previous_environment: [app_basic_check_ckp, app_basic_check_aca, app_verify_ckp, app_verify_aca]}
     environments_in_order: true
 
   app_deploy_aca:
@@ -654,6 +661,7 @@ tasks:
       - {task: migrate_secrets, when: consumes_secret}
       - {task: app_config_migration, when: consumes_app_config_key}
       - {transformations: application}
+      - {previous_environment: [app_basic_check_ckp, app_basic_check_aca, app_verify_ckp, app_verify_aca]}
     environments_in_order: true
 
   data_store_connectivity_ckp:

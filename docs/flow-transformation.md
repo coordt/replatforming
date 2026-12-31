@@ -125,5 +125,6 @@ A successful repository build never proves that they work.
 The last step confirms that the target state in `target_state.yaml` was reached.
 Each repository has a basic check after its deployment in every environment, run by BSC,
 and then the app team's verification, except in the first of several environments.
-Both require only that repository's own work there, and follow the same task in the previous environment,
-as set out in [Planning and orchestration](flow-planning.md#ordering-the-work).
+Both require only that repository's own work there, and follow the same task in the previous environment.
+An environment's deployments and data move start only when every repository has passed both, where they apply,
+in the previous environment, as set out in [Planning and orchestration](flow-planning.md#ordering-the-work).
