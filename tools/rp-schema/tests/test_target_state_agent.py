@@ -65,7 +65,11 @@ PLATFORM = {
 
 
 def answered(**items):
-    """A Decision whose items were added by hand with these fields (so they are decided)."""
+    """A Decision whose items were added by hand with these fields (so they are decided).
+
+    An integration needs a `name` then; where a current record holds the item, the record's name wins.
+    """
+    items = {i: ({"name": "by hand"} if i.startswith("integrations.") else {}) | f for i, f in items.items()}
     return {"meta": META, "suggestions": {}, "answers": {i: f | {"added_by_hand": True} for i, f in items.items()}}
 
 

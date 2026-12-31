@@ -38,7 +38,8 @@ REPLACED = {
 NET = {"system": "192.0.2", "uat": "198.51.100", "prod": "203.0.113"}
 TARGET_ENV = g["TARGET_ENV"]
 
-# Discovery couldn't find the addresses. The Network team gives them, and extraction puts them in current_state.
+# Discovery leaves the addresses `unknown` and asks nobody. During Decisions the BSC engineer asks the Network team for
+# the integrations that are kept, and extraction puts the reply in current_state, so the suggestion carries it.
 state = yaml.safe_load((tla / "current_state.yaml").read_text())
 kept = [
     i for i in state["integrations"] if not i.get("own_route") and i["name"].lower().replace(" ", "-") not in REPLACED

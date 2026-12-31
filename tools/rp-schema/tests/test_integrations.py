@@ -4,11 +4,14 @@ Seams: `rp-schema target-state`, the decision catalog's schema, and the current_
 """
 
 import pytest
+import yaml
 from pydantic import ValidationError
 from pytest import param
 
 from rp_schema.models.current_state import CurrentIntegration
 from rp_schema.models.decisions import Destination
+from rp_schema.planner import PlanError, validate_answers
+from tests.conftest import REFERENCE
 
 from .test_edge_routes import inbound, routed
 from .test_suggestions import run, suggestions
@@ -46,6 +49,10 @@ def test_a_bad_own_route_is_rejected(change):
         CurrentIntegration.model_validate(inbound("A", "ui", "api") | change)
 
 
+def _schema():
+    return yaml.safe_load((REFERENCE / "decisions.yaml").read_text())["decisions"]["integrations"]["schema"]
+
+
 HAND = {
     "name": "OFSAA database",
     "direction": "outbound",
@@ -75,6 +82,22 @@ def test_a_discovered_integration_keeps_what_current_state_says(tmp_path):
         "counterparty": "bank",
         "protocol": "sftp",
     }
+
+
+@pytest.mark.parametrize("field", ["name", "direction", "counterparty", "protocol"])
+def test_a_discovered_integration_cannot_be_redescribed(field):
+    """Saving rejects what would be silently ignored."""
+    answer = {"disposition": "retire", "reason": "gone", field: HAND[field]}
+    message = rf"integrations\.settlement: {field}: only for an integration added by hand"
+    with pytest.raises(PlanError, match=message):
+        validate_answers("integrations", {"integrations.settlement": answer}, _schema())
+
+
+def test_a_hand_added_integration_needs_a_name():
+    """Without one the target state cannot be built, so saving rejects it."""
+    answer = {k: v for k, v in HAND.items() if k != "name"} | {"added_by_hand": True}
+    with pytest.raises(PlanError, match=r"integrations\.ofsaa: name: required on an integration added by hand"):
+        validate_answers("integrations", {"integrations.ofsaa": answer}, _schema())
 
 
 @pytest.mark.parametrize(

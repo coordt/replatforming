@@ -408,6 +408,16 @@ def _foreign_fields(did: str, iid: str, item: dict) -> list[str]:
     return [f"{field}: not a field of this capability" for field in other if field in item]
 
 
+def _hand_fields(did: str, answer: dict) -> list[str]:
+    """Only an integration added by hand says what it is, and it must give its `name` (#277)."""
+    if did != "integrations":
+        return []
+    if answer.get("added_by_hand"):
+        return [] if "name" in answer else ["name: required on an integration added by hand"]
+    described = ("name", "direction", "counterparty", "protocol")
+    return [f"{field}: only for an integration added by hand" for field in described if field in answer]
+
+
 def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dict], schema: Any) -> None:
     """Raise PlanError listing every item field that violates `schema`; a non-mapping schema checks nothing.
 
@@ -428,6 +438,8 @@ def _validate_items(did: str, suggested: dict[str, dict], decided: dict[str, dic
             k: v for k, v in fields.items() if k not in (ENVELOPE | suggestion_envelope(iid) if source else ENVELOPE)
         }
         lines += [f"decisions/{did}.json: {source}{iid}: {p}" for p in _foreign_fields(did, iid, item)]
+        if not source:  # `fields`, not `item`: the check needs `added_by_hand`
+            lines += [f"decisions/{did}.json: {iid}: {p}" for p in _hand_fields(did, fields)]
         for e in sorted(validator.iter_errors(item), key=lambda e: [str(p) for p in e.absolute_path]):
             if source and _only_missing(e):
                 continue

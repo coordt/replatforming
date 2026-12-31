@@ -164,7 +164,10 @@ function renderItem(iid, item) {
     return box;
   }
   const shown = item.answer || item.suggestion || {};
-  const fields = el("div", { className: "grid small-space" }, ...fieldNames(item.suggestion, item.answer).map((n) => control(n, shown[n])));
+  // only an integration added by hand says what it is; a discovered one has that in current_state
+  const hidden = current.did === "integrations" && !hand ? ["name", "direction", "counterparty", "protocol"] : [];
+  const names = fieldNames(item.suggestion, item.answer).filter((n) => !hidden.includes(n));
+  const fields = el("div", { className: "grid small-space" }, ...names.map((n) => control(n, shown[n])));
   box.append(fields);
   if (item.repositories) box.append(el("p", { className: "small-text" }, icon("folder"), " Repositories with this capability: ",
     Object.entries(item.repositories).map(([repo, m]) => `${repo} (migrating: ${m})`).join(", ")));
