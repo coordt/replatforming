@@ -94,26 +94,7 @@ and records each new ticket's URL with `rp-schema ticket set <tla> <node> <url>`
 See [Planning and orchestration](flow-planning.md#the-plan-file)
 and [Creating tickets](flow-planning.md#creating-tickets).
 
-```mermaid
-flowchart LR
-    EV["evidence/"] --> EA["Extraction agent"]
-    EA --> TLA["tla_info.yaml"]
-    EA --> CUR["current_state.yaml"]
-    EA --> RDY["readiness.yaml"]
-    EA --> TR["task_results/"]
-    TLA --> DA["Target-state agent"]
-    CUR --> DA
-    RDY --> DA
-    TR --> DA
-    DEC["decisions/ (human decides)"] --> DA
-    REF["reference/"] --> DA
-    DA --> SUG["decisions/ (ai suggestions)"]
-    SUG --> DEC
-    DA --> TS["target_state.yaml"]
-    TS --> PL["Planner"]
-    PL --> PLAN["plan.yaml"]
-    TS -.->|"environments changed"| EA
-```
+![Shared context flow](images/shared-context.svg)
 
 ### How runs behave
 
