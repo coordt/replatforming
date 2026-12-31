@@ -1,0 +1,12 @@
+# Current environment name -> the name networks.yaml and entra-tenants.yaml use.
+# The target_platform suggestion uses it. Add a name here when discovery finds a new one.
+meta:
+  version: "1.0"
+aliases:
+  dev: DEV
+  DEV: DEV
+  system: DEV
+  uat: UAT
+  UAT: UAT
+  prod: PROD
+  PROD: PROD

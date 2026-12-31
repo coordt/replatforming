@@ -185,6 +185,26 @@ def _mapping_values(items: dict[str, Any], given: Inputs) -> list[str]:
     return out
 
 
+@check("target_platform_environments_known")
+def _environments_known(items: dict[str, Any], given: Inputs) -> list[str]:
+    out = []
+    for file, key in (("networks.yaml", "on_prem"), ("entra-tenants.yaml", "tenants")):
+        known = _get(given.reference, file, key)
+        if not isinstance(known, dict):
+            out.append(f"{file}: {key} is missing or not a mapping")
+            continue
+        for iid, item in _items(items):
+            if not isinstance(envs := item.get("environments"), list):
+                out.append(f"{iid}: environments is not a list")
+                continue
+            out += [
+                f"{iid}: environment {e!r} is not under {key} in {file}"
+                for e in envs
+                if not isinstance(e, str) or e not in known
+            ]
+    return out
+
+
 @check("business_unit_in_networks")
 def _business_unit(items: dict[str, Any], given: Inputs) -> list[str]:
     if _platform(given).get("target_platform") != "ckp":

@@ -63,6 +63,45 @@ POSTGRES = {
 }
 
 
+# --- target_platform ---
+
+
+class TestSuggestedEnvironments:
+    def test_current_names_are_suggested_under_the_reference_files_names(self, tmp_path):
+        root = tla_repo(tmp_path)
+        with_current(root, environments=["system", "uat", "prod"])
+        run(root)
+
+        assert suggestions(root, "target_platform")["target_platform.TST"] == {
+            "target_platform": "ckp",
+            "environments": ["DEV", "UAT", "PROD"],
+            "environment_mapping": {"DEV": "system", "UAT": "uat", "PROD": "prod"},
+        }
+
+    @pytest.mark.parametrize(
+        ("environments", "aliases"),
+        [
+            param(["system", "qa"], None, id="unlisted-name"),
+            param(["system", "dev"], None, id="two-names-for-one-target"),
+            param(["system"], "", id="empty-file"),
+            param(["system"], "5", id="file-scalar"),
+            param(["system"], "aliases:", id="aliases-null"),
+            param(["system"], "aliases: [system]", id="aliases-list"),
+            param(["system"], "aliases: {system: [DEV]}", id="alias-not-a-string"),
+            param(["system"], "[", id="unreadable"),
+        ],
+    )
+    def test_a_name_the_alias_list_cannot_place_gets_no_environments(self, tmp_path, environments, aliases):
+        """A partial list would silently drop an environment, so a person answers both fields."""
+        root = tla_repo(tmp_path)
+        with_current(root, environments=environments)
+        if aliases is not None:
+            (root / "reference" / "environment-aliases.yaml").write_text(aliases)
+        run(root)
+
+        assert suggestions(root, "target_platform")["target_platform.TST"] == {"target_platform": "ckp"}
+
+
 # --- config ---
 
 

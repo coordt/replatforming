@@ -58,6 +58,12 @@ def kept(**repo):
     return Inputs(target={"application_repos": {"r": repo}})
 
 
+def known(*envs):
+    """Reference files with records for `envs`."""
+    records = {e: {} for e in envs}
+    return Inputs(reference={"networks.yaml": {"on_prem": records}, "entra-tenants.yaml": {"tenants": records}})
+
+
 def networks(**decided):
     return Inputs(decided=decided, reference={"networks.yaml": NETWORKS})
 
@@ -92,6 +98,10 @@ CASES = {
     "target_platform_mapping_values": (
         (one("t", environment_mapping={"DEV": "new", "UAT": "uat"}), Inputs(current={"environments": ["uat"]})),
         (one("t", environment_mapping={"UAT": "qa"}), Inputs(current={"environments": ["uat"]})),
+    ),
+    "target_platform_environments_known": (
+        (one("t", environments=["DEV"]), known("DEV")),
+        (one("t", environments=["DEV", "system"]), known("DEV")),
     ),
     "business_unit_in_networks": (
         (one("b", business_unit_abbr="BU"), networks(**platform())),
@@ -323,7 +333,7 @@ def test_malformed_input_never_raises(cid, bad):
         ["repositories", "environments", "deployment"],
         list(CATALOG.decision_types),
         list(CATALOG.decision_types),
-        ["networks.yaml", "infrastructure-configurations.yaml", "capabilities.yaml"],
+        ["networks.yaml", "entra-tenants.yaml", "infrastructure-configurations.yaml", "capabilities.yaml"],
     )])]  # fmt: skip
     for items in [{"i": bad}, *nested]:
         for g in inputs:
@@ -356,6 +366,15 @@ UNREADABLE = [
     param("will_migrate_false_kept", one("will_migrate.r"), kept(will_migrate=False), id="item-will-migrate-missing"),
     param("target_platform_mapping_keys", one("t", environments=["DEV"]), Inputs(), id="no-mapping"),
     param("target_platform_mapping_values", ONE_ENV, Inputs(), id="no-current-environments"),
+    param("target_platform_environments_known", one("t", environments=["DEV"]), Inputs(), id="no-reference"),
+    param("target_platform_environments_known", one("t"), known("DEV"), id="no-environments"),
+    param("target_platform_environments_known", one("t", environments=[{}]), known("DEV"), id="environment-mapping"),
+    param(
+        "target_platform_environments_known",
+        one("t", environments=["DEV"]),
+        Inputs(reference={"networks.yaml": {"on_prem": {"DEV": []}}, "entra-tenants.yaml": {"tenants": 5}}),
+        id="tenants-scalar",
+    ),
     param("business_unit_in_networks", one("b", business_unit_abbr="BU"), CKP, id="no-networks"),
     param("business_unit_in_networks", one("b"), networks(**platform()), id="no-abbr"),
     param("ckp_cluster_candidate", one("ckp_cluster.DEV", ckp_cluster="c1"), Inputs(decided=BU), id="no-clusters"),
