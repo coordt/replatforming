@@ -78,12 +78,14 @@ def proposed(item):
     return {"meta": META, "suggestions": {item: {}}, "answers": {}}
 
 
-def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, previous=None, check_fields=None, **target):
-    """Plan `tasks` (one check each, `chk_<task>`) over TARGET with `target` overridden, merged into `previous`."""
+def run(
+    tasks, *, dtypes=(), decisions=None, results=None, caps=None, previous=None, check_fields=None, also=(), **target
+):
+    """Plan `tasks` (checks `chk_<task>` and `<also>_<task>`) over TARGET with `target` overridden, onto `previous`."""
     checks = [
         ReadinessCheck(
             **{
-                "id": f"chk_{tid}",
+                "id": f"{cid}_{tid}",
                 "question": "?",
                 "scope": t["scope"],
                 "discovery": {"performer": "agent", "source": "s", "lookup": "l"},
@@ -92,6 +94,7 @@ def run(tasks, *, dtypes=(), decisions=None, results=None, caps=None, previous=N
             | (check_fields or {})
         )
         for tid, t in tasks.items()
+        for cid in ("chk", *also)
     ]
     dicts = [d if isinstance(d, dict) else {"id": d} for d in dtypes]
     dtypes = {d["id"]: {k: v for k, v in d.items() if k != "id"} for d in dicts}
@@ -1373,6 +1376,27 @@ class TestRegeneration:
         assert node(after, "t(DEV)").fingerprints == node(before, "t(DEV)").fingerprints  # frozen
         assert node(after, "t(DEV)#1").fingerprints == current
         assert dump(run(READER, results=results, regions=["eastus"], previous=after)) == dump(after)
+
+    def test_a_done_made_before_the_change_doesnt_count_for_the_follow_up(self):
+        """Chk fails after the change, then passes; t(DEV)#1 still waits for b's new lookup."""
+        done = {"status": "done"}
+        was = node(run(READER, results=T_DONE), "t(DEV)").fingerprints
+        current = node(run(READER, results=T_DONE, regions=["eastus"]), "t(DEV)").fingerprints
+        old, new = done | {"fingerprints": was}, done | {"fingerprints": current}
+
+        def regenerate(chk, b, previous):
+            results = {"chk_t": {"DEV": chk, "UAT": done}, "b_t": {"DEV": b, "UAT": done}}
+            return run(READER, results=results, also=["b"], regions=["eastus"], previous=previous)
+
+        before = run(
+            READER, results={"chk_t": {"DEV": old, "UAT": done}, "b_t": {"DEV": old, "UAT": done}}, also=["b"]
+        )
+        failed = regenerate(new | {"status": "not_started"}, old, before)
+        passed = regenerate(new, old, failed)
+
+        assert node(failed, "t(DEV)#1").status == "waiting_on_inputs"
+        assert node(passed, "t(DEV)#1").status == "waiting_on_inputs"
+        assert node(regenerate(new, new, passed), "t(DEV)#1").status == "complete"
 
     @pytest.mark.parametrize(
         "fields",

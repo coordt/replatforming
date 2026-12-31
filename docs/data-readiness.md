@@ -93,7 +93,8 @@ Extraction copies `status`, `detail`, `ticket` and `fingerprints` into the [`Che
 A later finding replaces the file, and Git keeps the earlier one.
 
 `rp-schema readiness <tla>` lists the checks to look up.
-They are those not `done` or `not_needed`, and those of a `complete` node whose inputs have changed since,
+They are those not `done` or `not_needed`,
+and those made before the inputs changed of a `complete` node or of a follow-up not yet complete,
 marked `inputs_changed` ([The plan never forgets](flow-planning.md#the-plan-never-forgets)).
 Copy an entry's `fingerprints` into its finding.
 Where a new lookup is needed, a finding without them doesn't count, and `rp-schema readiness` says so.

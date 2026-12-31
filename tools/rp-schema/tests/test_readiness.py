@@ -415,6 +415,20 @@ class TestNewLookups:
         assert [(n["status"], n["fingerprints"]) for n in nodes] == [("complete", entry["fingerprints"])]
         assert listed(looked_up) is None
 
+    def test_a_follow_up_lists_the_done_checks_made_before_the_change(self, looked_up: Path):
+        """chk_t fails after the change; b_t's old done is listed too, on every run."""
+        catalog = load(looked_up, "../../reference/readiness-checks.yaml")
+        catalog["checks"].append(catalog["checks"][0] | {"id": "b_t"})
+        (looked_up / "reference" / "readiness-checks.yaml").write_text(yaml.safe_dump(catalog))
+        current = listed(looked_up, "--all")["fingerprints"]
+        checks = {"chk_t": {"status": "not_started", "fingerprints": current}, "b_t": {"status": "done"}}
+        put(looked_up, "readiness.yaml", yaml.safe_dump({"meta": META, "checks": checks}))
+        assert [n["status"] for n in regenerate(looked_up)["nodes"]] == ["complete", "waiting_on_inputs"]
+
+        entries = {e["check"]: e for e in json.loads(readiness(looked_up).stdout)}
+
+        assert (entries["b_t"]["status"], entries["b_t"]["inputs_changed"]) == ("done", True)
+
     def test_a_finding_with_no_fingerprints_is_reported(self, looked_up: Path):
         """It can't be told from one made before the change."""
         record(looked_up, {"status": "done"})

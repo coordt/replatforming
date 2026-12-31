@@ -308,6 +308,7 @@ _Avoid_: Guard, filter
 **Follow-up**: The node with the next ordinal that the planner adds
 when a readiness check of a `complete` node is no longer `done` or `not_needed`,
 including on the new lookup that changed fingerprints call for.
+A made Decision has no checks, so its node gets one when its items change.
 It requires its predecessor, and dependents wait on the latest follow-up that is not `withdrawn`.
 _Avoid_: Rework, reopen
 

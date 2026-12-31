@@ -10,6 +10,7 @@ from .planner import DONE, FINDINGS, Catalogs, TlaData, _Planner, finding_path
 if TYPE_CHECKING:
     from .models import PlanFile
     from .models.catalogs import ReadinessCheck
+    from .models.plan import Node
     from .planner import Key
 
 
@@ -41,20 +42,25 @@ def pending(
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """The checks to look up, in catalog order, for the tasks that have a node.
 
-    Those that aren't complete, and those of a node `committed` has complete whose inputs have changed since
-    (`every`: all of them). Also returns notes: what is left out because it is still undecided, findings that
-    answer no live check, and findings that can't count as a new lookup for lack of fingerprints.
+    Those that aren't complete, and those made before the inputs changed of a node `committed` has complete,
+    or has as a follow-up not yet complete (`every`: all of them). Also returns notes: what is left out because it is
+    still undecided, findings that answer no live check, and findings that can't count as a new lookup for lack of
+    fingerprints.
     """
     planner = _Planner(data, catalogs)
     planner.expand()
-    latest = {n.key[:3]: n for n in sorted(committed.nodes if committed else [], key=lambda n: n.n)}
+    chains: dict[Key, list[Node]] = {}
+    for n in sorted(committed.nodes if committed else [], key=lambda n: n.n):
+        chains.setdefault(n.key[:3], []).append(n)
     entries, notes = [], []
     for key in planner.nodes:
-        node = latest.get(key)
+        chain = chains.get(key, [])
+        node = chain[-1] if chain else None
         prints = planner.fingerprints(key, node.fingerprints if node else {})
         stale = set()
-        if node and node.status == "complete" and node.fingerprints != prints:
-            for check in planner.stale_checks(key, prints):
+        if node:  # a follow-up not yet complete goes by its predecessor's inputs
+            base = node if node.status == "complete" else chain[-2] if len(chain) > 1 else None
+            for check in planner.outdated(key, prints, base):
                 stale.add(check.id)
                 if (result := planner._result(check, key)) and result.fingerprints is None:
                     notes.append(f"{finding_path(check.id, key)}: has no fingerprints, so it isn't a new lookup")

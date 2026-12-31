@@ -231,6 +231,8 @@ Each finding stores the fingerprints it was made against, which is how the plann
 - A check neither `done` nor `not_needed`: the node gets a follow-up node with the next `n`,
   which requires its predecessor.
   A regression of a check whose inputs didn't change does the same.
+  Until the follow-up is complete, a `done` made before the inputs changed doesn't count for it,
+  and the lookup is listed.
 - Otherwise, a finding being older than the change or having no fingerprints, the node stays as recorded,
   so the lookup is still listed.
 

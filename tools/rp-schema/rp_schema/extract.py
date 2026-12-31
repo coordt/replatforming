@@ -30,7 +30,7 @@ from .models import SCHEMA_VERSION, TASK_RESULTS
 from .models.catalogs import ReadinessCatalog, TaskCatalog
 from .models.current_state import Capability
 from .models.readiness import Readiness, ReadinessFinding
-from .planner import FINDINGS, PlanError, _scope_dims, load_model, read_yaml
+from .planner import FINDINGS, PlanError, _scope_dims, in_first_of_several, load_model, read_yaml
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -408,7 +408,7 @@ def _rebuild_readiness(run: _Run, reference: Path) -> None:
     for check in checks:
         has_env, has_repo = _scope_dims(check.scope)
         for dims in product(*([envs] if has_env else []), *([repos] if has_repo else [])):
-            first = has_env and len(envs) > 1 and dims[0] == envs[0]
+            first = in_first_of_several(dims[0] if has_env else None, envs)
             status = (first and check.first_environment) or check.missing_finding
             default = {"status": status} if status else None
             result = findings.get((check.id, *dims), default)

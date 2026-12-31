@@ -355,6 +355,8 @@ It never deletes a node:
   A result with no finding (a `performer: extraction` check, or a `first_environment` default) always counts.
 - A `complete` node with a check that is no longer `done` or `not_needed` gets a follow-up node with the next `n`.
   The follow-up requires its predecessor, and dependents wait on the latest follow-up that is not `withdrawn`.
+  Until it is complete, a `done` made before the inputs changed doesn't count for it either,
+  and `rp-schema readiness` lists the check.
   A made Decision whose items change gets its follow-up this way, with no lookup.
 
 ### When the planner runs

@@ -36,6 +36,7 @@ from .models.target_state import keyed_by_environment
 from .task_check import validate
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
     from pathlib import Path
 
     from pydantic.fields import FieldInfo
@@ -98,6 +99,11 @@ class TlaData(NamedTuple):
     target: TargetState
     readiness: Readiness
     decisions: dict[str, DecisionFile]  # by decision type id
+
+
+def in_first_of_several(env: str | None, envs: list[str] | None) -> bool:
+    """Is `env` the first of several environments, where a check's `first_environment` result applies?"""
+    return bool(envs) and len(envs) > 1 and env == envs[0]
 
 
 def fingerprint(record: dict, exclude_task: str | None = None) -> str:
@@ -642,8 +648,8 @@ class _Planner:
 
     # --- status ---
 
-    def status(self, key: Key) -> tuple[str, str | None]:
-        """(status, ticket) by the first status rule that matches."""
+    def status(self, key: Key, outdated: Collection[str] = ()) -> tuple[str, str | None]:
+        """(status, ticket) by the first status rule that matches. A `done` of a check in `outdated` doesn't count."""
         if key[0] in self.dtypes:
             if self.decisions[key[0]][0] == "made":
                 return "complete", None
@@ -651,12 +657,31 @@ class _Planner:
             return ("waiting_on_inputs" if waiting else "planned"), None
         results = [self._result(c, key) for c in self.checks.get(key[0], [])]
         statuses = [r.model_dump(mode="json")["status"] if r else "unknown" for r in results]
+        statuses = [
+            "unknown" if s in DONE and c.id in outdated else s
+            for c, s in zip(self.checks.get(key[0], []), statuses, strict=True)
+        ]
         ticket = next((r.ticket for r in results if r and r.ticket and r.status == "requested"), None)
         if all(s in DONE for s in statuses):
             return "complete", ticket
         if key in self.waiting or "unknown" in statuses or not self._settled(key):
             return "waiting_on_inputs", ticket
         return "planned", ticket
+
+    def status_after(self, key: Key, chain: list[Node], prints: dict[str, str]) -> tuple[str, str | None]:
+        """`status`, given the node's `chain` in the previous plan.
+
+        For a follow-up, new or not yet complete, a `done` from before the inputs changed doesn't count.
+        """
+        status, ticket = self.status(key)
+        base = None  # the complete node the follow-up redoes
+        if chain and chain[-1].n and chain[-1].status != "complete":
+            base = chain[-2]
+        elif chain and chain[-1].status == "complete" and status != "complete":
+            base = chain[-1]
+        if base:
+            return self.status(key, {c.id for c in self.outdated(key, prints, base)})
+        return status, ticket
 
     def _result(self, check: ReadinessCheck, key: Key) -> CheckResult | None:
         value: Any = self.readiness.get(check.id)
@@ -674,15 +699,17 @@ class _Planner:
         for c in self.checks.get(key[0], []):
             derived = c.discovery.performer == "extraction" or bool(
                 c.first_environment
-                and self.envs
-                and len(self.envs) > 1
-                and key[1] == self.envs[0]
+                and in_first_of_several(key[1], self.envs)
                 and finding_path(c.id, key) not in self.sources
             )
             result = self._result(c, key)
             if not derived and (result is None or (result.fingerprints or {}) != prints):
                 out.append(c)
         return out
+
+    def outdated(self, key: Key, prints: dict[str, str], base: Node | None) -> list[ReadinessCheck]:
+        """`stale_checks`, if the inputs changed since `base`, the node's last complete one, took its fingerprints."""
+        return self.stale_checks(key, prints) if base and base.fingerprints != prints else []
 
     # --- slices ---
 
@@ -877,8 +904,8 @@ def plan(data: TlaData, catalogs: Catalogs, previous: PlanFile | None = None) ->
         if gone and last:  # not in p.nodes, so it came from `chains`
             drafts[*key, last.n] = _kept(last, gone, follow=gone != "withdrawn")
             continue
-        status, ticket = p.status(key)
         prints = p.fingerprints(key, last.fingerprints if last else {})
+        status, ticket = p.status_after(key, chain, prints)
         edges = [(b, None, kind, when) for b, kind, when in p.nodes[key]]
         fresh = {"status": status, "ticket": ticket, "fingerprints": prints, "edges": edges}
         if last is None:
