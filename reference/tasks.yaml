@@ -43,7 +43,7 @@ tasks:
     duration_days: 3
     scope: tla
     group: access
-    executor: {human: {role: app_team, instructions: docs/tasks/tla_access.md}}
+    executor: {human: {role: bsc_team, instructions: docs/tasks/tla_access.md}}
     trigger: always
     reads: []
 
@@ -319,7 +319,7 @@ tasks:
     duration_days: 0.5
     scope: tla
     group: infrastructure
-    executor: {human: {role: app_team, instructions: docs/tasks/infrastructure_repo.md}}
+    executor: {human: {role: bsc_team, instructions: docs/tasks/infrastructure_repo.md}}
     trigger: always
     reads: [infrastructure]
     requires: [tla_access]
@@ -369,7 +369,7 @@ tasks:
     duration_days: 0.5
     scope: environment
     group: infrastructure
-    executor: {human: {role: app_team, instructions: docs/tasks/infrastructure_deployed.md}}
+    executor: {human: {role: bsc_team, instructions: docs/tasks/infrastructure_deployed.md}}
     trigger: always
     reads: [infrastructure]
     requires: [infrastructure_scaffold, isolation_zone, policy_exceptions]
@@ -565,7 +565,7 @@ tasks:
     duration_days: 5
     scope: tla
     group: ckp
-    executor: {human: {role: app_team, instructions: docs/tasks/ckp_intake.md}}
+    executor: {human: {role: bsc_team, instructions: docs/tasks/ckp_intake.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: [infrastructure]
     requires: [permit_to_build]
@@ -574,7 +574,7 @@ tasks:
     duration_days: 3
     scope: environment
     group: ckp
-    executor: {human: {role: app_team, instructions: docs/tasks/idm_groups.md}}
+    executor: {human: {role: bsc_team, instructions: docs/tasks/idm_groups.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: []
     requires: [ckp_intake]
@@ -583,7 +583,7 @@ tasks:
     duration_days: 2
     scope: environment
     group: ckp
-    executor: {human: {role: app_team, instructions: docs/tasks/argocd_onboarding.md}}
+    executor: {human: {role: bsc_team, instructions: docs/tasks/argocd_onboarding.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: [application]
     requires: [platform_onboarding, idm_groups]
@@ -627,7 +627,7 @@ tasks:
     duration_days: 1
     scope: environment_repository
     group: deployment
-    executor: {human: {role: app_team, instructions: docs/tasks/app_deploy_ckp.md}}
+    executor: {human: {role: bsc_team, instructions: docs/tasks/app_deploy_ckp.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: ckp}}
     reads: [infrastructure, application, provisioned]
     requires:
@@ -644,7 +644,7 @@ tasks:
     duration_days: 1
     scope: environment_repository
     group: deployment
-    executor: {human: {role: app_team, instructions: docs/tasks/app_deploy_aca.md}}
+    executor: {human: {role: bsc_team, instructions: docs/tasks/app_deploy_aca.md}}
     trigger: {applies_when: {item: "target_platform.*", target_platform: aca}}
     reads: [infrastructure, application, provisioned]
     requires:

@@ -137,7 +137,7 @@ for it.
 
 The deployed networks and data store endpoints of an environment.
 Scope `environment`.
-The app team's `infrastructure_deployed` ticket is closed with these values, and the agent watching it copies them,
+The BSC team's `infrastructure_deployed` ticket is closed with these values, and the agent watching it copies them,
 with the ticket link, to `evidence/tasks/infrastructure_deployed/<environment>.yaml`.
 Extraction writes this result from that evidence (see [Deployed values](flow-discovery.md#deployed-values)).
 

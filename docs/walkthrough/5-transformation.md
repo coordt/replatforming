@@ -12,7 +12,7 @@ and a tester finds a defect on Day 43.
 | --- | --- | --- | --- |
 | [1. How a ticket gets carried out](#how-a-ticket-gets-carried-out) | A ticket, `target_state.yaml` | A merged branch, a run summary, a `done` finding | Agent, BSC team, readiness check agent |
 | [2. The code changes](#the-code-changes) | The three repositories | Mirrors ready for CKP | Agents, BSC team |
-| [3. Infrastructure and access](#infrastructure-and-access) | Tickets for other teams | `task_results/`, the last values in `target_state.yaml` | Cloud, Platform, Identity, Network, Security and application teams |
+| [3. Infrastructure and access](#infrastructure-and-access) | Infrastructure and access tickets | `task_results/`, the last values in `target_state.yaml` | BSC, Cloud, Platform, Identity, Network and Security teams |
 | [4. The data](#the-data) | The Oracle databases | `data-store-assessment.md`, a schema, converted queries | Database Services, agents |
 | [5. DEV](#dev) | Mirrors, infrastructure, pipelines | A validated environment | BSC team, Database Services |
 | [6. UAT](#uat) | A validated DEV | Written acceptance | Database Services, BSC team, application team |
@@ -148,7 +148,7 @@ Both repositories are up to date by the end of Day 22.
 
 ## Infrastructure and access
 
-While the code changes, other teams work through their own tickets.
+While the code changes, the infrastructure and access tickets are worked through.
 Three of those results are values that the target state was missing.
 The person closing the ticket records the value on it,
 and an agent copies it from the closed ticket into [`evidence/tasks/`](./zzt/5-transformation/evidence/tasks/):

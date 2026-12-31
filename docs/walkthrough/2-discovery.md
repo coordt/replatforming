@@ -11,7 +11,7 @@ Nothing has been decided yet.
 
 | Step | Goes in | Comes out | Who acts |
 | --- | --- | --- | --- |
-| [1. The repositories open](#the-repositories-open) | `tla_access` ticket, the organization's repository list | `inventory-repositories.md`, updated `tla_info.yaml` | Application team, investigation agent, extraction agent |
+| [1. The repositories open](#the-repositories-open) | `tla_access` ticket, the organization's repository list | `inventory-repositories.md`, updated `tla_info.yaml` | BSC team, investigation agent, extraction agent |
 | [2. The investigations](#the-investigations) | Six repositories, the SDD, the CMDB record | 17 reports in `evidence/` | Investigation agents, run by BSC |
 | [3. What the code can't say](#what-the-code-cant-say) | The reports' unknowns | `discovery-answers.md`, updated reports | BSC engineer, application team, platform teams |
 | [4. The current state](#the-current-state) | All the evidence | `current_state.yaml`, `readiness.yaml` | Extraction agent |
@@ -22,7 +22,7 @@ The reports carry 28 December 2026, the date the investigations really ran.
 
 ## The repositories open
 
-On Day 4 the application team closes the `tla_access` ticket.
+On Day 4 the BSC team closes the `tla_access` ticket.
 The BSC engineer checks that the repositories, safes and policies open,
 and records it in [`evidence/readiness/tla_access.yaml`](./zzt/2-discovery/evidence/readiness/tla_access.yaml).
 
