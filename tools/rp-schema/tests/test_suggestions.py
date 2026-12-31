@@ -117,6 +117,22 @@ class TestSuggestedMigration:
             "will_migrate.repo2": {"mirror_repo_url": "create"},
         }
 
+    @pytest.mark.parametrize(
+        "source",
+        [param("a\0b", id="nul-byte"), param("../outside.md", id="outside"), param("evidence", id="directory")],
+    )
+    def test_a_source_that_is_not_a_document_of_the_tla_leaves_no_answer(self, tmp_path, source):
+        root = tla_repo(tmp_path)
+        with_evidence(root, sdd="nothing here")
+        info = root / "data" / "tst" / "tla_info.yaml"
+        (info.parent.parent / "outside.md").write_text("repo2")
+        doc = yaml.safe_load(info.read_text())
+        doc["meta"]["sources"][source] = "0" * 64
+        info.write_text(yaml.safe_dump(doc))
+        run(root)
+
+        assert suggestions(root, "will_migrate")["will_migrate.repo2"] == {"mirror_repo_url": "create"}
+
     def test_the_listing_alone_answers_nothing(self, tmp_path):
         root = tla_repo(tmp_path)
         with_evidence(root)

@@ -97,10 +97,16 @@ class Ctx:
         return {r: v for r, v in repos.items() if self.migrating(r) and isinstance(v, dict)}
 
     def evidence(self, rel: str) -> str | None:
-        """An evidence file's text by its path in the TLA's directory, None when missing or unreadable."""
+        """An evidence file's text by its path in the TLA's directory.
+
+        None when missing, unreadable, not a regular file or outside the directory.
+        """
         try:
-            return (self.tla_dir / rel).read_text(encoding="utf-8")
-        except OSError, UnicodeDecodeError:
+            path = (self.tla_dir / rel).resolve()
+            if not path.is_relative_to(self.tla_dir.resolve()) or not path.is_file():
+                return None
+            return path.read_text(encoding="utf-8")
+        except OSError, ValueError:  # ValueError: bad UTF-8, or a NUL byte in the path
             return None
 
     def file(self, name: str) -> Any:

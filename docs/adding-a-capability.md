@@ -23,7 +23,7 @@ and its capability investigation.
 4. **Add the investigation's task and readiness check.**
    In `reference/tasks.yaml`, add the `capability_<id>` task beside the other capability tasks: `scope: tla`,
    `group: discovery`, `executor: {skill: <the investigation path>}`, `trigger: always`,
-   `reads: []` and `requires: [tla_access]`, plus `inventory_configuration` when the investigation cites it.
+   `reads: []` and `requires: [inventory_repositories]`, plus `inventory_configuration` when the investigation cites it.
    In `reference/readiness-checks.yaml`, add a `capability_<id>` check with a `question`, `scope: tla`,
    that `task` and `discovery: *investigation_discovery`.
    In `reference/decisions.yaml`, add the task to the `capability_investigations` list,
