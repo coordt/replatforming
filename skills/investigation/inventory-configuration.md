@@ -120,8 +120,9 @@ Without CGC, skip step 2, find consumers by text search, and say so in the repor
    - `not-indicated` when available key and binding metadata do not indicate secret handling.
    - `unknown` when metadata is insufficient; name the owner or artifact needed for review.
      A `likely-secret` key may be committed as a literal.
-     Find these with a search that prints only file and line, such as `rg --no-config -nHo -r '' <pattern>`,
-     which replaces each match with nothing and prints no other text of the line,
+     Find these with a search that prints only file and line,
+     such as `rg --no-config --hidden --no-ignore-vcs -g '!.git' -nHo -r '' <pattern>`,
+     which searches hidden and ignored files too, replaces each match with nothing and prints no other text of the line,
      for a definition that doesn't start with `${`.
      List each under `Possible hardcoded secrets` by key and location, without reading the value.
 4. **Value handling:** set `Value handling` to `not-collected` on every key row.
