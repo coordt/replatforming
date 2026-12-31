@@ -80,6 +80,7 @@ The candidate inventory must cover:
 - Principal attributes, user context, and emulation behavior.
 - OES/NES URL/resource checks, method resource/action checks, calling-service access, user-level or GUI checks,
   exclusions, bypasses, and profile-specific behavior.
+  A client-side role check isn't `security`: see [rule 4](capability-rules.md#doubtful-cases).
 - Policy caching and fallback behavior, including Redis or resilience integrations.
 - Browser/session protections: CSRF, Origin/Referer checks, SPA XSRF cookies and headers, CSP,
   and security response headers.

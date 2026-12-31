@@ -152,6 +152,8 @@ Shared settings for the two protected routes:
 | U6 | Effective values. The Gradle deployment binds `zzt-config-service`, but the Config settings are commented out [source:repo-file\|path:apm9999999-zzt-zuul-server/gradlebuild/deployment.gradle\|ref:L13-L18\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:L7-L11\|observed:2026-12-28]. | Setting names and non-secret values per environment from PCF; application team |
 | C1 | Conflict: the thread pool is configured, but probably has no effect. The limit the team intended may not be the one in force. | Application team for the intent; U2 for the behavior |
 
+## Evidence block
+
 ```yaml
 capability: resilience
 repositories:

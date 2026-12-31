@@ -90,7 +90,9 @@ capabilities:
         transformations: [config_management, secret_management]
 
   resilience:
-    description: Protects calls to dependencies with circuit breakers, timeouts, retries and fallbacks.
+    description: >
+      Protects calls to dependencies with circuit breakers, timeouts, retries and fallbacks from a resilience library.
+      Hand-written timeouts, retries and fallbacks don't make it present.
     investigation: investigation/capability-resilience.md
     detects: [hystrix, spring_retry]
     suggestion: {disposition: replace, mechanism: resilience4j}

@@ -7,7 +7,8 @@ so that the same doubtful case gets the same answer in each report.
 
 - **A repository that doesn't exist yet** is named under `Scope and provenance`.
   It gets no section and no entry in the evidence block.
-  "Every listed repository" means every listed repository that exists.
+  "Every listed repository" and "every in-scope repository" mean those that exist, in the report,
+  the evidence block and the completion criteria.
 - **An existing repository with no checkout** is reported as missing, and its entry is `unknown`.
 
 ## Doubtful cases

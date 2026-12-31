@@ -54,9 +54,7 @@ For every question, record who was asked, the date and the answer, or `unknown`.
    Cite each side and say which one the deployment uses, or `unknown`.
 5. **Unused manifests:** each manifest that no environment uses.
 
-Cite every fact, and every answer someone gave, in this form:
-`[source:<type>|path:workspace/<repository>/<file>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`,
-where `type` is `repo-file`, `tla-artifact`, `sdd`, `cmdb` or `user-statement`.
+Cite every fact, and every answer someone gave, in the format in [citations.md](citations.md).
 Don't claim that a source default is what runs in PCF.
 
 ## Layout

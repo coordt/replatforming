@@ -34,7 +34,9 @@ For each repository:
 - Timeouts, hand-written retries and fallbacks outside these libraries: HTTP, Feign,
   Ribbon and database client settings, and retry loops or `catch` blocks that return a default.
   List them in the report as behavior to keep.
-  They move with the code, so they don't make the capability `present`.
+  They don't make the capability `present`.
+  Ribbon, Feign and Eureka timeout and retry settings can stop applying when those are replaced,
+  so always list them as behavior to keep.
 - For each protected call: the dependency it calls, its timeout, circuit-breaker thresholds,
   thread-pool or semaphore isolation, and what the fallback returns.
   A target mechanism must keep this behavior.

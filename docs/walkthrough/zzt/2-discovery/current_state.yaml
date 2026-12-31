@@ -8,9 +8,9 @@ meta:
     evidence/capability-edge-routing.md: 3fee55d4d140e562e03ac2a8ac8d2b908835763f3c271f4e3327ea5cd3415641
     evidence/capability-health-reporting.md: 6436a51ce8601be43e7485cde039d0f97a357fa055b95087bcdc28422107b641
     evidence/capability-messaging.md: 3e92aab7df651c8d1dfc76801349db67d92b4a6d2cf85137ac99fa1c1fae26e4
-    evidence/capability-resilience.md: ac7da2573c466c936168696dd21fece56c8f0aa035edb6f4e1e00f69d93be381
+    evidence/capability-resilience.md: 530bb5b3c3de321bb96494053218ec10309d6fda2c01c8292807b5d1990019fe
     evidence/capability-schema-migration.md: b836ab654af409c613e3a2f46f6bfb163bf6fbcc8d31ca9f8bb88b77e507d37f
-    evidence/capability-security.md: 7ff1e0a5a8859d3de3f9ce191c7856fe4c47251ea1bda8d552872c8a7897bb92
+    evidence/capability-security.md: c9cc9d48cca79d62e4586cb9513c06dc6787fabd1aba0e2923ddfa2954886e34
     evidence/capability-service-discovery.md: 2d43c553e7ba1d4643edb5f022b3ebdc06262d5998400c14a4588445fa34704c
     evidence/discovery-answers.md: 4bcadaa8a91cf2ab6450d605afe0b744af01df8761739261cb51d8d0339abdf6
     evidence/inventory-configuration.md: ab31d4421cfd099bc804f4c710bcb28a6ab25d1beae490cb44372e9f9948dbd2
