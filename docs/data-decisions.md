@@ -275,6 +275,8 @@ The decision tool is a basic HTML page that `rp-schema decisions [--port N]` ser
 The user picks a decision file, enters their name once, and reviews the items.
 The page shows each item's [status](#item-status) and the catalog `question`.
 It builds its inputs from the catalog `schema`, and the server writes the file in place.
+For a `capability_disposition` item it lists the repositories that have the capability, and whether each is migrating
+(yes, no or not decided).
 The user can accept a suggestion, change an answer's fields, confirm a `stale` answer,
 answer an `open` item that has no recommended values, and add an item by hand.
 An `obsolete` answer stays as a record and cannot be changed or deleted.

@@ -542,7 +542,7 @@ Its replacement may still need infrastructure, such as an ingress.
 - **capability:** The capability id from `reference/capabilities.yaml`.
 - **status:** What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it. One of `retain`, `replace`, `retire`. May be `unknown`.
 - **mechanism:** For `replace`, the target mechanism, a key of the capability's `mechanisms` in the catalog. Optional.
-- **from_mechanisms:** The mechanisms the code uses today.
+- **from_mechanisms:** The mechanisms the migrating repositories' code uses today. Empty when only repositories that don't migrate have the capability.
 - **repositories:** Migrating repositories that provide or rely on the capability. Empty when only repositories that don't migrate have it.
 - **reason:** Required for `retire`. Optional.
 - **contract:** The configuration contract: the logical settings the capability needs. Absent when it needs none. Optional. See [`ContractSetting`](data-target-state.md#contractsetting).

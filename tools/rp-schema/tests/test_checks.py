@@ -391,6 +391,16 @@ UNREADABLE = [
     param(
         "config_capability_settings", {}, CONTRACT._replace(reference={}, raised={"config": set()}), id="no-contracts"
     ),
+    param(
+        "config_capability_settings",
+        {},
+        CONTRACT._replace(
+            current={"repositories": {"other": {"capabilities": [{"capability": "directory_lookup"}]}}},
+            decided={**CONTRACT.decided, **MIGRATES},
+            raised={"config": set()},
+        ),
+        id="migrating-repository-record-missing",
+    ),
     param("config_every_current_record", {}, Inputs(decided=MIGRATES, raised={"config": set()}), id="no-current"),
     param(
         "config_every_current_record",

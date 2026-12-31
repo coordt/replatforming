@@ -5747,7 +5747,7 @@
           }
         },
         "from_mechanisms": {
-          "description": "The mechanisms the code uses today.",
+          "description": "The mechanisms the migrating repositories' code uses today. Empty when only repositories that don't migrate have the capability.",
           "examples": [
             [
               "ldap"

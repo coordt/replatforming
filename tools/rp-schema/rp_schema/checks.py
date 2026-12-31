@@ -314,11 +314,12 @@ def _capability_settings(items: dict[str, Any], given: Inputs) -> list[str]:
         return ["capabilities.yaml: contracts is missing or not a mapping"]
     # config.{repository}.{setting}: any repository's item binds the setting
     bound = {i.split(".", 2)[-1] for i in raised if isinstance(i, str)}
-    migrating = [r for _, r in _migrating(given)[0]]
+    found, out = _migrating(given)
+    migrating = [r for _, r in found]
     repos = list(_map(_get(given.current, "repositories")).values())
-    out = []
     for cap, mech in replaced:
-        # no item is ever raised for a capability that only repositories which don't migrate have
+        # no config item is raised for a capability that no repository decided to migrate has: the repositories
+        # that have it don't migrate, or their will_migrate is undecided
         if _has_capability(repos, cap) and not _has_capability(migrating, cap):
             continue
         if cap in contracts:  # a capability with no contract needs no settings

@@ -395,7 +395,10 @@ class TargetCapability(Model):
         json_schema_extra={"x-origin": {"decision": "capability_disposition.mechanism"}},
     )
     from_mechanisms: list[str] = Field(
-        description="The mechanisms the code uses today.",
+        description=(
+            "The mechanisms the migrating repositories' code uses today. "
+            "Empty when only repositories that don't migrate have the capability."
+        ),
         examples=[["ldap"]],
         json_schema_extra={"x-origin": {"direct": "current_state.repositories.*.capabilities[*].mechanisms"}},
     )
