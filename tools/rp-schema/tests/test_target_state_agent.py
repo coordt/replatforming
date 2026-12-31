@@ -2,6 +2,7 @@
 
 import json
 import shutil
+from unittest.mock import patch
 
 import pytest
 import yaml
@@ -9,11 +10,12 @@ from click.testing import CliRunner
 from pydantic import TypeAdapter, ValidationError
 from pytest import param
 
+from rp_schema import planner, target_state_agent
 from rp_schema.cli import cli
 from rp_schema.lineage import holder, walk
 from rp_schema.lineage_report import lineage_report
 from rp_schema.models import CurrentState, TargetState, TlaInfo
-from rp_schema.planner import fingerprint, load_catalogs, slices
+from rp_schema.planner import decision_status, fingerprint, load_catalogs, slices
 from rp_schema.suggestions import config_removable
 from tests.conftest import REFERENCE
 
@@ -1227,3 +1229,22 @@ def test_workload_identity_is_pending_while_graph_access_is_empty_and_waiting(tm
     check = next(c.id for c in CATALOGS.checks if c.task == "capability_security")
     _, ts = no_integrations(tmp_path, investigated(check))
     assert ts["workload_identity"] == "pending_decision"
+
+
+def test_the_agent_and_the_planner_agree_on_a_check_that_reads_the_target_state(tmp_path):
+    """A false repo with a mirror_repo_url breaks `will_migrate_false_kept`, so the agent holds it `proposed` too."""
+    answer = {"will_migrate": False, "reason": "r", "mirror_repo_url": "create"}
+    root = tla_repo(tmp_path, will_migrate=answered(**{"will_migrate.repo1": answer}))
+    seen = []
+
+    def spy(did, *args):
+        status, items = decision_status(did, *args)
+        if did == "will_migrate":
+            seen.append(status)
+        return status, items
+
+    with patch.object(target_state_agent, "decision_status", spy), patch.object(planner, "decision_status", spy):
+        result, _ = target_state(root)
+
+    assert result.exit_code == 0, result.output
+    assert set(seen) == {"proposed"}

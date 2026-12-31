@@ -193,10 +193,13 @@ class TestCatalogChecks:
             param({"regions": ["eastus"]}, id="regions-list"),
         ],
     )
-    def test_runtime_profile_checks_tolerate_malformed_items(self, malformed, target):
+    def test_runtime_profile_checks_fail_malformed_items(self, malformed, target):
         dtype = CATALOG.decision_types["runtime_profile"]
 
-        assert run_checks(dtype, {"runtime_profile.DEV.r": malformed}, Inputs(target))[0] == []
+        failures = run_checks(dtype, {"runtime_profile.DEV.r": malformed}, Inputs(target))[0]
+
+        assert failures
+        assert not any("raised" in f for f in failures)
 
     def test_runtime_profile_checks_find_violations(self):
         dtype = CATALOG.decision_types["runtime_profile"]

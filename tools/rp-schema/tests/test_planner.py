@@ -323,9 +323,9 @@ WORKLOAD = {"name": "web", "process_type": "web", "image": "pending_decision", "
 
 
 def status_of(did, item):
-    """The status of the real catalog's decision type `did` holding one hand-added item."""
+    """The status of the real catalog's decision type `did` holding one hand-added item, its checks aside."""
     doc = DecisionFile.model_validate(decided(**{f"{did}.a": item}))
-    return decision_status(did, doc, load_catalogs(REFERENCE).decision_types[did])[0]
+    return decision_status(did, doc, load_catalogs(REFERENCE).decision_types[did] | {"checks": []})[0]
 
 
 # --- suggestions (#176) ---
@@ -399,6 +399,8 @@ def catalog_plan(status, stores, previous=None, decisions=None, **target):
         TargetState.model_validate(TARGET | {"data_storage": stores} | target),
         Readiness.model_validate({"meta": META, "checks": results}),
         {d: DecisionFile.model_validate((decisions or {}).get(d, EMPTY)) for d in cats.decision_types},
+        # what the catalog checks read: repo1 has no config or lookups
+        {"environments": ["DEV", "UAT"], "repositories": {"repo1": {"config_items": [], "ldap_lookups": "none"}}},
     )
     upstream, queue = set(), ["infrastructure_deployed"]
     while queue:
@@ -881,6 +883,7 @@ class TestTransformationSelectors:
             TargetState.model_validate(TARGET | {"target_platform": platform}),
             Readiness.model_validate({"meta": META, "checks": {}}),
             {k: DecisionFile.model_validate(v) for k, v in decs.items()},
+            {"environments": ["DEV", "UAT"]},  # what environment_mapping is checked against
         )
         p = plan(data, cats)
         ids = {n.task_id for n in p.nodes}

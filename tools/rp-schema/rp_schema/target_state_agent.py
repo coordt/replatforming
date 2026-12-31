@@ -20,7 +20,7 @@ Suggestions (step 4) come from `suggestions.suggest`; `_cascade` loops suggestio
 import re
 from typing import TYPE_CHECKING, Any, get_args
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from .lineage import Row, holder, strip, walk
 from .lineage_check import load_rule_file, rule_values
@@ -82,11 +82,14 @@ def outputs(reference: Path, tla: Path, catalogs: Catalogs) -> tuple[dict[Path, 
     out |= {tla / "decisions" / f"{did}.json": dump_json(d) for did, d in decisions.items()}
     without_oscillating = _without_answers(decisions, oscillating)  # plan.yaml agrees with target_state.yaml
     plan_path = tla / "plan.yaml"
-    data = TlaData(
-        target, readiness, without_oscillating, current.model_dump(mode="json", by_alias=True, exclude_none=True)
-    )
+    data = TlaData(target, readiness, without_oscillating, _dumped(current))
     out[plan_path] = dump(plan(data, catalogs, load_plan(plan_path)))
     return out, oscillating
+
+
+def _dumped(model: BaseModel) -> dict[str, Any]:
+    """A model as the plain data the catalog checks and builder read."""
+    return model.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
 def _load_current(tla: Path) -> CurrentState:
@@ -164,10 +167,11 @@ def _cascade(
 
     report = lineage_report(TargetState, CurrentState, TlaInfo, reference)["rows"]
 
-    current_dump = current.model_dump(mode="json", by_alias=True, exclude_none=True)
-
     def rebuild(ds: dict[str, DecisionFile]) -> TargetState:
-        waits = unfilled(ds, readiness, catalogs, check_inputs(ds, catalogs, current=current_dump))
+        # Some catalog checks read the target state, so what a Decision waits on is judged against a draft.
+        draft = build(info, current, ds, catalogs, reference, report, {}, images, deployed)
+        given = check_inputs(ds, catalogs, _dumped(draft), _dumped(current))
+        waits = unfilled(ds, readiness, catalogs, given)
         return build(info, current, ds, catalogs, reference, report, waits, images, deployed)
 
     target = rebuild(decisions)
@@ -207,17 +211,8 @@ def build(
     `report` is the Lineage map report's rows for `reference` (`lineage_report(...)["rows"]`);
     `unfilled_now` is what `unfilled` returns for these decisions.
     """
-    given = check_inputs(
-        decisions, catalogs, current=current.model_dump(mode="json", by_alias=True, exclude_none=True)
-    )
-    status = {
-        did: decision_status(did, decisions[did], dt, given, unfilled_now.get(did))[0]
-        for did, dt in catalogs.decision_types.items()
-    }
     builder = _Builder(info, current, decisions, catalogs, reference, unfilled_now)
     rows = {r.path: r for r in walk(TargetState).rows}
-    proposed = {did for did, s in status.items() if s == "proposed"}
-    waits = {r["path"]: {w["decision"] for w in r["waits"]} & proposed for r in report}
     for r in report:
         builder.row(rows[r["path"]], r["kind"], r["value"])
     for name in TargetState.model_fields:
@@ -230,6 +225,13 @@ def build(
     builder.identity()
     builder.flows()
     set_images(builder.doc.get("deployment"), images)
+    given = check_inputs(decisions, catalogs, builder.doc, _dumped(current))
+    proposed = {
+        did
+        for did, dt in catalogs.decision_types.items()
+        if decision_status(did, decisions[did], dt, given, unfilled_now.get(did))[0] == "proposed"
+    }
+    waits = {r["path"]: {w["decision"] for w in r["waits"]} & proposed for r in report}
     for name, value in builder.doc.items():  # a list an unfilled Decision feeds isn't "none"
         if isinstance(value, list) and any(name in _feeds(catalogs.decision_types[did]) for did in unfilled_now):
             builder.doc[name] = PENDING
@@ -274,7 +276,7 @@ class _Builder:
     ) -> None:
         self.unfilled = unfilled_now
         self.info = info.model_dump(mode="json", by_alias=True, exclude_none=True)
-        self.current = current.model_dump(mode="json", by_alias=True, exclude_none=True)
+        self.current = _dumped(current)
         self.dtypes = catalogs.decision_types
         self.decisions = decisions
         self.reference = reference

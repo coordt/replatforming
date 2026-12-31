@@ -330,6 +330,163 @@ def test_malformed_input_never_raises(cid, bad):
             assert not any("raised" in f for f in failures(cid, items, g))
 
 
+def without(source):
+    """`platform()` on ckp and a migrating repo `r`, with `source` as the Inputs under test."""
+    return source._replace(decided=platform() | MIGRATES | BU | source.decided)
+
+
+CKP = Inputs(decided=platform())
+RECORD = one("config.r.a", repository="r", name="a", destination="remove", reason=5)
+PROBE = deploy(workload(probes={"liveness": {"type": "http"}}))
+AKS = one("infrastructure_configurations.aks", needed=True)
+ONE_ENV = one("t", environment_mapping={"DEV": "dev"})
+BY_REGION = one("r", by_region={"e": {}})
+
+# A missing or malformed source, or value a check reads: (check id, items, inputs).
+UNREADABLE = [
+    param("runtime_profile_autoscaling_order", one("r", autoscaling=5), Inputs(), id="autoscaling-scalar"),
+    param("runtime_profile_autoscaling_order", one("r", autoscaling={"min": 1}), Inputs(), id="autoscaling-no-max"),
+    param("runtime_profile_regions", BY_REGION, Inputs(), id="regions-absent"),
+    param("runtime_profile_regions", BY_REGION, Inputs(target={"regions": "e"}), id="regions-string"),
+    param("runtime_profile_regions", one("r", by_region=[1]), Inputs(target={"regions": ["e"]}), id="by-region-list"),
+    param("will_migrate_false_kept", NO, Inputs(), id="no-target"),
+    param("will_migrate_false_kept", NO, kept(), id="target-will-migrate-missing"),
+    param("will_migrate_false_kept", NO, kept(will_migrate="junk"), id="target-will-migrate-junk"),
+    param("will_migrate_false_kept", NO, kept(will_migrate=None), id="target-will-migrate-null"),
+    param("will_migrate_false_kept", one("will_migrate.r"), kept(will_migrate=False), id="item-will-migrate-missing"),
+    param("target_platform_mapping_keys", one("t", environments=["DEV"]), Inputs(), id="no-mapping"),
+    param("target_platform_mapping_values", ONE_ENV, Inputs(), id="no-current-environments"),
+    param("business_unit_in_networks", one("b", business_unit_abbr="BU"), CKP, id="no-networks"),
+    param("business_unit_in_networks", one("b"), networks(**platform()), id="no-abbr"),
+    param("ckp_cluster_candidate", one("ckp_cluster.DEV", ckp_cluster="c1"), Inputs(decided=BU), id="no-clusters"),
+    param(
+        "ckp_cluster_candidate",
+        one("ckp_cluster.DEV", ckp_cluster="c1"),
+        networks(business_unit=one("business_unit.TST")),
+        id="business-unit-no-abbr",
+    ),
+    param("ckp_cluster_candidate", one("ckp_cluster.DEV"), networks(**BU), id="no-cluster"),
+    param("config_target_name_unique", one("config.r.a", destination="app_config"), Inputs(), id="no-target-name"),
+    param("config_remove_has_reason", RECORD, Inputs(), id="reason-scalar"),
+    param("config_capability_settings", {}, CONTRACT, id="config-items-unlisted"),
+    param(
+        "config_capability_settings", {}, CONTRACT._replace(reference={}, raised={"config": set()}), id="no-contracts"
+    ),
+    param("config_every_current_record", {}, Inputs(decided=MIGRATES, raised={"config": set()}), id="no-current"),
+    param(
+        "config_every_current_record",
+        {},
+        Inputs(current=repos(), decided=MIGRATES, raised={"config": set()}),
+        id="no-config-items",
+    ),
+    param(
+        "ldap_attributes_have_items", {}, Inputs(decided=MIGRATES, raised={"ldap_attributes": set()}), id="no-repos"
+    ),
+    *[
+        param(
+            "ldap_attributes_have_items",
+            {},
+            Inputs(current=repos(**fields), decided=MIGRATES, raised={"ldap_attributes": set()}),
+            id=name,
+        )
+        for name, fields in [
+            ("no-lookups", {}),
+            ("attributes-absent", {"ldap_lookups": [{}]}),
+            ("attributes-null", {"ldap_lookups": [{"attributes_consumed": None}]}),
+            ("attributes-scalar", {"ldap_lookups": [{"attributes_consumed": 5}]}),
+            ("attributes-mapping", {"ldap_lookups": [{"attributes_consumed": {"a": 1}}]}),
+        ]
+    ],
+    param("graph_access_identity_type", one("g"), CKP, id="no-identity"),
+    param(
+        "graph_access_identity_type",
+        one("g", calling_identity={"type": "x"}),
+        Inputs(decided=platform("junk")),
+        id="platform-junk",
+    ),
+    param("graph_access_user_read_all", one("g"), Inputs(), id="no-permissions"),
+    param("app_roles_distinct_oes_paths", one("a", disposition="app_role"), Inputs(), id="no-role"),
+    param("token_contract_required_roles", one("t", required_roles="X.A"), Inputs(), id="roles-scalar"),
+    param("token_contract_required_roles", one("t", required_roles=["X.A"]), Inputs(), id="no-app-roles"),
+    param("infrastructure_every_configuration", {}, configurations(), id="configuration-items-unlisted"),
+    param(
+        "infrastructure_every_configuration",
+        {},
+        Inputs(raised={"infrastructure_configurations": set()}),
+        id="no-catalog",
+    ),
+    param("infrastructure_requires_closed", AKS, Inputs(), id="no-requires"),
+    param("infrastructure_platform_cluster", AKS, Inputs(decided=platform("junk")), id="cluster-platform-junk"),
+    param("deployment_ports", one("deployment.DEV.r"), Inputs(), id="no-workloads"),
+    param("deployment_ports", PROBE, Inputs(), id="probe-no-port"),
+    param("deployment_ingress_service_port", deploy(workload(ingress=5)), Inputs(), id="ingress-scalar"),
+    param("deployment_sidecar_process_types", deploy(workload()), CKP, id="no-deployment"),
+    param(
+        "deployment_sidecar_process_types",
+        deploy(workload()),
+        Inputs(current={"deployment": {"dev": {"r": [{"sidecars": 5}]}}}, decided=platform()),
+        id="sidecars-scalar",
+    ),
+    param("deployment_unique_workload_names", one("deployment.DEV.r", workloads=5), Inputs(), id="workloads-scalar"),
+    param(
+        "integrations_destination_environments",
+        one("i", destinations={"DEV": {}}),
+        Inputs(decided={"target_platform": one("target_platform.TST", target_platform="aca")}),
+        id="no-environments",
+    ),
+    param("integrations_destination_environments", one("i", destinations=5), CKP, id="destinations-scalar"),
+]
+
+
+@pytest.mark.parametrize(("cid", "items", "given"), UNREADABLE)
+def test_a_missing_or_malformed_source_fails(cid, items, given):
+    found = failures(cid, items, given)
+
+    assert found
+    assert all(f.startswith(f"{cid}: ") and "raised" not in f for f in found)
+
+
+@pytest.mark.parametrize(
+    ("cid", "items", "given"),
+    [
+        param("runtime_profile_regions", BY_REGION, Inputs(target={"regions": "unknown"}), id="regions-unknown"),
+        param("runtime_profile_regions", one("r"), Inputs(), id="no-by-region"),
+        param("will_migrate_false_kept", NO, kept(will_migrate="pending_decision"), id="target-pending"),
+        param("target_platform_mapping_values", one("t", environment_mapping={"DEV": "new"}), Inputs(), id="all-new"),
+        param("business_unit_in_networks", one("b", business_unit_abbr="X"), Inputs(), id="platform-undecided"),
+        param("infrastructure_platform_cluster", AKS, Inputs(), id="cluster-platform-undecided"),
+        param("ckp_cluster_candidate", one("ckp_cluster.DEV", ckp_cluster="c1"), networks(), id="unit-undecided"),
+        param(
+            "ldap_attributes_have_items",
+            {},
+            Inputs(current=repos(ldap_lookups="unknown"), decided=MIGRATES, raised={"ldap_attributes": set()}),
+            id="lookups-unknown",
+        ),
+        param(
+            "ldap_attributes_have_items",
+            {},
+            Inputs(current=repos(ldap_lookups="none"), decided=MIGRATES, raised={"ldap_attributes": set()}),
+            id="lookups-none",
+        ),
+    ],
+)
+def test_an_undecided_value_is_skipped(cid, items, given):
+    assert failures(cid, items, given) == []
+
+
+@pytest.mark.parametrize("key", [1, None])
+def test_non_string_keys_in_current_state_are_skipped(key):
+    current = {"repositories": {"r": {"config_items": [], "ldap_lookups": "none"}, key: {}}}
+    given = Inputs(
+        current=current,
+        decided=without(Inputs()).decided | {"will_migrate": MIGRATES["will_migrate"] | {key: {}}},
+        raised={"config": set(), "ldap_attributes": set()},
+    )
+
+    assert failures("config_every_current_record", {}, given) == []
+    assert failures("ldap_attributes_have_items", {key: {}}, given) == []
+
+
 def test_a_decision_that_breaks_a_check_on_another_input_is_proposed():
     d = DecisionFile.model_validate(
         answered(

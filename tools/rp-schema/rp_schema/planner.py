@@ -93,7 +93,7 @@ class Catalogs(NamedTuple):
     decision_types: dict[str, dict]  # raw decisions.yaml entries by decision type id
     capabilities: dict  # raw capabilities.yaml `capabilities`
     # the other reference files the catalog checks read, by file name
-    reference: dict[str, dict] = {}  # ruff: ignore[mutable-class-default]
+    reference: dict[str, dict] = {}  # ruff: ignore[mutable-class-default] - a default that is only read
 
 
 class TlaData(NamedTuple):
@@ -102,7 +102,7 @@ class TlaData(NamedTuple):
     target: TargetState
     readiness: Readiness
     decisions: dict[str, DecisionFile]  # by decision type id
-    current: dict = {}  # ruff: ignore[mutable-class-default]  # current_state.yaml, {} until built
+    current: dict = {}  # ruff: ignore[mutable-class-default] - only read; {} until built
 
 
 def in_first_of_several(env: str | None, envs: list[str] | None) -> bool:
@@ -1134,10 +1134,9 @@ def load_catalogs(reference: Path) -> Catalogs:
         isinstance(k, str) and isinstance(d, dict) for k, d in entries.items()
     ):
         raise PlanError("decisions.yaml: decisions is not a mapping from decision type id to a mapping")
-    caps_path = reference / "capabilities.yaml"
-    caps = read_yaml(caps_path, "capabilities.yaml").get("capabilities") if caps_path.exists() else {}
     files = ("capabilities.yaml", "infrastructure-configurations.yaml", "networks.yaml")
     docs = {f: read_yaml(reference / f, f) for f in files if (reference / f).exists()}
+    caps = docs.get("capabilities.yaml", {}).get("capabilities")
     return Catalogs(tasks, checks, entries, caps if isinstance(caps, dict) else {}, docs)
 
 
