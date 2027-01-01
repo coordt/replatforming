@@ -43,6 +43,15 @@ A conflict is current behavior that Graph does not reproduce by itself.
 List each one in the evidence summary under `Known differences`, with who checks it.
 Where "What to do" below says "blocker", it also stops that lookup, as the contract's `needs_decision` describes.
 
+The list holds every known difference, including those the decisions already accept:
+
+- every difference the "Parity caution" column of [ldap-graph.md](../../reference/ldap-graph.md#property-mapping) names
+  for an attribute or scope rule that a lookup uses (a caution the code settles, such as `$select`, is not one)
+- every recorded case that no longer gives the same result, or that no test could record
+
+Write no names, emails or other personal data to the summary or the ticket.
+Test data is made up.
+
 ## Property mapping
 
 The rules apply to every use of an attribute: returned value, search key, filter, ordering and exclusion.
@@ -66,18 +75,23 @@ Read returned keys with the exact Graph names: existing mappers may depend on ho
 1. Read the evidence and the decisions, and find every LDAP lookup in the repository.
    No lookup means `not_needed`.
    A lookup in the code that the evidence does not describe is still replaced, and listed in the summary.
-2. Classify each lookup and attribute with the tables above.
-3. Add the on-behalf-of credential of [Credentials](../../reference/ldap-graph.md#credentials).
+2. Before you rewrite anything, add tests of what the lookups do today, worked out from the code: filters, escaping,
+   missing attributes, no match, several matches and errors.
+   Run them against a test double or an in-memory directory, never a live one, and see them pass on the LDAP code.
+   A seam added for the tests changes no behavior.
+3. Classify each lookup and attribute with the tables above.
+4. Add the on-behalf-of credential of [Credentials](../../reference/ldap-graph.md#credentials).
    Choose the `azure-identity` version with [dependencies](java/dependencies.md).
-4. Replace the lookups, following the [query rules](../../reference/ldap-graph.md#query-rules)
+5. Replace the lookups, following the [query rules](../../reference/ldap-graph.md#query-rules)
    and [security rules](../../reference/ldap-graph.md#security-rules).
    Keep what callers see: fields, defaults, no match, several matches, result limit, paging and errors.
-5. Remove the LDAP code, dependencies and settings that nothing else uses.
-6. Test the Graph code against a stubbed Graph, without real tokens: the request each lookup sends, filter escaping,
-   the returned results and the failure path.
+6. Remove the LDAP code, dependencies and settings that nothing else uses.
+7. Run the cases of step 2 against the Graph code, with a stubbed Graph and without real tokens.
+   Keep each case's input and expected outcome; only the stub and the expected request change.
    Then run [verification](java/verification.md).
    Consent, network access and comparison with real directory data are external gates: list them on the ticket.
 
-Done when every lookup is replaced or has a recorded blocker, no application permission or app-only token is asked for,
-every known difference is listed, the build is green, the discovered test count is not below the baseline,
-and the evidence summary is written.
+Done when every lookup is replaced or has a recorded blocker, the current-behavior tests passed on the LDAP code,
+the same cases pass after the rewrite or the summary lists the difference,
+no application permission or app-only token is asked for, every known difference is listed, the build is green,
+the discovered test count is not below the baseline, and the evidence summary is written.
