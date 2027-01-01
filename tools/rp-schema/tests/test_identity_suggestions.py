@@ -188,7 +188,7 @@ class TestLookupContractAndCascade:
         root = identity_repo(tmp_path, ldap_attributes=answered(**{"ldap_attributes.repo1.mail": lookup("mail")}))
         run(root)
 
-        assert new_items(root) == contract("authority", "graph_host", "scope")
+        assert new_items(root) == contract("app_client_id", "authority", "graph_host", "scope", "tenant_id")
 
         claim = {"disposition": "token_claim", "target": "email"}
         root = identity_repo(tmp_path / "claims", ldap_attributes=answered(**{"ldap_attributes.repo1.mail": claim}))
@@ -205,7 +205,20 @@ class TestLookupContractAndCascade:
         )
         run(root)
 
-        assert new_items(root) == contract("authority", "client_id", "graph_host", "scope")
+        assert new_items(root) == contract(
+            "app_client_id", "authority", "client_id", "graph_host", "scope", "tenant_id"
+        )
+
+    def test_ckp_gets_no_app_registration_settings(self, tmp_path):
+        """Workload Identity gives a ckp pod the app registration's client ID and tenant ID."""
+        root = identity_repo(
+            tmp_path,
+            target_platform=answered(**{"target_platform.TST": PLATFORM | {"target_platform": "ckp"}}),
+            ldap_attributes=answered(**{"ldap_attributes.repo1.mail": lookup("mail")}),
+        )
+        run(root)
+
+        assert new_items(root) == contract("authority", "graph_host", "scope")
 
     # --- the cascade ---
 
@@ -234,7 +247,7 @@ class TestLookupContractAndCascade:
         assert suggestions(root, "token_contract") == {
             "token_contract.TST": {"token_type": "access_token", "required_roles": ["MMD.Admin"]}
         }
-        assert new_items(root) == contract("authority", "graph_host", "scope")
+        assert new_items(root) == contract("app_client_id", "authority", "graph_host", "scope", "tenant_id")
         assert target_state(root, "--check")[0].exit_code == 0
 
     # --- malformed input ---

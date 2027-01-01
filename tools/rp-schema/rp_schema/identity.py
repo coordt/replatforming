@@ -57,6 +57,15 @@ def user_assigned(ctx: Ctx) -> bool:
     return isinstance(identity, dict) and identity.get("type") == "user_assigned"
 
 
+def lookup_settings(ctx: Ctx) -> set[str]:
+    """The optional directory_lookup contract settings this TLA needs (reference/ldap-graph.md#credentials).
+
+    An aca app is told its app registration; on ckp, Workload Identity supplies it.
+    """
+    out = {"client_id"} if user_assigned(ctx) else set()
+    return out | {"app_client_id", "tenant_id"} if ctx.platform.get("target_platform") == "aca" else out
+
+
 def graph_access(ctx: Ctx, _b: Bound) -> dict:
     """The calling identity from the platform; the least-privilege permission for the consumed properties."""
     consumed = {a.get("target") for a in _lookups(ctx).values()}

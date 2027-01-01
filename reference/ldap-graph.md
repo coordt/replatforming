@@ -122,7 +122,8 @@ Token and headers:
 
 ```java
 // AKS / CAKS. clientId and tenantId are the app registration's.
-// On Azure Container Apps the assertion is the managed identity's token instead.
+// On Azure Container Apps they come from the app_client_id and tenant_id settings,
+// and the assertion is the managed identity's token instead.
 TokenCredential credential = new OnBehalfOfCredentialBuilder()
         .tenantId(tenantId)
         .clientId(clientId)

@@ -241,8 +241,8 @@ decisions:
       get no suggested membership.
       is_new: true items are suggested only for required: true settings in the capabilities.yaml#contracts
       entry of a decided capability mechanism, with a reason naming the capability. Once directory_lookup is
-      decided, its microsoft_graph contract (graph_host, authority, scope, and client_id for user_assigned
-      only) is suggested as new items per repository with an approved lookup.
+      decided, its microsoft_graph contract (graph_host, authority, scope, client_id for user_assigned
+      only, and app_client_id and tenant_id for aca only) is suggested as new items per repository with an approved lookup.
     feeds: [key_vault_secrets, app_config_keys, retired_config, application_repos.*.helm_values]
     checks:
       - id: config_target_name_unique
