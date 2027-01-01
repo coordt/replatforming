@@ -70,14 +70,73 @@ class TestRuntimeProfile:
             "runtime_profile.PROD.repo1": {
                 "instances": 4,
                 "memory": "8 GB",
+                "storage": "1024M",
                 "assumptions": "Sized from current_state.runtime_profile PROD.repo1. cpu is unknown there. "
-                "storage is unknown there.",
+                "storage is Cloud Foundry's default disk quota.",
             },
             "runtime_profile.QA.repo1": {},
         }
         assert (
             "current_state.runtime_profile.DEV.repo1" in inputs(root, "runtime_profile")["runtime_profile.DEV.repo1"]
         )
+
+    @pytest.mark.parametrize(
+        ("description", "cpu"),
+        [
+            param({"type": "app_service", "runtime": "Java 8 (sourceCompatibility = 1.8)"}, "500m", id="java"),
+            param({"type": "web_frontend", "runtime": "JavaScript, built into static files"}, "250m", id="static"),
+            param({"type": "app_service", "runtime": "JavaScript (Node 18)"}, None, id="neither"),
+            param({"type": "app_service"}, None, id="no-runtime"),
+            param({}, None, id="empty-description"),
+        ],
+    )
+    def test_undeclared_cpu_and_disk_get_the_reference_defaults(self, tmp_path, description, cpu):
+        """`unknown` or absent cpu and disk_quota take reference/default-sizing.yaml's figures, and say so."""
+        root = tla_repo(tmp_path, **decided({"target_platform": "aca"}))
+        rec = {"instances": 1, "cpu": "unknown", "memory": "1G"}
+        with_current(
+            root,
+            repositories=repos(repo1={"description": description}, repo2={}),
+            runtime_profile={"DEV": {"repo1": rec}, "PROD": {"repo1": rec | {"disk_quota": "unknown"}}},
+        )
+        run(root)
+
+        expected = {"instances": 1, "memory": "1G", "storage": "1024M"} | ({"cpu": cpu} if cpu else {})
+        for env in ("DEV", "PROD"):
+            got = dict(suggestions(root, "runtime_profile")[f"runtime_profile.{env}.repo1"])
+            notes = got.pop("assumptions")
+            assert got == expected
+            assert "storage is Cloud Foundry's default disk quota." in notes
+            assert ("No CPU is declared, so cpu is a default guess" in notes) == bool(cpu)
+            assert "storage is unknown there." not in notes
+            assert ("cpu is unknown there." in notes) == (not cpu)
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            param(None, id="absent"),
+            param("", id="empty-file"),
+            param("5", id="file-scalar"),
+            param("cpu:\ndisk:", id="null"),
+            param("cpu: 5\ndisk: [1G]", id="non-mapping"),
+            param("cpu: {java_service: 5}", id="not-a-string"),
+            param("[", id="unreadable"),
+        ],
+    )
+    def test_a_defaults_file_that_cannot_be_read_suggests_no_default(self, tmp_path, text):
+        root = tla_repo(tmp_path, **decided({"target_platform": "aca"}))
+        path = root / "reference" / "default-sizing.yaml"
+        path.unlink(missing_ok=True) if text is None else path.write_text(text)
+        java = {"description": {"type": "app_service", "runtime": "Java 8"}}
+        with_current(
+            root,
+            repositories=repos(repo1=java, repo2={}),
+            runtime_profile={"DEV": {"repo1": {"instances": 1, "cpu": "unknown", "memory": "1G"}}},
+        )
+        run(root)
+
+        got = suggestions(root, "runtime_profile")["runtime_profile.DEV.repo1"]
+        assert sorted(got) == ["assumptions", "instances", "memory"]
 
     def test_a_mapped_environment_current_state_does_not_record_gets_no_suggestion(self, tmp_path):
         """No sizing or manifest for the current environment: the items are raised with nothing suggested."""

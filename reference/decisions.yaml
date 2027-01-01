@@ -540,6 +540,8 @@ decisions:
     suggestion: >
       Sized from current_state.runtime_profile for the current environment that environment_mapping names.
       An environment mapped to new gets no suggestion. assumptions explains how the sizing was derived.
+      Where no CPU or disk is declared, it takes the default in reference/default-sizing.yaml and assumptions says so.
+      CPU has a default for a Java service and a static site only. A person can override either.
     feeds: [runtime_profile]
     checks:
       - id: runtime_profile_autoscaling_order

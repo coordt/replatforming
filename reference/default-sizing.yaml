@@ -1,0 +1,11 @@
+# What the runtime_profile suggestion uses where the current platform declares no CPU or disk.
+# A person can override either figure.
+meta:
+  version: "1.0"
+# CPU request. PCF manifests declare none, so these are guesses to compare with measured use.
+# java_service: the repository's description.runtime is Java. static_site: its description.type is web_frontend.
+cpu:
+  java_service: 500m
+  static_site: 250m
+# Cloud Foundry's shipped default_app_disk_in_mb. A platform operator can change it, so confirm it for your platform.
+disk: 1024M
