@@ -1134,7 +1134,7 @@ def load_catalogs(reference: Path) -> Catalogs:
         isinstance(k, str) and isinstance(d, dict) for k, d in entries.items()
     ):
         raise PlanError("decisions.yaml: decisions is not a mapping from decision type id to a mapping")
-    files = ("capabilities.yaml", "infrastructure-configurations.yaml", "networks.yaml")
+    files = ("capabilities.yaml", "entra-tenants.yaml", "infrastructure-configurations.yaml", "networks.yaml")
     docs = {f: read_yaml(reference / f, f) for f in files if (reference / f).exists()}
     caps = docs.get("capabilities.yaml", {}).get("capabilities")
     return Catalogs(tasks, checks, entries, caps if isinstance(caps, dict) else {}, docs)

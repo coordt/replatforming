@@ -17,7 +17,6 @@ import yaml
 
 yaml.SafeLoader = yaml.CSafeLoader  # same result, much faster
 from click.testing import CliRunner
-from rp_schema import suggestions as S
 from rp_schema.cli import cli
 
 from catalog_patch import patch_reference, patch_suggestions
@@ -31,18 +30,7 @@ tla = tmp / "data/zzt"
 prepare(tla)
 patch_suggestions(tla)
 
-TARGET_ENV = {"system": "DEV", "uat": "UAT", "prod": "PROD"}
-# #274: suggest the environment names the reference files know
-S.HOOKS["target_platform"] = S.Hook(
-    lambda c, _b: (
-        {"target_platform": "ckp"}
-        | S.inputs("current_state.environments")
-        | {
-            "environments": [TARGET_ENV[e] for e in c.current["environments"]],
-            "environment_mapping": {TARGET_ENV[e]: e for e in c.current["environments"]},
-        }
-    )
-)
+TARGET_ENV = {"system": "DEV", "uat": "UAT", "prod": "PROD"}  # build_decisions.py reads it
 
 
 def run(*args):

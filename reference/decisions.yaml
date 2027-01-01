@@ -102,8 +102,9 @@ decisions:
           type: object
           additionalProperties: {type: string, minLength: 1}
     suggestion: >
-      ckp unless the evidence rules it out. environments is current_state.environments.
-      environment_mapping maps each current environment to itself.
+      ckp unless the evidence rules it out. environments is current_state.environments under the names
+      reference/environment-aliases.yaml gives them, and environment_mapping maps each back to its current name.
+      A name the list doesn't have, or two names for one target environment, gets neither field.
     feeds: [target_platform, environments, environment_mapping, networks]
     # aca deploys into the subnet delegated to Microsoft.App/environments in tla_info.deployed_networks,
     # so no further decision is needed.
@@ -112,6 +113,8 @@ decisions:
         check: The keys of environment_mapping are exactly the values of environments.
       - id: target_platform_mapping_values
         check: Each environment_mapping value is `new` or a name in current_state.environments.
+      - id: target_platform_environments_known
+        check: Each of environments is a key under on_prem in reference/networks.yaml and tenants in reference/entra-tenants.yaml.
 
   business_unit:
     duration_days: 0.5

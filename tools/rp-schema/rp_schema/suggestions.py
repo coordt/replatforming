@@ -341,7 +341,13 @@ def _holds(cond: Any, bound: Bound, ctx: Ctx) -> bool:
 def _target_platform(ctx: Ctx, _b: Bound) -> dict:
     envs = [e for e in ctx.current.get("environments") or [] if isinstance(e, str)]
     out: dict[str, Any] = {"target_platform": "ckp"} | inputs("current_state.environments")
-    return out | ({"environments": envs, "environment_mapping": {e: e for e in envs}} if envs else {})
+    aliases = dig(ctx.file("environment-aliases.yaml"), ["aliases"])
+    aliases = aliases if isinstance(aliases, dict) else {}
+    mapping = {t: e for e in envs if isinstance(t := aliases.get(e), str)}
+    # an unlisted name, or two names for one target, would drop an environment: a person answers
+    return out | (
+        {"environments": list(mapping), "environment_mapping": mapping} if len(mapping) == len(envs) > 0 else {}
+    )
 
 
 def _business_unit(ctx: Ctx, _b: Bound) -> dict:
