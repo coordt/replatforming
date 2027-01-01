@@ -302,6 +302,9 @@ On Day 43, a tester finds notifications that are due but don't appear in the lis
 A notification with no status counts as due.
 In Oracle that covers an empty status too, because Oracle stores an empty string as null.
 PostgreSQL keeps the two apart, and the converted query only looks for null.
+The engine change's rule is that
+[converted queries treat an empty string as null](../flow-planning.md#the-data-store-move), and the run didn't apply it
+to this query.
 So the 1,131 notifications that were moved with no status are all there.
 The missing ones were saved with an empty status after the move.
 
@@ -313,7 +316,9 @@ Nothing earlier could have caught it:
 
 The code is finished work and every transformation is `complete`, so the plan doesn't change.
 Ticket 144 stays open, with the defect recorded separately and linked to it.
-The fix is an ordinary pull request that takes the same path as everything else:
+The BSC team fixes the [defect](../flow-transformation.md#a-defect-found-in-validation) with an ordinary pull request on
+the mirror of `zzt-api`, linked to ticket 144.
+It takes the same path as everything else:
 
 | Day | Step | Who |
 | --- | --- | --- |

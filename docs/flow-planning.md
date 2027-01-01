@@ -251,6 +251,10 @@ A `data_storage` item with `disposition: migrate` triggers five tasks, whatever 
    It uses Liquibase, unless the repository already uses Flyway.
 3. `database_engine_change` moves a repository's driver, dialect,
    connection settings and native queries to the new engine.
+   From Oracle to PostgreSQL, the converted queries treat an empty string as null,
+   for example `COALESCE(NULLIF(status, ''), 'DUE')`, and tests cover both.
+   Oracle stores an empty string as null and PostgreSQL doesn't,
+   so rows written before and after the move then both match.
 4. `data_store_pipelines` adds the pipelines that move the data to the infrastructure repository.
 5. `data_store_move` creates the schema, loads the data and reconciles it, environment by environment.
    One node covers every store that migrates in its environment.

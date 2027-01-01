@@ -22,6 +22,8 @@ A TLA with one environment verifies in it.
    While writes to the old store are frozen, don't leave test data in the new one.
 
 Record each defect separately, linked from this ticket.
+The BSC team fixes it, as set out in
+[A defect found in validation](../flow-transformation.md#a-defect-found-in-validation).
 Test again once it is fixed.
 This ticket stays open until every defect that blocks acceptance is closed.
 
