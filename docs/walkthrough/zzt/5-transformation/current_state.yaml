@@ -13,7 +13,7 @@ meta:
     evidence/capability-security.md: c5553e2a575e92b5ee916e0d8fab80fdfa9de448483c8bc764e392dff037cd89
     evidence/capability-service-discovery.md: 00052eb410f638c29cdeec897c9fe0db0a064ee09f572791efdab2e91f861080
     evidence/discovery-answers.md: a1b21681824ffbf4d5c40895bef60ba4a98111fd58c226b710ca3366357cfa47
-    evidence/inventory-configuration.md: c1f4648a68e7361871d606fbfe372cc11493d534002aab4d07a7c3ebdf67d18b
+    evidence/inventory-configuration.md: 7ef473db5eb3b16f6675b60b09dc8bce41a8f3dc067b10cdc8251a16d5f493af
     evidence/inventory-dependencies.md: 0c2c7fb0255b9f2cecbd5ca5860a504ad3cf7cb7b27c50754ca87c6067962f05
     evidence/inventory-deployment.md: 25d64ff6ac24e5ead070bceb70271b878be33bf8ce284e052228332231e07be2
     evidence/inventory-description.md: 4834e3bb45fb37615c9d8d526d121781fda0a536054ed4b8c7124fe429c03282
@@ -2885,6 +2885,17 @@ repositories:
       access: file_read
       consumers:
       - file: src/routes/AdminPage.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
+    - name: API.profile
+      kind: file
+      location: src/api/apiEndpoints.js
+      access: file_read
+      consumers:
+      - file: src/api/widgetApi.js
       is_secret: false
       environments:
       - system

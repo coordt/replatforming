@@ -5,4 +5,4 @@ basis: Synthetic. The three app roles exist and have their groups.
 fingerprints:
   application.PROD.apm9999999-zzt-api: f1f23c86
   application.PROD.apm9999999-zzt-facade-api: 3ee6c980
-  application.PROD.apm9999999-zzt-ui: 67065bbc
+  application.PROD.apm9999999-zzt-ui: 5598e2af

@@ -3,13 +3,13 @@ meta:
   fingerprints:
     application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
-    application.DEV.apm9999999-zzt-ui: 60807feb
+    application.DEV.apm9999999-zzt-ui: 54dc0364
     application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
-    application.PROD.apm9999999-zzt-ui: 67065bbc
+    application.PROD.apm9999999-zzt-ui: 5598e2af
     application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
-    application.UAT.apm9999999-zzt-ui: f8099481
+    application.UAT.apm9999999-zzt-ui: f61a0fda
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -566,6 +566,12 @@ application_repos:
       - PROD
     - key: API.orders
       item: config.apm9999999-zzt-ui.API.orders
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: API.profile
+      item: config.apm9999999-zzt-ui.API.profile
       environments:
       - DEV
       - UAT

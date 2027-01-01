@@ -5,4 +5,4 @@ basis: Synthetic. Nothing shows that the looked-up users and attributes are sync
 fingerprints:
   application.DEV.apm9999999-zzt-api: bf9e776b
   application.DEV.apm9999999-zzt-facade-api: b4087c6c
-  application.DEV.apm9999999-zzt-ui: 5bd87999
+  application.DEV.apm9999999-zzt-ui: a8a5ea36

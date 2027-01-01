@@ -1,7 +1,8 @@
 # ZZT configuration findings
 
 Observed 2026-12-28.
-Updated 2027-01-01 for `apm9999999-zzt-api` 1c5251d: one new key, and the line numbers it moved in `bootstrap.yml`.
+Updated 2027-01-01 for `apm9999999-zzt-api` 1c5251d and `apm9999999-zzt-ui` 4609a90: two new keys,
+and the line numbers they moved in `bootstrap.yml` and `apiEndpoints.js`.
 The other findings weren't scanned again.
 Citation paths are relative to `workspace/`.
 `base` in the Profiles/Envs column means a file without a profile suffix.
@@ -532,9 +533,10 @@ The API paths are fixed in code and requests go to the browser's own origin
 | `API.widgets` | endpoint | definition | widgetApi.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L3\|observed:2026-12-28]` |
 | `API.orders` | endpoint | definition | widgetApi.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L4\|observed:2026-12-28]` |
 | `API.ledger` | endpoint | definition | AdminPage.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L5\|observed:2026-12-28]` |
-| `API.session` | endpoint | definition | widgetApi.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L6\|observed:2026-12-28]` |
-| `API.logout` | endpoint | definition | httpClient.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L7\|observed:2026-12-28]` |
-| `HEALTH_LINKS[]` | endpoint | definition | HealthLinks.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L10\|observed:2026-12-28]` |
+| `API.profile` | endpoint | definition | widgetApi.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L6\|observed:2027-01-01]` |
+| `API.session` | endpoint | definition | widgetApi.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L7\|observed:2026-12-28]` |
+| `API.logout` | endpoint | definition | httpClient.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L8\|observed:2026-12-28]` |
+| `HEALTH_LINKS[]` | endpoint | definition | HealthLinks.js | `code-config` | base | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L11\|observed:2026-12-28]` |
 | `deployEnv` | other | property-reference | deployment.gradle | `pipeline`, `code-default`, `unresolved` | system, uat, prod | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/gradle/deployment.gradle\|ref:L1\|observed:2026-12-28]` |
 | `CF_USER` | credential | `System.getenv` | deployment.gradle | `env-var`, `unresolved` | unknown | `not-indicated` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/gradle/deployment.gradle\|ref:L14\|observed:2026-12-28]` |
 | `CF_PASSWORD` | credential | `System.getenv` | deployment.gradle | `env-var`, `unresolved` | unknown | `likely-secret` | `not-collected` | `[source:repo-file\|path:apm9999999-zzt-ui/gradle/deployment.gradle\|ref:L15\|observed:2026-12-28]` |

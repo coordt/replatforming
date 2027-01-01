@@ -2253,6 +2253,24 @@
       "name": "API.orders",
       "destination": "helm_value"
     },
+    "config.apm9999999-zzt-ui.API.profile": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-ui.config_items.API.profile",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-ui"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.profile",
+      "destination": "helm_value"
+    },
     "config.apm9999999-zzt-ui.API.session": {
       "raised_by": {
         "inputs": [
@@ -4052,6 +4070,20 @@
       "name": "API.orders",
       "destination": "helm_value",
       "target_name": "API.orders"
+    },
+    "config.apm9999999-zzt-ui.API.profile": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "ede9e019",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-ui",
+      "name": "API.profile",
+      "destination": "helm_value",
+      "target_name": "API.profile"
     },
     "config.apm9999999-zzt-ui.API.session": {
       "decided_by": "Morgan Chen",

@@ -126,12 +126,12 @@ and an administrator has to consent to it.
 
 ### Configuration
 
-`config` has one question for each setting in the three repositories, 128 in all.
+`config` has one question for each setting in the three repositories, 129 in all.
 Each suggestion says where the setting goes, and never shows its value.
 
 | Destination | Settings | For example |
 | --- | --- | --- |
-| Helm value | 80 | `authorization.url` |
+| Helm value | 81 | `authorization.url` |
 | Key Vault secret | 37 | `Encryptor.MasterKey` |
 | Removed | 11 | The LDAP and Eureka settings, which nothing will read |
 

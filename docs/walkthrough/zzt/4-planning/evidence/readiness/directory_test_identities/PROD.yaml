@@ -5,4 +5,4 @@ basis: Synthetic. Entra ID has no test identities for ZZT's roles in this enviro
 fingerprints:
   application.PROD.apm9999999-zzt-api: 8cc72824
   application.PROD.apm9999999-zzt-facade-api: 55551b89
-  application.PROD.apm9999999-zzt-ui: 635429a1
+  application.PROD.apm9999999-zzt-ui: c1e3b6ff

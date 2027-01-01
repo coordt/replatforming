@@ -5,4 +5,4 @@ basis: Synthetic. ZZT has no app registration in this environment, so no roles a
 fingerprints:
   application.PROD.apm9999999-zzt-api: 8cc72824
   application.PROD.apm9999999-zzt-facade-api: 55551b89
-  application.PROD.apm9999999-zzt-ui: 635429a1
+  application.PROD.apm9999999-zzt-ui: c1e3b6ff
