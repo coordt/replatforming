@@ -53,6 +53,7 @@ decisions:
       when: []
       item_id: will_migrate.{repository}
       description: One item per application repository. A new repository opens an item; a removed one makes it obsolete.
+    requires: [inventory_repositories]
     schema:
       type: object
       required: [will_migrate]
@@ -70,7 +71,10 @@ decisions:
           then: {required: [mirror_repo_url]}
         - if: {properties: {will_migrate: {const: false}}, required: [will_migrate]}
           then: {required: [reason]}
-    suggestion: mirror_repo_url is `create`. will_migrate is left absent.
+    suggestion: >
+      will_migrate is true for a repository the documents (SDD, CMDB record) name, and false with a reason for one
+      only evidence/inventory-repositories.md, the organization's repository listing, found.
+      mirror_repo_url is `create` when will_migrate isn't false.
     feeds: [application_repos.*.will_migrate, application_repos.*.mirror_repo_url]
     checks:
       - id: will_migrate_false_kept

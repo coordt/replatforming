@@ -294,6 +294,7 @@ Each entry's `question`, `scope` and `discovery` are in `reference/readiness-che
 - `okta_certificate`.
 - `okta_role_assignments`.
 - `directory_test_identities`.
+- `inventory_repositories`.
 - `inventory_description`.
 - `inventory_configuration`.
 - `inventory_eol`.

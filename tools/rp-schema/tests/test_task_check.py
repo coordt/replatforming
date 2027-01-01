@@ -204,11 +204,15 @@ class TestRepoCatalogs:
         assert wrong == {}
 
     def test_repo_investigation_task_requires(self):
-        """Every investigation needs TLA access; the ones that read the configuration inventory also need it."""
+        """The repository inventory needs TLA access and every other investigation needs it.
+
+        The ones that read the configuration inventory also need that.
+        """
         wrong = {}
         for tid, t in investigation_tasks().items():
             reads_inventory = tid.removeprefix("capability_") in READS_CONFIGURATION_INVENTORY
-            expected = ["tla_access", "inventory_configuration"] if reads_inventory else ["tla_access"]
+            first = "tla_access" if tid == "inventory_repositories" else "inventory_repositories"
+            expected = [first, "inventory_configuration"] if reads_inventory else [first]
             if t["requires"] != expected:
                 wrong[tid] = t["requires"]
 

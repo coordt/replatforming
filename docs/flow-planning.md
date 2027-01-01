@@ -171,6 +171,10 @@ When task A requires task B:
 
 What used to be implicit is written out in the catalog:
 
+- **Repositories before investigations.**
+  `inventory_repositories` requires `tla_access`.
+  Every other investigation, and the `will_migrate` decision, requires `inventory_repositories`,
+  so none of them runs against a partial list of repositories.
 - **Infrastructure before application.**
   `app_deploy_ckp`, `app_deploy_aca`, `data_store_move`, `firewall_requests`, `identity_egress`,
   and `apim_onboarding` `require` their environment's infrastructure deployment.

@@ -56,6 +56,15 @@ tasks:
     reads: []
     requires: [tla_access]
 
+  inventory_repositories:
+    duration_days: 0.5
+    scope: tla
+    group: discovery
+    executor: {skill: investigation/inventory-repositories.md}
+    trigger: always
+    reads: []
+    requires: [tla_access]
+
   inventory_description:
     duration_days: 0.5
     scope: tla
@@ -63,7 +72,7 @@ tasks:
     executor: {skill: investigation/inventory-description.md}
     trigger: always
     reads: []
-    requires: [tla_access]
+    requires: [inventory_repositories]
 
   inventory_configuration:
     duration_days: 0.5
@@ -72,7 +81,7 @@ tasks:
     executor: {skill: investigation/inventory-configuration.md}
     trigger: always
     reads: []
-    requires: [tla_access]
+    requires: [inventory_repositories]
 
   inventory_eol:
     duration_days: 0.5
@@ -81,7 +90,7 @@ tasks:
     executor: {skill: investigation/inventory-eol.md}
     trigger: always
     reads: []
-    requires: [tla_access]
+    requires: [inventory_repositories]
 
   inventory_dependencies:
     duration_days: 0.5
@@ -90,7 +99,7 @@ tasks:
     executor: {skill: investigation/inventory-dependencies.md}
     trigger: always
     reads: []
-    requires: [tla_access]
+    requires: [inventory_repositories]
 
   inventory_java:
     duration_days: 0.5
@@ -99,7 +108,7 @@ tasks:
     executor: {skill: investigation/inventory-java.md}
     trigger: always
     reads: []
-    requires: [tla_access]
+    requires: [inventory_repositories]
 
   capability_security:
     duration_days: 0.5
@@ -108,7 +117,7 @@ tasks:
     executor: {skill: investigation/capability-security.md}
     trigger: always
     reads: []
-    requires: [tla_access]
+    requires: [inventory_repositories]
 
   capability_directory_lookup:
     duration_days: 0.5
@@ -117,7 +126,7 @@ tasks:
     executor: {skill: investigation/capability-directory-lookup.md}
     trigger: always
     reads: []
-    requires: [tla_access]
+    requires: [inventory_repositories]
 
   capability_data_access:
     duration_days: 0.5
@@ -126,7 +135,7 @@ tasks:
     executor: {skill: investigation/capability-data-access.md}
     trigger: always
     reads: []
-    requires: [tla_access]
+    requires: [inventory_repositories]
 
   capability_edge_routing:
     duration_days: 0.5
@@ -135,7 +144,7 @@ tasks:
     executor: {skill: investigation/capability-edge-routing.md}
     trigger: always
     reads: []
-    requires: [tla_access, inventory_configuration]
+    requires: [inventory_repositories, inventory_configuration]
 
   capability_service_discovery:
     duration_days: 0.5
@@ -144,7 +153,7 @@ tasks:
     executor: {skill: investigation/capability-service-discovery.md}
     trigger: always
     reads: []
-    requires: [tla_access, inventory_configuration]
+    requires: [inventory_repositories, inventory_configuration]
 
   capability_configuration_loading:
     duration_days: 0.5
@@ -153,7 +162,7 @@ tasks:
     executor: {skill: investigation/capability-configuration-loading.md}
     trigger: always
     reads: []
-    requires: [tla_access, inventory_configuration]
+    requires: [inventory_repositories, inventory_configuration]
 
   capability_resilience:
     duration_days: 0.5
@@ -162,7 +171,7 @@ tasks:
     executor: {skill: investigation/capability-resilience.md}
     trigger: always
     reads: []
-    requires: [tla_access, inventory_configuration]
+    requires: [inventory_repositories, inventory_configuration]
 
   capability_application_logging:
     duration_days: 0.5
@@ -171,7 +180,7 @@ tasks:
     executor: {skill: investigation/capability-application-logging.md}
     trigger: always
     reads: []
-    requires: [tla_access, inventory_configuration]
+    requires: [inventory_repositories, inventory_configuration]
 
   capability_health_reporting:
     duration_days: 0.5
@@ -180,7 +189,7 @@ tasks:
     executor: {skill: investigation/capability-health-reporting.md}
     trigger: always
     reads: []
-    requires: [tla_access, inventory_configuration]
+    requires: [inventory_repositories, inventory_configuration]
 
   capability_messaging:
     duration_days: 0.5
@@ -189,7 +198,7 @@ tasks:
     executor: {skill: investigation/capability-messaging.md}
     trigger: always
     reads: []
-    requires: [tla_access, inventory_configuration]
+    requires: [inventory_repositories, inventory_configuration]
 
   capability_schema_migration:
     duration_days: 0.5
@@ -198,7 +207,7 @@ tasks:
     executor: {skill: investigation/capability-schema-migration.md}
     trigger: always
     reads: []
-    requires: [tla_access, inventory_configuration]
+    requires: [inventory_repositories, inventory_configuration]
 
   policy_exceptions:
     duration_days: 5
