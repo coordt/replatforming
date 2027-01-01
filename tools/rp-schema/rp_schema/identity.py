@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 # reference/ldap-graph.md#permissions: selecting only these needs User.ReadBasic.All.
 BASIC_PROPERTIES = {"id", "displayName", "givenName", "surname", "mail", "userPrincipalName"}
-CALLING_IDENTITY = {"ckp": "workload_identity", "aca": "system_assigned"}
+CALLING_IDENTITY = {"ckp": "workload_identity", "aca": "user_assigned"}
 
 
 def ldap_attribute(ctx: Ctx, bound: Bound) -> dict:
@@ -55,6 +55,15 @@ def user_assigned(ctx: Ctx) -> bool:
     """Is graph_access decided with a user_assigned calling identity?"""
     identity = ctx.decided(f"graph_access.{ctx.tla}").get("calling_identity")
     return isinstance(identity, dict) and identity.get("type") == "user_assigned"
+
+
+def lookup_settings(ctx: Ctx) -> set[str]:
+    """The optional directory_lookup contract settings this TLA needs (reference/ldap-graph.md#credentials).
+
+    An aca app is told its app registration; on ckp, Workload Identity supplies it.
+    """
+    out = {"client_id"} if user_assigned(ctx) else set()
+    return out | {"app_client_id", "tenant_id"} if ctx.platform.get("target_platform") == "aca" else out
 
 
 def graph_access(ctx: Ctx, _b: Bound) -> dict:

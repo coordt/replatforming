@@ -408,7 +408,7 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
     """New config items for the required settings of each decided `replace` mechanism's contract.
 
     One per migrating repository that has the capability. The catalog's config suggestion narrows directory_lookup
-    to repositories with a decided approved lookup, and adds client_id for a user_assigned calling identity.
+    to repositories with a decided approved lookup, and adds the settings of `identity.lookup_settings`.
     """
     envs = ctx.platform.get("environments")
     if not envs:
@@ -421,7 +421,7 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
     ]
     for cap, mech in replaced:
         settings = dig(ctx.file("capabilities.yaml"), ["contracts", cap, mech])
-        extra = {"client_id"} if cap == "directory_lookup" and identity.user_assigned(ctx) else set()
+        extra = identity.lookup_settings(ctx) if cap == "directory_lookup" else set()
         names = [
             s["setting"]
             for s in (settings if isinstance(settings, list) else [])
@@ -438,7 +438,7 @@ def _contract_settings(ctx: Ctx) -> dict[str, dict]:
             if cap == "directory_lookup" and not lookups:
                 continue
             read = [f"capability_disposition.{cap}", f"current_state.repositories.{repo}.capabilities", *lookups]
-            read += [f"target_platform.{ctx.tla}"] + ([f"graph_access.{ctx.tla}"] if extra else [])
+            read += [f"target_platform.{ctx.tla}"] + ([f"graph_access.{ctx.tla}"] if "client_id" in extra else [])
             for name in names:
                 out[f"config.{repo}.{name}"] = {
                     "is_new": True,
