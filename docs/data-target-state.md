@@ -529,6 +529,12 @@ Each record is the TLA's [`capability_disposition`](../reference/decisions.yaml)
 Planning diffs current against target capabilities and emits the catalog's transformations for each outcome,
 per repository.
 
+The records cover every capability some investigated repository has, whether or not it migrates.
+`repositories` lists only the migrating ones.
+A capability that only non-migrating repositories have has an empty `repositories`,
+an empty `from_mechanisms` and no `contract`, and produces no transformation work.
+Its replacement may still need infrastructure, such as an ingress.
+
 <!-- rp-schema:fields TargetCapability -->
 <!-- rumdl-disable MD013 -->
 <a id="targetcapability"></a>
@@ -536,8 +542,8 @@ per repository.
 - **capability:** The capability id from `reference/capabilities.yaml`.
 - **status:** What happens to the capability: keep its mechanisms, move it to `mechanism`, or remove it. One of `retain`, `replace`, `retire`. May be `unknown`.
 - **mechanism:** For `replace`, the target mechanism, a key of the capability's `mechanisms` in the catalog. Optional.
-- **from_mechanisms:** The mechanisms the code uses today.
-- **repositories:** Repositories that provide or rely on the capability.
+- **from_mechanisms:** The mechanisms the migrating repositories' code uses today. Empty when only repositories that don't migrate have the capability.
+- **repositories:** Migrating repositories that provide or rely on the capability. Empty when only repositories that don't migrate have it.
 - **reason:** Required for `retire`. Optional.
 - **contract:** The configuration contract: the logical settings the capability needs. Absent when it needs none. Optional. See [`ContractSetting`](data-target-state.md#contractsetting).
 <!-- rumdl-enable MD013 -->

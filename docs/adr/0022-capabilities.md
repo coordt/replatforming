@@ -34,6 +34,13 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   however many repositories it appears in.
   The item's outcome is `retain`, `replace` (with `mechanism`) or `retire` (with `reason`).
   The target record keeps `repositories`.
+- **Every investigated repository counts, whether or not it migrates.**
+  The item doesn't depend on `will_migrate`, so the two Decisions can be answered in either order.
+  Its suggestion's `raised_by.inputs` names each repository that has the capability.
+  `target_state.capabilities` lists every capability some repository has,
+  and `repositories` lists only the migrating ones, so it may be empty.
+  A capability that only non-migrating repositories have produces no transformation work and has no `contract`,
+  though its replacement may still need infrastructure, such as an ingress.
 - **The catalog is one Rule file.**
   For each capability, `reference/capabilities.yaml` lists its description, its capability investigation,
   the mechanisms it `detects`, the item's suggestion, the valid target mechanisms,

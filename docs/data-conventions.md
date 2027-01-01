@@ -23,6 +23,10 @@ or `pending_task_result` while waiting on a task result.
 `mirror_repo_url` may also hold `create`.
 A field is absent only when it is optional and doesn't apply, such as `autoscaling`.
 
+The one exception to "never empty": a capability's `repositories` and `from_mechanisms` are `[]` when only repositories
+that don't migrate have it.
+See [`capabilities`](data-target-state.md).
+
 ## Repository identity
 
 A repository's *name* is its identity.

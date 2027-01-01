@@ -87,6 +87,31 @@ def _suggested(sugg: DecisionItem, iid: str) -> dict:
     return _fields(sugg, suggestion_envelope(iid))
 
 
+def _migration(root: Path, path: Path) -> dict[str, str]:
+    """`yes` or `no` by repository, from the decided items of the will_migrate file beside `path`."""
+    other = path.with_name("will_migrate.json")
+    if not (_inside_data(root, other) and other.is_file()):
+        return {}
+    try:
+        d = _read(other)[2]
+    except ToolError:  # an unreadable file decides nothing
+        return {}
+    out = {}
+    for iid, status in item_statuses(d).items():
+        value = _fields(d.answers[iid], set()).get("will_migrate") if status == "decided" else None
+        if isinstance(value, bool):
+            out[iid.removeprefix("will_migrate.")] = "yes" if value else "no"
+    return out
+
+
+def _having(sugg: DecisionItem, iid: str, migration: dict[str, str]) -> dict[str, str]:
+    """The repositories that have a `capability_disposition` item's capability, and whether each is migrating."""
+    cap = re.escape(iid.removeprefix("capability_disposition."))
+    read = re.compile(rf"current_state\.repositories\.(.+)\.capabilities\.capability\.{cap}")
+    inputs = _fields(sugg, set()).get("raised_by", {}).get("inputs", [])
+    return {m[1]: migration.get(m[1], "not decided") for i in inputs if (m := read.fullmatch(i))}
+
+
 def files(root: Path) -> list[dict[str, str]]:
     """Every `data/<tla>/decisions/<decision type id>.json` whose type is in the catalog."""
     types = _catalog(root)
@@ -103,6 +128,7 @@ def view(root: Path, query: dict[str, list[str]]) -> dict:
     dtype = target.dtype
     raw, _, d = _read(target.path)
     statuses = item_statuses(d)
+    migration = _migration(root, target.path) if target.did == "capability_disposition" else None
     items = {}
     for iid in sorted(statuses):
         sugg, ans = d.suggestions.get(iid), d.answers.get(iid)
@@ -111,6 +137,8 @@ def view(root: Path, query: dict[str, list[str]]) -> dict:
             "suggestion": _suggested(sugg, iid) if sugg else None,
             "answer": _fields(ans, set()) if ans else None,
         }
+        if migration is not None and sugg and (having := _having(sugg, iid, migration)):
+            items[iid]["repositories"] = having
     return {
         "question": dtype.get("question"),
         "schema": dtype.get("schema"),

@@ -391,6 +391,16 @@ UNREADABLE = [
     param(
         "config_capability_settings", {}, CONTRACT._replace(reference={}, raised={"config": set()}), id="no-contracts"
     ),
+    param(
+        "config_capability_settings",
+        {},
+        CONTRACT._replace(
+            current={"repositories": {"other": {"capabilities": [{"capability": "directory_lookup"}]}}},
+            decided={**CONTRACT.decided, **MIGRATES},
+            raised={"config": set()},
+        ),
+        id="migrating-repository-record-missing",
+    ),
     param("config_every_current_record", {}, Inputs(decided=MIGRATES, raised={"config": set()}), id="no-current"),
     param(
         "config_every_current_record",
@@ -470,6 +480,14 @@ def test_a_missing_or_malformed_source_fails(cid, items, given):
     [
         param("runtime_profile_regions", BY_REGION, Inputs(target={"regions": "unknown"}), id="regions-unknown"),
         param("runtime_profile_regions", one("r"), Inputs(), id="no-by-region"),
+        param(
+            "config_capability_settings",
+            {},
+            CONTRACT._replace(
+                current=repos(capabilities=[{"capability": "directory_lookup"}]), raised={"config": set()}
+            ),
+            id="capability-only-in-repositories-that-do-not-migrate",
+        ),
         param("will_migrate_false_kept", NO, kept(will_migrate="pending_decision"), id="target-pending"),
         param("target_platform_mapping_values", one("t", environment_mapping={"DEV": "new"}), Inputs(), id="all-new"),
         param("business_unit_in_networks", one("b", business_unit_abbr="X"), Inputs(), id="platform-undecided"),

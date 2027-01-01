@@ -599,6 +599,7 @@ class TestCapabilityOutcomes:
             param(capability("retire", ["repo1"]), decided(), {"ldap_to_graph(repo1)"}, id="retire-used-here"),
             param(capability("retain", ["repo1"]), decided(), set(), id="retain"),
             param(capability("retire", ["repo2"]), decided(), set(), id="used-elsewhere"),
+            param(capability("retire", []), decided(), set(), id="only-in-repositories-that-do-not-migrate"),
             param(
                 capability("retire", ["repo1"]),
                 proposed("capability_disposition.directory_lookup"),

@@ -103,9 +103,8 @@ A task id that is also a decision type id is an error.
   and `withdrawn` when the Decision is `obsolete`.
 - Its `requires` are derived from the decision type ids its `when` names,
   in `decided:` conditions and in the `decisions:` list of `data:` conditions.
-  So `capability_disposition`, with `when: [*repo_migrates]`, requires `will_migrate`,
-  and `token_contract` requires `app_roles`.
-  Those two also declare `requires`: `capability_disposition` every capability investigation,
+  So `config`, with `when: [*repo_migrates, ...]`, requires `will_migrate`, and `token_contract` requires `app_roles`.
+  Some also declare `requires`: `capability_disposition` every capability investigation,
   and `token_contract` `capability_security` and `inventory_configuration`.
   A `data:` condition's prose is never evaluated.
   A `data:` condition can be an "or",

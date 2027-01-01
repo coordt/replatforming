@@ -114,6 +114,34 @@ class TestGetFile:
         assert view["items"]["a.one"]["suggestion"] == FIELDS
 
 
+class TestCapabilityRepositories:
+    def test_a_capability_item_lists_its_repositories_and_whether_each_migrates(self, server, root):
+        """From the suggestion's `raised_by` and the decided `will_migrate` items beside it."""
+        entry = {"question": "What happens?", "schema": {"type": "object"}}
+        catalog = {"meta": {"version": "1.0"}, "decisions": {"capability_disposition": entry, "will_migrate": entry}}
+        (root / "reference" / "decisions.yaml").write_text(yaml.safe_dump(catalog), encoding="utf-8")
+        inputs = [f"current_state.repositories.{r}.capabilities.capability.resilience" for r in ("go", "stay", "new")]
+        suggestions = {
+            f"will_migrate.{r}": {"will_migrate": v} for r, v in [("go", True), ("stay", False), ("new", True)]
+        }
+        answers = {
+            i: {**s, "decided_by": "A", "fingerprint": fingerprint(s)}
+            for i, s in suggestions.items()
+            if i != "will_migrate.new"
+        }
+        sugg = {"disposition": "retire", "raised_by": {"inputs": [*inputs, "evidence/x.md"]}}
+        for did, d in [
+            ("will_migrate", _file(suggestions, answers)),
+            ("capability_disposition", _file({"capability_disposition.resilience": sugg}, {})),
+        ]:
+            path(root).with_name(f"{did}.json").write_text(dump_json(d), encoding="utf-8")
+
+        view = server("GET", "/api/file?tla=abc&did=capability_disposition")[1]
+
+        item = view["items"]["capability_disposition.resilience"]
+        assert item["repositories"] == {"go": "yes", "stay": "no", "new": "not decided"}
+
+
 class TestSaveAnswers:
     def test_accepting_a_suggestion_records_the_planner_fingerprint_and_changes_only_answers(self, server, root):
         """The answer is the item fields plus `decided_by` and the planner's fingerprint; the rest is unchanged."""

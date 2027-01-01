@@ -242,7 +242,10 @@ Each entry has:
   `config` depends on `capability_disposition` through its suggestion alone, so no config item waits for it.
   When `when` stops holding, its items become `obsolete`.
   Repository-scoped decision types require `will_migrate.<repository>` to be decided `true`,
-  so items for a repository that is not migrating are never raised and nothing from it reaches the target state.
+  so their items for a repository that is not migrating are never raised.
+  `capability_disposition` is TLA-scoped and has no such condition: it covers every investigated repository,
+  so a capability that only non-migrating repositories have still gets an item and reaches the target state,
+  with no transformation work (see [Target Capabilities](data-target-state.md#target-capabilities)).
 - **responsible:** Optional.
   The role answerable for getting the decision made, `bsc_team` when absent.
   It need not be who answers.
@@ -272,6 +275,8 @@ The decision tool is a basic HTML page that `rp-schema decisions [--port N]` ser
 The user picks a decision file, enters their name once, and reviews the items.
 The page shows each item's [status](#item-status) and the catalog `question`.
 It builds its inputs from the catalog `schema`, and the server writes the file in place.
+For a `capability_disposition` item it lists the repositories that have the capability, and whether each is migrating
+(yes, no or not decided).
 The user can accept a suggestion, change an answer's fields, confirm a `stale` answer,
 answer an `open` item that has no recommended values, and add an item by hand.
 An `obsolete` answer stays as a record and cannot be changed or deleted.

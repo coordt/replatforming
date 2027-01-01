@@ -552,7 +552,7 @@ class TestSuggestionValues:
     # --- per-item types ---
 
     def test_capability_disposition_takes_the_catalog_suggestion_once_per_capability(self, tmp_path):
-        """One item per capability across migrating repositories, from capabilities.yaml."""
+        """One item per capability across investigated repositories, from capabilities.yaml."""
         flyway = {"capability": "schema_migration", "mechanisms": ["flyway"], "consumers": [{"file": "m.java"}]}
         audit = {"capability": "audit", "mechanisms": ["log"], "consumers": [{"file": "z.java"}]}
         root = tla_repo(tmp_path, **DECIDED)
@@ -564,6 +564,20 @@ class TestSuggestionValues:
         assert suggestions(root, "capability_disposition") == {
             "capability_disposition.directory_lookup": {"disposition": "replace", "mechanism": "microsoft_graph"},
             "capability_disposition.schema_migration": {"disposition": "retain"},
+            "capability_disposition.audit": {},  # repo2 doesn't migrate; the catalog lacks `audit`
+        }
+
+    @pytest.mark.parametrize("decided", [DECIDED, {}], ids=["not-migrating", "will-migrate-undecided"])
+    def test_a_capability_of_a_repository_that_does_not_migrate_raises_an_item(self, tmp_path, decided):
+        """The item doesn't depend on `will_migrate`, and its inputs name the repositories that have it."""
+        root = tla_repo(tmp_path, **decided)
+        with_current(root, repositories=repos(repo2={"capabilities": [LOOKUP]}))
+        run(root)
+
+        assert inputs(root, "capability_disposition") == {
+            "capability_disposition.directory_lookup": [
+                "current_state.repositories.repo2.capabilities.capability.directory_lookup"
+            ]
         }
 
     def test_ckp_cluster_suggests_the_only_candidate(self, tmp_path):
