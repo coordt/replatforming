@@ -91,7 +91,7 @@ checks:
         task_results/entra_onboarding.yaml. The check passes when that file has an entry for the environment.
 
   - id: workload_identity
-    question: Does the workload identity that calls the directory exist and is it federated to the workload?
+    question: Does the workload identity that the API's app registration uses as its credential exist, and is it federated?
     scope: environment
     task: workload_identity
     discovery:
@@ -99,20 +99,21 @@ checks:
       source: Entra ID and the cluster or ACA environment
       lookup: >
         Using decisions/graph_access.json calling_identity.type, confirm the federated workload identity
-        (ckp) or the system- or user-assigned managed identity (aca) exists and is bound to the workload.
+        (ckp) or the system- or user-assigned managed identity (aca) exists and is bound to the workload,
+        and that the API's app registration trusts it as a federated credential.
     detail:
       type: [workload_identity, system_assigned, user_assigned, unknown]
 
   - id: graph_permission_grant
-    question: Are the Microsoft Graph permissions from the graph_access decision granted to the calling identity?
+    question: Are the delegated Graph permissions from the graph_access decision granted to the API's app registration?
     scope: environment
     task: graph_permission_grant
     discovery:
       performer: human
       source: Entra ID
       lookup: >
-        List the Graph app role assignments of the calling identity and compare with decisions/graph_access.json
-        permissions. Confirm admin consent was given.
+        List the delegated Graph permissions granted to the API's app registration and compare with
+        decisions/graph_access.json permissions. Confirm admin consent was given.
     detail:
       permissions: list of [User.ReadBasic.All, User.Read.All]
       admin_consent: [granted, not_granted, unknown]

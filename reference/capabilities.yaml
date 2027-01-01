@@ -39,7 +39,7 @@ capabilities:
     retire: {transformations: []}
     mechanisms:
       microsoft_graph:
-        description: Microsoft Graph called with a workload or managed identity.
+        description: Microsoft Graph called on behalf of the signed-in user.
         transformations: [ldap_to_graph]
 
   data_access:

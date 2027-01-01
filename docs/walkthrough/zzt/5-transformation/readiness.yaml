@@ -68,9 +68,9 @@ meta:
     evidence/readiness/firewall_requests/DEV.yaml: 13d06a3da15d008b7f0b5a076af3c2274b603e1f05755bf9f500a80d8b66cb5e
     evidence/readiness/firewall_requests/PROD.yaml: 98666065364eb150ee2799ae7d3d4c12113a5d1ded5ed4007067a438a73412d1
     evidence/readiness/firewall_requests/UAT.yaml: f0939027a806596e9720072d6b95bd9ae9d4bb817e6bc9f01762296f461ff522
-    evidence/readiness/graph_permission_grant/DEV.yaml: b06f41e4052dc8242df0fd2fa68c76d148ff47ff2408769e67221015fc97ee90
-    evidence/readiness/graph_permission_grant/PROD.yaml: 69b90dc92e3c406dc6dc23ec7823c79eb7b4e1a321272047cf7a704bfe19c953
-    evidence/readiness/graph_permission_grant/UAT.yaml: b4d91a9bd1268d5180497364ca69fe81279ddf4c6cd7a22a84ede934321a923b
+    evidence/readiness/graph_permission_grant/DEV.yaml: 7da20b57c9689376dcfd627669dfe0b3e3a383edea371eefbe791e99cf458ddc
+    evidence/readiness/graph_permission_grant/PROD.yaml: 3787e2fea9cd7a5a3af0373f613b9c5834b2623c1cd604bd631441d30189b54f
+    evidence/readiness/graph_permission_grant/UAT.yaml: 665d61c4f3dd2163c13cee4934472c7057ef4fa484adec9cf41f7a751ad6c891
     evidence/readiness/helm_values/DEV/apm9999999-zzt-api.yaml: 2e8c1359c7df670855d86bed4566f7daeca4efd572b3f52b309a909805d9f3e3
     evidence/readiness/helm_values/DEV/apm9999999-zzt-facade-api.yaml: 7eb8156f8cca5c23989f853f2f14e7c5a238ad127851ea2ae01771df38a3c7d7
     evidence/readiness/helm_values/DEV/apm9999999-zzt-ui.yaml: c96b8c4b43b57fb4225a5819933d6326a0527057dd1a069d0387aba92f5e3885
@@ -133,9 +133,9 @@ meta:
     evidence/readiness/tufin_request/DEV.yaml: 2bea112f862995cdb3bbbe224f51e74a9140e20c2240d0cf458f7c387f209c67
     evidence/readiness/tufin_request/PROD.yaml: 6739633947bcc5b76e0222aba3d5076d8b485afa3844e07f973c832eabe412c4
     evidence/readiness/tufin_request/UAT.yaml: e8a5ddbc1409ebc2b07da8a680a0d161f52bbe970bbeb539c8f92ed68b71c277
-    evidence/readiness/workload_identity/DEV.yaml: 0f71353af75e2162e2bbb3030bc50a5dc6035a83ca2eefc55ff09d0eb3da251e
-    evidence/readiness/workload_identity/PROD.yaml: db94b6f5e9d1c5ed0dfd9c5e4369a254e3c0ca5ceae5c9375d00d7ea20b75ca7
-    evidence/readiness/workload_identity/UAT.yaml: 0d790abce9814baf15f103639896345b9d7315c688d984434e745722ddc8aae7
+    evidence/readiness/workload_identity/DEV.yaml: fd0e9aedb2573136bdb4aeee1c856c9677c94c0af1ab91809e83832c2c2e0ef9
+    evidence/readiness/workload_identity/PROD.yaml: e5df3d0bd044a8eac2c9faac81e1777b715950a606a91d6f4aabb1b12a256e5d
+    evidence/readiness/workload_identity/UAT.yaml: 53bc00ebd13d592e74cac31244985d2814da36f4db75d3de29d9fd50835b9225
 checks:
   subscription:
     DEV:

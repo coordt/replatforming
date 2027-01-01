@@ -49,7 +49,7 @@ class Autoscaling(Model):
 
 
 class CallingIdentity(Model):
-    """The identity that calls the directory and other Azure services."""
+    """The identity the API uses as its credential to call the directory and other Azure services."""
 
     type: Literal["workload_identity", "system_assigned", "user_assigned"] = Field(
         description="Kind of Azure identity the caller uses."
@@ -185,10 +185,11 @@ class DecisionItem(Model):
     )
     # graph_access
     calling_identity: Opt[CallingIdentity] = Field(
-        default=None, description="The identity that calls the directory and other Azure services."
+        default=None,
+        description="The identity the API uses as its credential to call the directory and other Azure services.",
     )
     permissions: Opt[list[Literal["User.ReadBasic.All", "User.Read.All"]]] = Field(
-        default=None, description="Graph permissions the calling identity needs."
+        default=None, description="Delegated Graph permissions the API's app registration needs, with admin consent."
     )
     # app_roles, token_contract
     oes_path: Opt[str] = Field(default=None, description="The OES authorization path.")

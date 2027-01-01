@@ -1,5 +1,5 @@
 # Grant Microsoft Graph permissions
 
-Grant the graph_access decision's Graph permissions to the calling identity, with admin consent.
+Grant the graph_access decision's delegated Graph permissions to the API's app registration, with admin consent.
 
 Stub: the how-to is not written yet.

@@ -135,7 +135,7 @@ Network, configuration, capability, identity, deployment and infrastructure fiel
 - **data_storage:** The target data stores. May be `unknown`. See [`DataStore`](data-target-state.md#datastore).
 - **integrations:** The target integrations. May be `unknown`. See [`Integration`](data-target-state.md#integration).
 - **flows:** Map of environment name to the network flows covering the integrations and data stores that cross networks. Keys match `environments`. An environment is `pending_task_result` until `task_results/infrastructure_deployed.yaml` has an entry for it. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. See [`Flow`](data-target-state.md#flow).
-- **workload_identity:** Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`. Unknown keys are rejected, and a missing key is unsettled for that environment unless the map is empty. May be `unknown`. See [`WorkloadIdentity`](data-target-state.md#workloadidentity).
+- **workload_identity:** Map of environment name to the identity the API uses as its credential to call the directory. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`. Unknown keys are rejected, and a missing key is unsettled for that environment unless the map is empty. May be `unknown`. See [`WorkloadIdentity`](data-target-state.md#workloadidentity).
 - **authorization:** The token contract, roles, claims, APIM policy references, identity crosswalk, and external user identity. May be `unknown`. See [`Authorization`](data-target-state.md#authorization).
 - **runtime_profile:** Map of environment name to a map of repository name to a target runtime profile. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. See [`TargetRuntimeProfile`](data-target-state.md#targetruntimeprofile).
 - **deployment:** Map of environment name to a map of repository name to a deployment record. Present only when `target_platform` is `ckp`. Sizing stays in `runtime_profile`. Unknown keys are rejected, and a missing key is unsettled for that environment. May be `unknown`. Optional. See [`TargetDeployment`](data-target-state.md#targetdeployment).
@@ -625,7 +625,7 @@ The external user identity provider is always Okta, and its `subject_claim` is m
 <a id="workloadidentity"></a>
 
 - **type:** Kind of identity.
-- **permissions:** Permissions the identity needs. May be `unknown`.
+- **permissions:** Delegated Graph permissions the API's app registration needs. May be `unknown`.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 

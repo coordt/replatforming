@@ -344,7 +344,9 @@ decisions:
         - decided: {item: "target_platform.{tla}", field: target_platform}
         - decided: {item: capability_disposition.directory_lookup, field: disposition}
       item_id: graph_access.{tla}
-      description: One item, raised when at least one attribute is an approved_directory_lookup.
+      description: >
+        One item, raised when at least one attribute is an approved_directory_lookup.
+        The permissions are delegated and need admin consent.
     schema:
       type: object
       required: [calling_identity, permissions]

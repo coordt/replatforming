@@ -781,7 +781,7 @@
     },
     "CallingIdentity": {
       "additionalProperties": false,
-      "description": "The identity that calls the directory and other Azure services.",
+      "description": "The identity the API uses as its credential to call the directory and other Azure services.",
       "properties": {
         "type": {
           "description": "Kind of Azure identity the caller uses.",
@@ -2386,7 +2386,7 @@
         },
         "permissions": {
           "default": null,
-          "description": "Graph permissions the calling identity needs.",
+          "description": "Delegated Graph permissions the API's app registration needs, with admin consent.",
           "items": {
             "enum": [
               "User.ReadBasic.All",
@@ -6607,7 +6607,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Map of environment name to the identity that calls the directory and other Azure services. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`. Unknown keys are rejected, and a missing key is unsettled for that environment unless the map is empty.",
+          "description": "Map of environment name to the identity the API uses as its credential to call the directory. Keys match `environments`. Always present, with no entries when no attribute is an `approved_directory_lookup`. Unknown keys are rejected, and a missing key is unsettled for that environment unless the map is empty.",
           "title": "Workload Identity",
           "x-keys": [
             {
@@ -7275,7 +7275,7 @@
     },
     "WorkloadIdentity": {
       "additionalProperties": false,
-      "description": "The identity that calls the directory and other Azure services.",
+      "description": "The identity the API uses as its credential to call the directory and other Azure services.",
       "properties": {
         "type": {
           "description": "Kind of identity.",
@@ -7304,7 +7304,7 @@
               "$ref": "#/$defs/PendingDecision"
             }
           ],
-          "description": "Permissions the identity needs.",
+          "description": "Delegated Graph permissions the API's app registration needs.",
           "examples": [
             [
               "User.ReadBasic.All"

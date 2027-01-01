@@ -53,9 +53,9 @@ meta:
     evidence/readiness/firewall_requests/DEV.yaml: f854736552ca61d53103e28e05159d46e4db6410b3684c3a1982974b481f94f9
     evidence/readiness/firewall_requests/PROD.yaml: 94aa51ef2c2563a3acc510cf564e4eb8a2e9eb148e4f4b32a7ec92a9b727beff
     evidence/readiness/firewall_requests/UAT.yaml: bce6fe5b48d0d9407e430abfe5f0908a75a426605212f27a9d59ecfcfc471157
-    evidence/readiness/graph_permission_grant/DEV.yaml: bf20a9e63b1ef1d10a4dd189ea0af65f2baa3a0507bc38da501d300476a89dd2
-    evidence/readiness/graph_permission_grant/PROD.yaml: 5898fc05396be67071b975af2c0a197e01e0cda96704bcd17bf238ba975df924
-    evidence/readiness/graph_permission_grant/UAT.yaml: 5b48587a27ddd5b910cd30aec9cbde6e04c815cd91a127d43e806e0ad167520a
+    evidence/readiness/graph_permission_grant/DEV.yaml: a281f57391ece8d154129a2dc3e795b29b3c651fbd449243df2b0891d9d10173
+    evidence/readiness/graph_permission_grant/PROD.yaml: 3734f896b4886efbe10a28e9fe247424b725eca7206bb3c8eca633b2e4c329e6
+    evidence/readiness/graph_permission_grant/UAT.yaml: d370cfb243ab767f885a98e854c5fb9a7aa65fee5521e705b138080ebde7e205
     evidence/readiness/helm_values/DEV/apm9999999-zzt-api.yaml: d3c8543a2febc88b37ed0b56b1f593b6962b8e2a536e1c51f96ddf85ea1a0107
     evidence/readiness/helm_values/DEV/apm9999999-zzt-facade-api.yaml: fc03ec733ed5b4b1f809c48a40185979f90ebd3833bf659e7f275a88c43f0b4e
     evidence/readiness/helm_values/DEV/apm9999999-zzt-ui.yaml: a2f8b7b362d40de490707c8c57b9145c738082cdeca882e782eebeca815350e1
