@@ -16,9 +16,8 @@ when a value comes from a token claim and when from a directory lookup.
 
 ## Delegated access only
 
-Graph is called on behalf of the signed-in user, with the on-behalf-of flow.
-The permissions are delegated: ask for no application permission and no app-only token.
-A lookup with no signed-in user, such as in a batch job or at startup, is a conflict and a blocker.
+Follow [Delegated access only](../../reference/ldap-graph.md#delegated-access-only).
+A lookup with no signed-in user, including one at startup, is also a blocker.
 
 ## Targets
 
@@ -51,7 +50,7 @@ The rules apply to every use of an attribute: returned value, search key, filter
 | LDAP | Graph v1.0 | What to do |
 | --- | --- | --- |
 | `sAMAccountName` | `onPremisesSamAccountName` | Never substitute `userPrincipalName` or `mailNickname`. `eq` and `startswith` need an advanced query. Conflict: null for cloud-only users. |
-| `cn` | `displayName` | Conflict when exact `cn` values or `cn` searches are consumed. With `displayName` as the decided target, carry on and leave the comparison to the application team. |
+| `cn` | `displayName` | Conflict when exact `cn` values or `cn` searches are consumed. With `displayName` as the decided target, carry on and leave the comparison to the app team. |
 | `givenName`, `sn`, `mail` | `givenName`, `surname`, `mail` | Keep the existing default for each missing value. |
 | `telephoneNumber` | `businessPhones` (collection) | Conflict. Keep the consumed outcome, for example the first entry where only one value was read. Blocker when it cannot be reproduced. |
 | `mobile` | `mobilePhone` | Map it, with the existing default for a missing value. |
@@ -68,11 +67,7 @@ Read returned keys with the exact Graph names: existing mappers may depend on ho
    No lookup means `not_needed`.
    A lookup in the code that the evidence does not describe is still replaced, and listed in the summary.
 2. Classify each lookup and attribute with the tables above.
-   Advanced-query results lag directory updates: list that as a known difference where one is used.
 3. Add the on-behalf-of credential of [Credentials](../../reference/ldap-graph.md#credentials).
-   The API's app registration makes the exchange, and the workload identity is its credential.
-   No client secret or certificate.
-   A system-assigned identity cannot be that credential: blocker.
    Choose the `azure-identity` version with [dependencies](java/dependencies.md).
 4. Replace the lookups, following the [query rules](../../reference/ldap-graph.md#query-rules)
    and [security rules](../../reference/ldap-graph.md#security-rules).
