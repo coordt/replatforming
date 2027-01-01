@@ -66,7 +66,7 @@ class TestSave:
         assert text(root, "decisions") == swapped(
             decisions,
             "target_platform",
-            "[inventory_description, inventory_configuration]",
+            "[inventory_description, inventory_configuration, inventory_deployment]",
             "[inventory_configuration]",
         )
 

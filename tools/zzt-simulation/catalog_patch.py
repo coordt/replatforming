@@ -1,6 +1,5 @@
 """The catalog changes the discovery page specifies, applied to a temporary copy of reference/ and to the suggestion hook.
 
-- #267, inventory_deployment: environments, deployment and runtime_profile from the PCF manifests.
 - #268, capability_disposition: covers every investigated repository, not only the migrating ones.
 - #269, edge_routing: gets one
   mechanism per route instead of one for the TLA, and lists what the gateway does that no route's mechanism does.
@@ -14,17 +13,6 @@ from rp_schema import suggestions as S
 from rp_schema.models import DecisionFile
 from rp_schema.models.decisions import DecisionItem
 
-DEPLOYMENT_TASK = """  inventory_deployment:
-    duration_days: 0.5
-    scope: tla
-    group: discovery
-    executor: {skill: investigation/inventory-deployment.md}
-    trigger: always
-    reads: []
-    requires: [inventory_repositories]
-
-"""
-
 
 def once(text, old, new):
     assert text.count(old) == 1, (text.count(old), old)
@@ -32,26 +20,8 @@ def once(text, old, new):
 
 
 def patch_reference(ref: Path):
-    p = ref / "tasks.yaml"
-    p.write_text(once(p.read_text(), "  inventory_eol:\n", DEPLOYMENT_TASK + "  inventory_eol:\n"))
-
-    p = ref / "readiness-checks.yaml"
-    entry = (
-        "  - id: inventory_deployment\n    question: Has the deployment inventory been written for every in-scope "
-        "repository?\n    scope: tla\n    task: inventory_deployment\n    discovery: *investigation_discovery\n\n"
-    )
-    p.write_text(once(p.read_text(), "  - id: inventory_eol\n", entry + "  - id: inventory_eol\n"))
-
     p = ref / "decisions.yaml"
     t = p.read_text()
-    t = once(
-        t,
-        "requires: [inventory_description, inventory_configuration]",
-        "requires: [inventory_description, inventory_configuration, inventory_deployment]",
-    )
-    t = once(
-        t, "requires: [capability_health_reporting]", "requires: [capability_health_reporting, inventory_deployment]"
-    )
     t = once(
         t,
         "requires: [capability_service_discovery, capability_messaging]",

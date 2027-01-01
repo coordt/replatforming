@@ -691,16 +691,17 @@ class Metadata(Model):
 
 
 class DeploymentApp(Model):
-    """The deployment facts one PCF manifest app declares.
+    """The deployment facts declared for one PCF app.
 
-    Only attributes the manifest declares are recorded, after `vars-file` substitution. An attribute
-    the manifest does not declare is absent; its PCF default lives in `reference/pcf-to-k8s-mapping.yaml`.
+    Only attributes the deployment source (a manifest, build file or workflow) declares are recorded,
+    after `vars-file` substitution. An attribute it does not declare is absent;
+    its PCF default lives in `reference/pcf-to-k8s-mapping.yaml`.
     """
 
-    app_name: str = Field(description="The `name` in the manifest.", examples=["my-app"])
+    app_name: str = Field(description="The app name the deployment source declares.", examples=["my-app"])
     manifest_path: str = Field(
-        description="The path to the manifest in the repository. The `vars-file` path, if any, goes in the "
-        "evidence file.",
+        description="The path in the repository to the manifest, build file or workflow that the deployment "
+        "uses. The `vars-file` path, if any, goes in the evidence file.",
         examples=["manifest-prod.yml"],
     )
     normalized_from: Opt[list[str]] = Field(
@@ -782,6 +783,6 @@ class CurrentState(Model):
     deployment: dict[str, dict[str, list[DeploymentApp]]] = Field(
         description=(
             "Map of environment name to a map of repository name to a list of deployment app records, read "
-            "from the PCF app manifests. A manifest can hold more than one application."
+            "from manifests, build files and workflows. One source can hold more than one application."
         )
     )

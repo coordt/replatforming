@@ -38,7 +38,7 @@ deployment:
 - **integrations:** Inbound and outbound connections the migration must preserve or re-route. See [`CurrentIntegration`](data-current-state.md#currentintegration).
 - **environments:** The current environments used by the app.
 - **runtime_profile:** Map of environment name to a map of repository name to runtime profile. See [`RuntimeProfile`](data-current-state.md#runtimeprofile).
-- **deployment:** Map of environment name to a map of repository name to a list of deployment app records, read from the PCF app manifests. A manifest can hold more than one application. See [`DeploymentApp`](data-current-state.md#deploymentapp).
+- **deployment:** Map of environment name to a map of repository name to a list of deployment app records, read from manifests, build files and workflows. One source can hold more than one application. See [`DeploymentApp`](data-current-state.md#deploymentapp).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 
@@ -840,14 +840,16 @@ deployment:
         config_refs: [log-level, db-binding]
 ```
 
-The deployment facts the PCF manifests declare for each environment, found by reading the manifest files.
-The manifests are the only source; the record does not try to detect drift from the running app.
+The deployment facts declared for each environment,
+found by the [deployment inventory](../skills/investigation/inventory-deployment.md).
+They come from whichever source the deployment uses: a manifest, a build file or a workflow.
+The record does not try to detect drift from the running app.
 It is always keyed by environment, then repository, then a list of app records,
-because a manifest can hold more than one application.
+because one source can hold more than one application.
 A repository with one app has a one-item list.
 
-Only attributes the manifest declares are recorded, after `vars-file` substitution.
-An attribute the manifest does not declare is absent,
+Only attributes the deployment source declares are recorded, after `vars-file` substitution.
+An attribute it does not declare is absent,
 and its PCF default lives in [`reference/pcf-to-k8s-mapping.yaml`](../reference/pcf-to-k8s-mapping.yaml).
 Neither a record nor any of its fields accepts `unknown`.
 
@@ -855,8 +857,8 @@ Neither a record nor any of its fields accepts `unknown`.
 <!-- rumdl-disable MD013 -->
 <a id="deploymentapp"></a>
 
-- **app_name:** The `name` in the manifest.
-- **manifest_path:** The path to the manifest in the repository. The `vars-file` path, if any, goes in the evidence file.
+- **app_name:** The app name the deployment source declares.
+- **manifest_path:** The path in the repository to the manifest, build file or workflow that the deployment uses. The `vars-file` path, if any, goes in the evidence file.
 - **normalized_from:** Deprecated attributes (`host`, `hosts`, `domain`, `domains`, `no-hostname`, `buildpack`, top-level attributes, inheritance) that were rewritten into the current forms. Optional.
 - **lifecycle:** App lifecycle, as declared. One of `buildpack`, `cnb`, `docker`. Optional.
 - **buildpacks:** Buildpacks, as declared. Optional.

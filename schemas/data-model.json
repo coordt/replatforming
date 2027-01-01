@@ -1843,7 +1843,7 @@
             },
             "type": "object"
           },
-          "description": "Map of environment name to a map of repository name to a list of deployment app records, read from the PCF app manifests. A manifest can hold more than one application.",
+          "description": "Map of environment name to a map of repository name to a list of deployment app records, read from manifests, build files and workflows. One source can hold more than one application.",
           "title": "Deployment",
           "type": "object"
         }
@@ -2803,10 +2803,10 @@
     },
     "DeploymentApp": {
       "additionalProperties": false,
-      "description": "The deployment facts one PCF manifest app declares.\n\nOnly attributes the manifest declares are recorded, after `vars-file` substitution. An attribute\nthe manifest does not declare is absent; its PCF default lives in `reference/pcf-to-k8s-mapping.yaml`.",
+      "description": "The deployment facts declared for one PCF app.\n\nOnly attributes the deployment source (a manifest, build file or workflow) declares are recorded,\nafter `vars-file` substitution. An attribute it does not declare is absent;\nits PCF default lives in `reference/pcf-to-k8s-mapping.yaml`.",
       "properties": {
         "app_name": {
-          "description": "The `name` in the manifest.",
+          "description": "The app name the deployment source declares.",
           "examples": [
             "my-app"
           ],
@@ -2814,7 +2814,7 @@
           "type": "string"
         },
         "manifest_path": {
-          "description": "The path to the manifest in the repository. The `vars-file` path, if any, goes in the evidence file.",
+          "description": "The path in the repository to the manifest, build file or workflow that the deployment uses. The `vars-file` path, if any, goes in the evidence file.",
           "examples": [
             "manifest-prod.yml"
           ],
