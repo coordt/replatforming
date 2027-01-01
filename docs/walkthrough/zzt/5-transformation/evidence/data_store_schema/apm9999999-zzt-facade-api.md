@@ -10,8 +10,8 @@ Ticket 48. Branch `appmod/data_store_schema`, last commit `91f6e0c`.
 
 | | Tests | Command | JDK |
 | --- | --- | --- | --- |
-| Baseline | 21 passed | `./gradlew clean build` | 21 |
-| With the change | 23 passed | `./gradlew clean build` | 21 |
+| Baseline | 25 passed | `./gradlew clean build` | 21 |
+| With the change | 27 passed | `./gradlew clean build` | 21 |
 
 The two new tests create the schema in an empty PostgreSQL 17 container, and compare it with the assessment's counts.
 

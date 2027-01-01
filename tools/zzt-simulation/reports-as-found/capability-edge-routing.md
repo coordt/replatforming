@@ -29,7 +29,7 @@ No PCF route service was found in any repository.
 
 Zuul and PCF route services: none found in source.
 It is the intended target of the `/api/**` route; see `Routes and filters`.
-It calls the facade's ledger export and health check directly, at `https://zzt-facade-api.apps.acme.example` with its own token, not through the gateway [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L16-L33|observed:2027-01-01].
+It calls the facade's ledger export and health check directly, at `https://zzt-facade-api.apps.acme.example` with its own token, not through the gateway [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L16-L33|observed:2027-01-01].
 
 ## apm9999999-zzt-eureka-server
 
@@ -55,7 +55,7 @@ Zuul and PCF route services: none found in source. The UI depends on a gateway t
 
 | Route or filter | Behavior | Configuration | Evidence |
 | --- | --- | --- | --- |
-| Calls to `/zzt-api/**` and `/zzt-gateway/**` | Sent to the UI's own origin; a comment says the gateway routes each prefix. The UI no longer calls the facade: the ledger export and the facade's health check are API paths | Fixed in source | [source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L2-L15\|observed:2027-01-01] [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/controller/FacadeController.java\|ref:L12-L30\|observed:2027-01-01] |
+| Calls to `/zzt-api/**` and `/zzt-gateway/**` | Sent to the UI's own origin; a comment says the gateway routes each prefix. The UI no longer calls the facade: the ledger export and the facade's health check are API paths | Fixed in source | [source:repo-file\|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L2-L15\|observed:2027-01-01] [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/controller/FacadeController.java\|ref:L12-L30\|observed:2027-01-01] |
 | nginx include | Serves static files and falls back to `index.html`; it has no proxy rule | `ngnix.conf` | [source:repo-file\|path:apm9999999-zzt-ui/nginx/conf/includes/ngnix.conf\|ref:L1-L11\|observed:2026-12-28] |
 
 ## apm9999999-zzt-zuul-server
@@ -98,8 +98,8 @@ Identity details are in `capability-security.md`.
 | --- | --- | --- |
 | `/api/orders` | Forwarded as `/orders` (*framework inference*), but the API serves `/api/orders`. The working path would be `/api/api/orders` | [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/controller/OrderController.java\|ref:L15\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-api/src/main/resources/bootstrap.yml\|ref:L1-L4\|observed:2026-12-28] |
 | `/facade/orders` | Forwarded as `/orders` (*framework inference*), which the facade serves | [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/controller/OrderController.java\|ref:L12\|observed:2026-12-28] |
-| `/zzt-api/**` (from the UI) | No configured route. *Framework inference:* `@EnableZuulProxy` also creates a `/<service name>/**` route for each registered service, and `ignoredServices` isn't set, so this prefix could resolve if the API registers under that name. Every other registered service would be exposed the same way | [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:L24-L38\|observed:2027-01-01] |
-| `/zzt-gateway/session`, `/zzt-gateway/logout`, `/zzt-gateway/integration/health` (from the UI) | No route, controller or service with this name in any repository | [source:repo-file\|path:apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L2-L15\|observed:2027-01-01] |
+| `/zzt-api/**` (from the UI) | No configured route. *Framework inference:* `@EnableZuulProxy` also creates a `/<service name>/**` route for each registered service, and `ignoredServices` isn't set, so this prefix could resolve if the API registers under that name. Every other registered service would be exposed the same way | [source:repo-file\|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:L24-L38\|observed:2027-01-01] |
+| `/zzt-gateway/session`, `/zzt-gateway/logout`, `/zzt-gateway/integration/health` (from the UI) | No route, controller or service with this name in any repository | [source:repo-file\|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js\|ref:L2-L15\|observed:2027-01-01] |
 
 No caller in the TLA's repositories uses the gateway's `/facade/**` route.
 
@@ -108,7 +108,7 @@ No caller in the TLA's repositories uses the gateway's `/facade/**` route.
 The gateway repository has no tests, and its main build skips tests
 [source:repo-file|path:apm9999999-zzt-zuul-server/.github/workflows/zzt-zuul-server.yml|ref:L20|observed:2026-12-28].
 In the UI, tests pin the health links and check the path prefixes, but don't exercise a route
-[source:repo-file|path:apm9999999-zzt-ui/__test__/utils/facadeRoutes.test.js|ref:L3-L8|observed:2027-01-01]
+[source:repo-file|path:workspace/apm9999999-zzt-ui/__test__/utils/facadeRoutes.test.js|ref:L3-L8|observed:2027-01-01]
 [source:repo-file|path:apm9999999-zzt-ui/__test__/utils/apiEndpoints.test.js|ref:L1-L5|observed:2026-12-28].
 
 ## Unknowns and conflicts

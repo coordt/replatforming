@@ -43,7 +43,7 @@ It compares the ticket's fingerprints with the target state, runs the repository
 | --- | --- |
 | **Goes in** | The three lookups from discovery, the attributes and permission from Decisions, the settings in `target_state.yaml` |
 | **Outcome** | `needs_review` |
-| **Tests** | 58 before, 70 after, all passing |
+| **Tests** | 78 before, 90 after, all passing |
 | **Comes out** | The branch `appmod/ldap_to_graph` and a [run summary](./zzt/5-transformation/evidence/ldap_to_graph/apm9999999-zzt-api.md) |
 
 Discovery warned that no test runs a search.
@@ -218,8 +218,8 @@ Two tasks follow in each repository, on Days 30 and 31:
 
 | Task | Result | Tests in `zzt-api` | Run summaries |
 | --- | --- | --- | --- |
-| `data_store_schema` | Liquibase changesets for the tables the repository owns | 74 before, 76 after | [API](./zzt/5-transformation/evidence/data_store_schema/apm9999999-zzt-api.md), [facade](./zzt/5-transformation/evidence/data_store_schema/apm9999999-zzt-facade-api.md) |
-| `database_engine_change` | The PostgreSQL driver and settings, and the hand-written queries converted | 76 before, 90 after | [API](./zzt/5-transformation/evidence/database_engine_change/apm9999999-zzt-api.md), [facade](./zzt/5-transformation/evidence/database_engine_change/apm9999999-zzt-facade-api.md) |
+| `data_store_schema` | Liquibase changesets for the tables the repository owns | 94 before, 96 after | [API](./zzt/5-transformation/evidence/data_store_schema/apm9999999-zzt-api.md), [facade](./zzt/5-transformation/evidence/data_store_schema/apm9999999-zzt-facade-api.md) |
+| `database_engine_change` | The PostgreSQL driver and settings, and the hand-written queries converted | 96 before, 110 after | [API](./zzt/5-transformation/evidence/database_engine_change/apm9999999-zzt-api.md), [facade](./zzt/5-transformation/evidence/database_engine_change/apm9999999-zzt-facade-api.md) |
 
 There are 18 hand-written queries, 14 in the API and 4 in the facade.
 Eleven use something PostgreSQL doesn't have.

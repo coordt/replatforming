@@ -32,7 +32,7 @@ A Eureka client that registers itself. Nothing in its source looks up another se
   not service ids; for example [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/LedgerClient.java|ref:13-21|observed:2026-12-28].
   The scheduler client also uses a URL [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/SchedulerClient.java|ref:18|observed:2026-12-28].
 - The facade client calls the facade by URL, `https://zzt-facade-api.apps.acme.example`, not by service id
-  [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L16-L33|observed:2027-01-01].
+  [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L16-L33|observed:2027-01-01].
 - **Profiles:** `local` turns registration and fetching off, but not the client itself
   [source:repo-file|path:apm9999999-zzt-api/src/main/resources/bootstrap-local.yml|ref:41-48|observed:2026-12-28].
   The context test does the same [source:repo-file|path:apm9999999-zzt-api/src/test/java/com/acme/zzt/ApplicationContextTest.java|ref:14-17|observed:2026-12-28].
@@ -97,7 +97,7 @@ Neither its deployment configuration nor its README names a registry: every prof
 None found in source.
 
 The browser calls paths on its own origin
-[source:repo-file|path:apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-15|observed:2027-01-01].
+[source:repo-file|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-15|observed:2027-01-01].
 It uses no registry, but its path prefixes may depend on discovery inside the gateway; see `Called service ids`.
 
 ## apm9999999-zzt-zuul-server

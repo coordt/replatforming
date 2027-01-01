@@ -12,8 +12,8 @@ Ticket 49. Branch `appmod/database_engine_change`, last commit `c48a71d`.
 
 | | Tests | Command | JDK |
 | --- | --- | --- | --- |
-| Baseline | 76 passed | `./gradlew clean build` | 21 |
-| With the change | 90 passed | `./gradlew clean build` | 21 |
+| Baseline | 96 passed | `./gradlew clean build` | 21 |
+| With the change | 110 passed | `./gradlew clean build` | 21 |
 
 Each of the 14 new tests runs one native query on PostgreSQL 17, in a container.
 Before this, no test ran any of them.

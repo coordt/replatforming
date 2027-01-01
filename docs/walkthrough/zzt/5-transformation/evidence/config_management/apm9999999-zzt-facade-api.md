@@ -10,8 +10,8 @@ Ticket 93, second run. Branch `appmod/config_management`, last commit `7ac4d19`.
 
 | | Tests | Command | JDK |
 | --- | --- | --- | --- |
-| Baseline | 17 passed | `./gradlew clean build` | 17 |
-| With the change | 18 passed | `./gradlew clean build` | 17 |
+| Baseline | 21 passed | `./gradlew clean build` | 17 |
+| With the change | 22 passed | `./gradlew clean build` | 17 |
 
 The new test confirms that the management endpoints refuse a request with no token.
 

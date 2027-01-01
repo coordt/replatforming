@@ -12,8 +12,8 @@ Ticket 108. Branch `appmod/ldap_to_graph`, last commit `5e1c9a4`.
 
 | | Tests | Command | JDK |
 | --- | --- | --- | --- |
-| Baseline | 58 passed | `./gradlew clean build` | 17 |
-| With the change | 70 passed | `./gradlew clean build` | 17 |
+| Baseline | 78 passed | `./gradlew clean build` | 17 |
+| With the change | 90 passed | `./gradlew clean build` | 17 |
 
 The 12 new tests were added first and passed against the LDAP code.
 The same cases pass against the Microsoft Graph code.
