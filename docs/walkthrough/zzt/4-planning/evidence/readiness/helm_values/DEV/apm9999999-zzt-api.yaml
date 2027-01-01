@@ -3,5 +3,5 @@ source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so it has no Helm values for this environment.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: 4ef1e8d9
+  application.DEV.apm9999999-zzt-api: e519a9b8
   provisioned.DEV: d36e6692

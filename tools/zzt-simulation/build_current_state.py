@@ -116,7 +116,7 @@ coupling = {
     API: {
         "notable_observations": [
             "20 entities and 19 Spring Data repositories, all on the Oracle schema ZZTDBO.",
-            "14 native queries name the ZZTDBO schema. No code calls them and no test covers them.",
+            "14 native queries name the ZZTDBO schema. Services call all of them, and no test runs one against a database.",
             "Every entity takes its key from an Oracle sequence.",
             "No Flyway or Liquibase. The only DDL is an H2 test fixture, which is not proof of the production schema.",
             "Hikari pool settings are configured, but the data source is an unpooled DriverManagerDataSource.",
@@ -132,7 +132,7 @@ coupling = {
     FAC: {
         "notable_observations": [
             "13 entities and 10 Spring Data repositories, all on the Oracle schema ZZTDBO.",
-            "4 native queries. One is called, by a service that no controller uses.",
+            "4 native queries, each called from a service that a controller uses. No test runs one against a database.",
             "Its tables have no ZZT_ prefix, so they are not the API's tables.",
             "No Flyway or Liquibase. The only DDL is an H2 test fixture.",
         ],
@@ -401,7 +401,7 @@ ldap = {r: "none" for r in REPOS} | {
             "Show a person's profile information.",
             "mailNickname",
             "(&(objectClass=user)(mailNickname={userId}))",
-            "Returns an empty list.",
+            "Returns an empty list; directoryProfile answers 404.",
             svc + "UserProfileService.java",
         ),
         lookup(
@@ -557,7 +557,7 @@ integrations = [
         "inbound",
         own=True,
     ),
-    link("API to facade", API, "https", [FAC], [443], "zzt-facade-api", "inbound", own=True),
+    link("API to facade", API, "https", [FAC], [443], "zzt-facade-api.apps.acme.example", "inbound", own=True),
     link("Token service", "Identity team", "https", [API, FAC], [443], "auth.{e}.acme.example"),
     link("Single sign-on", "Identity team", "https", [ZUUL], [443], "sso-{e}.acme.example"),
     link("Authorization policy service", "Identity team", "https", [API], [443], "authz.{e}.acme.example"),

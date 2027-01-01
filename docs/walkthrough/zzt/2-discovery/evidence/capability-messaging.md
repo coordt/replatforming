@@ -111,7 +111,7 @@ The sections above are unchanged and show what the source alone said.
 
 | Repository | Why the evidence block changed |
 | --- | --- |
-| `apm9999999-zzt-api` | Answer 3: no connector is running. |
+| `apm9999999-zzt-api` | Answer 2: no connector is running. |
 
 ## Evidence block
 

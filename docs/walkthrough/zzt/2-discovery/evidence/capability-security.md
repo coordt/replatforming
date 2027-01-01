@@ -249,7 +249,7 @@ The sections above are unchanged and show what the source alone said.
 
 | Repository | Why the evidence block changed |
 | --- | --- |
-| `apm9999999-zzt-eureka-server` | Answer 6: the settings are left over. |
+| `apm9999999-zzt-eureka-server` | Answer 4: the settings are left over. |
 
 ## Evidence block
 

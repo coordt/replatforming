@@ -3,6 +3,6 @@ source: Entra ID, and Okta when the TLA has external users
 observed_at: 2027-01-28
 basis: Synthetic. Entra ID has no test identities for ZZT's roles in this environment.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: 4ef1e8d9
-  application.DEV.apm9999999-zzt-facade-api: 3e95c834
-  application.DEV.apm9999999-zzt-ui: '03441737'
+  application.DEV.apm9999999-zzt-api: e519a9b8
+  application.DEV.apm9999999-zzt-facade-api: b4087c6c
+  application.DEV.apm9999999-zzt-ui: 5bd87999

@@ -466,6 +466,7 @@
             "capability": "data_access",
             "status": "retain",
             "from_mechanisms": [
+              "jdbc",
               "jpa"
             ],
             "repositories": [
@@ -909,7 +910,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "fb020a8c"
+      "fingerprint": "359dfb2d"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1397,6 +1398,7 @@
             "capability": "data_access",
             "status": "retain",
             "from_mechanisms": [
+              "jdbc",
               "jpa"
             ],
             "repositories": [
@@ -1840,7 +1842,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "31965330"
+      "fingerprint": "9b42c074"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2328,6 +2330,7 @@
             "capability": "data_access",
             "status": "retain",
             "from_mechanisms": [
+              "jdbc",
               "jpa"
             ],
             "repositories": [
@@ -2771,7 +2774,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "10839eeb"
+      "fingerprint": "9f26d795"
     }
   ],
   "executor": {

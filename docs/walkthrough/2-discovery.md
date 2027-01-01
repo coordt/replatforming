@@ -18,7 +18,8 @@ Nothing has been decided yet.
 | [5. New questions](#new-questions) | `current_state.yaml` | `decisions/`, `target_state.yaml`, `plan.yaml`, one ticket | Target-state agent, planner, Ariad |
 
 The files that discovery added or changed are in [`zzt/2-discovery/`](./zzt/2-discovery/).
-The reports carry 28 December 2026, the date the investigations really ran.
+The reports carry the dates the investigations really ran: 28 December 2026,
+and 1 January 2027 where one was rerun or updated after the example code was completed.
 
 ## The repositories open
 
@@ -70,7 +71,7 @@ Each capability report ends with a small YAML block that gives every repository'
 | Capability | `api` | `facade-api` | `ui` | `eureka-server` | `zuul-server` | `restapi-client` |
 | --- | --- | --- | --- | --- | --- | --- |
 | `security` | Active | Active | – | **Unknown** | Active | – |
-| `directory_lookup` | **Unknown** | **Unknown** | – | – | – | – |
+| `directory_lookup` | Active | Inactive | – | – | – | – |
 | `data_access` | Active | Active | – | – | – | – |
 | `edge_routing` | – | – | – | – | Active | – |
 | `service_discovery` | Active | Active | – | – | Active | – |
@@ -119,8 +120,11 @@ The gateway is the hardest part to read from source, because its routes don't ma
 | The UI calls | The gateway routes | What the source shows |
 | --- | --- | --- |
 | `/zzt-api/...` | `/api/...` | No configured route matches. Zuul may add one by itself for each registered service. |
-| `/zzt-facade-api/...` | `/facade/...` | The same. One of the UI's two links goes to a page the facade doesn't have. |
 | `/zzt-gateway/...` | None | No repository serves it, and the UI gets its session from it. |
+
+The UI doesn't call the facade.
+The API does, for the ledger export and a health check, at the facade's own address and not through the gateway.
+So no caller in ZZT uses the gateway's `/facade/...` route.
 
 The gateway also looks for a service called `zzt-api`, and the API registers under another name.
 So the source can't say whether the gateway carries any traffic.
@@ -140,17 +144,15 @@ The report asks the platform team for its access logs, which would settle it.
 ## What the code can't say
 
 An agent that isn't sure writes `unknown` and names who could answer.
-Five capability entries are `unknown`, and several other findings raise questions too.
+Three capability entries are `unknown`, and several other findings raise questions too.
 On Day 5 the BSC engineer collects those and the other questions into one list and sends it out.
 The answers arrive on Day 6, the following Monday,
 and go into [`discovery-answers.md`](./zzt/2-discovery/evidence/discovery-answers.md):
 
 | Question | Answer | What changes |
 | --- | --- | --- |
-| Are the API's LDAP lookups used? | Yes, to show user profile information: name, email address and department | `directory_lookup` is active |
 | Does the facade use LDAP? | No, the settings are left over | Absent |
 | Are the Kafka files deployed? | No, they are from a trial | `messaging` is inactive |
-| Who calls the facade? | Only the API. The UI's two calls to it have to go through the API. | The facade is recorded as internal |
 | One Oracle database or two? | One, Oracle 19c, with two addresses. "Temp" is the same database during the move. | One data store per environment |
 | Does the registry ask for a sign-in? | No, the settings are left over | `security` is inactive there |
 | Where do the UI's server logs go? | To the console | `application_logging` is active |
@@ -232,7 +234,7 @@ The rule looks at who calls what:
 | `zzt-api` to `zzt-facade-api` | Another service of the same TLA | `cluster_internal`, with no way in from outside |
 
 Only an API that a user interface or another TLA calls goes through Central API Management.
-The facade stays internal, so the UI's two direct links to it have to become calls to `zzt-api`.
+The facade stays internal: its only caller is `zzt-api`.
 
 Zuul also does things that none of the three will do.
 The suggestion lists them, so that nobody drops one by accident:
@@ -293,9 +295,9 @@ The other two lookups search by the start of a name and by department.
 All three ask the directory for nine attributes, and the application shows three.
 Only those three will need an equal in Microsoft Graph.
 
-Methods such as `directoryProfile` wrap the lookups, but nothing in the repository puts those methods to use.
-Going by the code alone, the lookups would have been retired and the profile page would have lost its data.
-That is why the report said `unknown` and a person was asked.
+The profile lookup is behind `GET /api/user-profiles/me`, which the UI's home page calls.
+The other two are wired, but nothing calls them.
+They are recorded with the first one.
 
 Two details would be easy to lose in the move:
 
@@ -309,9 +311,9 @@ The facade has its own tables in the same schema.
 
 Four findings will shape the move:
 
-- **The API's 14 hand-written queries aren't called or tested.**
+- **No test runs any of the API's 14 hand-written queries.**
   They name the Oracle schema directly, and most use Oracle functions.
-  Someone should ask whether they are needed before converting them.
+  Each conversion needs a new test.
 - **Every key comes from an Oracle sequence.**
   The sequences have to move with the data.
 - **No migration scripts exist.**
