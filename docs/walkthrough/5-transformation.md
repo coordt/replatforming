@@ -307,11 +307,12 @@ The missing ones were saved with an empty status after the move.
 The engine change's rule is that
 [converted queries treat an empty string as null](../flow-planning.md#the-data-store-move), and the run didn't apply it
 to this query.
+The new test covered null, but not an empty status.
+The rule asks for a test of both, which would have caught it.
 
-Nothing earlier could have caught it:
+Nothing else earlier could have:
 
 - The assessment looked at the data already stored, not at what the application would write next.
-- The new test covered null, but not an empty status.
 - Reconciliation compares the data as it was on the day of the move.
 
 The code is finished work and every transformation is `complete`, so the plan doesn't change.
