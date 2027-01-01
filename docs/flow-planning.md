@@ -557,7 +557,6 @@ Delete a line when its file lands; `rp-schema check` fails until you do.
 - `transformations/eureka_replacement.md`
 - `transformations/helm_values.md`
 - `transformations/infrastructure_scaffold.md`
-- `transformations/ldap_to_graph.md`
 - `transformations/logging_update.md`
 - `transformations/migrate_secrets.md`
 - `transformations/mirror_repo.md`
