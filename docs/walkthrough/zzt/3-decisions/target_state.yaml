@@ -1,15 +1,15 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 35ce4b96
-    application.DEV.apm9999999-zzt-facade-api: 8e737e74
-    application.DEV.apm9999999-zzt-ui: 813e264a
-    application.PROD.apm9999999-zzt-api: '47879909'
-    application.PROD.apm9999999-zzt-facade-api: '55963086'
-    application.PROD.apm9999999-zzt-ui: 086fc6a7
-    application.UAT.apm9999999-zzt-api: cd11ecf9
-    application.UAT.apm9999999-zzt-facade-api: 9b0623d2
-    application.UAT.apm9999999-zzt-ui: 67b67cae
+    application.DEV.apm9999999-zzt-api: 4ef1e8d9
+    application.DEV.apm9999999-zzt-facade-api: 3e95c834
+    application.DEV.apm9999999-zzt-ui: '03441737'
+    application.PROD.apm9999999-zzt-api: f61ecf6c
+    application.PROD.apm9999999-zzt-facade-api: 6ab3bc2c
+    application.PROD.apm9999999-zzt-ui: 6321ad0e
+    application.UAT.apm9999999-zzt-api: 8827a8ae
+    application.UAT.apm9999999-zzt-facade-api: 0e6efe36
+    application.UAT.apm9999999-zzt-ui: 6c68d634
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -991,6 +991,14 @@ capabilities:
     required: true
   - setting: client_id
     purpose: Client ID of a user_assigned calling identity only
+    sensitivity: not_secret
+    required: false
+  - setting: app_client_id
+    purpose: Client ID of the API's app registration, on aca only
+    sensitivity: not_secret
+    required: false
+  - setting: tenant_id
+    purpose: Tenant ID of the API's app registration, on aca only
     sensitivity: not_secret
     required: false
 - capability: edge_routing
