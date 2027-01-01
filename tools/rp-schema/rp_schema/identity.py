@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 # reference/ldap-graph.md#permissions: selecting only these needs User.ReadBasic.All.
 BASIC_PROPERTIES = {"id", "displayName", "givenName", "surname", "mail", "userPrincipalName"}
-CALLING_IDENTITY = {"ckp": "workload_identity", "aca": "system_assigned"}
+CALLING_IDENTITY = {"ckp": "workload_identity", "aca": "user_assigned"}
 
 
 def ldap_attribute(ctx: Ctx, bound: Bound) -> dict:

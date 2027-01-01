@@ -357,19 +357,19 @@ decisions:
           required: [type]
           additionalProperties: false
           properties:
-            type: {enum: [workload_identity, system_assigned, user_assigned]}
+            type: {enum: [workload_identity, user_assigned]}
         permissions:
           type: array
           minItems: 1
           uniqueItems: true
           items: {enum: [User.ReadBasic.All, User.Read.All]}
     suggestion: >
-      calling_identity.type is workload_identity for ckp and system_assigned for aca.
+      calling_identity.type is workload_identity for ckp and user_assigned for aca.
       permissions is computed from the consumed properties using reference/ldap-graph.md.
     feeds: [workload_identity]
     checks:
       - id: graph_access_identity_type
-        check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
+        check: calling_identity.type is workload_identity when target_platform is ckp, and user_assigned when aca.
       - id: graph_access_user_read_all
         check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
 

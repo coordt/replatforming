@@ -117,7 +117,7 @@ class TestGraphAccessAndTokenContract:
             param(
                 "ckp", ["mail", "displayName"], "workload_identity", "User.ReadBasic.All", id="ckp-basic-properties"
             ),
-            param("aca", ["mail", "department"], "system_assigned", "User.Read.All", id="aca-other-property"),
+            param("aca", ["mail", "department"], "user_assigned", "User.Read.All", id="aca-other-property"),
         ],
     )
     def test_graph_access_follows_the_platform_and_the_consumed_properties(
@@ -229,7 +229,7 @@ class TestLookupContractAndCascade:
         run(root)
 
         assert suggestions(root, "graph_access") == {
-            "graph_access.TST": {"calling_identity": {"type": "system_assigned"}, "permissions": ["User.Read.All"]}
+            "graph_access.TST": {"calling_identity": {"type": "user_assigned"}, "permissions": ["User.Read.All"]}
         }
         assert suggestions(root, "token_contract") == {
             "token_contract.TST": {"token_type": "access_token", "required_roles": ["MMD.Admin"]}

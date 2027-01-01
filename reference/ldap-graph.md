@@ -79,7 +79,7 @@ Add a federated identity credential to the app registration:
 | AKS / CAKS with Workload Identity | The service account, annotated with the app registration's client ID | The token in `AZURE_FEDERATED_TOKEN_FILE` |
 | Azure Container Apps | A [user-assigned managed identity](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity) | That identity's token for `api://AzureADTokenExchange/.default` |
 
-A system-assigned managed identity can't be a federated credential: report it as a **conflict**.
+A system-assigned managed identity can't be a federated credential of an app registration: it is a **blocker**.
 For sovereign clouds, the authority, Graph host, scope, and token exchange audience come from settings,
 not the public-cloud constants.
 Use the pod's workload identity, never the cluster or kubelet identity.
