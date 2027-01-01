@@ -69,14 +69,14 @@ Each capability report ends with a small YAML block that gives every repository'
 
 | Capability | `api` | `facade-api` | `ui` | `eureka-server` | `zuul-server` | `restapi-client` |
 | --- | --- | --- | --- | --- | --- | --- |
-| `security` | Active | Active | **Unknown** | **Unknown** | Active | **Unknown** |
+| `security` | Active | Active | – | **Unknown** | Active | – |
 | `directory_lookup` | **Unknown** | **Unknown** | – | – | – | – |
 | `data_access` | Active | Active | – | – | – | – |
 | `edge_routing` | – | – | – | – | Active | – |
 | `service_discovery` | Active | Active | – | – | Active | – |
 | `configuration_loading` | Active | Active | – | Active | Active | Active |
-| `resilience` | – | – | – | – | Active | **Unknown** |
-| `application_logging` | Active | Active | **Unknown** | Active | Active | **Unknown** |
+| `resilience` | – | – | – | – | Active | – |
+| `application_logging` | Active | Active | **Unknown** | Active | Active | – |
 | `health_reporting` | Active | Active | Active | Active | Active | Active |
 | `messaging` | **Unknown** | – | – | – | – | – |
 | `schema_migration` | – | – | – | – | – | – |
@@ -84,6 +84,14 @@ Each capability report ends with a small YAML block that gives every repository'
 A dash means that the agent looked and found nothing.
 "Unknown" means that the source doesn't settle it.
 Discovery can't finish while one is left.
+
+The agents settle doubtful cases by the same [rules](../../skills/investigation/capability-rules.md),
+so two that look like unknowns aren't:
+
+- **A repository that only deploys someone else's artifact** has a capability only if its own files configure it.
+  So `zzt-restapi-client` has no `security`, `resilience` or `application_logging` of its own.
+- **A role check that only hides a button** isn't `security`.
+  The UI's checks are recorded as authorization rules instead, because the API may need the same rules later.
 
 ### What stands out
 
@@ -132,8 +140,7 @@ The report asks the platform team for its access logs, which would settle it.
 ## What the code can't say
 
 An agent that isn't sure writes `unknown` and names who could answer.
-Nine capability entries are `unknown`, and several other findings raise questions too.
-Five of the nine need somebody who knows the application.
+Five capability entries are `unknown`, and several other findings raise questions too.
 On Day 5 the BSC engineer collects those and the other questions into one list and sends it out.
 The answers arrive on Day 6, the following Monday,
 and go into [`discovery-answers.md`](./zzt/2-discovery/evidence/discovery-answers.md):
@@ -152,14 +159,7 @@ and go into [`discovery-answers.md`](./zzt/2-discovery/evidence/discovery-answer
 
 ZZT is a made-up application, so these answers are too, and the file says so at the top.
 
-Two rules settle the other four entries:
-
-- **A repository that only deploys someone else's artifact** has a capability only if its own files configure it.
-  So `zzt-restapi-client` has no `security`, `resilience` or `application_logging` of its own.
-- **A role check that only hides a button** isn't `security`.
-  The UI's checks are recorded as authorization rules instead, because the API may need the same rules later.
-
-The engineer updates the five reports that change.
+The engineer updates the four reports that change.
 Each gets a "Settled after the first run" section, and the original findings stay as they were.
 No `unknown` status is left.
 

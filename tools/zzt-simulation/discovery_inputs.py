@@ -60,16 +60,6 @@ CHANGES = {  # report: [(repository, new entry, answer number or reason)]
     ],
     "security": [
         ("eureka-server", "{applicability: present, activation: inactive}", "Answer 6: the settings are left over."),
-        (
-            "ui",
-            ABSENT,
-            "The role checks only hide controls. They protect nothing, so they are recorded under `authorization`, not as a capability.",
-        ),
-        (
-            "restapi-client",
-            ABSENT,
-            "The repository only deploys somebody else's artifact and configures no security itself.",
-        ),
     ],
     "application-logging": [
         (
@@ -77,18 +67,6 @@ CHANGES = {  # report: [(repository, new entry, answer number or reason)]
             "{applicability: present, activation: active, mechanisms: [console], consumers: [{file: manifest.yml}]}",
             "Answer 7: the static buildpack logs to the console.",
         ),
-        (
-            "restapi-client",
-            ABSENT,
-            "The repository only deploys somebody else's artifact and configures no logging itself.",
-        ),
-    ],
-    "resilience": [
-        (
-            "restapi-client",
-            ABSENT,
-            "The repository only deploys somebody else's artifact and configures no circuit breaker itself.",
-        )
     ],
 }
 

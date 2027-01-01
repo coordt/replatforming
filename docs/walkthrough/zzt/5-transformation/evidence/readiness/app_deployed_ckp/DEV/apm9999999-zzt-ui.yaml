@@ -3,6 +3,6 @@ source: The CKP cluster
 observed_at: 2027-02-12
 basis: Synthetic. The workload is synchronized and its probes are healthy.
 fingerprints:
-  application.DEV.apm9999999-zzt-ui: ca519836
+  application.DEV.apm9999999-zzt-ui: 0e02aa85
   infrastructure.DEV: 87bd043e
   provisioned.DEV: 6a9fa282

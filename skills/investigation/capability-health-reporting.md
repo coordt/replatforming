@@ -9,10 +9,12 @@ Produce `data/<tla>/evidence/capability-health-reporting.md`.
 This is evidence for discovery, not an approved design and not a change to `tla_info.yaml`.
 The capability is `health_reporting` in `reference/capabilities.yaml`; its `detects` lists the mechanisms to look for.
 
+Read [capability-rules.md](capability-rules.md) first:
+it settles the doubtful cases and the citation format for every capability investigation.
+
 ## Inputs and scope
 
 1. Read `data/<tla>/tla_info.yaml` for the application, infrastructure and isolation-zone repositories.
-   Skip a repository that doesn't exist yet.
    Resolve each to a local checkout and report missing checkouts.
 2. Read existing evidence for the TLA, especially `inventory-configuration.md`, and cite it.
 
@@ -36,6 +38,11 @@ For each repository:
   (see `reference/pcf-manifest-reference.md`),
   and the `deployment.*.*[].health_check` and `readiness_health_check` values in existing deployment evidence.
   Cite the manifest or deployment evidence file as the consumer.
+- **PCF HTTP check** (`pcf_http_check`): `health-check-type: http` in a manifest,
+  with no Actuator or hand-written route in the repository that serves its path
+  (`health-check-http-endpoint`, `/` by default), such as a static site or a library that serves the path.
+  When Actuator or a hand-written route serves the path, record that mechanism instead,
+  and cite the manifest as a consumer.
 - For each mechanism: the path and port, whether it separates liveness, readiness and startup,
   and the dependencies it checks (database, broker, downstream services).
 - Tests that exercise the health endpoints.
@@ -49,7 +56,7 @@ Use these sections: `Scope and provenance`, one `## <repository>` section per li
 `Unknowns and conflicts`.
 Use a compact table per repository (`Probe`, `Mechanism`, `Path and port`, `Checks`, `Evidence`).
 Say `none found in source` for a repository with nothing.
-Cite each finding once with the normalized citation format in [capability-security.md](capability-security.md).
+Cite each finding once in the format in [citations.md](citations.md).
 
 On rerun, refresh affected repositories, preserve unrelated findings,
 and flag conflicts rather than overwriting either side.

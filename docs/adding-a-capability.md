@@ -17,7 +17,8 @@ and its capability investigation.
    Never a value.
    A mechanism that needs no settings gets no entry.
 3. **Write or extend the capability investigation** `skills/investigation`.
-   It writes `data/<tla>/evidence/capability-<id-with-dashes>.md` and ends with the evidence block
+   It follows `skills/investigation/capability-rules.md`,
+   writes `data/<tla>/evidence/capability-<id-with-dashes>.md` and ends with the evidence block
    (see any existing capability investigation):
    per repository, `applicability`, `activation`, `mechanisms` from `detects`, and consumer files.
 4. **Add the investigation's task and readiness check.**

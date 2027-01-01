@@ -99,13 +99,15 @@ Deployment wrapper for the external artifact `acme-restapi-client` 3.0.5, checke
 Its README describes a client ID, client secret and keystore supplied through `acme-client-service`,
 which the build binds in system, uat and prod
 [source:repo-file|path:apm9999999-zzt-restapi-client/README.md|ref:External client configuration|observed:2026-12-28] [source:repo-file|path:apm9999999-zzt-restapi-client/gradlebuild/config.groovy|ref:L2-L18|observed:2026-12-28].
-How the artifact authenticates its users and calls, and which APIs it can reach, can't be inferred.
+The artifact wasn't inspected, so how it authenticates its users and calls, and which APIs it can reach, can't be inferred.
+The repository configures no security itself, so the capability is `absent`.
 The manifest asks for a random route, so the application gets an HTTP address [source:repo-file|path:apm9999999-zzt-restapi-client/manifest.yml|ref:L8|observed:2026-12-28].
 
 ## apm9999999-zzt-ui
 
 Browser client, checked out. It handles no token and depends on a session endpoint that no repository provides in source.
-Its role checks only hide controls.
+Its role checks only hide controls, so they aren't `security`:
+they are authorization rules with `check_level: user_interface`.
 
 | Flow / caller | Observed behavior | Configuration or environment | Evidence | Tests / gaps |
 | --- | --- | --- | --- | --- |
@@ -166,26 +168,27 @@ An absent capability has no activation.
 The requirement state is `unknown` in every row and repository:
 no decision by the application owner (Morgan Chen) or security champion (Taylor Reed) was supplied.
 Evidence for each cell is the matching row of the repository tables above, or the note.
-`restapi-client` is `? / ?` throughout, because artifact `acme-restapi-client` 3.0.5 wasn't supplied.
-A `?` elsewhere means the missing artifact is the library source or policy export named in U1, U4, U5 or U6,
-or for the UI the session contract and library in U8.
+`restapi-client` has no column: it configures no security, and artifact `acme-restapi-client` 3.0.5 wasn't inspected.
+`ui` has no column either: it configures no security, and its role gates only hide controls,
+so they aren't `security`.
+A `?` elsewhere means the missing artifact is the library source or policy export named in U1, U4, U5 or U6.
 
-| Capability | api | facade | eureka | ui | zuul | Evidence note |
-| --- | --- | --- | --- | --- | --- | --- |
-| Token authentication | P / A | P / A | P / ? | ? / ? | P / A | Opaque-token configuration; no JWT validation in source |
-| Transport security, client certificates | P / ? | P / ? | P / ? | ? / ? | P / ? | Key material configured, consumer in a library |
-| Service-to-service authentication, propagation | P / A | P / I | ? / ? | N | P / A | Facade: its token propagation is unreachable |
-| Batch clients | P / I | P / A | N | N | N | Scheduler jobs. The API's path is unreachable |
-| Principal attributes, user context | P / I | ? / ? | ? / ? | P / ? | ? / ? | The API sends an empty attribute set; UI roles depend on the missing session endpoint |
-| Emulation | ? / ? | ? / ? | ? / ? | ? / ? | ? / ? | No reference in source; library contract missing |
-| URL/resource checks | P / A | P / I | ? / ? | N | P / ? | The facade's map is commented out |
-| Method and calling-service checks | ? / ? | ? / ? | ? / ? | N | ? / ? | None in source; the policy service may apply some |
-| User-level or GUI checks | N | N | N | P / A | N | UI role gates |
-| Exclusions and bypasses | P / A | P / ? | P / ? | N | P / ? | API: unmapped URLs. No `coarseAccessOnly` in source |
-| Policy caching, fallback, Redis | ? / ? | ? / ? | ? / ? | N | ? / ? | No reference in source; library contract missing |
-| CSRF, CSP, response headers | ? / ? | ? / ? | ? / ? | ? / ? | P / A | Set by the application only in Zuul. No Origin or Referer check in source |
-| HTTP request/response validation | P / A | P / A | P / ? | N | P / ? | Filter registered in the API and facade |
-| JSON/XML validation, XXE, output encoding | ? / ? | ? / ? | ? / ? | P / A | ? / ? | `ESAPI.properties` present in the Java services, no ESAPI call in source. UI: React's default escaping |
+| Capability | api | facade | eureka | zuul | Evidence note |
+| --- | --- | --- | --- | --- | --- |
+| Token authentication | P / A | P / A | P / ? | P / A | Opaque-token configuration; no JWT validation in source |
+| Transport security, client certificates | P / ? | P / ? | P / ? | P / ? | Key material configured, consumer in a library |
+| Service-to-service authentication, propagation | P / A | P / I | ? / ? | P / A | Facade: its token propagation is unreachable |
+| Batch clients | P / I | P / A | N | N | Scheduler jobs. The API's path is unreachable |
+| Principal attributes, user context | P / I | ? / ? | ? / ? | ? / ? | The API sends an empty attribute set |
+| Emulation | ? / ? | ? / ? | ? / ? | ? / ? | No reference in source; library contract missing |
+| URL/resource checks | P / A | P / I | ? / ? | P / ? | The facade's map is commented out |
+| Method and calling-service checks | ? / ? | ? / ? | ? / ? | ? / ? | None in source; the policy service may apply some |
+| User-level or GUI checks | N | N | N | N | The UI's role gates aren't `security` |
+| Exclusions and bypasses | P / A | P / ? | P / ? | P / ? | API: unmapped URLs. No `coarseAccessOnly` in source |
+| Policy caching, fallback, Redis | ? / ? | ? / ? | ? / ? | ? / ? | No reference in source; library contract missing |
+| CSRF, CSP, response headers | ? / ? | ? / ? | ? / ? | P / A | Set by the application only in Zuul. No Origin or Referer check in source |
+| HTTP request/response validation | P / A | P / A | P / ? | P / ? | Filter registered in the API and facade |
+| JSON/XML validation, XXE, output encoding | ? / ? | ? / ? | ? / ? | ? / ? | `ESAPI.properties` present in the Java services, no ESAPI call in source |
 
 ## Target-state comparison
 
@@ -233,8 +236,8 @@ Checks after deployment are separate from this repository evidence.
 | U4 | Policy content: grantees, conditions, denies, caching and behavior when the policy service fails | OES policy export for application ID `apm9999999`; policy service owner |
 | U5 | How a deployed browser signs in and gets a bearer token; what serves `/zzt-gateway`; which gateway enforces what | Gateway and route configuration per environment; source of `acme-edge-starter` 1.0.7 |
 | U6 | The registry's effective security (`unknown` in the evidence block) | Sources of `acme-registry-bootstrap` 1.0.6 and `acme-appsec-pcf` 6.2.0; unauthenticated request to the non-production registry |
-| U7 | The REST client's security (`unknown` in the evidence block) | `acme-restapi-client` 3.0.5 source or documentation; ZZT-Support for who uses it |
-| U8 | The UI's mechanism (`unknown` in the evidence block). Its role gates are wired, but the session that feeds them isn't in source, and no `detects` value describes a client-side gate. | `/zzt-gateway/session` contract; source of `acme-zzt-react-security` 0.10; owner of `reference/capabilities.yaml` |
+| U7 | The REST client's security, inside the artifact | `acme-restapi-client` 3.0.5 source or documentation; ZZT-Support for who uses it |
+| U8 | The UI's session. Its role gates are client-side, so they aren't `security`, but the session that feeds them isn't in source. | `/zzt-gateway/session` contract; source of `acme-zzt-react-security` 0.10 |
 | U9 | Zuul's active profile, and effective values everywhere | Active profiles and setting names per environment from PCF, without secret values |
 | U10 | Mutual TLS on any hop | Library sources; platform or certificate owner |
 | U11 | Secret source conflict in the API: Conjur variables are declared, but the profiles read the database and directory passwords from the bound service, and nothing references the variables [source:repo-file\|path:apm9999999-zzt-api/src/main/resources/conjur/prod/secrets.yml\|ref:L1-L3\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-api/src/main/resources/bootstrap-prod.yml\|ref:L22-L32\|observed:2026-12-28] | Morgan Chen; key names in the bound service |
@@ -247,8 +250,6 @@ The sections above are unchanged and show what the source alone said.
 | Repository | Why the evidence block changed |
 | --- | --- |
 | `apm9999999-zzt-eureka-server` | Answer 6: the settings are left over. |
-| `apm9999999-zzt-ui` | The role checks only hide controls. They protect nothing, so they are recorded under `authorization`, not as a capability. |
-| `apm9999999-zzt-restapi-client` | The repository only deploys somebody else's artifact and configures no security itself. |
 
 ## Evidence block
 

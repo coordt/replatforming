@@ -47,6 +47,9 @@ A lock file may confirm a declared version but never adds dependencies to the li
    Gradle version-catalog references and BOM-managed versions when the repository's own files show the value,
    and cite where the value comes from.
    Record a range or constraint (`^1.2.0`, `>=2,<3`, `[1.0,2.0)`) as declared.
+   A BOM or parent outside the repository gives its own version only to artifacts released under the same number,
+   such as `org.springframework.boot:*` under the Spring Boot BOM or plugin.
+   Every other version it sets is `unknown`.
    When no version is visible (a BOM or parent outside the repository, an undefined property),
    record `unknown` and list the dependency under `Unknowns` with the artifact needed to resolve it.
 3. **One row per name:** if a repository declares the same name with different versions in different modules,
@@ -88,7 +91,7 @@ For each repository:
 
 | Name | Version | Scope | Module | Citation |
 | --- | --- | --- | --- | --- |
-| `<group:artifact or package>` | `<version, range, or unknown>` | <compile/runtime/test/provided/dev/optional/plugin/bom/parent> | <module path, or `.`> | `[source:repo-file\|path:<workspace-relative-path>\|ref:L<line>\|observed:<YYYY-MM-DD>]` |
+| `<group:artifact or package>` | `<version, range, or unknown>` | <compile/runtime/test/provided/dev/optional/plugin/bom/parent> | <module path, or `.`> | `[source:repo-file\|path:workspace/<repository>/<file>\|ref:L<line>\|observed:<YYYY-MM-DD>]` |
 
 - Unknowns: <dependencies with version `unknown` and the artifact or owner needed, unreadable build files, or `None`>
 
@@ -118,15 +121,4 @@ Completion check:
 3. Every unique name and version from the repository tables has exactly one row under `Dependency lifecycles`,
    and every lifecycle other than `unknown` cites a source.
 
-Use normalized citations in findings:
-
-`[source:<type>|path:<workspace-relative-path>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`
-
-Allowed `type` values:
-
-- `repo-file`
-- `tla-artifact`
-- `sdd`
-- `cmdb`
-- `user-statement`
-- `owner-decision`
+Cite findings in the format in [citations.md](citations.md).

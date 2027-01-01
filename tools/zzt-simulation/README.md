@@ -44,7 +44,7 @@ A patch for an issue outside the plan, such as #189 or #214, stays until that is
   The numbers in it come from the page, so change both together.
 - `lookups.py` puts the fingerprints in the findings, and looks up finished checks whose inputs changed.
 - `discovery_inputs.py` prepares what discovery starts from, including the synthetic answers.
-- `reports-as-found/` holds the six reports that the answers changed, as the investigators left them.
+- `reports-as-found/` holds the five reports that the answers changed, as the investigators left them.
 - `schedule.py <folder>/zzt` prints the dates and the longest path of a planning build that `--keep` saved.
 
 Evidence that was written by hand has one copy, in `docs/walkthrough/zzt/`.

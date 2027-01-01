@@ -10,11 +10,13 @@ This is evidence for discovery, not an approved security design or a change to `
 Use `../../docs/data-current-state.md` and `docs/data-target-state.md` for the record shapes
 and provisional target mappings.
 
+Read [capability-rules.md](capability-rules.md) first:
+it settles the doubtful cases and the citation format for every capability investigation.
+
 ## Inputs and scope
 
 1. Read `data/<tla>/tla_info.yaml` for the TLA, its application repositories,
    and its infrastructure and isolation-zone repositories (`infrastructure_repos`, `isolation_zone_repo`).
-   Skip a repository that doesn't exist yet.
    Resolve each to a local checkout; report missing checkouts.
    In standalone mode, accept an explicitly scoped repository set and label the result partial.
    Do not silently substitute similarly named mirror repositories.
@@ -51,6 +53,16 @@ For application flows, identify:
 - Tests demonstrating allow/deny and bypass behavior, including missing parity coverage.
   Distinguish an observed test from proof of live policy behavior.
 
+NTAppSec and OES often don't appear under those names.
+Search for:
+
+- NTAppSec: artifacts with `appsec` in their name, `com.<organization>.security.*` packages,
+  and `appsec_framework_config.properties`.
+- OES: `AuthorizationClient` and the classes that implement it, the `authorization.url` setting,
+  and the `oesResourceUrlMap` or `authorizationResourceMap` property, whose values are paths like `<tla>/services/...`.
+
+An `oes.` prefix alone isn't evidence: an application may use it for its own settings.
+
 For every documented NTAppSec capability, treat the documentation as an application-specific candidate inventory,
 not evidence that the application uses the capability.
 Evaluate each applicable repository and flow and record separate states for applicability
@@ -68,6 +80,7 @@ The candidate inventory must cover:
 - Principal attributes, user context, and emulation behavior.
 - OES/NES URL/resource checks, method resource/action checks, calling-service access, user-level or GUI checks,
   exclusions, bypasses, and profile-specific behavior.
+  A client-side role check isn't `security`: see [rule 4](capability-rules.md#doubtful-cases).
 - Policy caching and fallback behavior, including Redis or resilience integrations.
 - Browser/session protections: CSRF, Origin/Referer checks, SPA XSRF cookies and headers, CSP,
   and security response headers.
@@ -98,6 +111,9 @@ Group endpoints only if they share the same evidenced rule.
 Keep source, configuration, and live behavior separate.
 For every unknown or conflict, name the specific missing artifact or owner;
 conflicting evidence remains visible on rerun.
+
+In the evidence block, the mechanisms are `ntappsec`, `oes`, `ping`, `token_auth`
+(callers prove who they are with a token) and `mtls` (client certificates).
 
 ## Write the report
 
@@ -182,12 +198,9 @@ For each applicable legacy behavior provide the:
 
 Do not produce an implementation backlog or modify the canonical model.
 
-Use normalized citations for findings:
-`[source:<repo-file|tla-artifact|sdd|cmdb|user-statement|owner-decision>|path:<workspace-relative-path>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`.
+Cite findings in the format in [citations.md](citations.md).
 Cite non-secret references to sensitive configuration without quoting credential values, tokens, or personal data.
 Mark proposed schema fields in narrative only until approved.
-Escape citation pipe characters as `\|` inside Markdown table cells so each row retains its intended columns;
-outside tables use the normalized token unchanged.
 
 Do not remove or recommend removing NTAppSec dependencies or configuration based on unknown behavior.
 Record missing non-production allow/deny or control-parity tests as a risk;

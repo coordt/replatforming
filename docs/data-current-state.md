@@ -447,8 +447,9 @@ The capability ids are the ids in [`reference/capabilities.yaml`](../reference/c
 - `data_access`.
 - `edge_routing` (Zuul 1, PCF route services).
 - `service_discovery` (Eureka client, Ribbon).
-- `configuration_loading` (Config Server client, VCAP_SERVICES, PCF user-provided services, Spring Cloud Connectors).
-- `resilience` (Hystrix).
+- `configuration_loading` (Config Server client, VCAP_SERVICES, PCF user-provided services, Spring Cloud Connectors,
+  Conjur).
+- `resilience` (Hystrix, Spring Retry).
 - `application_logging`.
 - `health_reporting`.
 - `messaging`.

@@ -51,6 +51,9 @@ For each item that is found:
 7. If possible, note the current/latest supported replacement or target version from an official vendor source.
 8. If no authoritative latest version can be confirmed, write `Latest version or target: Unknown` rather than guessing.
 
+`Supported, below baseline` is a version the vendor still supports that is older than the target baseline,
+such as Java 8 while the target is Java 21.
+
 Document each repository using the following template:
 
 ```markdown
@@ -59,7 +62,7 @@ Document each repository using the following template:
 - EOL items found:
   - <item>: <current version or usage>
     - Evidence: <file path and line>
-    - Lifecycle status: <Confirmed EOL / Confirmed end of support / Supported / Unknown>
+    - Lifecycle status: <Confirmed EOL / Confirmed end of support / Supported, below baseline / Supported / Unknown>
     - Lifecycle evidence source: <official source citation or Unknown>
     - Migration impact: <why the lifecycle posture or coupling matters>
     - Latest version or target: <latest supported version, replacement, or Unknown>
@@ -91,15 +94,4 @@ Completion check:
 2. Every finding includes lifecycle evidence or marks lifecycle status as unknown.
 3. Version upgrades and architectural replacements are separated in the summary.
 
-Use normalized citations in findings:
-
-`[source:<type>|path:<workspace-relative-path>|ref:<line-or-anchor>|observed:<YYYY-MM-DD>]`
-
-Allowed `type` values:
-
-- `repo-file`
-- `tla-artifact`
-- `sdd`
-- `cmdb`
-- `user-statement`
-- `owner-decision`
+Cite findings in the format in [citations.md](citations.md).

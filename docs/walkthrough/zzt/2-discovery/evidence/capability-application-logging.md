@@ -67,7 +67,8 @@ and that application logging "will also be done"; it gives no destination or for
 
 Logging: none found in source.
 The repository has no application source. It deploys the external artifact `com.acme.security:acme-restapi-client:3.0.5`
-[source:repo-file|path:workspace/apm9999999-zzt-restapi-client/gradlebuild/dependencies.gradle|ref:L3|observed:2026-12-28], which was not available; see U1.
+[source:repo-file|path:workspace/apm9999999-zzt-restapi-client/gradlebuild/dependencies.gradle|ref:L3|observed:2026-12-28], which was not inspected; see U1.
+The repository configures no logging, so the capability is `absent`.
 
 ## apm9999999-zzt-ui
 
@@ -99,7 +100,7 @@ The repository has no application source. It deploys the external artifact `com.
 
 ## Unknowns and conflicts
 
-U1 and U3 leave a repository `unknown` in the evidence block, so each fails the discovery phase gate until answered.
+U3 leaves a repository `unknown` in the evidence block, so it fails the discovery phase gate until answered.
 
 | ID | Unknown | Repositories | Needed |
 | --- | --- | --- | --- |
@@ -122,7 +123,6 @@ The sections above are unchanged and show what the source alone said.
 | Repository | Why the evidence block changed |
 | --- | --- |
 | `apm9999999-zzt-ui` | Answer 7: the static buildpack logs to the console. |
-| `apm9999999-zzt-restapi-client` | The repository only deploys somebody else's artifact and configures no logging itself. |
 
 ## Evidence block
 

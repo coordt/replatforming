@@ -62,6 +62,8 @@ Tag every key with one or more of these sources:
 
 Run the evidence scan read-only in a subagent.
 The main agent verifies scope, classifications, and citations before accepting findings.
+Without subagents, run the scan yourself, then verify it as a separate pass.
+Without CGC, skip step 2, find consumers by text search, and say so in the report.
 
 1. Read repository paths from `tla_info.yaml`.
    Work from each listed repository root independently; do not search the TLA workspace root.
@@ -117,6 +119,12 @@ The main agent verifies scope, classifications, and citations before accepting f
      or secret-store/CUPS bindings.
    - `not-indicated` when available key and binding metadata do not indicate secret handling.
    - `unknown` when metadata is insufficient; name the owner or artifact needed for review.
+     A `likely-secret` key may be committed as a literal.
+     Find these with a search that prints only file and line,
+     such as `rg --no-config --hidden --no-ignore-vcs -g '!.git' -nHo -r '' <pattern>`,
+     which searches hidden and ignored files too, replaces each match with nothing and prints no other text of the line,
+     for a definition that doesn't start with `${`.
+     List each under `Possible hardcoded secrets` by key and location, without reading the value.
 4. **Value handling:** set `Value handling` to `not-collected` on every key row.
    Do not use `[redacted]`, because values are not collected at all.
 5. **Profiles/environments:** infer profile names from file names and source labels
@@ -162,7 +170,7 @@ For each supported Java/Spring, Python, or Node.js/TypeScript app repository:
 
 | Key | Purpose | Binding | Consumer(s) | Source(s) | Profiles/Envs | Sensitivity | Value handling | Citation |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `<key>` | <purpose> | <binding> | <class or file> | <source tags> | <profile names inferred from file names, or `unknown`> | `<likely-secret/not-indicated/unknown>` | `not-collected` | `[source:repo-file\|path:<workspace-relative-path>\|ref:L<line>\|observed:<YYYY-MM-DD>]` |
+| `<key>` | <purpose> | <binding> | <class or file> | <source tags> | <profile names inferred from file names, or `unknown`> | `<likely-secret/not-indicated/unknown>` | `not-collected` | `[source:repo-file\|path:workspace/<repository>/<file>\|ref:L<line>\|observed:<YYYY-MM-DD>]` |
 
 ### Framework namespace summary
 
@@ -172,6 +180,10 @@ For each supported Java/Spring, Python, or Node.js/TypeScript app repository:
 ### Unresolved keys
 
 <Keys referenced in code with no visible definition; dynamic access, indirect bindings, and scan gaps with a cited path and artifact or owner needed to resolve each. Say `None identified.` when there are no gaps.>
+
+### Possible hardcoded secrets
+
+<`likely-secret` keys defined without a property reference: key and citation. Say `None identified.` when there are none.>
 
 ### Conflicts
 

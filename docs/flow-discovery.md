@@ -99,6 +99,18 @@ repositories:
 - Each copied capability raises one `capability_disposition` item in the TLA's `capability_disposition` Decision.
   See [adding a capability](adding-a-capability.md) to extend the catalog.
 
+Every capability investigation settles doubtful cases by the same
+[shared rules](../skills/investigation/capability-rules.md).
+
+### Settling unknowns
+
+An `unknown` entry or an open question is answered by a person, and the answer reaches the reports like this:
+
+1. The BSC engineer collects the `unknown` entries and open questions into one list and sends it to whoever can answer.
+   The answers go in `data/<tla>/evidence/discovery-answers.md`, with who answered and when.
+2. The engineer adds a `Settled after the first run` section to each affected report and updates its evidence block.
+   The original findings stay.
+
 ### Extracted data
 
 The extraction agent writes two files at this stage:

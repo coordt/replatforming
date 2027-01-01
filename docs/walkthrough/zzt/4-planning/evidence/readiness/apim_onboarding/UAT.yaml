@@ -3,8 +3,8 @@ source: Central APIM
 observed_at: 2027-01-28
 basis: Synthetic. Central APIM publishes no ZZT API in this environment.
 fingerprints:
-  application.UAT.apm9999999-zzt-api: 8cf757d7
-  application.UAT.apm9999999-zzt-facade-api: dcb54ab5
-  application.UAT.apm9999999-zzt-ui: 3db3773b
+  application.UAT.apm9999999-zzt-api: cd11ecf9
+  application.UAT.apm9999999-zzt-facade-api: 9b0623d2
+  application.UAT.apm9999999-zzt-ui: 67b67cae
   infrastructure.UAT: a20fd467
   provisioned.UAT: 1c175027

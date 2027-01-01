@@ -9,6 +9,8 @@ If possible, use the `cgc-cli` skill (`../cgc-cli/SKILL.md` in this repository) 
 
 Title the document `<TLA> repository descriptions`
 
+Cite findings in the format in [citations.md](citations.md).
+
 Completion check:
 
 1. Every in-scope repo has one section with type, runtime, framework, container readiness, probes, and summary.
