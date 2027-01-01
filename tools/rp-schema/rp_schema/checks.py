@@ -381,7 +381,7 @@ def _identity_type(items: dict[str, Any], given: Inputs) -> list[str]:
     if not _items(items) or not _platform(given):
         return []
     platform = _platform(given).get("target_platform")
-    allowed = {"ckp": ("workload_identity",), "aca": ("system_assigned", "user_assigned")}
+    allowed = {"ckp": ("workload_identity",), "aca": ("user_assigned",)}
     if platform not in ("ckp", "aca"):
         return [f"target_platform {platform!r} is not ckp or aca"]
     return [

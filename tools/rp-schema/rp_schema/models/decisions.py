@@ -51,9 +51,7 @@ class Autoscaling(Model):
 class CallingIdentity(Model):
     """The identity the API uses as its credential to call the directory and other Azure services."""
 
-    type: Literal["workload_identity", "system_assigned", "user_assigned"] = Field(
-        description="Kind of Azure identity the caller uses."
-    )
+    type: Literal["workload_identity", "user_assigned"] = Field(description="Kind of Azure identity the caller uses.")
 
 
 class NotCovered(Model):

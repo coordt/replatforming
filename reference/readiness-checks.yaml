@@ -99,10 +99,10 @@ checks:
       source: Entra ID and the cluster or ACA environment
       lookup: >
         Using decisions/graph_access.json calling_identity.type, confirm the federated workload identity
-        (ckp) or the system- or user-assigned managed identity (aca) exists and is bound to the workload,
+        (ckp) or the user-assigned managed identity (aca) exists and is bound to the workload,
         and that the API's app registration trusts it as a federated credential.
     detail:
-      type: [workload_identity, system_assigned, user_assigned, unknown]
+      type: [workload_identity, user_assigned, unknown]
 
   - id: graph_permission_grant
     question: Are the delegated Graph permissions from the graph_access decision granted to the API's app registration?

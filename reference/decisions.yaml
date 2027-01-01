@@ -241,8 +241,8 @@ decisions:
       get no suggested membership.
       is_new: true items are suggested only for required: true settings in the capabilities.yaml#contracts
       entry of a decided capability mechanism, with a reason naming the capability. Once directory_lookup is
-      decided, its microsoft_graph contract (graph_host, authority, scope, and client_id for user_assigned
-      only) is suggested as new items per repository with an approved lookup.
+      decided, its microsoft_graph contract (graph_host, authority, scope, client_id for user_assigned
+      only, and app_client_id and tenant_id for aca only) is suggested as new items per repository with an approved lookup.
     feeds: [key_vault_secrets, app_config_keys, retired_config, application_repos.*.helm_values]
     checks:
       - id: config_target_name_unique
@@ -357,19 +357,19 @@ decisions:
           required: [type]
           additionalProperties: false
           properties:
-            type: {enum: [workload_identity, system_assigned, user_assigned]}
+            type: {enum: [workload_identity, user_assigned]}
         permissions:
           type: array
           minItems: 1
           uniqueItems: true
           items: {enum: [User.ReadBasic.All, User.Read.All]}
     suggestion: >
-      calling_identity.type is workload_identity for ckp and system_assigned for aca.
+      calling_identity.type is workload_identity for ckp and user_assigned for aca.
       permissions is computed from the consumed properties using reference/ldap-graph.md.
     feeds: [workload_identity]
     checks:
       - id: graph_access_identity_type
-        check: calling_identity.type is workload_identity when target_platform is ckp, and system_assigned or user_assigned when aca.
+        check: calling_identity.type is workload_identity when target_platform is ckp, and user_assigned when aca.
       - id: graph_access_user_read_all
         check: A consumed property outside id, displayName, givenName, surname, mail, and userPrincipalName means User.Read.All is in permissions.
 

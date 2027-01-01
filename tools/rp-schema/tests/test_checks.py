@@ -429,6 +429,12 @@ UNREADABLE = [
     param("graph_access_identity_type", one("g"), CKP, id="no-identity"),
     param(
         "graph_access_identity_type",
+        one("g", calling_identity={"type": "system_assigned"}),
+        Inputs(decided=platform("aca")),
+        id="system-assigned-on-aca",
+    ),
+    param(
+        "graph_access_identity_type",
         one("g", calling_identity={"type": "x"}),
         Inputs(decided=platform("junk")),
         id="platform-junk",
