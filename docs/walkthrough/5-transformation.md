@@ -302,11 +302,11 @@ On Day 43, a tester finds notifications that are due but don't appear in the lis
 A notification with no status counts as due.
 In Oracle that covers an empty status too, because Oracle stores an empty string as null.
 PostgreSQL keeps the two apart, and the converted query only looks for null.
+So the 1,131 notifications that were moved with no status are all there.
+The missing ones were saved with an empty status after the move.
 The engine change's rule is that
 [converted queries treat an empty string as null](../flow-planning.md#the-data-store-move), and the run didn't apply it
 to this query.
-So the 1,131 notifications that were moved with no status are all there.
-The missing ones were saved with an empty status after the move.
 
 Nothing earlier could have caught it:
 
