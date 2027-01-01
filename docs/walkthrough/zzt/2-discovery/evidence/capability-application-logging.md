@@ -122,7 +122,7 @@ The sections above are unchanged and show what the source alone said.
 
 | Repository | Why the evidence block changed |
 | --- | --- |
-| `apm9999999-zzt-ui` | Answer 7: the static buildpack logs to the console. |
+| `apm9999999-zzt-ui` | Answer 5: the static buildpack logs to the console. |
 
 ## Evidence block
 

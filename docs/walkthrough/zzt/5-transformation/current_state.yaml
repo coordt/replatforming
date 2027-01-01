@@ -1,18 +1,18 @@
 meta:
   schema_version: 1
   sources:
-    evidence/capability-application-logging.md: 3ed5181121a173009d2c592bf2bc87805b069d54a78d9889d411ab45dbc2f5a0
+    evidence/capability-application-logging.md: 6c99308e2c2c4c0c5785bdd061e353f07ad320ebac8dd01b59eee6870b92d2e8
     evidence/capability-configuration-loading.md: 70d44db570fa9a6683fffb3aeec254d72a435a3ad07b09b210118042bb652ad9
-    evidence/capability-data-access.md: b178790a52ae53f3a3c6bababf50a46d9c0f6eda9fadc5383628221477b49808
-    evidence/capability-directory-lookup.md: 1ea8223f1d8a38937b33f053ba1cfb874c62260729a8143011a7fe142508134a
-    evidence/capability-edge-routing.md: 3fee55d4d140e562e03ac2a8ac8d2b908835763f3c271f4e3327ea5cd3415641
+    evidence/capability-data-access.md: 6f557d77399e62c78d475ae8c7887dd723720540cdd7351314a28e3db9c7e794
+    evidence/capability-directory-lookup.md: b3f45dd5ca1620f803cfa6e534e3dcabcd31a35491b2e73f897e908bb7443fc9
+    evidence/capability-edge-routing.md: 4b1d1053fda903a4c0088bbb9a8b5a9521744640eac1227dc55d5600dd624153
     evidence/capability-health-reporting.md: 6436a51ce8601be43e7485cde039d0f97a357fa055b95087bcdc28422107b641
-    evidence/capability-messaging.md: 3e92aab7df651c8d1dfc76801349db67d92b4a6d2cf85137ac99fa1c1fae26e4
+    evidence/capability-messaging.md: 237ece32fcb0dc592fc66f9c529a83254dde3a493464accc875e01e517dbce54
     evidence/capability-resilience.md: 530bb5b3c3de321bb96494053218ec10309d6fda2c01c8292807b5d1990019fe
     evidence/capability-schema-migration.md: b836ab654af409c613e3a2f46f6bfb163bf6fbcc8d31ca9f8bb88b77e507d37f
-    evidence/capability-security.md: c9cc9d48cca79d62e4586cb9513c06dc6787fabd1aba0e2923ddfa2954886e34
-    evidence/capability-service-discovery.md: 2d43c553e7ba1d4643edb5f022b3ebdc06262d5998400c14a4588445fa34704c
-    evidence/discovery-answers.md: 4bcadaa8a91cf2ab6450d605afe0b744af01df8761739261cb51d8d0339abdf6
+    evidence/capability-security.md: 32ac15b8fafaf2d17289262a10832a489288412f6604dd53a97752daf2ede6d6
+    evidence/capability-service-discovery.md: 30bdce4901d6e235376f5d76f526492ec897835c0bc8fe1d6fc57234eae6d842
+    evidence/discovery-answers.md: a1b21681824ffbf4d5c40895bef60ba4a98111fd58c226b710ca3366357cfa47
     evidence/inventory-configuration.md: ab31d4421cfd099bc804f4c710bcb28a6ab25d1beae490cb44372e9f9948dbd2
     evidence/inventory-dependencies.md: 0c2c7fb0255b9f2cecbd5ca5860a504ad3cf7cb7b27c50754ca87c6067962f05
     evidence/inventory-deployment.md: 25d64ff6ac24e5ead070bceb70271b878be33bf8ce284e052228332231e07be2
@@ -86,8 +86,8 @@ repositories:
     data_coupling:
       notable_observations:
       - 20 entities and 19 Spring Data repositories, all on the Oracle schema ZZTDBO.
-      - 14 native queries name the ZZTDBO schema. No code calls them and no test covers
-        them.
+      - 14 native queries name the ZZTDBO schema. Services call all of them, and no
+        test runs one against a database.
       - Every entity takes its key from an Oracle sequence.
       - No Flyway or Liquibase. The only DDL is an H2 test fixture, which is not proof
         of the production schema.
@@ -1250,7 +1250,7 @@ repositories:
         NUL or check for blank input.
       outcomes:
         match: Returns a list with the entry.
-        no_match: Returns an empty list.
+        no_match: Returns an empty list; directoryProfile answers 404.
         multiple: Returns every entry, in the order received.
         truncated: unknown
         missing_attributes: Leaves the attribute out, so reading it gives null.
@@ -1418,11 +1418,13 @@ repositories:
       mechanisms:
       - ldap
       consumers:
-      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+      - file: src/main/java/com/acme/zzt/service/UserProfileService.java
     - capability: data_access
       mechanisms:
       - jpa
+      - jdbc
       consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
       - file: src/main/java/com/acme/zzt/service/AccessRoleService.java
       - file: src/main/java/com/acme/zzt/service/AuditEventService.java
       - file: src/main/java/com/acme/zzt/service/DepartmentService.java
@@ -1866,7 +1868,8 @@ repositories:
     data_coupling:
       notable_observations:
       - 13 entities and 10 Spring Data repositories, all on the Oracle schema ZZTDBO.
-      - 4 native queries. One is called, by a service that no controller uses.
+      - 4 native queries, each called from a service that a controller uses. No test
+        runs one against a database.
       - Its tables have no ZZT_ prefix, so they are not the API's tables.
       - No Flyway or Liquibase. The only DDL is an H2 test fixture.
       configuration: One data source, built in code from spring.datasource.*. The
@@ -2627,7 +2630,9 @@ repositories:
     - capability: data_access
       mechanisms:
       - jpa
+      - jdbc
       consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
       - file: src/main/java/com/acme/zzt/service/AuditService.java
       - file: src/main/java/com/acme/zzt/service/LedgerService.java
       - file: src/main/java/com/acme/zzt/service/OrderService.java
@@ -4106,17 +4111,17 @@ integrations:
   destinations:
     system:
       ip: unknown
-      host: zzt-facade-api
+      host: zzt-facade-api.apps.acme.example
       ports:
       - 443
     uat:
       ip: unknown
-      host: zzt-facade-api
+      host: zzt-facade-api.apps.acme.example
       ports:
       - 443
     prod:
       ip: unknown
-      host: zzt-facade-api
+      host: zzt-facade-api.apps.acme.example
       ports:
       - 443
   own_route: true

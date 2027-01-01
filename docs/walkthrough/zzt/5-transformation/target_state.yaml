@@ -1,15 +1,15 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 8150ebbf
-    application.DEV.apm9999999-zzt-facade-api: e60ab341
-    application.DEV.apm9999999-zzt-ui: 4b6dc0cc
-    application.PROD.apm9999999-zzt-api: 95f1b580
-    application.PROD.apm9999999-zzt-facade-api: 3ee25de3
-    application.PROD.apm9999999-zzt-ui: fbe61acf
-    application.UAT.apm9999999-zzt-api: 4fa6c221
-    application.UAT.apm9999999-zzt-facade-api: 46066eb9
-    application.UAT.apm9999999-zzt-ui: be850c31
+    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-facade-api: b419dc8e
+    application.DEV.apm9999999-zzt-ui: 60807feb
+    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-facade-api: 3ee6c980
+    application.PROD.apm9999999-zzt-ui: 67065bbc
+    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-facade-api: 31ddceac
+    application.UAT.apm9999999-zzt-ui: f8099481
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -1013,6 +1013,7 @@ capabilities:
 - capability: data_access
   status: retain
   from_mechanisms:
+  - jdbc
   - jpa
   repositories:
   - apm9999999-zzt-api

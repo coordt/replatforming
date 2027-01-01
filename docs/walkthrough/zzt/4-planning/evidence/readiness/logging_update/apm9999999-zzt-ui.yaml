@@ -3,6 +3,6 @@ source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so its logging is unchanged.
 fingerprints:
-  application.DEV.apm9999999-zzt-ui: '03441737'
-  application.PROD.apm9999999-zzt-ui: 6321ad0e
-  application.UAT.apm9999999-zzt-ui: 6c68d634
+  application.DEV.apm9999999-zzt-ui: 5bd87999
+  application.PROD.apm9999999-zzt-ui: 635429a1
+  application.UAT.apm9999999-zzt-ui: '33884678'

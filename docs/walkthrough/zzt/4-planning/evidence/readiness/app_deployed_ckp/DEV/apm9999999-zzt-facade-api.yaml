@@ -3,6 +3,6 @@ source: The CKP cluster
 observed_at: 2027-01-28
 basis: Synthetic. The CKP cluster runs no ZZT workload in this environment.
 fingerprints:
-  application.DEV.apm9999999-zzt-facade-api: 3e95c834
+  application.DEV.apm9999999-zzt-facade-api: b4087c6c
   infrastructure.DEV: 87bd043e
   provisioned.DEV: d36e6692

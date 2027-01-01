@@ -3,6 +3,7 @@
 ## Scope and provenance
 
 First run, observed 2026-12-28, from static source only. Nothing was built or run, and no registry was queried.
+Updated 2027-01-01 for `apm9999999-zzt-api` 1c5251d and `apm9999999-zzt-ui` 4609a90, which now call the facade differently.
 Repository scope comes from `tla_info.yaml` [source:tla-artifact|path:data/zzt/tla_info.yaml|ref:application_repos|observed:2026-12-28].
 Citation paths are relative to `workspace/`.
 
@@ -27,9 +28,11 @@ A Eureka client that registers itself. Nothing in its source looks up another se
 | Registration and registry fetch | Registers as `spring.application.name`, which is the PCF application name, or `apm9999999-zzt-api` outside PCF | Both on in the base file. The registry address comes from the `zzt-eureka-service` binding, with a fixed URL as fallback. The instance host is the first PCF route. | [source:repo-file\|path:apm9999999-zzt-api/src/main/resources/bootstrap.yml\|ref:8,18-28\|observed:2026-12-28] |
 | Ribbon | None | No `@LoadBalanced`, `LoadBalancerClient`, `DiscoveryClient`, Feign or `ribbon.*` setting | none found in source |
 
-- The nine HTTP clients that take an `OAuth2RestTemplate` and a `zzt.api.endpoint.*` setting use full URLs with DNS host names,
+- The nine other HTTP clients that take an `OAuth2RestTemplate` and a `zzt.api.endpoint.*` setting use full URLs with DNS host names,
   not service ids; for example [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/LedgerClient.java|ref:13-21|observed:2026-12-28].
   The scheduler client also uses a URL [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/SchedulerClient.java|ref:18|observed:2026-12-28].
+- The facade client calls the facade by URL, `https://zzt-facade-api.apps.acme.example`, not by service id
+  [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L16-L33|observed:2027-01-01].
 - **Profiles:** `local` turns registration and fetching off, but not the client itself
   [source:repo-file|path:apm9999999-zzt-api/src/main/resources/bootstrap-local.yml|ref:41-48|observed:2026-12-28].
   The context test does the same [source:repo-file|path:apm9999999-zzt-api/src/test/java/com/acme/zzt/ApplicationContextTest.java|ref:14-17|observed:2026-12-28].
@@ -94,7 +97,7 @@ Neither its deployment configuration nor its README names a registry: every prof
 None found in source.
 
 The browser calls paths on its own origin
-[source:repo-file|path:apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-14|observed:2026-12-28].
+[source:repo-file|path:apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-15|observed:2027-01-01].
 It uses no registry, but its path prefixes may depend on discovery inside the gateway; see `Called service ids`.
 
 ## apm9999999-zzt-zuul-server
@@ -131,14 +134,13 @@ A Eureka client that registers itself and resolves two routes through Ribbon.
 | `zzt-facade-api` | Gateway, route `/facade/**` | `apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml` | Unknown; see U3 and U4 |
 
 Both ids name ZZT's own services. No other service id is configured or passed to a lookup in source.
-The API's source has no call to the facade, by service id or by URL.
+The API calls the facade by URL, so it needs no lookup.
 
 **Possible implicit routes.** *Framework inference:* a Zuul proxy also adds a route `/<service id>/**` for every service
 in the registry, unless `zuul.ignored-services` excludes it. That setting isn't in this repository.
-The UI calls `/zzt-facade-api/...` and `/zzt-api/...`, which match no declared route.
-If the UI's requests reach this gateway unchanged, those two prefixes could work only through implicit routes:
-`/zzt-facade-api/**` because the facade registers under that name,
-and `/zzt-api/**` only if something registers as `zzt-api`.
+The UI calls `/zzt-api/...`, which matches no declared route.
+If the UI's requests reach this gateway unchanged, that prefix could work only through an implicit route,
+and only if something registers as `zzt-api`.
 Nothing in source shows that the UI's requests reach this gateway.
 
 ## Unknowns and conflicts
