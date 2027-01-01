@@ -13,7 +13,7 @@ from pydantic import ValidationError
 from .decision_tool import make_server
 from .docs import docs_problems
 from .extract import ExtractError, extract, malformed_evidence
-from .gate import gate
+from .gate import cost_center_problems, gate
 from .lineage_apply import plan_apply, repo_verify, write_and_verify
 from .lineage_report import lineage_report, render_html
 from .migrate.check import base_from_git
@@ -287,7 +287,7 @@ def readiness_cmd(tla: str, every: bool, root: Path) -> None:
         entries, notes = pending(load_tla(tla_dir, catalogs), catalogs, committed, every=every)
     except PlanError as e:
         raise click.ClickException(f"{tla}: {e}") from None
-    for note in notes:
+    for note in notes + cost_center_problems(tla_dir):
         click.echo(f"{tla}: {note}", err=True)
     click.echo(json.dumps(entries, indent=2, ensure_ascii=False))
 

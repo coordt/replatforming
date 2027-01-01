@@ -84,6 +84,8 @@ Discovery is complete for the TLA when:
 3. Every capability evidence file `evidence/capability-<id-with-dashes>.md` has an evidence block with no `unknown`
    `applicability` or `activation` (ADR 0022, [Capability evidence](flow-discovery.md#capability-evidence)).
    A missing or malformed block is a gate failure.
+4. `tla_info.cost_center` is not `unknown`.
+   Add [evidence that contains it](data-tla-info.md) and run extraction again.
 
 ## Malformed input
 

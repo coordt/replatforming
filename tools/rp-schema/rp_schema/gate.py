@@ -10,7 +10,7 @@ import yaml
 
 from .checks import run_checks
 from .extract import YAML_BLOCK, ExtractError, _capability_report
-from .planner import LAYERS, Catalogs, PlanError, TlaData, _Planner, item_statuses, load_tla, slices
+from .planner import LAYERS, Catalogs, PlanError, TlaData, _Planner, item_statuses, load_tla, read_yaml, slices
 from .target_state_agent import outputs
 
 if TYPE_CHECKING:
@@ -82,6 +82,20 @@ def evidence_problems(tla: Path, capabilities: list[str]) -> list[str]:
                 f"{rel}: {name}.{k} is unknown" for k in ("applicability", "activation") if entry.get(k) == "unknown"
             ]
     return out
+
+
+def cost_center_problems(tla: Path) -> list[str]:
+    """An `unknown` `tla_info.cost_center`, which no Decision or readiness check reports.
+
+    A missing or malformed `tla_info.yaml` gives nothing here.
+    """
+    try:
+        info = read_yaml(tla / "tla_info.yaml", "tla_info.yaml")
+    except PlanError:
+        return []
+    if info.get("cost_center") == "unknown":
+        return ["tla_info.cost_center is unknown; add evidence that contains it and run extraction again"]
+    return []
 
 
 def _decisions(planner: _Planner, data: TlaData) -> dict[str, list[str]]:
@@ -169,4 +183,5 @@ def gate(root: Path, name: str, catalogs: Catalogs) -> Report:
     discovery += [f"target_state.{p} is unsettled" for p in unsettled_paths(dump)]
     discovery += [f"{s}: failing" for s, lines in report[2:] if lines]
     discovery += evidence_problems(tla, list(catalogs.capabilities))
+    discovery += cost_center_problems(tla)
     return [*report, ("discovery complete", discovery)]

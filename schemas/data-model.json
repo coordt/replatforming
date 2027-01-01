@@ -6576,12 +6576,19 @@
           "type": "string"
         },
         "business_unit_abbr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
           "description": "Business unit abbreviation, used in tagging and CKP cluster assignment. The sources disagree, so a human always confirms it in the business unit decision; consumers read the decision, not this field.",
           "examples": [
             "TEST"
           ],
-          "title": "Business Unit Abbr",
-          "type": "string"
+          "title": "Business Unit Abbr"
         },
         "cost_center": {
           "anyOf": [
@@ -6590,6 +6597,9 @@
             },
             {
               "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
             }
           ],
           "description": "Cost center code.",
@@ -6619,12 +6629,19 @@
           "type": "string"
         },
         "app_architect": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
           "description": "Application architect.",
           "examples": [
             "Bob Chambers"
           ],
-          "title": "App Architect",
-          "type": "string"
+          "title": "App Architect"
         },
         "health_notifications": {
           "description": "Name and email records for recipients of health notifications.",

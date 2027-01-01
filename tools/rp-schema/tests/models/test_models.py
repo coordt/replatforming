@@ -331,6 +331,8 @@ class TestSentinels:
         }
 
         assert TlaInfo(**base).target_regions == "unknown"
+        for field in ("business_unit_abbr", "cost_center", "app_architect"):
+            assert getattr(TlaInfo(**{**base, field: "unknown"}), field) == "unknown"
         assert TlaInfo(**{**base, "on_prem_access_required": True}).on_prem_access_required is True
         with pytest.raises(ValidationError):  # the SDD fact is required, `unknown` when the SDD is silent
             TlaInfo(**{k: v for k, v in base.items() if k != "on_prem_access_required"})
