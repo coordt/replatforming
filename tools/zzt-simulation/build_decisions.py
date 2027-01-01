@@ -1,6 +1,6 @@
 """Decisions: answer in waves, as the story's people would, rerunning the real tools between waves.
 
-Runs build_discovery.py first (same catalog patches). Argument: output directory for the resulting data/zzt.
+Runs build_discovery.py first. Argument: output directory for the resulting data/zzt.
 """
 
 import json
@@ -55,23 +55,6 @@ for host, i in enumerate(kept, 10):
 
 # #276: a TLA's own routes are not integrations
 S.HOOKS["integrations"] = S.Hook(S._integrations, when=lambda _c, b: b["name"] not in INTERNAL)
-# #269: a `replace` may carry `routes` instead of `mechanism`. The agent still reads `mechanism`, so stand one in and
-# swap it for the routes in the written file.
-EDGE = "capability_disposition.edge_routing"
-capabilities = T._Builder.capabilities
-
-
-def with_routes(self, catalog):
-    answer = self.answers.get("capability_disposition", {}).get(EDGE)
-    if answer and "routes" in answer:
-        answer["mechanism"] = "central_apim"
-    capabilities(self, catalog)
-    if answer and "routes" in answer:
-        del answer["mechanism"]
-
-
-T._Builder.capabilities = with_routes
-
 # #277: a hand-added integration has a name
 OFSAA = "integrations.ofsaa-database"
 record = T._Builder._record
@@ -200,14 +183,6 @@ tickets("last")
 assert run("target-state", "zzt", "--check").exit_code == 0
 
 target = yaml.safe_load((tla / "target_state.yaml").read_text())
-routes = json.loads((tla / "decisions/capability_disposition.json").read_text())["answers"][EDGE]["routes"]
-for c in target["capabilities"]:
-    if c["capability"] == "edge_routing":
-        c.pop("mechanism", None)
-        c.pop("contract", None)
-        c["routes"] = routes
-(tla / "target_state.yaml").write_text(yaml.safe_dump(target, sort_keys=False, allow_unicode=True, width=1000))
-
 for p in sorted((tla / "decisions").glob("*.json")):
     doc = json.loads(p.read_text())
     print(f"== {p.stem}: {len(doc['suggestions'])} suggested, {len(doc['answers'])} answered")

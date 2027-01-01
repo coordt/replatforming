@@ -168,6 +168,8 @@ function renderItem(iid, item) {
   box.append(fields);
   if (item.repositories) box.append(el("p", { className: "small-text" }, icon("folder"), " Repositories with this capability: ",
     Object.entries(item.repositories).map(([repo, m]) => `${repo} (migrating: ${m})`).join(", ")));
+  if (item.also_settles) box.append(el("p", { className: "small-text" }, icon("shield"),
+    " This item also settles what the old gateway does: " + item.also_settles.join(", ")));
   if (item.suggestion) box.append(el("p", { className: "small-text" }, icon("lightbulb"), " Suggestion: ", el("code", {}, JSON.stringify(item.suggestion))));
   const actions = el("nav", { className: "wrap" });
   const canAccept = item.suggestion && item.status !== "decided";

@@ -1,6 +1,6 @@
 """Build ZZT's intake files. Argument: output directory for the finished stage folder.
 
-The real extract/target-state/planner code runs, with the catalog changes of catalog_patch.py.
+The real extract/target-state/planner code runs.
 """
 
 import hashlib
@@ -18,12 +18,9 @@ import yaml
 from click.testing import CliRunner
 from rp_schema.cli import cli
 
-from catalog_patch import patch_reference, patch_suggestions
-
 out = Path(sys.argv[1])
 tmp = Path(tempfile.mkdtemp())
 shutil.copytree(REPO / "reference", tmp / "reference")
-patch_reference(tmp / "reference")
 tla = tmp / "data/zzt"
 (tla / "evidence").mkdir(parents=True)
 for f in ("zzt-sdd.md", "zzt-cmdb.md"):
@@ -33,7 +30,6 @@ sha = {
     for f in ("zzt-cmdb.md", "zzt-sdd.md")
 }
 
-patch_suggestions(tla)
 org = "https://code.example.invalid/example-org"
 info = {
     "meta": {"schema_version": 1, "sources": sha},

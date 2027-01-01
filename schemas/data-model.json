@@ -2327,6 +2327,29 @@
           "title": "Mechanism",
           "type": "string"
         },
+        "routes": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "default": null,
+          "description": "For `capability_disposition.edge_routing`, instead of `mechanism`: map of each inbound route to the mechanism that replaces the gateway for it.",
+          "examples": [
+            {
+              "browser-to-ui": "kubernetes_ingress"
+            }
+          ],
+          "title": "Routes",
+          "type": "object"
+        },
+        "not_covered": {
+          "default": null,
+          "description": "For `capability_disposition.edge_routing`: what the old edge does that no route covers.",
+          "items": {
+            "$ref": "#/$defs/NotCovered"
+          },
+          "title": "Not Covered",
+          "type": "array"
+        },
         "needed": {
           "default": null,
           "description": "Whether the infrastructure configuration is needed.",
@@ -4647,6 +4670,36 @@
       "title": "NodeKey",
       "type": "object"
     },
+    "NotCovered": {
+      "additionalProperties": false,
+      "description": "Something the old edge does that no route's mechanism does, and the Decision that settles it.",
+      "properties": {
+        "name": {
+          "description": "What the old edge does.",
+          "examples": [
+            "Removes cookies from requests and responses"
+          ],
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "decision": {
+          "description": "`security` for browser and sign-in protections, `edge_routing` for the rest.",
+          "enum": [
+            "edge_routing",
+            "security"
+          ],
+          "title": "Decision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "decision"
+      ],
+      "title": "NotCovered",
+      "type": "object"
+    },
     "OnPremNetwork": {
       "additionalProperties": false,
       "description": "An `on_prem` network record, present only when `on_prem_access_required` is true.",
@@ -5744,6 +5797,38 @@
           "type": "string",
           "x-origin": {
             "decision": "capability_disposition.mechanism"
+          }
+        },
+        "routes": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            },
+            {
+              "$ref": "#/$defs/PendingDecision"
+            }
+          ],
+          "default": null,
+          "description": "For `edge_routing` replaced one route at a time: each inbound route's target mechanism.",
+          "examples": [
+            {
+              "browser-to-ui": "kubernetes_ingress"
+            }
+          ],
+          "title": "Routes",
+          "x-keys": [
+            {
+              "decision": "capability_disposition.routes"
+            }
+          ],
+          "x-origin": {
+            "decision": "capability_disposition.routes"
           }
         },
         "from_mechanisms": {

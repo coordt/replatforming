@@ -33,6 +33,8 @@ Its target comes from one Rule catalog, `reference/capabilities.yaml`.
   Every discovered capability raises one `capability_disposition.{capability}` item,
   however many repositories it appears in.
   The item's outcome is `retain`, `replace` (with `mechanism`) or `retire` (with `reason`).
+  `edge_routing` is replaced one inbound route at a time, so its `replace` holds `routes`, a map of route to mechanism,
+  instead of `mechanism`.
   The target record keeps `repositories`.
 - **Every investigated repository counts, whether or not it migrates.**
   The item doesn't depend on `will_migrate`, so the two Decisions can be answered in either order.

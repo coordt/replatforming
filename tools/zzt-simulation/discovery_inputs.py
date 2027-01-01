@@ -92,7 +92,7 @@ CHANGES = {  # report: [(repository, new entry, answer number or reason)]
     ],
 }
 
-# what the gateway does that Central APIM will not do, and the Decision that settles each (#269)
+# what the gateway does that Central APIM will not do, and the Decision that settles each
 BEHAVIORS = (
     "[{name: Removes cookies from requests and responses, decision: edge_routing}, "
     "{name: Times out after 5 s to connect or 30 s to read, decision: edge_routing}, "

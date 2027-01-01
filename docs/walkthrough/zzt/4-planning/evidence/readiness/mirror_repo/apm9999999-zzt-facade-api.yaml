@@ -3,6 +3,6 @@ source: GitHub
 observed_at: 2027-01-28
 basis: Synthetic. GitHub has no mirror of this repository.
 fingerprints:
-  application.DEV.apm9999999-zzt-facade-api: c2d2b187
-  application.PROD.apm9999999-zzt-facade-api: 09205346
-  application.UAT.apm9999999-zzt-facade-api: 713f6bbb
+  application.DEV.apm9999999-zzt-facade-api: b61d0e67
+  application.PROD.apm9999999-zzt-facade-api: 4e64e8f9
+  application.UAT.apm9999999-zzt-facade-api: 284454ee

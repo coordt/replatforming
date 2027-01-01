@@ -3,5 +3,5 @@ source: The verification ticket
 observed_at: 2027-03-09
 basis: Synthetic. The ticket records the application team's written acceptance.
 fingerprints:
-  application.UAT.apm9999999-zzt-facade-api: d133bda1
+  application.UAT.apm9999999-zzt-facade-api: ad58a1a2
   provisioned.UAT: 340ccef6

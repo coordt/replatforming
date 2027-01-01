@@ -533,8 +533,9 @@ checks:
       performer: human
       source: Central APIM
       lookup: >
-        Confirm each inbound API in target_state.integrations is published in Central APIM for the environment.
-        No inbound API means not_needed.
+        Confirm the API behind each central_apim route, in the routes of edge_routing in
+        target_state.capabilities, is published in Central APIM for the environment.
+        A cluster_internal API is not published. No central_apim route means not_needed.
 
   # --- App Repo modernization: the repository's mirror builds green with the change in place ---
   - id: java17_upgrade

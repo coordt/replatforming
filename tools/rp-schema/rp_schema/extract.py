@@ -22,13 +22,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, get_args
 
 import yaml
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from .migrate import dataio
 from .migrate.runner import MigrationError, file_version, versioned_files
 from .models import SCHEMA_VERSION, TASK_RESULTS
 from .models.catalogs import ReadinessCatalog, TaskCatalog
 from .models.current_state import Capability
+from .models.decisions import NotCovered
 from .models.readiness import Readiness, ReadinessFinding
 from .planner import FINDINGS, PlanError, _scope_dims, in_first_of_several, load_model, read_yaml
 
@@ -115,12 +116,37 @@ def _capability_report(rel: str, text: str, catalog: list[str]) -> tuple[str, di
     return cap, entries
 
 
+def _behaviors(rel: str, name: str, entry: dict) -> list[dict]:
+    """An edge routing entry's `behaviors`: what the gateway does that its replacements may not (#269)."""
+    found = entry.get("behaviors")
+    if found is None:
+        return []
+    try:
+        return [b.model_dump(mode="json") for b in TypeAdapter(list[NotCovered]).validate_python(found)]
+    except ValidationError as e:
+        raise ExtractError([f"{rel}: {name}: behaviors: {e.errors()[0]['loc']} {e.errors()[0]['msg']}"]) from e
+
+
+def behaviors(rel: str, text: str) -> list[dict]:
+    """Every behavior an edge routing report lists for its `present` + `active` repositories, each once."""
+    blocks = YAML_BLOCK.findall(text)
+    block = _yaml(rel, blocks[-1]) if blocks else None
+    repos = block.get("repositories") if isinstance(block, dict) else None
+    out: list[dict] = []
+    for name, entry in repos.items() if isinstance(repos, dict) else []:
+        if isinstance(entry, dict) and entry.get("applicability") == "present" and entry.get("activation") == "active":
+            out += [b for b in _behaviors(rel, name, entry) if b not in out]
+    return out
+
+
 def _entry(rel: str, cap: str, name: str, entry: Any) -> dict | None:
     """The `current_state` capabilities entry for a `present` + `active` repository entry, else None."""
     if not isinstance(entry, dict):
         raise ExtractError([f"{rel}: repositories.{name} is not a mapping"])
     if entry.get("applicability") != "present" or entry.get("activation") != "active":
         return None
+    if cap == "edge_routing":
+        _behaviors(rel, name, entry)  # not copied to current_state; rejected here if malformed
     consumers = entry.get("consumers")
     if isinstance(consumers, list):
         consumers = [{"file": c["file"]} if isinstance(c, dict) and "file" in c else c for c in consumers]

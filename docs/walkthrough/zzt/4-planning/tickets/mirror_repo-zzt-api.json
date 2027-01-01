@@ -512,7 +512,11 @@
           {
             "capability": "edge_routing",
             "status": "replace",
-            "mechanism": "central_apim",
+            "routes": {
+              "browser-to-ui": "kubernetes_ingress",
+              "browser-to-api-through-the-gateway": "central_apim",
+              "api-to-facade": "cluster_internal"
+            },
             "from_mechanisms": [],
             "repositories": []
           },
@@ -849,7 +853,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "e386dba1"
+      "fingerprint": "1352775a"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1383,7 +1387,11 @@
           {
             "capability": "edge_routing",
             "status": "replace",
-            "mechanism": "central_apim",
+            "routes": {
+              "browser-to-ui": "kubernetes_ingress",
+              "browser-to-api-through-the-gateway": "central_apim",
+              "api-to-facade": "cluster_internal"
+            },
             "from_mechanisms": [],
             "repositories": []
           },
@@ -1720,7 +1728,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "8849e450"
+      "fingerprint": "fe047b8b"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2254,7 +2262,11 @@
           {
             "capability": "edge_routing",
             "status": "replace",
-            "mechanism": "central_apim",
+            "routes": {
+              "browser-to-ui": "kubernetes_ingress",
+              "browser-to-api-through-the-gateway": "central_apim",
+              "api-to-facade": "cluster_internal"
+            },
             "from_mechanisms": [],
             "repositories": []
           },
@@ -2591,7 +2603,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "b65242a3"
+      "fingerprint": "7882ecbf"
     }
   ],
   "executor": {

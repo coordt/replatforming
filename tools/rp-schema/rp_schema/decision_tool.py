@@ -112,6 +112,12 @@ def _having(sugg: DecisionItem, iid: str, migration: dict[str, str]) -> dict[str
     return {m[1]: migration.get(m[1], "not decided") for i in inputs if (m := read.fullmatch(i))}
 
 
+def _also_settles(d: DecisionFile) -> list[str]:
+    """What the old edge does that the `security` item settles, from the `edge_routing` suggestion (#269)."""
+    edge = d.suggestions.get("capability_disposition.edge_routing")
+    return [b.name for b in (edge.not_covered or []) if b.decision == "security"] if edge else []
+
+
 def files(root: Path) -> list[dict[str, str]]:
     """Every `data/<tla>/decisions/<decision type id>.json` whose type is in the catalog."""
     types = _catalog(root)
@@ -129,7 +135,7 @@ def view(root: Path, query: dict[str, list[str]]) -> dict:
     raw, _, d = _read(target.path)
     statuses = item_statuses(d)
     migration = _migration(root, target.path) if target.did == "capability_disposition" else None
-    items = {}
+    items: dict[str, dict[str, Any]] = {}
     for iid in sorted(statuses):
         sugg, ans = d.suggestions.get(iid), d.answers.get(iid)
         items[iid] = {
@@ -139,6 +145,8 @@ def view(root: Path, query: dict[str, list[str]]) -> dict:
         }
         if migration is not None and sugg and (having := _having(sugg, iid, migration)):
             items[iid]["repositories"] = having
+        if iid == "capability_disposition.security" and (left := _also_settles(d)):
+            items[iid]["also_settles"] = left
     return {
         "question": dtype.get("question"),
         "schema": dtype.get("schema"),

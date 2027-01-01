@@ -196,18 +196,10 @@ def flows(target, env):
 
 
 target_path = tla / "target_state.yaml"
-routes = json.loads((tla / "decisions/capability_disposition.json").read_text())["answers"][
-    "capability_disposition.edge_routing"
-]["routes"]
 
 
 def fill_target():
     t = yaml.safe_load(target_path.read_text())
-    for c in t["capabilities"]:
-        if c["capability"] == "edge_routing":  # #269, as build_planning.py stands it in
-            c.pop("routes", None)
-            c.pop("contract", None)
-            c["mechanism"] = "central_apim"
     T.set_images(t["deployment"], T._load_images(tla))
     info, networks = yaml.safe_load((tla / "tla_info.yaml").read_text()), T._load_deployed(tla)
     for env in t["environments"]:
@@ -439,12 +431,6 @@ print("not complete:", [(node_key(n), n["status"]) for n in nodes if n["status"]
 print("total", len(nodes), "last ticket", number - 1)
 print("ends", {k: v for k, v in sorted(todo.items(), key=lambda x: x[1]) if k[2] in (None, API)})
 
-t = yaml.safe_load(target_path.read_text())
-for c in t["capabilities"]:
-    if c["capability"] == "edge_routing":
-        c.pop("mechanism")
-        c["routes"] = routes
-target_path.write_text(yaml.safe_dump(json.loads(json.dumps(t)), sort_keys=False, allow_unicode=True, width=1000))
 shutil.rmtree(out)
 shutil.copytree(tla, out)
 (out.parent / "opened.json").write_text(json.dumps(opened, indent=1))

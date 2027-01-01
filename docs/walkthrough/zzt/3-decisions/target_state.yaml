@@ -1,15 +1,15 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 95f97dbc
-    application.DEV.apm9999999-zzt-facade-api: f8ffe027
-    application.DEV.apm9999999-zzt-ui: 83d3102b
-    application.PROD.apm9999999-zzt-api: 2054a446
-    application.PROD.apm9999999-zzt-facade-api: c266ce56
-    application.PROD.apm9999999-zzt-ui: 908e9b0c
-    application.UAT.apm9999999-zzt-api: eb1084d6
-    application.UAT.apm9999999-zzt-facade-api: 3124223e
-    application.UAT.apm9999999-zzt-ui: fed573d0
+    application.DEV.apm9999999-zzt-api: 41764d09
+    application.DEV.apm9999999-zzt-facade-api: 3d7190f9
+    application.DEV.apm9999999-zzt-ui: cd9a8c98
+    application.PROD.apm9999999-zzt-api: bcd4cc74
+    application.PROD.apm9999999-zzt-facade-api: 8d887052
+    application.PROD.apm9999999-zzt-ui: 9dad5c61
+    application.UAT.apm9999999-zzt-api: 34e9d7a8
+    application.UAT.apm9999999-zzt-facade-api: 2f69cc3c
+    application.UAT.apm9999999-zzt-ui: 813f2a3f
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -994,12 +994,12 @@ capabilities:
     required: false
 - capability: edge_routing
   status: replace
-  from_mechanisms: []
-  repositories: []
   routes:
     browser-to-ui: kubernetes_ingress
     browser-to-api-through-the-gateway: central_apim
     api-to-facade: cluster_internal
+  from_mechanisms: []
+  repositories: []
 - capability: health_reporting
   status: replace
   mechanism: probe_endpoints
