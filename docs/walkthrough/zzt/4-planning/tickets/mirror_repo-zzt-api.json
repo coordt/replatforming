@@ -507,6 +507,18 @@
                 "purpose": "Client ID of a user_assigned calling identity only",
                 "sensitivity": "not_secret",
                 "required": false
+              },
+              {
+                "setting": "app_client_id",
+                "purpose": "Client ID of the API's app registration, on aca only",
+                "sensitivity": "not_secret",
+                "required": false
+              },
+              {
+                "setting": "tenant_id",
+                "purpose": "Tenant ID of the API's app registration, on aca only",
+                "sensitivity": "not_secret",
+                "required": false
               }
             ]
           },
@@ -897,7 +909,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "de605662"
+      "fingerprint": "fb020a8c"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1426,6 +1438,18 @@
                 "purpose": "Client ID of a user_assigned calling identity only",
                 "sensitivity": "not_secret",
                 "required": false
+              },
+              {
+                "setting": "app_client_id",
+                "purpose": "Client ID of the API's app registration, on aca only",
+                "sensitivity": "not_secret",
+                "required": false
+              },
+              {
+                "setting": "tenant_id",
+                "purpose": "Tenant ID of the API's app registration, on aca only",
+                "sensitivity": "not_secret",
+                "required": false
               }
             ]
           },
@@ -1816,7 +1840,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "df861801"
+      "fingerprint": "31965330"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2345,6 +2369,18 @@
                 "purpose": "Client ID of a user_assigned calling identity only",
                 "sensitivity": "not_secret",
                 "required": false
+              },
+              {
+                "setting": "app_client_id",
+                "purpose": "Client ID of the API's app registration, on aca only",
+                "sensitivity": "not_secret",
+                "required": false
+              },
+              {
+                "setting": "tenant_id",
+                "purpose": "Tenant ID of the API's app registration, on aca only",
+                "sensitivity": "not_secret",
+                "required": false
               }
             ]
           },
@@ -2735,7 +2771,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "4aa8d5b5"
+      "fingerprint": "10839eeb"
     }
   ],
   "executor": {

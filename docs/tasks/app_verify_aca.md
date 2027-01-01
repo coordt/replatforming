@@ -36,8 +36,8 @@ The run summary, `data/<tla>/evidence/ldap_to_graph/<repo>.md`, lists the known 
    Include the cases behind each known difference.
 2. Accept each difference you find, or record it as a defect.
 
-Do this in UAT, not in production.
-A TLA with only one environment compares in it.
+Compare in UAT, and don't repeat the comparison on the production ticket.
+A TLA with only one environment compares in it, even when it is production.
 On the ticket and in evidence, record counts and kinds of difference, never names, emails or other personal data.
 
 ## Accept
@@ -50,5 +50,5 @@ On the ticket and in evidence, record counts and kinds of difference, never name
 ## Done when
 
 - The tests pass, or the business owner accepted each exception.
-- Where LDAP was replaced, each difference found is accepted or recorded as a defect (not repeated in production).
+- Where LDAP was replaced and this ticket compared it, each difference found is accepted or recorded as a defect.
 - The ticket records the test results, the accepted exceptions, and who accepted the application and when.

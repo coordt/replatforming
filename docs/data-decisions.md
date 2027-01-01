@@ -171,7 +171,7 @@ Suggestions are validated against the same schema, except that any field may be 
 <!-- rumdl-disable MD013 -->
 <a id="callingidentity"></a>
 
-- **type:** Kind of Azure identity the caller uses. One of `workload_identity`, `system_assigned`, `user_assigned`.
+- **type:** Kind of Azure identity the caller uses. One of `workload_identity`, `user_assigned`.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 

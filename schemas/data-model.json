@@ -787,7 +787,6 @@
           "description": "Kind of Azure identity the caller uses.",
           "enum": [
             "workload_identity",
-            "system_assigned",
             "user_assigned"
           ],
           "title": "Type",
