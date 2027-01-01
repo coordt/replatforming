@@ -16,6 +16,7 @@ not on a test or a live request.
 Updated 2027-01-01 for `apm9999999-zzt-api` 1c5251d, `apm9999999-zzt-facade-api` 561616c and `apm9999999-zzt-ui` 4609a90,
 which added the ledger export through the API and the directory profile.
 Only the findings those changes touch were refreshed.
+Updated 2027-01-01 for `apm9999999-zzt-zuul-server` 9ac229a: the gateway no longer routes to the facade.
 
 **How the legacy libraries were identified.**
 The names NTAppSec and OES don't occur in the repositories as library or policy names.
@@ -145,10 +146,10 @@ With `cloud` alone, the files in source set no token-validation or policy URL
 
 ## Cross-repository flows and dependencies
 
-- **Browser to API.** The UI calls `/zzt-api`, `/zzt-facade-api` and `/zzt-gateway`.
-  Zuul in source routes `/api`, `/facade` and `/ui`, and no repository serves `/zzt-gateway`.
+- **Browser to API.** The UI calls `/zzt-api` and `/zzt-gateway`.
+  Zuul in source routes `/api` and `/ui`, and no repository serves `/zzt-gateway`.
   Either another gateway sits in front or the paths are rewritten, so the real enforcement point isn't established
-  [source:repo-file|path:apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:L1-L14|observed:2026-12-28] [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:L29-L38|observed:2026-12-28].
+  [source:repo-file|path:apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:L1-L14|observed:2026-12-28] [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:L29-L36|observed:2027-01-01].
 - **UI roles have no server-side counterpart in source.** The `zzt-*-role` names occur only in the UI.
   The server knows three policy paths. Order creation, limited to two roles in the UI, has no check in the API.
   Ledger data is checked only on the API's export route.
@@ -157,8 +158,9 @@ With `cloud` alone, the files in source set no token-validation or policy URL
 - **API and facade.** The API calls the facade with its own token, so the facade doesn't see the user,
   and the export entitlement is enforced only in the API
   [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L10-L25|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/controller/LedgerController.java|ref:L20-L23|observed:2027-01-01].
-  The gateway still routes `/facade/**`. *Framework inference:* the export is reachable there without that entitlement
-  [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:L29-L38|observed:2027-01-01].
+  The gateway has no route to the facade and generates none, so source gives no way to the export through it
+  [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:L29-L36|observed:2027-01-01].
+  The facade itself checks no entitlement. *Framework inference:* any authenticated request to its own URL gets the export.
   The facade's call to the API is unreachable from its routes.
 - **Token validators differ.** Zuul and the API use user-info on different hosts; the facade uses introspection.
   The principal name may therefore differ for the same user.
@@ -211,7 +213,7 @@ The SDD plans Azure AD single sign-on, APIs reached through Central APIM and an 
 | Legacy behavior | Behavior to preserve | Provisional target | Missing evidence |
 | --- | --- | --- | --- |
 | Opaque tokens checked remotely by the API and facade | Reject invalid and expired tokens | Entra JWT; the API checks issuer and the environment's audience | Current token sample and lifetime; Entra audience per environment |
-| Gateway accepts tokens with no evidenced caller check | Only intended callers reach the APIs | Tenant, calling-app and audience checks at APIM | List of calling applications; how the facade is exposed, since the gateway still routes to it |
+| Gateway accepts tokens with no evidenced caller check | Only intended callers reach the APIs | Tenant, calling-app and audience checks at APIM | List of calling applications; who can reach the facade's own URL, which accepts any authenticated request |
 | Three policy paths, one action | Allow and deny per path, as the policy service answers today | `roles` claim mapped to `ROLE_`: `ZZT.AdminUpdate`, `ZZT.ViewExport`, `ZZT.Home` by the naming rule in `reference/app-role-naming.md` | OES policy export with grantees, conditions and denies; whether `ZZT.Home` is needed with no route |
 | Five UI roles | The same controls hidden or shown | The same App Roles, or additional ones | Session response contract; the IDM group behind each role; its relation to the three paths |
 | Bypass: unmapped API routes and all facade routes have no policy check | An owner decision, not parity by default: keep open, require authentication, or require a role | `authenticated()`, with roles where decided | Anonymous request in non-production; Morgan Chen's intent |

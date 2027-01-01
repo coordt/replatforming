@@ -43,7 +43,7 @@
 
 ## apm9999999-zzt-zuul-server
 
-- No LDAP wiring in source or configuration, and none in the `acme-edge-starter` source. It routes `/api/**` to `zzt-api` [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:29-38|observed:2027-01-01].
+- No LDAP wiring in source or configuration, and none in the `acme-edge-starter` source. It routes `/api/**` to `zzt-api` [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:29-36|observed:2027-01-01].
 
 ## apm9999999-zzt-eureka-server
 
@@ -59,7 +59,7 @@
 2. API `UserProfileController.me` passes `principal.getName()` to `directoryProfile`, which calls `findProfile`.
 3. LDAP subtree search by `mailNickname`. The first entry's `cn`, `mail` and `department` return as `name`, `mail` and `department` [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/UserProfileService.java|ref:35-40|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/model/DirectoryProfileDto.java|ref:3-26|observed:2027-01-01].
 
-The path between steps 1 and 2 is not established: the UI calls `/zzt-api/...`, and the gateway routes only `/api/**`, `/facade/**` and `/ui/**` [source:repo-file|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-9|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:29-38|observed:2027-01-01].
+The path between steps 1 and 2 is not established: the UI calls `/zzt-api/...`, and the gateway routes only `/api/**` and `/ui/**` [source:repo-file|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-9|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:29-36|observed:2027-01-01].
 
 ## Lookup contracts
 
