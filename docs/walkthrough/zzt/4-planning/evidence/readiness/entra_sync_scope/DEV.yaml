@@ -3,6 +3,6 @@ source: Entra Connect configuration and Entra ID
 observed_at: 2027-01-28
 basis: Synthetic. Nothing shows that the looked-up users and attributes are synchronized to Entra ID.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: e519a9b8
+  application.DEV.apm9999999-zzt-api: bf9e776b
   application.DEV.apm9999999-zzt-facade-api: b4087c6c
   application.DEV.apm9999999-zzt-ui: 5bd87999

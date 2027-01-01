@@ -3,6 +3,6 @@ source: GitHub
 observed_at: 2027-01-28
 basis: Synthetic. GitHub has no mirror of this repository.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: 359dfb2d
-  application.PROD.apm9999999-zzt-api: 9b42c074
-  application.UAT.apm9999999-zzt-api: 9f26d795
+  application.DEV.apm9999999-zzt-api: '41317987'
+  application.PROD.apm9999999-zzt-api: f33ed1da
+  application.UAT.apm9999999-zzt-api: '48716479'

@@ -15,7 +15,7 @@ nodes:
       environment: DEV
     kind: requires
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
     infrastructure.DEV: 87bd043e
@@ -34,7 +34,7 @@ nodes:
       environment: PROD
     kind: requires
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
     infrastructure.PROD: f79ef21c
@@ -53,7 +53,7 @@ nodes:
       environment: UAT
     kind: requires
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
     infrastructure.UAT: a20fd467
@@ -80,7 +80,7 @@ nodes:
     kind: requires
     when: moves_data_store
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     provisioned.DEV: 6a9fa282
 - task_id: app_basic_check_ckp
   environment: DEV
@@ -157,7 +157,7 @@ nodes:
     kind: requires
     when: moves_data_store
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     provisioned.PROD: '26257538'
 - task_id: app_basic_check_ckp
   environment: PROD
@@ -244,7 +244,7 @@ nodes:
     kind: requires
     when: moves_data_store
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     provisioned.UAT: 697f432d
 - task_id: app_basic_check_ckp
   environment: UAT
@@ -394,7 +394,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: requires
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     infrastructure.DEV: 87bd043e
     provisioned.DEV: 6a9fa282
 - task_id: app_deploy_ckp
@@ -677,7 +677,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: requires
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     infrastructure.PROD: f79ef21c
     provisioned.PROD: '26257538'
 - task_id: app_deploy_ckp
@@ -1030,7 +1030,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: requires
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     infrastructure.UAT: a20fd467
     provisioned.UAT: 697f432d
 - task_id: app_deploy_ckp
@@ -1279,7 +1279,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: requires
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     provisioned.DEV: 6a9fa282
 - task_id: app_verify_ckp
   environment: DEV
@@ -1324,7 +1324,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: requires
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     provisioned.PROD: '26257538'
 - task_id: app_verify_ckp
   environment: PROD
@@ -1381,7 +1381,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: requires
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     provisioned.UAT: 697f432d
 - task_id: app_verify_ckp
   environment: UAT
@@ -1435,7 +1435,7 @@ nodes:
       environment: DEV
     kind: requires
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
 - task_id: argocd_onboarding
@@ -1452,7 +1452,7 @@ nodes:
       environment: PROD
     kind: requires
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
 - task_id: argocd_onboarding
@@ -1469,7 +1469,7 @@ nodes:
       environment: UAT
     kind: requires
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
 - task_id: authz_replacement
@@ -1495,9 +1495,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
-    application.PROD.apm9999999-zzt-api: 481596c6
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
+    application.PROD.apm9999999-zzt-api: f1f23c86
+    application.UAT.apm9999999-zzt-api: 5a1899d2
 - task_id: authz_replacement
   repository: apm9999999-zzt-facade-api
   status: complete
@@ -1866,9 +1866,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
-    application.PROD.apm9999999-zzt-api: 481596c6
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
+    application.PROD.apm9999999-zzt-api: f1f23c86
+    application.UAT.apm9999999-zzt-api: 5a1899d2
 - task_id: config_management
   repository: apm9999999-zzt-facade-api
   status: complete
@@ -2677,7 +2677,7 @@ nodes:
   status: complete
   ticket: https://code.example.invalid/example-org/replatforming/issues/94
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
 - task_id: directory_test_identities
@@ -2685,7 +2685,7 @@ nodes:
   status: complete
   ticket: https://code.example.invalid/example-org/replatforming/issues/95
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
 - task_id: directory_test_identities
@@ -2693,7 +2693,7 @@ nodes:
   status: complete
   ticket: https://code.example.invalid/example-org/replatforming/issues/96
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
 - task_id: dynatrace_onboarding
@@ -2733,7 +2733,7 @@ nodes:
       environment: DEV
     kind: requires
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
 - task_id: entra_app_roles
@@ -2746,7 +2746,7 @@ nodes:
       environment: PROD
     kind: requires
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
 - task_id: entra_app_roles
@@ -2759,7 +2759,7 @@ nodes:
       environment: UAT
     kind: requires
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
 - task_id: entra_onboarding
@@ -2767,7 +2767,7 @@ nodes:
   status: complete
   ticket: https://code.example.invalid/example-org/replatforming/issues/100
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
 - task_id: entra_onboarding
@@ -2780,7 +2780,7 @@ nodes:
       environment: UAT
     kind: environments_in_order
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
 - task_id: entra_onboarding
@@ -2793,7 +2793,7 @@ nodes:
       environment: DEV
     kind: environments_in_order
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
 - task_id: entra_sync_scope
@@ -2801,7 +2801,7 @@ nodes:
   status: complete
   ticket: https://code.example.invalid/example-org/replatforming/issues/103
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
 - task_id: entra_sync_scope
@@ -2809,7 +2809,7 @@ nodes:
   status: complete
   ticket: https://code.example.invalid/example-org/replatforming/issues/104
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
 - task_id: entra_sync_scope
@@ -2817,7 +2817,7 @@ nodes:
   status: complete
   ticket: https://code.example.invalid/example-org/replatforming/issues/105
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
 - task_id: eureka_replacement
@@ -2847,9 +2847,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
-    application.PROD.apm9999999-zzt-api: 481596c6
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
+    application.PROD.apm9999999-zzt-api: f1f23c86
+    application.UAT.apm9999999-zzt-api: 5a1899d2
 - task_id: eureka_replacement
   repository: apm9999999-zzt-facade-api
   status: complete
@@ -2895,7 +2895,7 @@ nodes:
       environment: DEV
     kind: requires
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
     infrastructure.DEV: 87bd043e
@@ -2910,7 +2910,7 @@ nodes:
       environment: PROD
     kind: requires
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
     infrastructure.PROD: f79ef21c
@@ -2925,7 +2925,7 @@ nodes:
       environment: UAT
     kind: requires
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
     infrastructure.UAT: a20fd467
@@ -3040,7 +3040,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     provisioned.DEV: 6a9fa282
 - task_id: helm_values
   environment: DEV
@@ -3222,7 +3222,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     provisioned.PROD: '26257538'
 - task_id: helm_values
   environment: PROD
@@ -3419,7 +3419,7 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     provisioned.UAT: 697f432d
 - task_id: helm_values
   environment: UAT
@@ -3967,9 +3967,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
-    application.PROD.apm9999999-zzt-api: 481596c6
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
+    application.PROD.apm9999999-zzt-api: f1f23c86
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -4008,9 +4008,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
-    application.PROD.apm9999999-zzt-api: 481596c6
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
+    application.PROD.apm9999999-zzt-api: f1f23c86
+    application.UAT.apm9999999-zzt-api: 5a1899d2
 - task_id: logging_update
   repository: apm9999999-zzt-facade-api
   status: complete
@@ -4130,9 +4130,9 @@ nodes:
       task_id: tla_access
     kind: requires
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 38f5dbea
-    application.PROD.apm9999999-zzt-api: 0467617c
-    application.UAT.apm9999999-zzt-api: de6bb481
+    application.DEV.apm9999999-zzt-api: 66ff3a47
+    application.PROD.apm9999999-zzt-api: a204d019
+    application.UAT.apm9999999-zzt-api: 1bf5dd12
 - task_id: mirror_repo
   repository: apm9999999-zzt-facade-api
   status: complete
@@ -4222,9 +4222,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
-    application.PROD.apm9999999-zzt-api: 481596c6
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
+    application.PROD.apm9999999-zzt-api: f1f23c86
+    application.UAT.apm9999999-zzt-api: 5a1899d2
 - task_id: probes_update
   repository: apm9999999-zzt-facade-api
   status: complete
@@ -4334,9 +4334,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
-    application.PROD.apm9999999-zzt-api: 481596c6
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
+    application.PROD.apm9999999-zzt-api: f1f23c86
+    application.UAT.apm9999999-zzt-api: 5a1899d2
 - task_id: repository_layout
   repository: apm9999999-zzt-facade-api
   status: complete
@@ -4463,9 +4463,9 @@ nodes:
       repository: apm9999999-zzt-api
     kind: same_repository
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
-    application.PROD.apm9999999-zzt-api: 481596c6
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
+    application.PROD.apm9999999-zzt-api: f1f23c86
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -4547,7 +4547,7 @@ nodes:
       environment: DEV
     kind: requires
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
     infrastructure.DEV: 87bd043e
@@ -4562,7 +4562,7 @@ nodes:
       environment: PROD
     kind: requires
   fingerprints:
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
     infrastructure.PROD: f79ef21c
@@ -4577,7 +4577,7 @@ nodes:
       environment: UAT
     kind: requires
   fingerprints:
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
     infrastructure.UAT: a20fd467

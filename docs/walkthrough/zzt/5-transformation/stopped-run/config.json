@@ -1121,6 +1121,24 @@
       "name": "zzt.api.endpoint.document",
       "destination": "helm_value"
     },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.facade": {
+      "raised_by": {
+        "inputs": [
+          "current_state.repositories.apm9999999-zzt-api.config_items.zzt.api.endpoint.facade",
+          "target_platform.ZZT",
+          "will_migrate.apm9999999-zzt-api"
+        ]
+      },
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.facade",
+      "destination": "helm_value"
+    },
     "config.apm9999999-zzt-api.zzt.api.endpoint.ledger": {
       "raised_by": {
         "inputs": [
@@ -3149,6 +3167,20 @@
       "name": "zzt.api.endpoint.document",
       "destination": "helm_value",
       "target_name": "zzt.api.endpoint.document"
+    },
+    "config.apm9999999-zzt-api.zzt.api.endpoint.facade": {
+      "decided_by": "Morgan Chen",
+      "fingerprint": "e4a351c9",
+      "environments": [
+        "DEV",
+        "UAT",
+        "PROD"
+      ],
+      "is_new": false,
+      "repository": "apm9999999-zzt-api",
+      "name": "zzt.api.endpoint.facade",
+      "destination": "helm_value",
+      "target_name": "zzt.api.endpoint.facade"
     },
     "config.apm9999999-zzt-api.zzt.api.endpoint.ledger": {
       "decided_by": "Morgan Chen",

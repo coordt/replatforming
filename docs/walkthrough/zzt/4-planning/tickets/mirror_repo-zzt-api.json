@@ -310,6 +310,15 @@
                 ]
               },
               {
+                "key": "zzt.api.endpoint.facade",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.facade",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
                 "key": "zzt.api.endpoint.ledger",
                 "item": "config.apm9999999-zzt-api.zzt.api.endpoint.ledger",
                 "environments": [
@@ -910,7 +919,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "359dfb2d"
+      "fingerprint": "41317987"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1227,6 +1236,15 @@
               {
                 "key": "zzt.api.endpoint.document",
                 "item": "config.apm9999999-zzt-api.zzt.api.endpoint.document",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.facade",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.facade",
                 "environments": [
                   "DEV",
                   "UAT",
@@ -1842,7 +1860,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "9b42c074"
+      "fingerprint": "f33ed1da"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2159,6 +2177,15 @@
               {
                 "key": "zzt.api.endpoint.document",
                 "item": "config.apm9999999-zzt-api.zzt.api.endpoint.document",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
+                "key": "zzt.api.endpoint.facade",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.facade",
                 "environments": [
                   "DEV",
                   "UAT",
@@ -2774,7 +2801,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "9f26d795"
+      "fingerprint": "48716479"
     }
   ],
   "executor": {

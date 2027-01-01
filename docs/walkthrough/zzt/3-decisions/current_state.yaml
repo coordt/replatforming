@@ -10,10 +10,10 @@ meta:
     evidence/capability-messaging.md: 237ece32fcb0dc592fc66f9c529a83254dde3a493464accc875e01e517dbce54
     evidence/capability-resilience.md: 530bb5b3c3de321bb96494053218ec10309d6fda2c01c8292807b5d1990019fe
     evidence/capability-schema-migration.md: b836ab654af409c613e3a2f46f6bfb163bf6fbcc8d31ca9f8bb88b77e507d37f
-    evidence/capability-security.md: 32ac15b8fafaf2d17289262a10832a489288412f6604dd53a97752daf2ede6d6
+    evidence/capability-security.md: c5553e2a575e92b5ee916e0d8fab80fdfa9de448483c8bc764e392dff037cd89
     evidence/capability-service-discovery.md: 00052eb410f638c29cdeec897c9fe0db0a064ee09f572791efdab2e91f861080
     evidence/discovery-answers.md: a1b21681824ffbf4d5c40895bef60ba4a98111fd58c226b710ca3366357cfa47
-    evidence/inventory-configuration.md: ab31d4421cfd099bc804f4c710bcb28a6ab25d1beae490cb44372e9f9948dbd2
+    evidence/inventory-configuration.md: c1f4648a68e7361871d606fbfe372cc11493d534002aab4d07a7c3ebdf67d18b
     evidence/inventory-dependencies.md: 0c2c7fb0255b9f2cecbd5ca5860a504ad3cf7cb7b27c50754ca87c6067962f05
     evidence/inventory-deployment.md: 25d64ff6ac24e5ead070bceb70271b878be33bf8ce284e052228332231e07be2
     evidence/inventory-description.md: 4834e3bb45fb37615c9d8d526d121781fda0a536054ed4b8c7124fe429c03282
@@ -1046,6 +1046,17 @@ repositories:
       - system
       - uat
       - prod
+    - name: zzt.api.endpoint.facade
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/FacadeClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
     - name: AcmeZztDatabaseSecret
       kind: cyberark
       location: src/main/resources/conjur/prod/secrets.yml
@@ -1351,6 +1362,8 @@ repositories:
         oes_path: zzt/services/admin/update
       - path: /api/export-jobs
         oes_path: zzt/services/view/export
+      - path: /api/ledgers/export
+        oes_path: zzt/services/view/export
       - path: /api/home
         oes_path: zzt/services/home
       resources:
@@ -1367,6 +1380,18 @@ repositories:
           tests: []
           caller_type: internal_user
       - resource: /api/export-jobs
+        actions:
+        - action: access
+          effect: unknown
+          subjects: unknown
+          attribute_dependent: false
+          representable_as_role: unknown
+          enforcement_point: api
+          check_level: url_resource
+          role_mapping: unknown
+          tests: []
+          caller_type: internal_user
+      - resource: /api/ledgers/export
         actions:
         - action: access
           effect: unknown

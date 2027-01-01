@@ -198,7 +198,7 @@ def config_items(repo):
         if not envs:
             continue  # local, test or dev only: nothing deployed uses it
         first = source.split(", ")[0]
-        paths = dict.fromkeys(re.findall(r"path:apm[^/]+/([^|]+)\|", cite))
+        paths = dict.fromkeys(re.findall(r"path:(?:workspace/)?apm[^/]+/([^|]+)\|", cite))
         where, kind = (
             {},
             "env_var"
@@ -431,6 +431,7 @@ ldap = {r: "none" for r in REPOS} | {
 MAP = {
     "/api/access-roles": "zzt/services/admin/update",
     "/api/export-jobs": "zzt/services/view/export",
+    "/api/ledgers/export": "zzt/services/view/export",
     "/api/home": "zzt/services/home",
 }
 ADM = "src/test/java/com/acme/zzt/"

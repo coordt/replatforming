@@ -1,13 +1,13 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 6438fa1a
+    application.DEV.apm9999999-zzt-api: c0bd3b4e
     application.DEV.apm9999999-zzt-facade-api: b419dc8e
     application.DEV.apm9999999-zzt-ui: 60807feb
-    application.PROD.apm9999999-zzt-api: 481596c6
+    application.PROD.apm9999999-zzt-api: f1f23c86
     application.PROD.apm9999999-zzt-facade-api: 3ee6c980
     application.PROD.apm9999999-zzt-ui: 67065bbc
-    application.UAT.apm9999999-zzt-api: 13af978c
+    application.UAT.apm9999999-zzt-api: 5a1899d2
     application.UAT.apm9999999-zzt-facade-api: 31ddceac
     application.UAT.apm9999999-zzt-ui: f8099481
     infrastructure.DEV: 87bd043e
@@ -310,6 +310,12 @@ application_repos:
       - PROD
     - key: zzt.api.endpoint.document
       item: config.apm9999999-zzt-api.zzt.api.endpoint.document
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: zzt.api.endpoint.facade
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.facade
       environments:
       - DEV
       - UAT

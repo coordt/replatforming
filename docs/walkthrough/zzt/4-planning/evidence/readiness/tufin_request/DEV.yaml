@@ -3,7 +3,7 @@ source: Tufin request records
 observed_at: 2027-01-28
 basis: Synthetic. No Tufin request for ZZT's on-premises destinations is approved.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: e519a9b8
+  application.DEV.apm9999999-zzt-api: bf9e776b
   application.DEV.apm9999999-zzt-facade-api: b4087c6c
   application.DEV.apm9999999-zzt-ui: 5bd87999
   infrastructure.DEV: 87bd043e
