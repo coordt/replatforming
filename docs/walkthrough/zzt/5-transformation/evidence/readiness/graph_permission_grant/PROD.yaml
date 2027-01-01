@@ -1,6 +1,6 @@
 status: done
 source: Entra ID
 observed_at: 2027-02-24
-basis: Synthetic. User.Read.All is granted as a delegated permission, with admin consent.
+basis: Synthetic. The app registration has User.Read.All as a delegated permission, with admin consent.
 fingerprints:
   infrastructure.PROD: f79ef21c

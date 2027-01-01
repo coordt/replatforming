@@ -919,6 +919,11 @@ class TestCapabilities:
                         "sensitivity": "not_secret",
                         "required": False,
                     },
+                    *[
+                        {"setting": s, "purpose": f"{p} of the API's app registration, on aca only"}
+                        | {"sensitivity": "not_secret", "required": False}
+                        for s, p in [("app_client_id", "Client ID"), ("tenant_id", "Tenant ID")]
+                    ],
                 ],
             }
         ]

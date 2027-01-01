@@ -119,7 +119,8 @@ The signed-in user's token already carries a name and an email address.
 It can't be used here, because the lookups search for other people.
 
 The organization allows only delegated access to Microsoft Graph.
-The API therefore exchanges the user's token for a Graph token, and calls Graph as that user.
+The API's app registration therefore exchanges the user's token for a Graph token,
+with workload identity as its credential, and the API calls Graph as that user.
 `department` is outside the basic profile, so the permission is `User.Read.All`,
 and an administrator has to consent to it.
 

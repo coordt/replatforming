@@ -109,8 +109,8 @@ Suggestions are validated against the same schema, except that any field may be 
 - **needed:** Whether the infrastructure configuration is needed. Optional.
 - **rationale:** Why the configuration is or isn't needed. Optional.
 - **target:** The target the disposition points at. Optional.
-- **calling_identity:** The identity that calls the directory and other Azure services. Optional. See [`CallingIdentity`](data-decisions.md#callingidentity).
-- **permissions:** Graph permissions the calling identity needs. One of `User.ReadBasic.All`, `User.Read.All`. Optional.
+- **calling_identity:** The identity the API uses as its credential to call the directory and other Azure services. Optional. See [`CallingIdentity`](data-decisions.md#callingidentity).
+- **permissions:** Delegated Graph permissions the API's app registration needs, with admin consent. One of `User.ReadBasic.All`, `User.Read.All`. Optional.
 - **oes_path:** The OES authorization path. Optional.
 - **app_role:** App Role name, from App Role naming or a human override. Optional.
 - **token_type:** Type of token. One of `access_token`, `id_token`. Optional.
@@ -171,7 +171,7 @@ Suggestions are validated against the same schema, except that any field may be 
 <!-- rumdl-disable MD013 -->
 <a id="callingidentity"></a>
 
-- **type:** Kind of Azure identity the caller uses. One of `workload_identity`, `system_assigned`, `user_assigned`.
+- **type:** Kind of Azure identity the caller uses. One of `workload_identity`, `user_assigned`.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 

@@ -8,7 +8,7 @@ MISSING = {
     "mirror_repo": "GitHub has no mirror of this repository.",
     "platform_onboarding": "CKP has no namespace for ZZT in this environment, and no request is open.",
     "workload_identity": "Entra ID has no federated workload identity for ZZT in this environment.",
-    "graph_permission_grant": "There is no calling identity, so it holds no Graph permission.",
+    "graph_permission_grant": "ZZT has no app registration in this environment, so no permission is granted to it.",
     "role_assignments": "ZZT has no app registration in this environment, so no roles are assigned.",
     "entra_sync_scope": "Nothing shows that the looked-up users and attributes are synchronized to Entra ID.",
     "identity_egress": "ZZT has no subnet in this environment, so no route to Microsoft Graph.",

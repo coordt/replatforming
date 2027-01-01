@@ -664,7 +664,7 @@ class Flow(Model):
 
 
 class WorkloadIdentity(Model):
-    """The identity that calls the directory and other Azure services."""
+    """The identity the API uses as its credential to call the directory and other Azure services."""
 
     type: str = Field(
         description="Kind of identity.",
@@ -678,7 +678,7 @@ class WorkloadIdentity(Model):
         },
     )
     permissions: Pending[list[str]] = Field(
-        description="Permissions the identity needs.",
+        description="Delegated Graph permissions the API's app registration needs.",
         examples=[["User.ReadBasic.All"]],
         json_schema_extra={"x-origin": {"decision": "graph_access.permissions"}},
     )
@@ -1128,7 +1128,7 @@ class TargetState(Model):
     )
     workload_identity: Pending[dict[str, WorkloadIdentity]] = Field(
         description=(
-            "Map of environment name to the identity that calls the directory and other Azure services. Keys "
+            "Map of environment name to the identity the API uses as its credential to call the directory. Keys "
             "match `environments`. Always present, with no entries when no attribute is an "
             f"`approved_directory_lookup`. {_KEY_RULE[:-1]} unless the map is empty."
         ),

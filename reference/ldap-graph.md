@@ -4,6 +4,20 @@ Implementation material for the `ldap_to_graph` task.
 For choosing a disposition per attribute
 (token claim, directory lookup, not needed), use [ldap-entra-reference.md](ldap-entra-reference.md).
 
+## Delegated access only
+
+The organization allows only delegated access to Microsoft Graph, for every application.
+The API calls Graph on behalf of the signed-in user, with the OAuth 2.0
+[on-behalf-of flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-on-behalf-of-flow):
+
+1. The caller sends the user's access token, issued for the API.
+2. The API's app registration exchanges that token for a Graph token,
+   and authenticates the exchange with the workload identity.
+3. The API calls Graph with the new token, as that user.
+
+Application permissions and app-only tokens are not used.
+A lookup with no signed-in user, such as in a batch job, is a **conflict**.
+
 ## Property mapping
 
 Graph `/users` queries tenant users, not an LDAP base DN.
@@ -26,14 +40,15 @@ Compare actual returned keys when establishing current behavior.
 
 ## Permissions
 
-| Selected properties | Least-privilege application permission |
+| Selected properties | Least-privilege delegated permission |
 | --- | --- |
 | `id`, `displayName`, `givenName`, `surname`, `mail`, `userPrincipalName` only | `User.ReadBasic.All` |
 | Any other property (`department`, `mailNickname`, phones, `onPremises*`) | `User.Read.All` |
 
 `Directory.Read.All` and any write permission exceed lookup needs.
-For a managed identity, the app role is assigned to its service principal
-(Graph app ID `00000003-0000-0000-c000-000000000000`), not to an Azure resource ID.
+The permissions are granted to the API's app registration, not to the workload identity,
+and an administrator consents to them.
+The signed-in user's own access to the directory also limits what a call returns.
 See [list users permissions](https://learn.microsoft.com/en-us/graph/api/user-list?view=graph-rest-1.0)
 and [permissions reference](https://learn.microsoft.com/en-us/graph/permissions-reference).
 
@@ -55,18 +70,21 @@ and [permissions reference](https://learn.microsoft.com/en-us/graph/permissions-
 
 ## Credentials
 
-One explicit production `TokenCredential` per application, scope `https://graph.microsoft.com/.default`:
+The API's app registration makes the exchange, and the workload identity is its credential.
+No client secret or certificate is needed.
+Add a federated identity credential to the app registration:
 
-| Host | Credential |
-| --- | --- |
-| AKS / CAKS with Workload Identity (webhook injects `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_FEDERATED_TOKEN_FILE`) | `new WorkloadIdentityCredentialBuilder().build()` |
-| Azure Container Apps, system-assigned identity | `new ManagedIdentityCredentialBuilder().build()` |
-| Azure Container Apps, user-assigned identity | `new ManagedIdentityCredentialBuilder().clientId(<setting>).build()` |
+| Host | What the app registration trusts | Client assertion |
+| --- | --- | --- |
+| AKS / CAKS with Workload Identity | The service account, annotated with the app registration's client ID | The token in `AZURE_FEDERATED_TOKEN_FILE` |
+| Azure Container Apps | A [user-assigned managed identity](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-config-app-trust-managed-identity) | That identity's token for `api://AzureADTokenExchange/.default` |
 
-For sovereign clouds, the authority, Graph host, and scope come from settings, not the public-cloud constants.
+A system-assigned managed identity can't be a federated credential of an app registration: it is a **blocker**.
+For sovereign clouds, the authority, Graph host, scope, and token exchange audience come from settings,
+not the public-cloud constants.
 Use the pod's workload identity, never the cluster or kubelet identity.
 See
-[Azure Identity for Java](https://learn.microsoft.com/en-us/java/api/overview/azure/identity-readme?view=azure-java-stable)
+[OnBehalfOfCredential for Java](https://learn.microsoft.com/en-us/java/api/com.azure.identity.onbehalfofcredentialbuilder)
 and [AKS Workload ID](https://learn.microsoft.com/en-us/azure/aks/workload-identity-deploy-cluster).
 
 ## Snippets
@@ -103,9 +121,19 @@ if (!"https".equalsIgnoreCase(next.getScheme())
 Token and headers:
 
 ```java
+// AKS / CAKS. clientId and tenantId are the app registration's.
+// On Azure Container Apps they come from the app_client_id and tenant_id settings,
+// and the assertion is the managed identity's token instead.
+TokenCredential credential = new OnBehalfOfCredentialBuilder()
+        .tenantId(tenantId)
+        .clientId(clientId)
+        .authorityHost(authority)
+        .clientAssertion(() -> readString(federatedTokenFile)) // read each time: the file rotates
+        .userAssertion(incomingAccessToken) // the signed-in user's token for the API
+        .build();
+
 AccessToken token = credential.getTokenSync(
-        new TokenRequestContext().addScopes(graphScope));
-// cache until shortly before token.getExpiresAt()
+        new TokenRequestContext().addScopes(graphScope)); // https://graph.microsoft.com/.default
 
 headers.set("Authorization", "Bearer " + token.getToken());
 headers.set("ConsistencyLevel", "eventual");
@@ -116,8 +144,8 @@ headers.set("Accept", "application/json");
 
 - Log only HTTP status and the Graph `request-id`; tokens and response bodies (personal data) stay out of logs.
 - Validate every `nextLink` scheme, host, and path before following it.
-- Use the single explicit production credential from the table;
-  developer credential chains belong only to local tooling.
+- Use only the explicit production credential above; developer credential chains belong only to local tooling.
+- A credential and its Graph token belong to one user: never share or cache them across users.
 - Disable redirects on the Graph client.
 - Build filter values through the literal-escaping and encoding snippet only.
 - Bound retries to 429/503, honor `Retry-After`, and cap total delay;
