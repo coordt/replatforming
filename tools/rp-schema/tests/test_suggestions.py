@@ -540,7 +540,13 @@ class TestSuggestionValues:
                 "environments": ["DEV", "PROD"],
                 "reason": reason,
             }
-            for s in ("authority", "graph_host", "scope")  # client_id is not required
+            for s in (
+                "app_client_id",
+                "authority",
+                "graph_host",
+                "scope",
+                "tenant_id",
+            )  # aca; client_id is not required
         }
         assert inputs(root, "config")["config.repo1.scope"] == [
             "capability_disposition.directory_lookup",
