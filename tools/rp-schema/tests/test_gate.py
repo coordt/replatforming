@@ -11,7 +11,7 @@ from pytest import param
 
 from rp_schema import checks as checks_module
 from rp_schema import gate as gate_module
-from rp_schema.checks import CHECKS, check_bindings, run_checks
+from rp_schema.checks import CHECKS, Inputs, check_bindings, run_checks
 from rp_schema.cli import cli
 from rp_schema.gate import (
     cost_center_problems,
@@ -102,7 +102,7 @@ def passing_tla(tmp_path):
             }
         ),
     )
-    # unbound catalog checks would fail a layer whatever its values are
+    # catalog checks have their own tests (test_checks.py); these fixtures decide only what a layer reads
     catalog = root / "reference" / "decisions.yaml"
     doc = yaml.safe_load(catalog.read_text())
     for dtype in doc["decisions"].values():
@@ -160,7 +160,7 @@ class TestCheckBindings:
         assert any("runtime_profile_regions: no check with this id" in p for p in problems)
 
     def test_a_catalog_check_with_no_function_is_unimplemented_not_failed(self):
-        failures, unimplemented = run_checks({"checks": [{"id": "nope", "check": "p"}]}, {}, {})
+        failures, unimplemented = run_checks({"checks": [{"id": "nope", "check": "p"}]}, {})
 
         assert (failures, unimplemented) == ([], ["nope"])
 
@@ -174,14 +174,14 @@ class TestCheckBindings:
         ],
     )
     def test_malformed_checks_entry_is_a_failure(self, dtype, failure):
-        assert run_checks(dtype, {}, {})[0] == [failure]
+        assert run_checks(dtype, {})[0] == [failure]
 
 
 class TestCatalogChecks:
     def test_a_check_that_raises_is_a_failure(self, monkeypatch):
-        monkeypatch.setitem(CHECKS, "boom", lambda items, target: 1 / 0)
+        monkeypatch.setitem(CHECKS, "boom", lambda items, given: 1 / 0)
 
-        assert run_checks({"checks": [{"id": "boom"}]}, {}, {}) == (["boom: raised ZeroDivisionError"], [])
+        assert run_checks({"checks": [{"id": "boom"}]}, {}) == (["boom: raised ZeroDivisionError"], [])
 
     @pytest.mark.parametrize("malformed", MALFORMED)
     @pytest.mark.parametrize(
@@ -193,10 +193,13 @@ class TestCatalogChecks:
             param({"regions": ["eastus"]}, id="regions-list"),
         ],
     )
-    def test_runtime_profile_checks_tolerate_malformed_items(self, malformed, target):
+    def test_runtime_profile_checks_fail_malformed_items(self, malformed, target):
         dtype = CATALOG.decision_types["runtime_profile"]
 
-        assert run_checks(dtype, {"runtime_profile.DEV.r": malformed}, target)[0] == []
+        failures = run_checks(dtype, {"runtime_profile.DEV.r": malformed}, Inputs(target))[0]
+
+        assert failures
+        assert not any("raised" in f for f in failures)
 
     def test_runtime_profile_checks_find_violations(self):
         dtype = CATALOG.decision_types["runtime_profile"]
@@ -205,7 +208,7 @@ class TestCatalogChecks:
             "runtime_profile.UAT.r": {"autoscaling": {"min": 2, "max": 2}},
         }
 
-        failures, _ = run_checks(dtype, items, {"regions": ["eastus"]})
+        failures, _ = run_checks(dtype, items, Inputs({"regions": ["eastus"]}))
 
         assert failures == [
             "runtime_profile_autoscaling_order: runtime_profile.DEV.r: autoscaling.min 3 is greater than max 2",
@@ -363,7 +366,7 @@ class TestGate:
         assert "Traceback" not in result.output
 
     def test_a_fresh_tla_fails_every_stage_without_crashing(self, tmp_path):
-        """Nothing decided: the target state is pending, decisions are open, unbound checks show unimplemented."""
+        """Nothing decided: the target state is pending, decisions are open, no check is unimplemented."""
         root = fresh_tla(tmp_path)
 
         result = gate(root, "tst")
@@ -374,7 +377,7 @@ class TestGate:
         assert "tst: layers: FAIL" in result.output  # environments are still pending
         assert "tst: discovery complete: FAIL" in result.output
         assert "check runtime_profile_regions" not in result.output  # implemented
-        assert "check deployment_ports is unimplemented" in result.output
+        assert "unimplemented" not in result.output
 
     def test_gate_names_each_tla_and_exits_non_zero_when_one_fails(self, tmp_path):
         root = tla_repo(tmp_path)
