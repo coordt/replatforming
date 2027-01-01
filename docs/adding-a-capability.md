@@ -35,7 +35,7 @@ and its capability investigation.
    Each named transformation needs a task there with `trigger: capability_outcome`,
    and a readiness check that names the task and has its scope (ADR 0023).
    A transformation skill that doesn't exist
-   yet is also listed under [Transformation skills](flow-planning.md#transformation-skills).
+   yet is also listed under [What is not built yet](flow-planning.md#what-is-not-built-yet).
 6. **Run `rp-schema check`:** `uv run --project tools/rp-schema rp-schema check`.
    It fails on a malformed entry, a suggestion mechanism that is not in `mechanisms`,
    or a `contracts` key that names an unknown capability or mechanism.

@@ -29,7 +29,8 @@ Because it is a Git repository, people can work on it together as their understa
 | `data/<tla>/*.yaml` | Structured data extracted from evidence. |
 | `docs/` | Documentation for agents and humans about how things work. |
 | `reference` | Material used by skills and agents: the capability catalog `capabilities.yaml` with its configuration contracts, the other Rules that determine the target state, and the decision catalog. A human or an automated process can update it. |
-| `skills/investigation` | Agent skills for the investigations. Transformation skills are [not built yet](flow-planning.md#what-is-not-built-yet). |
+| `skills/investigation` | Agent skills for the investigations. |
+| `skills/transformations` | Agent skills for the transformations. [What is not built yet](flow-planning.md#what-is-not-built-yet) lists those still to write. |
 | `skills/discovery` | Agent skills for the judgment steps of discovery, such as the [target-state judgment](../skills/discovery/target-state.md). |
 | `skills/` | Agent skills that other skills use, such as [`cgc-cli`](../skills/cgc-cli/SKILL.md). |
 | `tools/` | Custom tools that complete some tasks deterministically. |

@@ -96,7 +96,7 @@ Then edit:
    when it starts, "Done when".
    Write only what the person told you; mark what they did not know as not written yet.
 5. For a transformation, `executor: {skill: transformations/<id>.md}`,
-   and that path in the [Transformation skills](../../../docs/flow-planning.md#transformation-skills) list.
+   and that path in the [What is not built yet](../../../docs/flow-planning.md#what-is-not-built-yet) list.
    The skill itself is separate work: offer to open an issue for it (step 4 asks).
 6. With a `capability_outcome` trigger, the id in the outcome's `transformations` in `reference/capabilities.yaml`.
 7. Other docs that list its neighbours: `git grep -n <neighbouring id> -- docs ':!docs/adr'`.

@@ -523,33 +523,10 @@ the others keep the shared one.
 
 ## What is not built yet
 
-The task catalog `reference/tasks.yaml`, its `rp-schema check` rules, the `task` of every readiness check,
-the decision catalog's `requires` field, the task catalog's `reads` field, the [`plan.yaml` model](data-plan.md),
-and the planner exist.
-`rp-schema plan [<tla>...]` merges into `data/<tla>/plan.yaml`, with `withdrawn` nodes, fingerprints and follow-ups,
-and CI runs `rp-schema plan --check`.
-`rp-schema tickets <tla> [--all]` prints ticket specs, and `rp-schema ticket set <tla> <node> <url>` records a ticket.
-This is the only list of what the docs describe that does not exist yet:
-
-- the extraction agent ([#182](https://github.com/coordt/replatforming/issues/182))
-  and the target-state agent ([#183](https://github.com/coordt/replatforming/issues/183)),
-  including writing `meta.fingerprints` with the planner's `fingerprint`;
-- the phase gate ([#184](https://github.com/coordt/replatforming/issues/184)).
-  Until then, the planner counts a Decision as `made` from its items and catalog `schema`, without the catalog `checks`;
-  `rp-schema plan` fails on a decided answer that violates its schema;
-- the orchestrator's ticket sync in Ariad ([#123](https://github.com/coordt/replatforming/issues/123));
-- the agent that watches task tickets
-  and copies their values to `evidence/tasks/` ([#189](https://github.com/coordt/replatforming/issues/189));
-- the instructions for human tasks: every file in `docs/tasks/` is a stub,
-  except those for the [data store move](#the-data-store-move) and
-  for verification ([#191](https://github.com/coordt/replatforming/issues/191));
-- the worked-example diagram in the [flow overview](flow-overview.md)
-  ([#192](https://github.com/coordt/replatforming/issues/192));
-- the transformation skills listed below,
-  which the task catalog names ([#188](https://github.com/coordt/replatforming/issues/188)).
-
-### Transformation skills
-
+GitHub issues are the record of unbuilt work.
+This list is also kept here because `rp-schema check` reads it:
+the transformation skills that the task catalog names and no file provides
+yet ([#188](https://github.com/coordt/replatforming/issues/188)).
 Delete a line when its file lands; `rp-schema check` fails until you do.
 
 - `transformations/app_config_migration.md`
@@ -567,5 +544,3 @@ Delete a line when its file lands; `rp-schema check` fails until you do.
 - `transformations/probes_update.md`
 - `transformations/repository_layout.md`
 - `transformations/secret_management.md`
-
-See [Deferred items](data-deferred.md).
