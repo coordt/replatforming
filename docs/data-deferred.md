@@ -13,7 +13,6 @@ These were considered and intentionally left for a later revision:
     - `runtime_behavior`
     - `data_coupling`
     - `vulnerability_scan`
-- Building planning (ADR 0023): Ariad's ticket sync ([#123](https://github.com/coordt/replatforming/issues/123)).
 - Completing `identity_crosswalk` and `external_user_identity`
   ([#196](https://github.com/coordt/replatforming/issues/196)). [decisions.yaml](../reference/decisions.yaml) defines
   only minimal fields (`from`, `method` and, for `graph_attribute_match`, `graph_property` for the crosswalk;
