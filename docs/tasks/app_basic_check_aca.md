@@ -23,6 +23,8 @@ Skip a step for something the repository doesn't have, such as a database, and s
    Do one action that reads from a database, and confirm it returns a result.
 
 Record each defect separately, linked from this ticket.
+The BSC team fixes it, as set out in
+[A defect found in validation](../flow-transformation.md#a-defect-found-in-validation).
 Check again once it is fixed.
 
 ## Done when

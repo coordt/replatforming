@@ -304,16 +304,22 @@ In Oracle that covers an empty status too, because Oracle stores an empty string
 PostgreSQL keeps the two apart, and the converted query only looks for null.
 So the 1,131 notifications that were moved with no status are all there.
 The missing ones were saved with an empty status after the move.
+The engine change's rule is that
+[converted queries treat an empty string as null](../flow-planning.md#the-data-store-move), and the run didn't apply it
+to this query.
+The new test covered null, but not an empty status.
+The rule asks for a test of both, which would have caught it.
 
-Nothing earlier could have caught it:
+Nothing else earlier could have:
 
 - The assessment looked at the data already stored, not at what the application would write next.
-- The new test covered null, but not an empty status.
 - Reconciliation compares the data as it was on the day of the move.
 
 The code is finished work and every transformation is `complete`, so the plan doesn't change.
 Ticket 144 stays open, with the defect recorded separately and linked to it.
-The fix is an ordinary pull request that takes the same path as everything else:
+The BSC team fixes the [defect](../flow-transformation.md#a-defect-found-in-validation) with an ordinary pull request on
+the mirror of `zzt-api`, linked to ticket 144.
+It takes the same path as everything else:
 
 | Day | Step | Who |
 | --- | --- | --- |

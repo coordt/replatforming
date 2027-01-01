@@ -131,3 +131,23 @@ and then the app team's verification, except in the first of several environment
 Both require only that repository's own work there, and follow the same task in the previous environment.
 An environment's deployments and data move start only when every repository has passed both, where they apply,
 in the previous environment, as set out in [Planning and orchestration](flow-planning.md#ordering-the-work).
+
+### A defect found in validation
+
+The basic check or the app team's verification can fail after every transformation is `complete`,
+so no node in the plan covers the fix.
+The BSC team fixes the defect through a normal pull request on the mirror repository, linked to the validation ticket.
+
+The fix takes the same path as everything else.
+For a defect found in UAT:
+
+1. Merge the fix.
+2. Deploy it to DEV, and repeat the basic check there.
+3. Deploy it to UAT, where the app team retests.
+
+The plan doesn't change.
+The finished DEV tasks stay `complete`, the open validation node holds the next environment back,
+and the steps are recorded on its ticket.
+
+A defect that shows the target state is wrong isn't fixed this way.
+It goes back through [evidence and decisions](#transformations-never-extend-the-target-state), as a blocker does.
