@@ -104,8 +104,8 @@ ZZT runs in three environments: `system`, `uat` and `prod`.
   Another 38 have no known status, mostly internal libraries and the UI's unpinned packages.
 - **Nothing is ready for a container.** No repository has a Dockerfile.
   The four Spring services do log to the console already, and none keeps files that have to survive a restart.
-- **The API checks permission on three URL prefixes only.**
-  They are `/api/access-roles`, `/api/export-jobs` and `/api/home`.
+- **The API checks permission on four URL prefixes only.**
+  They are `/api/access-roles`, `/api/export-jobs`, `/api/ledgers/export` and `/api/home`.
   Reading the code suggests that every other route accepts a request with no token at all.
   Nobody ran the application to confirm it, so the report asks for a test.
 - **The UI's roles protect nothing.**
@@ -184,7 +184,7 @@ That leaves nine for ZZT, because nothing uses `messaging` or `schema_migration`
 
 For configuration, the file records where each value comes from and which code reads it.
 It never records the value.
-The API has 69 configuration records, and 23 of them are treated as secrets.
+The API has 70 configuration records, and 23 of them are treated as secrets.
 
 Some values are still `unknown`, and that is allowed.
 Nobody has measured CPU use or peak load, and the repositories give host names but not IP addresses.

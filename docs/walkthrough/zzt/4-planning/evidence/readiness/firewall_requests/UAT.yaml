@@ -3,8 +3,8 @@ source: Firewall request records and network configuration
 observed_at: 2027-01-28
 basis: Synthetic. No firewall request for ZZT's flows is approved in this environment.
 fingerprints:
-  application.UAT.apm9999999-zzt-api: 50f5448e
+  application.UAT.apm9999999-zzt-api: 3087890d
   application.UAT.apm9999999-zzt-facade-api: 857544de
-  application.UAT.apm9999999-zzt-ui: '33884678'
+  application.UAT.apm9999999-zzt-ui: 46ce49fb
   infrastructure.UAT: a20fd467
   provisioned.UAT: 1c175027
