@@ -119,12 +119,13 @@ The gateway is the hardest part to read from source, because its routes don't ma
 
 | The UI calls | The gateway routes | What the source shows |
 | --- | --- | --- |
-| `/zzt-api/...` | `/api/...` | No configured route matches. Zuul may add one by itself for each registered service. |
+| `/zzt-api/...` | `/api/...` | No configured route matches. Zuul may add one by itself for each registered service except the facade. |
 | `/zzt-gateway/...` | None | No repository serves it, and the UI gets its session from it. |
 
 The UI doesn't call the facade.
 The API does, for the ledger export and a health check, at the facade's own address and not through the gateway.
-So no caller in ZZT uses the gateway's `/facade/...` route.
+The gateway has no route to the facade, and tells Zuul not to add one from the registry.
+The facade still accepts any authenticated request at its own address.
 
 The gateway also looks for a service called `zzt-api`, and the API registers under another name.
 So the source can't say whether the gateway carries any traffic.

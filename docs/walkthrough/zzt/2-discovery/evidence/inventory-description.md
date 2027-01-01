@@ -117,7 +117,7 @@ These apply to all six repositories:
 - **Shutdown:** no handling is evident; it would depend on the nginx setup.
 - **Local filesystem:** no server-side writes are visible. User preferences are kept in the browser's `localStorage`.
 - **Environment set at build time:** `ACME_APP_MODE` is set when the UI is built and defaults to `production`. The CI build doesn't set another value, whichever environment it deploys to.
-- **Backend paths:** the UI calls `/zzt-api/...`, `/zzt-facade-api/...` and `/zzt-gateway/...` on its own origin and expects a gateway to route them. The nginx file has no proxy rules, and the routes in `apm9999999-zzt-zuul-server` are `/api/**`, `/facade/**` and `/ui/**`. What routes the UI's paths today is unknown.
+- **Backend paths:** the UI calls `/zzt-api/...` and `/zzt-gateway/...` on its own origin and expects a gateway to route them. The nginx file has no proxy rules, and the routes in `apm9999999-zzt-zuul-server` are `/api/**` and `/ui/**`. What routes the UI's paths today is unknown.
 - **Unpinned dependencies:** no lock file is in the repository.
 
 ## apm9999999-zzt-zuul-server
@@ -132,7 +132,7 @@ These apply to all six repositories:
 
 **Has probes?:** Partly. Actuator's `health` and `info` endpoints are exposed. By default `WebSecurityConfig` permits only `/actuator/info` without authentication; how the library's access decision manager treats `/actuator/health` is unknown. There are no separate liveness and readiness endpoints, and the manifest sets no HTTP health check.
 
-**Summary:** Gateway that routes `/api/**` to `zzt-api` and `/facade/**` to `zzt-facade-api` through Eureka, and `/ui/**` to the UI's URL. It also applies OAuth2 resource-server security, CSRF cookies and a content security policy. The repository holds three classes and configuration; it has no custom Zuul filters, but `acme-edge-starter` may add some.
+**Summary:** Gateway that routes `/api/**` to `zzt-api` through Eureka, and `/ui/**` to the UI's URL. It also applies OAuth2 resource-server security, CSRF cookies and a content security policy. The repository holds three classes and configuration; it has no custom Zuul filters, but `acme-edge-starter` may add some.
 
 - **PCF dependencies:** `vcap.*` placeholders, bound services, and a Cloud Foundry Gradle plugin that is applied only with `-PcfDeploy`. It depends on Eureka to find the two APIs.
 - **Logging:** stdout, by Spring Boot's default. `bootstrap-cloud.yml` sets a console pattern. No log file setting or logging configuration file was found.

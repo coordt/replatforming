@@ -4,19 +4,19 @@ meta:
     evidence/capability-application-logging.md: 6c99308e2c2c4c0c5785bdd061e353f07ad320ebac8dd01b59eee6870b92d2e8
     evidence/capability-configuration-loading.md: 70d44db570fa9a6683fffb3aeec254d72a435a3ad07b09b210118042bb652ad9
     evidence/capability-data-access.md: 6f557d77399e62c78d475ae8c7887dd723720540cdd7351314a28e3db9c7e794
-    evidence/capability-directory-lookup.md: b3f45dd5ca1620f803cfa6e534e3dcabcd31a35491b2e73f897e908bb7443fc9
-    evidence/capability-edge-routing.md: 2bb0c31087226882637d5d23c70b8e86cb66dd643522cc5b62072176b95a05e7
-    evidence/capability-health-reporting.md: 6436a51ce8601be43e7485cde039d0f97a357fa055b95087bcdc28422107b641
+    evidence/capability-directory-lookup.md: 922e3a320c2ebf73ff30306130eae2548f74700b8f22e292980b927aeee71089
+    evidence/capability-edge-routing.md: 601092478d3f750b2a3304e490c8a42f8c04a799eb7686a3a0d9b54e7743d6c9
+    evidence/capability-health-reporting.md: 0b611dffbeedc426553ccaba086d4f03a45a0628f1a7a28a7cf31df367ab4501
     evidence/capability-messaging.md: 237ece32fcb0dc592fc66f9c529a83254dde3a493464accc875e01e517dbce54
-    evidence/capability-resilience.md: 530bb5b3c3de321bb96494053218ec10309d6fda2c01c8292807b5d1990019fe
+    evidence/capability-resilience.md: ffcc29ee7a52f4ac49190fc576a62c475d03bb14051149cace701f8bba09b5ce
     evidence/capability-schema-migration.md: b836ab654af409c613e3a2f46f6bfb163bf6fbcc8d31ca9f8bb88b77e507d37f
-    evidence/capability-security.md: c5553e2a575e92b5ee916e0d8fab80fdfa9de448483c8bc764e392dff037cd89
-    evidence/capability-service-discovery.md: 00052eb410f638c29cdeec897c9fe0db0a064ee09f572791efdab2e91f861080
+    evidence/capability-security.md: 7a7ca8c0161d101fee5458bfe9a837ae3d3921a22c47bf078444349ea3f51b9d
+    evidence/capability-service-discovery.md: 314ecbd993b650b202046be66446d0a9a7c73f946a8c523b62676db337ddbca0
     evidence/discovery-answers.md: a1b21681824ffbf4d5c40895bef60ba4a98111fd58c226b710ca3366357cfa47
-    evidence/inventory-configuration.md: 7ef473db5eb3b16f6675b60b09dc8bce41a8f3dc067b10cdc8251a16d5f493af
+    evidence/inventory-configuration.md: 4ecbbd719deece1955b4999cec716a790a121d4d2bf3613ec4ce0314bf2ac21e
     evidence/inventory-dependencies.md: 0c2c7fb0255b9f2cecbd5ca5860a504ad3cf7cb7b27c50754ca87c6067962f05
     evidence/inventory-deployment.md: 25d64ff6ac24e5ead070bceb70271b878be33bf8ce284e052228332231e07be2
-    evidence/inventory-description.md: 4834e3bb45fb37615c9d8d526d121781fda0a536054ed4b8c7124fe429c03282
+    evidence/inventory-description.md: e65db4ecd0e7fad5d299ca86e367436abf70113029c3d2e3105fc34d9b99bb30
     evidence/inventory-eol.md: a103d6945a5f2f698ba359616abc5d167bfcb509157c0027d373e405cdde9e8c
     evidence/inventory-java.md: 3bda9fc2bacfcb9eea5b7e6fa0e59afd553cab1d390bca3316ff1ca30b3b45b3
     evidence/inventory-repositories.md: 464e71e19d108e8fb388fa10b67966d30c9aea7a5471d6f6011b1264067cc49e
@@ -2986,11 +2986,10 @@ repositories:
       runtime: Java 8 (sourceCompatibility = '1.8'). Gradle wrapper 5.0; CI uses 6.9.
       framework: Spring Boot 2.1.4.RELEASE, Spring Cloud Greenwich.SR1, Netflix Zuul
         (@EnableZuulProxy) with the internal acme-edge-starter:1.0.7-RELEASE.
-      summary: Gateway that routes /api/** to zzt-api and /facade/** to zzt-facade-api
-        through Eureka, and /ui/** to the UI's URL. It also applies OAuth2 resource-server
-        security, CSRF cookies and a content security policy. The repository holds
-        three classes and configuration; it has no custom Zuul filters, but acme-edge-starter
-        may add some.
+      summary: Gateway that routes /api/** to zzt-api through Eureka, and /ui/** to
+        the UI's URL. It also applies OAuth2 resource-server security, CSRF cookies
+        and a content security policy. The repository holds three classes and configuration;
+        it has no custom Zuul filters, but acme-edge-starter may add some.
     dependencies:
       org.springframework.boot:org.springframework.boot.gradle.plugin: 2.1.4.RELEASE
       io.spring.dependency-management:io.spring.dependency-management.gradle.plugin: 1.0.2.RELEASE
@@ -3084,18 +3083,6 @@ repositories:
       - uat
       - prod
     - name: zuul.routes.api.path
-      kind: file
-      location: src/main/resources/bootstrap.yml
-      access: property_injection
-      is_secret: false
-      environments:
-      - system
-      - uat
-      - prod
-      profiles:
-      - local
-      - test
-    - name: zuul.routes.facade.path
       kind: file
       location: src/main/resources/bootstrap.yml
       access: property_injection
@@ -3350,17 +3337,6 @@ repositories:
       profiles:
       - system
     - name: zuul.routes.api.serviceId
-      kind: file
-      location: src/main/resources/bootstrap.yml
-      access: property_injection
-      is_secret: false
-      environments:
-      - system
-      - uat
-      - prod
-      profiles:
-      - test
-    - name: zuul.routes.facade.serviceId
       kind: file
       location: src/main/resources/bootstrap.yml
       access: property_injection
