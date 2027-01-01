@@ -4,4 +4,4 @@ observed_at: 2027-03-03
 basis: Synthetic. The ticket records a passed reconciliation.
 fingerprints:
   infrastructure.UAT: a20fd467
-  provisioned.UAT: 340ccef6
+  provisioned.UAT: 697f432d

@@ -3,6 +3,6 @@ source: ArgoCD
 observed_at: 2027-01-28
 basis: Synthetic. ArgoCD has no application for ZZT in this environment.
 fingerprints:
-  application.PROD.apm9999999-zzt-api: bcd4cc74
-  application.PROD.apm9999999-zzt-facade-api: 8d887052
-  application.PROD.apm9999999-zzt-ui: 9dad5c61
+  application.PROD.apm9999999-zzt-api: 338ceaa6
+  application.PROD.apm9999999-zzt-facade-api: 2430620e
+  application.PROD.apm9999999-zzt-ui: cbc5b07c

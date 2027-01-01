@@ -739,12 +739,18 @@ integrations:
       - reponame2
     destinations:
       DEV:
-        ip: 192.168.1.1
+        ip: unknown
+        host: sftp.finance.example.com
         ports:
           - 22
 ```
 
 Inbound and outbound connections that the migration must preserve or re-route.
+
+Repositories name hosts, not addresses.
+Record the host name of each destination in `host`, and `ip: unknown` when nobody has given the address.
+A destination needs a `host` or a known `ip`.
+Discovery doesn't ask the network team for addresses.
 
 Every inbound route is a record with `direction: inbound`.
 Its `counterparty` is the caller, which is the repository name when the caller is one of the TLA's own repositories,
@@ -752,6 +758,12 @@ and its first `repositories_affected` entry is the target.
 Only an inbound record whose `protocol` is `http`, `https` or `unknown` is a route; others, such as `sftp` or `mq`,
 get no gateway mechanism.
 Two records whose names give the same route key must have the same target, or the agent run fails.
+Set `own_route: true` on traffic between the TLA's own repositories, or from its users to them,
+such as browser to UI or UI to API.
+`edge_routing` decides these routes, so the `integrations` Decision raises no item for them.
+Don't set it on a call from another TLA, which is still asked about.
+Only a route (`inbound`, with `http`, `https` or `unknown`) can have it.
+
 The `capability_disposition.edge_routing` suggestion reads these records to choose a mechanism for each route:
 
 | Route | Mechanism |
@@ -770,6 +782,7 @@ The `capability_disposition.edge_routing` suggestion reads these records to choo
 - **protocol:** For example `https`, `jdbc`, `mq`, or `sftp`. May be `unknown`.
 - **repositories_affected:** Repository names that use this integration.
 - **destinations:** Per-environment map of `ip` and `ports`. See [`Destination`](data-decisions.md#destination).
+- **own_route:** True for traffic between the TLA's own repositories, or from its users to them. `edge_routing` decides it, so the `integrations` Decision raises no item for it. Optional.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
 

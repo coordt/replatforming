@@ -700,7 +700,10 @@ decisions:
           additionalProperties: false
           properties:
             ip: {type: string, minLength: 1}
+            host: {type: string, minLength: 1}
             ports: {type: array, minItems: 1, items: {type: integer}}
+          if: {properties: {ip: {const: unknown}}, required: [ip]}
+          then: {required: [host]}
         reason: {type: string, minLength: 1}
       allOf:
         - if: {properties: {disposition: {const: migrate}}, required: [disposition]}
@@ -715,13 +718,15 @@ decisions:
 
   integrations:
     duration_days: 0.5
-    question: Which integrations do we keep, reroute, or retire?
+    question: Which integrations do we keep, reroute, or retire, and what is each destination's IP address?
     trigger:
       for_each: current_state.integrations as name
       when:
         - decided: {item: "target_platform.{tla}", field: target_platform}
       item_id: integrations.{slug(name)}
-      description: One item per integration. name is lowercase kebab case.
+      description: >
+        One item per integration without own_route, which edge_routing decides.
+        name is lowercase kebab case.
     requires: [capability_service_discovery, capability_messaging, capability_edge_routing]
     schema:
       type: object
@@ -729,8 +734,15 @@ decisions:
       additionalProperties: false
       properties:
         disposition: {enum: [keep, reroute, retire]}
+        # name, direction, counterparty and protocol describe an item added by hand
+        name: {type: string, minLength: 1}
+        direction: {enum: [inbound, outbound]}
+        counterparty: {type: string, minLength: 1}
+        protocol: {type: string, minLength: 1}
         destinations:
-          description: Target environment to its target address.
+          description: >
+            Target environment to its target address. host is the name discovery found. A firewall request
+            needs the ip, which discovery can't find.
           type: object
           additionalProperties:
             type: object
@@ -738,7 +750,10 @@ decisions:
             additionalProperties: false
             properties:
               ip: {type: string, minLength: 1}
+              host: {type: string, minLength: 1}
               ports: {type: array, minItems: 1, items: {type: integer}}
+            if: {properties: {ip: {const: unknown}}, required: [ip]}
+            then: {required: [host]}
         reason: {type: string, minLength: 1}
       allOf:
         - if: {properties: {disposition: {not: {const: retire}}}, required: [disposition]}

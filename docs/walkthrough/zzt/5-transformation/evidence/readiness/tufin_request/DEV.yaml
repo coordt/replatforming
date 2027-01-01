@@ -3,8 +3,8 @@ source: Tufin request records
 observed_at: 2027-02-11
 basis: Synthetic. The request is approved.
 fingerprints:
-  application.DEV.apm9999999-zzt-api: 012ec63f
-  application.DEV.apm9999999-zzt-facade-api: b745be25
-  application.DEV.apm9999999-zzt-ui: 45a45e31
+  application.DEV.apm9999999-zzt-api: abf47874
+  application.DEV.apm9999999-zzt-facade-api: f72f3323
+  application.DEV.apm9999999-zzt-ui: ca519836
   infrastructure.DEV: 87bd043e
-  provisioned.DEV: b173ab95
+  provisioned.DEV: 6a9fa282

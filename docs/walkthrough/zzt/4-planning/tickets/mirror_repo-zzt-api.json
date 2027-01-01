@@ -613,10 +613,14 @@
         "integrations": [
           {
             "name": "Audit service",
+            "direction": "outbound",
+            "counterparty": "audit.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.19",
+                "host": "audit.acme.example",
                 "ports": [
                   443
                 ]
@@ -626,10 +630,14 @@
           },
           {
             "name": "Document service",
+            "direction": "outbound",
+            "counterparty": "document.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.17",
+                "host": "document.acme.example",
                 "ports": [
                   443
                 ]
@@ -639,10 +647,14 @@
           },
           {
             "name": "Job scheduler",
+            "direction": "outbound",
+            "counterparty": "Control-M",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.10",
+                "host": "scheduler.system.acme.example",
                 "ports": [
                   443
                 ]
@@ -652,10 +664,14 @@
           },
           {
             "name": "Ledger service",
+            "direction": "outbound",
+            "counterparty": "ledger.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.18",
+                "host": "ledger.acme.example",
                 "ports": [
                   443
                 ]
@@ -665,10 +681,14 @@
           },
           {
             "name": "Mail relay",
+            "direction": "outbound",
+            "counterparty": "AppMail",
+            "protocol": "smtp",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.11",
+                "host": "smtp.system.acme.example",
                 "ports": [
                   25
                 ]
@@ -678,10 +698,14 @@
           },
           {
             "name": "Notification service",
+            "direction": "outbound",
+            "counterparty": "notification.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.14",
+                "host": "notification.acme.example",
                 "ports": [
                   443
                 ]
@@ -691,6 +715,9 @@
           },
           {
             "name": "OFSAA database",
+            "direction": "outbound",
+            "counterparty": "OFSAA",
+            "protocol": "jdbc",
             "disposition": "keep",
             "destinations": {
               "DEV": {
@@ -704,10 +731,14 @@
           },
           {
             "name": "Profile service",
+            "direction": "outbound",
+            "counterparty": "profile.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.15",
+                "host": "profile.acme.example",
                 "ports": [
                   443
                 ]
@@ -717,10 +748,14 @@
           },
           {
             "name": "Reference service",
+            "direction": "outbound",
+            "counterparty": "reference.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.12",
+                "host": "reference.acme.example",
                 "ports": [
                   443
                 ]
@@ -730,10 +765,14 @@
           },
           {
             "name": "Report service",
+            "direction": "outbound",
+            "counterparty": "report.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.13",
+                "host": "report.acme.example",
                 "ports": [
                   443
                 ]
@@ -743,10 +782,14 @@
           },
           {
             "name": "Workflow service",
+            "direction": "outbound",
+            "counterparty": "workflow.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "DEV": {
                 "ip": "192.0.2.16",
+                "host": "workflow.acme.example",
                 "ports": [
                   443
                 ]
@@ -853,7 +896,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "1352775a"
+      "fingerprint": "8d36d7e6"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1488,10 +1531,14 @@
         "integrations": [
           {
             "name": "Audit service",
+            "direction": "outbound",
+            "counterparty": "audit.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.19",
+                "host": "audit.acme.example",
                 "ports": [
                   443
                 ]
@@ -1501,10 +1548,14 @@
           },
           {
             "name": "Document service",
+            "direction": "outbound",
+            "counterparty": "document.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.17",
+                "host": "document.acme.example",
                 "ports": [
                   443
                 ]
@@ -1514,10 +1565,14 @@
           },
           {
             "name": "Job scheduler",
+            "direction": "outbound",
+            "counterparty": "Control-M",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.10",
+                "host": "scheduler.prod.acme.example",
                 "ports": [
                   443
                 ]
@@ -1527,10 +1582,14 @@
           },
           {
             "name": "Ledger service",
+            "direction": "outbound",
+            "counterparty": "ledger.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.18",
+                "host": "ledger.acme.example",
                 "ports": [
                   443
                 ]
@@ -1540,10 +1599,14 @@
           },
           {
             "name": "Mail relay",
+            "direction": "outbound",
+            "counterparty": "AppMail",
+            "protocol": "smtp",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.11",
+                "host": "smtp.prod.acme.example",
                 "ports": [
                   25
                 ]
@@ -1553,10 +1616,14 @@
           },
           {
             "name": "Notification service",
+            "direction": "outbound",
+            "counterparty": "notification.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.14",
+                "host": "notification.acme.example",
                 "ports": [
                   443
                 ]
@@ -1566,6 +1633,9 @@
           },
           {
             "name": "OFSAA database",
+            "direction": "outbound",
+            "counterparty": "OFSAA",
+            "protocol": "jdbc",
             "disposition": "keep",
             "destinations": {
               "PROD": {
@@ -1579,10 +1649,14 @@
           },
           {
             "name": "Profile service",
+            "direction": "outbound",
+            "counterparty": "profile.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.15",
+                "host": "profile.acme.example",
                 "ports": [
                   443
                 ]
@@ -1592,10 +1666,14 @@
           },
           {
             "name": "Reference service",
+            "direction": "outbound",
+            "counterparty": "reference.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.12",
+                "host": "reference.acme.example",
                 "ports": [
                   443
                 ]
@@ -1605,10 +1683,14 @@
           },
           {
             "name": "Report service",
+            "direction": "outbound",
+            "counterparty": "report.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.13",
+                "host": "report.acme.example",
                 "ports": [
                   443
                 ]
@@ -1618,10 +1700,14 @@
           },
           {
             "name": "Workflow service",
+            "direction": "outbound",
+            "counterparty": "workflow.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "PROD": {
                 "ip": "203.0.113.16",
+                "host": "workflow.acme.example",
                 "ports": [
                   443
                 ]
@@ -1728,7 +1814,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "fe047b8b"
+      "fingerprint": "74ec40a6"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2363,10 +2449,14 @@
         "integrations": [
           {
             "name": "Audit service",
+            "direction": "outbound",
+            "counterparty": "audit.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.19",
+                "host": "audit.acme.example",
                 "ports": [
                   443
                 ]
@@ -2376,10 +2466,14 @@
           },
           {
             "name": "Document service",
+            "direction": "outbound",
+            "counterparty": "document.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.17",
+                "host": "document.acme.example",
                 "ports": [
                   443
                 ]
@@ -2389,10 +2483,14 @@
           },
           {
             "name": "Job scheduler",
+            "direction": "outbound",
+            "counterparty": "Control-M",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.10",
+                "host": "scheduler.uat.acme.example",
                 "ports": [
                   443
                 ]
@@ -2402,10 +2500,14 @@
           },
           {
             "name": "Ledger service",
+            "direction": "outbound",
+            "counterparty": "ledger.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.18",
+                "host": "ledger.acme.example",
                 "ports": [
                   443
                 ]
@@ -2415,10 +2517,14 @@
           },
           {
             "name": "Mail relay",
+            "direction": "outbound",
+            "counterparty": "AppMail",
+            "protocol": "smtp",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.11",
+                "host": "smtp.uat.acme.example",
                 "ports": [
                   25
                 ]
@@ -2428,10 +2534,14 @@
           },
           {
             "name": "Notification service",
+            "direction": "outbound",
+            "counterparty": "notification.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.14",
+                "host": "notification.acme.example",
                 "ports": [
                   443
                 ]
@@ -2441,6 +2551,9 @@
           },
           {
             "name": "OFSAA database",
+            "direction": "outbound",
+            "counterparty": "OFSAA",
+            "protocol": "jdbc",
             "disposition": "keep",
             "destinations": {
               "UAT": {
@@ -2454,10 +2567,14 @@
           },
           {
             "name": "Profile service",
+            "direction": "outbound",
+            "counterparty": "profile.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.15",
+                "host": "profile.acme.example",
                 "ports": [
                   443
                 ]
@@ -2467,10 +2584,14 @@
           },
           {
             "name": "Reference service",
+            "direction": "outbound",
+            "counterparty": "reference.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.12",
+                "host": "reference.acme.example",
                 "ports": [
                   443
                 ]
@@ -2480,10 +2601,14 @@
           },
           {
             "name": "Report service",
+            "direction": "outbound",
+            "counterparty": "report.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.13",
+                "host": "report.acme.example",
                 "ports": [
                   443
                 ]
@@ -2493,10 +2618,14 @@
           },
           {
             "name": "Workflow service",
+            "direction": "outbound",
+            "counterparty": "workflow.acme.example",
+            "protocol": "https",
             "disposition": "keep",
             "destinations": {
               "UAT": {
                 "ip": "198.51.100.16",
+                "host": "workflow.acme.example",
                 "ports": [
                   443
                 ]
@@ -2603,7 +2732,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "7882ecbf"
+      "fingerprint": "85507138"
     }
   ],
   "executor": {

@@ -3,6 +3,6 @@ source: The mirror repository and its CI
 observed_at: 2027-02-01
 basis: Synthetic. The change is on the mirror's default branch and CI is green.
 fingerprints:
-  application.DEV.apm9999999-zzt-ui: 45a45e31
-  application.PROD.apm9999999-zzt-ui: 654cfdc1
-  application.UAT.apm9999999-zzt-ui: 56fa3204
+  application.DEV.apm9999999-zzt-ui: ca519836
+  application.PROD.apm9999999-zzt-ui: 1ccc1d3b
+  application.UAT.apm9999999-zzt-ui: bbb69f10

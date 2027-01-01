@@ -14,18 +14,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.19",
+          "host": "audit.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.19",
+          "host": "audit.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.19",
+          "host": "audit.acme.example",
           "ports": [
             443
           ]
@@ -43,18 +46,21 @@
       "destinations": {
         "DEV": {
           "ip": "unknown",
+          "host": "authz.system.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "unknown",
+          "host": "authz.uat.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "unknown",
+          "host": "authz.prod.acme.example",
           "ports": [
             443
           ]
@@ -72,18 +78,21 @@
       "destinations": {
         "DEV": {
           "ip": "unknown",
+          "host": "authorization.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "unknown",
+          "host": "authorization.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "unknown",
+          "host": "authorization.acme.example",
           "ports": [
             443
           ]
@@ -101,18 +110,21 @@
       "destinations": {
         "DEV": {
           "ip": "unknown",
+          "host": "directory.system.acme.example",
           "ports": [
             636
           ]
         },
         "UAT": {
           "ip": "unknown",
+          "host": "directory.uat.acme.example",
           "ports": [
             636
           ]
         },
         "PROD": {
           "ip": "unknown",
+          "host": "directory.prod.acme.example",
           "ports": [
             636
           ]
@@ -130,18 +142,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.17",
+          "host": "document.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.17",
+          "host": "document.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.17",
+          "host": "document.acme.example",
           "ports": [
             443
           ]
@@ -159,18 +174,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.10",
+          "host": "scheduler.system.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.10",
+          "host": "scheduler.uat.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.10",
+          "host": "scheduler.prod.acme.example",
           "ports": [
             443
           ]
@@ -188,18 +206,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.18",
+          "host": "ledger.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.18",
+          "host": "ledger.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.18",
+          "host": "ledger.acme.example",
           "ports": [
             443
           ]
@@ -217,18 +238,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.11",
+          "host": "smtp.system.acme.example",
           "ports": [
             25
           ]
         },
         "UAT": {
           "ip": "198.51.100.11",
+          "host": "smtp.uat.acme.example",
           "ports": [
             25
           ]
         },
         "PROD": {
           "ip": "203.0.113.11",
+          "host": "smtp.prod.acme.example",
           "ports": [
             25
           ]
@@ -246,18 +270,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.14",
+          "host": "notification.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.14",
+          "host": "notification.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.14",
+          "host": "notification.acme.example",
           "ports": [
             443
           ]
@@ -275,18 +302,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.15",
+          "host": "profile.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.15",
+          "host": "profile.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.15",
+          "host": "profile.acme.example",
           "ports": [
             443
           ]
@@ -304,18 +334,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.12",
+          "host": "reference.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.12",
+          "host": "reference.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.12",
+          "host": "reference.acme.example",
           "ports": [
             443
           ]
@@ -333,18 +366,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.13",
+          "host": "report.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.13",
+          "host": "report.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.13",
+          "host": "report.acme.example",
           "ports": [
             443
           ]
@@ -362,18 +398,21 @@
       "destinations": {
         "DEV": {
           "ip": "unknown",
+          "host": "sso-system.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "unknown",
+          "host": "sso-uat.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "unknown",
+          "host": "sso-prod.acme.example",
           "ports": [
             443
           ]
@@ -391,18 +430,21 @@
       "destinations": {
         "DEV": {
           "ip": "unknown",
+          "host": "auth.system.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "unknown",
+          "host": "auth.uat.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "unknown",
+          "host": "auth.prod.acme.example",
           "ports": [
             443
           ]
@@ -420,18 +462,21 @@
       "destinations": {
         "DEV": {
           "ip": "192.0.2.16",
+          "host": "workflow.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.16",
+          "host": "workflow.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.16",
+          "host": "workflow.acme.example",
           "ports": [
             443
           ]
@@ -442,23 +487,26 @@
   "answers": {
     "integrations.audit-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "f79b1867",
+      "fingerprint": "efbf1719",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.19",
+          "host": "audit.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.19",
+          "host": "audit.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.19",
+          "host": "audit.acme.example",
           "ports": [
             443
           ]
@@ -467,41 +515,44 @@
     },
     "integrations.authorization-policy-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "9faac139",
+      "fingerprint": "bf2ce645",
       "reason": "Entra app roles replace it.",
       "disposition": "retire"
     },
     "integrations.authorization-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "9faac139",
+      "fingerprint": "f6b14f98",
       "reason": "Entra app roles replace it.",
       "disposition": "retire"
     },
     "integrations.directory": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "9a3fa539",
+      "fingerprint": "2a4d9ac4",
       "reason": "Microsoft Graph replaces the LDAP lookups.",
       "disposition": "retire"
     },
     "integrations.document-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "adeec065",
+      "fingerprint": "205a2585",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.17",
+          "host": "document.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.17",
+          "host": "document.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.17",
+          "host": "document.acme.example",
           "ports": [
             443
           ]
@@ -510,23 +561,26 @@
     },
     "integrations.job-scheduler": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "62f903a6",
+      "fingerprint": "29612c25",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.10",
+          "host": "scheduler.system.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.10",
+          "host": "scheduler.uat.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.10",
+          "host": "scheduler.prod.acme.example",
           "ports": [
             443
           ]
@@ -535,23 +589,26 @@
     },
     "integrations.ledger-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "1d0ea972",
+      "fingerprint": "2e4c6a90",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.18",
+          "host": "ledger.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.18",
+          "host": "ledger.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.18",
+          "host": "ledger.acme.example",
           "ports": [
             443
           ]
@@ -560,23 +617,26 @@
     },
     "integrations.mail-relay": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "02db493e",
+      "fingerprint": "8e429a8e",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.11",
+          "host": "smtp.system.acme.example",
           "ports": [
             25
           ]
         },
         "UAT": {
           "ip": "198.51.100.11",
+          "host": "smtp.uat.acme.example",
           "ports": [
             25
           ]
         },
         "PROD": {
           "ip": "203.0.113.11",
+          "host": "smtp.prod.acme.example",
           "ports": [
             25
           ]
@@ -585,23 +645,26 @@
     },
     "integrations.notification-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "01bcabe2",
+      "fingerprint": "8fefc98a",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.14",
+          "host": "notification.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.14",
+          "host": "notification.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.14",
+          "host": "notification.acme.example",
           "ports": [
             443
           ]
@@ -610,23 +673,26 @@
     },
     "integrations.profile-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "7f2c5ad0",
+      "fingerprint": "080658c7",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.15",
+          "host": "profile.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.15",
+          "host": "profile.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.15",
+          "host": "profile.acme.example",
           "ports": [
             443
           ]
@@ -635,23 +701,26 @@
     },
     "integrations.reference-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "4fa0ae16",
+      "fingerprint": "70fb636c",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.12",
+          "host": "reference.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.12",
+          "host": "reference.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.12",
+          "host": "reference.acme.example",
           "ports": [
             443
           ]
@@ -660,23 +729,26 @@
     },
     "integrations.report-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "4fce3173",
+      "fingerprint": "ab08db67",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.13",
+          "host": "report.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.13",
+          "host": "report.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.13",
+          "host": "report.acme.example",
           "ports": [
             443
           ]
@@ -685,35 +757,38 @@
     },
     "integrations.single-sign-on": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "9faac139",
+      "fingerprint": "2ac64ea6",
       "reason": "Entra ID signs people in.",
       "disposition": "retire"
     },
     "integrations.token-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "9faac139",
+      "fingerprint": "754ec691",
       "reason": "Entra ID issues the tokens.",
       "disposition": "retire"
     },
     "integrations.workflow-service": {
       "decided_by": "Morgan Chen",
-      "fingerprint": "4a7b9bd2",
+      "fingerprint": "44e25d46",
       "disposition": "keep",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.16",
+          "host": "workflow.acme.example",
           "ports": [
             443
           ]
         },
         "UAT": {
           "ip": "198.51.100.16",
+          "host": "workflow.acme.example",
           "ports": [
             443
           ]
         },
         "PROD": {
           "ip": "203.0.113.16",
+          "host": "workflow.acme.example",
           "ports": [
             443
           ]
@@ -723,7 +798,11 @@
     "integrations.ofsaa-database": {
       "decided_by": "Morgan Chen",
       "added_by_hand": true,
+      "name": "OFSAA database",
       "disposition": "keep",
+      "direction": "outbound",
+      "counterparty": "OFSAA",
+      "protocol": "jdbc",
       "destinations": {
         "DEV": {
           "ip": "192.0.2.50",

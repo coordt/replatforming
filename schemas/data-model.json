@@ -1754,6 +1754,15 @@
           "description": "Per-environment map of `ip` and `ports`.",
           "title": "Destinations",
           "type": "object"
+        },
+        "own_route": {
+          "default": null,
+          "description": "True for traffic between the TLA's own repositories, or from its users to them. `edge_routing` decides it, so the `integrations` Decision raises no item for it.",
+          "examples": [
+            true
+          ],
+          "title": "Own Route",
+          "type": "boolean"
         }
       },
       "required": [
@@ -2568,6 +2577,28 @@
           "title": "Migration Approach",
           "type": "string"
         },
+        "direction": {
+          "default": null,
+          "description": "Direction of an integration added by hand.",
+          "enum": [
+            "inbound",
+            "outbound"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "counterparty": {
+          "default": null,
+          "description": "The other side of an integration added by hand.",
+          "title": "Counterparty",
+          "type": "string"
+        },
+        "protocol": {
+          "default": null,
+          "description": "Protocol of an integration added by hand.",
+          "title": "Protocol",
+          "type": "string"
+        },
         "destinations": {
           "additionalProperties": {
             "$ref": "#/$defs/Destination"
@@ -3078,11 +3109,29 @@
       "description": "An endpoint address and ports.",
       "properties": {
         "ip": {
-          "description": "Endpoint IP address.",
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "description": "Endpoint IP address. `unknown` when only the host name is known.",
           "examples": [
             "10.20.1.5"
           ],
-          "title": "Ip",
+          "title": "Ip"
+        },
+        "host": {
+          "default": null,
+          "description": "Host name, as repositories give it. Required when `ip` is `unknown`.",
+          "examples": [
+            "mail.example.com"
+          ],
+          "minLength": 1,
+          "title": "Host",
           "type": "string"
         },
         "ports": {
@@ -3910,6 +3959,47 @@
           "type": "string",
           "x-origin": {
             "direct": "current_state.integrations[*].name"
+          }
+        },
+        "direction": {
+          "default": null,
+          "description": "Direction of the connection.",
+          "enum": [
+            "inbound",
+            "outbound"
+          ],
+          "title": "Direction",
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.integrations[*].direction",
+            "note": "For an item added by hand, its answer's `direction`."
+          }
+        },
+        "counterparty": {
+          "default": null,
+          "description": "The system, team, or service on the other side.",
+          "title": "Counterparty",
+          "type": "string",
+          "x-origin": {
+            "direct": "current_state.integrations[*].counterparty",
+            "note": "For an item added by hand, its answer's `counterparty`."
+          }
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/Unknown"
+            }
+          ],
+          "default": null,
+          "description": "For example `https`, `jdbc`, `mq`, or `sftp`.",
+          "title": "Protocol",
+          "x-origin": {
+            "direct": "current_state.integrations[*].protocol",
+            "note": "For an item added by hand, its answer's `protocol`."
           }
         },
         "disposition": {

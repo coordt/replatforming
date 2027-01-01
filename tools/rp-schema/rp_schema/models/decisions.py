@@ -5,11 +5,11 @@ carry the union of every catalog item property, all optional; the catalog schema
 by the phase gate) enforce which are required for which decision type.
 """
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from .base import Meta, Model, Opt
+from .base import Maybe, Meta, Model, Opt
 
 
 class RaisedBy(Model):
@@ -24,8 +24,21 @@ class RaisedBy(Model):
 class Destination(Model):
     """An endpoint address and ports."""
 
-    ip: str = Field(description="Endpoint IP address.", examples=["10.20.1.5"])
+    ip: Maybe[Annotated[str, Field(min_length=1)]] = Field(
+        description="Endpoint IP address. `unknown` when only the host name is known.", examples=["10.20.1.5"]
+    )
+    host: Opt[Annotated[str, Field(min_length=1)]] = Field(
+        default=None,
+        description="Host name, as repositories give it. Required when `ip` is `unknown`.",
+        examples=["mail.example.com"],
+    )
     ports: list[int] = Field(description="Ports used at the endpoint.", examples=[[22]])
+
+    @model_validator(mode="after")
+    def _addressable(self) -> Destination:
+        if self.ip == "unknown" and self.host is None:
+            raise ValueError("a destination needs a host or a known ip")
+        return self
 
 
 class Autoscaling(Model):
@@ -225,6 +238,11 @@ class DecisionItem(Model):
     migration_approach: Opt[str] = Field(
         default=None, description="How the data moves.", examples=["Dump and restore during the cutover window."]
     )
+    direction: Opt[Literal["inbound", "outbound"]] = Field(
+        default=None, description="Direction of an integration added by hand."
+    )
+    counterparty: Opt[str] = Field(default=None, description="The other side of an integration added by hand.")
+    protocol: Opt[str] = Field(default=None, description="Protocol of an integration added by hand.")
     destinations: Opt[dict[str, Destination]] = Field(
         default=None, description="Map of environment name to the endpoint `ip` and `ports`."
     )

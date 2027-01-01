@@ -65,7 +65,11 @@ PLATFORM = {
 
 
 def answered(**items):
-    """A Decision whose items were added by hand with these fields (so they are decided)."""
+    """A Decision whose items were added by hand with these fields (so they are decided).
+
+    An integration needs a `name` then; where a current record holds the item, the record's name wins.
+    """
+    items = {i: ({"name": "by hand"} if i.startswith("integrations.") else {}) | f for i, f in items.items()}
     return {"meta": META, "suggestions": {}, "answers": {i: f | {"added_by_hand": True} for i, f in items.items()}}
 
 
@@ -550,7 +554,15 @@ class TestTargetStateFile:
 
         assert result.exit_code == 0, result.output
         assert ts["integrations"] == [
-            {"name": "settlement", "disposition": "reroute", "destinations": dest, "item": "integrations.settlement"}
+            {
+                "name": "settlement",
+                "direction": "outbound",
+                "counterparty": "bank",
+                "protocol": "sftp",
+                "disposition": "reroute",
+                "destinations": dest,
+                "item": "integrations.settlement",
+            }
         ]
 
     def test_an_integration_item_id_is_its_name_in_lowercase_kebab_case(self, tmp_path):
@@ -574,7 +586,9 @@ class TestTargetStateFile:
         )
         result, ts = target_state(root)
         assert result.exit_code == 0, result.output
-        assert ts["integrations"] == [{"name": "Settlement File", **answer, "item": "integrations.settlement-file"}]
+        found = {k: CURRENT["integrations"][0][k] for k in ("direction", "counterparty", "protocol")}
+        record = {"name": "Settlement File", **found, **answer, "item": "integrations.settlement-file"}
+        assert ts["integrations"] == [record]
 
     def test_a_record_the_target_model_rejects_fails_the_run_naming_the_item(self, tmp_path):
         """Only `retire` means absent from the target; any other record that does not validate is an error."""

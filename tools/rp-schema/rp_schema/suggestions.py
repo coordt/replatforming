@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from . import identity
 from .extract import ExtractError, behaviors
+from .models.current_state import ROUTE_PROTOCOLS
 from .models.decisions import DecisionFile, DecisionItem, replacements
 from .planner import PlanError, item_statuses, judgment_fields
 from .workload_suggestions import deployment, runtime_profile, slug
@@ -458,7 +459,6 @@ def _capability_disposition(ctx: Ctx, bound: Bound) -> dict:
 
 
 EDGE_REPORT = "evidence/capability-edge-routing.md"
-ROUTE_PROTOCOLS = {"http", "https", "unknown"}
 
 
 def _edge_routes(ctx: Ctx, catalog: dict) -> dict:
@@ -628,11 +628,15 @@ def _data_store_here(ctx: Ctx, bound: Bound) -> bool:
     )
 
 
+def _integration(ctx: Ctx, bound: Bound) -> dict:
+    """The current_state integration record `bound` names, `{}` when there is none."""
+    recs = ctx.current.get("integrations") or []
+    return next((i for i in recs if isinstance(i, dict) and i.get("name") == bound["name"]), {})
+
+
 def _integrations(ctx: Ctx, bound: Bound) -> dict:
     """keep, with the current destinations copied across environment_mapping."""
-    recs = ctx.current.get("integrations") or []
-    rec = next((i for i in recs if isinstance(i, dict) and i.get("name") == bound["name"]), {})
-    current = rec.get("destinations")
+    current = _integration(ctx, bound).get("destinations")
     current = current if isinstance(current, dict) else {}
     mapping = ctx.platform.get("environment_mapping") or {}
     return {"disposition": "keep", "destinations": {t: current[c] for t, c in mapping.items() if c in current}}
@@ -677,7 +681,7 @@ HOOKS: dict[str, Hook] = {
     ),
     "infrastructure_configurations": Hook(_infrastructure),
     "data_storage": Hook(lambda _c, _b: {"disposition": "migrate"}, when=_data_store_here),
-    "integrations": Hook(_integrations),
+    "integrations": Hook(_integrations, when=lambda c, b: not _integration(c, b).get("own_route")),
     "ldap_attributes": Hook(identity.ldap_attribute),
     "graph_access": Hook(identity.graph_access, when=identity.has_lookup),
     "app_roles": Hook(identity.app_role),

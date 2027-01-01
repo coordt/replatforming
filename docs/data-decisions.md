@@ -133,6 +133,9 @@ Suggestions are validated against the same schema, except that any field may be 
 - **target_service:** Target service for a data store. Optional.
 - **target_engine_version:** Target engine version. Optional.
 - **migration_approach:** How the data moves. Optional.
+- **direction:** Direction of an integration added by hand. One of `inbound`, `outbound`. Optional.
+- **counterparty:** The other side of an integration added by hand. Optional.
+- **protocol:** Protocol of an integration added by hand. Optional.
 - **destinations:** Map of environment name to the endpoint `ip` and `ports`. Optional. See [`Destination`](data-decisions.md#destination).
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->
@@ -149,7 +152,8 @@ Suggestions are validated against the same schema, except that any field may be 
 <!-- rumdl-disable MD013 -->
 <a id="destination"></a>
 
-- **ip:** Endpoint IP address.
+- **ip:** Endpoint IP address. `unknown` when only the host name is known. May be `unknown`.
+- **host:** Host name, as repositories give it. Required when `ip` is `unknown`. Optional.
 - **ports:** Ports used at the endpoint.
 <!-- rumdl-enable MD013 -->
 <!-- /rp-schema -->

@@ -542,6 +542,36 @@ class Integration(Model):
         examples=["Nightly settlement file"],
         json_schema_extra={"x-origin": {"direct": "current_state.integrations[*].name"}},
     )
+    direction: Opt[Literal["inbound", "outbound"]] = Field(
+        default=None,
+        description="Direction of the connection.",
+        json_schema_extra={
+            "x-origin": {
+                "direct": "current_state.integrations[*].direction",
+                "note": "For an item added by hand, its answer's `direction`.",
+            }
+        },
+    )
+    counterparty: Opt[str] = Field(
+        default=None,
+        description="The system, team, or service on the other side.",
+        json_schema_extra={
+            "x-origin": {
+                "direct": "current_state.integrations[*].counterparty",
+                "note": "For an item added by hand, its answer's `counterparty`.",
+            }
+        },
+    )
+    protocol: Opt[Maybe[str]] = Field(
+        default=None,
+        description="For example `https`, `jdbc`, `mq`, or `sftp`.",
+        json_schema_extra={
+            "x-origin": {
+                "direct": "current_state.integrations[*].protocol",
+                "note": "For an item added by hand, its answer's `protocol`.",
+            }
+        },
+    )
     disposition: Pending[Literal["keep", "reroute"]] = Field(
         description="Whether the connection is kept as is or re-routed.",
         json_schema_extra={"x-origin": {"decision": "integrations.disposition"}},
