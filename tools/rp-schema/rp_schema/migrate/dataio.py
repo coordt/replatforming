@@ -23,7 +23,8 @@ def read(path: Path) -> Any:
     try:
         text = path.read_text(encoding="utf-8")
         return json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
-    except (OSError, json.JSONDecodeError) as exc:
+    # bad JSON and bad UTF-8 are ValueErrors; PyYAML also raises the last three bare, for a scalar not fitting its tag
+    except (OSError, yaml.YAMLError, ValueError, KeyError, IndexError, AttributeError) as exc:
         raise MigrationError(f"Failed to read {path}: {exc}") from exc
 
 

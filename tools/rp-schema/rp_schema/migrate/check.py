@@ -14,7 +14,7 @@ from .runner import MigrationError, file_version, versioned_files
 
 IGNORED = {"title", "description", "x-origin", "x-keys"}  # changes here are additive
 # False until the schema is released: breaking edits redefine SCHEMA_VERSION in place, and `check` doesn't demand
-# a bump. Released means the first real TLA data is committed under `data/`; set True then.
+# a bump. Released means the first real TLA data is committed under `data/`; `check` fails until this is True then.
 RELEASED: bool = False
 
 
@@ -281,15 +281,17 @@ def check(root: Path, base: tuple[dict, int] | None = None, target: int = models
     )
 
     data = root / "data"
-    for dataset in sorted(data.iterdir()) if data.is_dir() else []:
-        for path, _, model in versioned_files(dataset):
-            try:  # ruff: ignore[too-many-statements-in-try-clause]
-                doc = dataio.read(path)
-                v = file_version(doc)
-                if v != target:
-                    problems.append(f"data: {path} is at version {v}, expected {target}")
-                else:
-                    model.model_validate(doc)
-            except Exception as e:  # ruff: ignore[blind-except] - malformed files are reported, never crash the check
-                problems.append(f"data: {path}: {e}")
+    files = [f for d in (sorted(data.iterdir()) if data.is_dir() else []) for f in versioned_files(d)]
+    if files and not RELEASED:
+        problems.append("data/ holds TLA data, so the schema is released: set RELEASED = True in migrate/check.py")
+    for path, _, model in files:
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            doc = dataio.read(path)
+            v = file_version(doc)
+            if v != target:
+                problems.append(f"data: {path} is at version {v}, expected {target}")
+            else:
+                model.model_validate(doc)
+        except Exception as e:  # ruff: ignore[blind-except] - malformed files are reported, never crash the check
+            problems.append(f"data: {path}: {e}")
     return problems

@@ -184,12 +184,18 @@ def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
         raise click.exceptions.Exit(1)
 
 
+def _decision_bytes(tla: Path) -> dict[Path, bytes]:
+    """What `tla`'s decision files hold now."""
+    return {p: p.read_bytes() for p in (tla / "decisions").glob("*.json") if p.is_file()}
+
+
 @cli.command("target-state")
 @click.argument("tla")
 @click.option("--check", is_flag=True, help="Write nothing; fail when the run would change any file.")
 @click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
 def target_state_cmd(tla: str, check: bool, root: Path) -> None:
     """Write data/<tla>/target_state.yaml and its decision files, then run the planner (docs/flow-discovery.md)."""
+    before = _decision_bytes(root / "data" / tla)
     try:
         catalogs = load_catalogs(root / "reference")
         files, oscillating = outputs(root / "reference", root / "data" / tla, catalogs)
@@ -198,6 +204,11 @@ def target_state_cmd(tla: str, check: bool, root: Path) -> None:
             click.echo(f"{tla}: {line}", err=True)
         raise click.exceptions.Exit(1) from None
     changed = [p for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8") != text]
+    # shortcut: a save between this check and the writes is still lost; lock the files if that ever happens
+    if not check and _decision_bytes(root / "data" / tla) != before:
+        raise click.ClickException(
+            f"{tla}: a decision file changed during the run, nothing written; run `rp-schema target-state {tla}` again"
+        )
     for path in changed:
         name = path.relative_to(root / "data" / tla)
         if check:

@@ -4,7 +4,7 @@
 import pytest
 from pytest import param
 
-from rp_schema.checks import CHECKS, Inputs, run_checks
+from rp_schema.checks import CHECKS, Inputs, run_checks, split_item_id
 from rp_schema.models import DecisionFile
 from rp_schema.planner import check_inputs, decision_status, load_catalogs
 from tests.conftest import REFERENCE
@@ -546,3 +546,37 @@ def test_a_decision_that_breaks_a_check_on_another_input_is_proposed():
     given = check_inputs({"app_roles": roles, "token_contract": d}, CATALOG)
 
     assert decision_status("token_contract", d, CATALOG.decision_types["token_contract"], given)[0] == "proposed"
+
+
+@pytest.mark.parametrize(
+    ("rest", "names", "keys"),
+    [
+        param("orders.api.flag", ["repository", "name"], ["orders.api", "flag"], id="dotted-repository"),
+        param("orders.api.a.b", ["repository", "name"], ["orders.api", "a.b"], id="dotted-repository-and-name"),
+        param("orders.a.b", ["repository", "name"], ["orders", "a.b"], id="dotted-name"),
+        param("gone.a.b", ["repository", "name"], ["gone", "a.b"], id="unknown-repository"),
+        param("orders.db.DEV", ["name", "environment"], ["orders.db", "DEV"], id="environment-last"),
+        param("DEV.orders.api", ["environment", "repository"], ["DEV", "orders.api"], id="environment-first"),
+        param("orders.api", ["repository"], ["orders.api"], id="one-name"),
+        param("TST", [], [], id="no-names"),
+        param("orders", ["repository", "name"], ["orders"], id="too-few-parts"),
+    ],
+)
+def test_an_item_id_is_split_around_dots_inside_its_names(rest, names, keys):
+    """A repository is one of the known ones, longest first; a trailing environment holds no dot."""
+    assert split_item_id(rest, names, ["orders", "orders.api"]) == keys
+
+
+def test_a_contract_setting_bound_for_a_dotted_repository_counts_as_bound():
+    """`config.orders.api.host` binds `host`, not `api.host`."""
+    given = Inputs(
+        current={"repositories": {"orders.api": {"capabilities": [{"capability": "directory_lookup"}]}}},
+        decided={
+            "will_migrate": {"will_migrate.orders.api": {"will_migrate": True}},
+            "capability_disposition": {"capability_disposition.directory_lookup": REPLACE},
+        },
+        reference={"capabilities.yaml": CONTRACTS},
+        raised={"config": {"config.orders.api.host"}},
+    )
+
+    assert CHECKS["config_capability_settings"]({}, given) == []

@@ -1,5 +1,9 @@
 """Seam: `check_refs(root)`, the check that cited paths, Rules and ADRs exist."""
 
+# ruff: file-ignore[start-process-with-partial-path, subprocess-without-shell-equals-true]
+
+import subprocess
+
 import pytest
 from pytest import param
 
@@ -26,6 +30,8 @@ def write(root, files):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
+    for args in (["init", "-q"], ["add", "."]):
+        subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
     return check_refs(root)
 
 
@@ -104,3 +110,22 @@ class TestCheck:
         files = {"reference/notes.md": None, "reference/ldap-entra-reference.md": "# Vendored\n"}
 
         assert write(tmp_path, files) == ["reference/**/*.md matches no files; fix SOURCES in rp_schema/refs_check.py"]
+
+    def test_a_file_only_in_an_ignored_folder_does_not_resolve_a_citation(self, tmp_path):
+        """CI has no `node_modules`, so a name found only there is missing."""
+        files = {
+            ".gitignore": "node_modules/\n",
+            "node_modules/x/CHANGELOG.md": "# x\n",
+            "docs/page.md": "`CHANGELOG.md`\n",
+        }
+
+        assert write(tmp_path, files) == ["docs/page.md:1: `CHANGELOG.md` does not exist"]
+
+    def test_outside_a_git_repo_is_a_problem_not_a_crash(self, tmp_path):
+        """Without git there is no list of files to check names against."""
+        write(tmp_path, {})
+        (tmp_path / ".git").rename(tmp_path / "moved")
+
+        [found] = check_refs(tmp_path)
+
+        assert found.startswith("cannot list the repo's files: ")

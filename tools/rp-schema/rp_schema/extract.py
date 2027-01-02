@@ -504,6 +504,13 @@ def malformed_evidence(tla: Path, reference: Path) -> list[str]:
     return problems
 
 
+def _evidence_text(tla: Path, rel: str) -> str:
+    try:
+        return (tla / rel).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise ExtractError([f"{rel}: cannot read: {type(e).__name__}"]) from e
+
+
 def extract(tla: Path, catalog_file: Path, files: Sequence[str] = (), *, everything: bool = False) -> list[Path]:
     """Extract into `tla` (a `data/<tla>` directory). Returns the files written; raises ExtractError."""
     docs, models = _load(tla)
@@ -514,9 +521,8 @@ def extract(tla: Path, catalog_file: Path, files: Sequence[str] = (), *, everyth
 
     problems: list[str] = []
     for rel in [*todo, *gone]:
-        text = (tla / rel).read_text(encoding="utf-8") if rel in disk else None
         try:
-            applied = run.apply(rel, text)
+            applied = run.apply(rel, _evidence_text(tla, rel) if rel in disk else None)
         except ExtractError as e:
             problems.extend(e.problems)
         else:
