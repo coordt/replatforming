@@ -23,7 +23,6 @@ from .models import (
     DOC_MODELS,
     SCHEMA_VERSION,
     CurrentState,
-    DecisionFile,
     PlanFile,
     TargetState,
     TlaInfo,
@@ -35,7 +34,6 @@ from .planner import (
     TlaData,
     dump,
     load_catalogs,
-    load_model,
     load_plan,
     load_tla,
     plan,
@@ -210,15 +208,9 @@ def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
         raise click.exceptions.Exit(1)
 
 
-def _answers_moved(path: Path, text: str) -> bool:
-    """Whether the decision file's answers on disk are no longer the ones `text` was built from."""
-    if not path.exists():
-        return False
-    try:
-        on_disk = load_model(DecisionFile, path, path.name)
-    except PlanError:
-        return True
-    return on_disk.answers != DecisionFile.model_validate_json(text).answers
+def _decision_bytes(tla: Path) -> dict[Path, bytes]:
+    """What `tla`'s decision files hold now."""
+    return {p: p.read_bytes() for p in (tla / "decisions").glob("*.json") if p.is_file()}
 
 
 def _replace(path: Path, text: str) -> None:
@@ -235,6 +227,7 @@ def _replace(path: Path, text: str) -> None:
 @click.option("--root", type=ROOT, default=repo_root, help="Repo root holding data/ and reference/.")
 def target_state_cmd(tla: str, check: bool, root: Path) -> None:
     """Write data/<tla>/target_state.yaml and its decision files, then run the planner (docs/flow-discovery.md)."""
+    before = _decision_bytes(root / "data" / tla)
     try:
         catalogs = load_catalogs(root / "reference")
         files, oscillating = outputs(root / "reference", root / "data" / tla, catalogs)
@@ -243,13 +236,11 @@ def target_state_cmd(tla: str, check: bool, root: Path) -> None:
             click.echo(f"{tla}: {line}", err=True)
         raise click.exceptions.Exit(1) from None
     changed = [p for p, text in files.items() if not p.is_file() or p.read_text(encoding="utf-8") != text]
-    # shortcut: a save between this check and the replace is still lost; lock across processes if that happens.
-    moved = [p for p in changed if not check and p.suffix == ".json" and _answers_moved(p, files[p])]
-    if moved:
-        for path in moved:
-            click.echo(f"{tla}: {path.relative_to(root / 'data' / tla)}: answers changed on disk; run again", err=True)
-        click.echo("nothing written", err=True)
-        raise click.exceptions.Exit(1)
+    # shortcut: a save between this check and the writes is still lost; lock the files if that ever happens
+    if not check and _decision_bytes(root / "data" / tla) != before:
+        raise click.ClickException(
+            f"{tla}: a decision file changed during the run, nothing written; run `rp-schema target-state {tla}` again"
+        )
     for path in changed:
         name = path.relative_to(root / "data" / tla)
         if check:

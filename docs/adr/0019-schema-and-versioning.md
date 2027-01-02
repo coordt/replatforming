@@ -57,6 +57,7 @@ When in doubt, bump.
 2. **Breaking change without a bump:** if the PR's export differs from the base branch's in a way that isn't additive,
    `SCHEMA_VERSION` must have gone up by one.
    The check is off (`RELEASED = False`) until the schema is released.
+   `rp-schema check` fails when `data/` holds TLA data and `RELEASED` is still `False`.
 3. **Bump without a migration:** every version up to `SCHEMA_VERSION` has its hop module.
 4. **Data:** every versioned file is at `SCHEMA_VERSION` and valid against the models.
 5. **Evidence:** every evidence file that `rp-schema extract` reads parses on its own.

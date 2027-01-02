@@ -139,14 +139,21 @@ function readFields(box) {
 async function save(answers) {
   const decided_by = $("name").value.trim();
   if (!decided_by) return fail("Enter your name first.");
+  const file = current;
+  let saved;
   try {
-    view = await api("POST", "/api/file" + query(), { version: view.version, decided_by, answers });
-    fail("");
-  } catch (e) {
-    fail(e.message);
-    if (/changed on disk/.test(e.message)) return;
+    saved = await api("POST", "/api/file" + query(), { version: view.version, decided_by, answers });
+  } catch (e) { return fail(e.message); }
+  if (current !== file) return; // another file was picked meanwhile
+  view = saved;
+  fail("");
+  // redraw only what was saved, so text typed elsewhere stays
+  for (const [iid, answer] of Object.entries(answers)) {
+    const box = renderItem(iid, view.items[iid]);
+    const old = [...$("items").children].find((b) => b.dataset.iid === iid);
+    if (old) old.replaceWith(box); else $("items").append(box);
+    if (answer.hand) renderHand();
   }
-  render();
 }
 
 const button = (label, name, cls, onclick) => el("button", { className: cls, onclick }, icon(name), el("span", {}, label));
@@ -158,6 +165,7 @@ function renderItem(iid, item) {
       el("h6", { className: "max" }, el("code", {}, iid)),
       hand ? el("span", { className: "chip small border" }, icon("back_hand"), el("span", {}, "by hand")) : "",
       el("span", { className: "chip small status " + item.status }, item.status)));
+  box.dataset.iid = iid;
   if (item.status === "obsolete") {
     box.append(el("p", { className: "small-text" }, icon("history"), " Its suggestion is gone. The answer stays as a record: ",
       el("code", {}, JSON.stringify(item.answer))));
@@ -189,6 +197,10 @@ function renderItem(iid, item) {
 function render() {
   $("question").textContent = view.question || "";
   $("items").replaceChildren(...Object.entries(view.items).map(([iid, it]) => renderItem(iid, it)));
+  renderHand();
+}
+
+function renderHand() {
   const id = el("input", { placeholder: " " });
   const fields = el("div", { className: "grid small-space" },
     el("div", { className: "s12" }, el("div", { className: "field label border" }, id, el("label", {}, "Item id"))),

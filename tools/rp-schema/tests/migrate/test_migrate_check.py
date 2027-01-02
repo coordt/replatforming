@@ -256,7 +256,18 @@ class TestCheck:
 
         assert any("v2_to_v3" in x for x in problems) and not any("v1_to_v2" in x for x in problems)
 
-    def test_data_must_be_current_and_valid(self, tmp_path: Path):
+    def test_data_committed_before_the_schema_is_released_is_a_problem(self, tmp_path, monkeypatch):
+        """The first TLA data releases the schema; `RELEASED` must say so, or breaking changes go unchecked."""
+        root = make_root(tmp_path)
+        (root / "data" / "abc").mkdir(parents=True)
+        monkeypatch.setattr("rp_schema.migrate.check.RELEASED", False)
+        assert check(root) == []  # no data yet
+
+        (root / "data" / "abc" / "tla_info.yaml").write_text("{}")
+
+        assert any("set RELEASED = True" in x for x in check(root))
+
+    def test_data_must_be_current_and_valid(self, tmp_path: Path, monkeypatch):
         """
         Validate that dataset files are accepted only when current and schema-compliant.
 
@@ -265,6 +276,7 @@ class TestCheck:
         decision and YAML metadata files. Confirms that each invalid file is reported
         while the valid decision file remains unreported.
         """
+        monkeypatch.setattr("rp_schema.migrate.check.RELEASED", True)
         root = make_root(tmp_path)
         ds = root / "data" / "abc"
         (ds / "decisions").mkdir(parents=True)
@@ -368,19 +380,3 @@ class TestGenerate:
 
         bad = CliRunner().invoke(cli, ["generate", "--root", str(tmp_path), "--output", str(tmp_path / "x.txt")])
         assert bad.exit_code == 2
-
-
-@pytest.mark.parametrize("released", [False, True])
-def test_committed_data_requires_released(tmp_path, monkeypatch, released):
-    """Once Git tracks data, an unreleased schema is a problem: breaking changes would pass."""
-    monkeypatch.setattr("rp_schema.migrate.check.RELEASED", released)
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data" / "x").write_text("x")
-    (tmp_path / "schemas").mkdir()
-    (tmp_path / "schemas" / "data-model.json").write_text("{}")
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    subprocess.run(["git", "add", "data"], cwd=tmp_path, check=True)
-
-    problems = check(tmp_path)
-
-    assert any("set RELEASED = True" in p for p in problems) is not released

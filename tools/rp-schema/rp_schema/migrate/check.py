@@ -14,7 +14,7 @@ from .runner import MigrationError, file_version, versioned_files
 
 IGNORED = {"title", "description", "x-origin", "x-keys"}  # changes here are additive
 # False until the schema is released: breaking edits redefine SCHEMA_VERSION in place, and `check` doesn't demand
-# a bump. Released means the first real TLA data is committed under `data/`; set True then.
+# a bump. Released means the first real TLA data is committed under `data/`; `check` fails until this is True then.
 RELEASED: bool = False
 
 
@@ -229,16 +229,6 @@ def base_from_git(root: Path, ref: str) -> tuple[dict[str, Any], int] | None:
     return parsed, int(m.group(1))
 
 
-def _release_problems(root: Path) -> list[str]:
-    """Committed data means the schema is released; a problem while `RELEASED` still says it isn't."""
-    if RELEASED:
-        return []
-    r = subprocess.run(["git", "ls-files", "--", "data"], check=False, cwd=root, capture_output=True)
-    if r.returncode or not r.stdout:  # no repository, or nothing tracked
-        return []
-    return ["data/ is committed, so the schema is released: set RELEASED = True in migrate/check.py"]
-
-
 def check(root: Path, base: tuple[dict, int] | None = None, target: int = models.SCHEMA_VERSION) -> list[str]:
     """
     Checks schema drift, migration coverage, and versioned data file validity.
@@ -276,8 +266,6 @@ def check(root: Path, base: tuple[dict, int] | None = None, target: int = models
     if committed != current:
         problems.append("drift: schemas/data-model.json differs from the models' export")
 
-    problems += _release_problems(root)
-
     if base and RELEASED:  # an unreleased version is redefined in place
         base_schema, base_version = base
         diffs = breaking_changes(base_schema, committed)
@@ -293,15 +281,17 @@ def check(root: Path, base: tuple[dict, int] | None = None, target: int = models
     )
 
     data = root / "data"
-    for dataset in sorted(data.iterdir()) if data.is_dir() else []:
-        for path, _, model in versioned_files(dataset):
-            try:  # ruff: ignore[too-many-statements-in-try-clause]
-                doc = dataio.read(path)
-                v = file_version(doc)
-                if v != target:
-                    problems.append(f"data: {path} is at version {v}, expected {target}")
-                else:
-                    model.model_validate(doc)
-            except Exception as e:  # ruff: ignore[blind-except] - malformed files are reported, never crash the check
-                problems.append(f"data: {path}: {e}")
+    files = [f for d in (sorted(data.iterdir()) if data.is_dir() else []) for f in versioned_files(d)]
+    if files and not RELEASED:
+        problems.append("data/ holds TLA data, so the schema is released: set RELEASED = True in migrate/check.py")
+    for path, _, model in files:
+        try:  # ruff: ignore[too-many-statements-in-try-clause]
+            doc = dataio.read(path)
+            v = file_version(doc)
+            if v != target:
+                problems.append(f"data: {path} is at version {v}, expected {target}")
+            else:
+                model.model_validate(doc)
+        except Exception as e:  # ruff: ignore[blind-except] - malformed files are reported, never crash the check
+            problems.append(f"data: {path}: {e}")
     return problems

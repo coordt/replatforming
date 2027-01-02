@@ -35,6 +35,7 @@ def root(tmp_path: Path, monkeypatch) -> Path:
     shutil.copytree(REFERENCE, tmp_path / "reference")
     shutil.copytree(REFERENCE.parent / "schemas", tmp_path / "schemas")
     monkeypatch.setattr("rp_schema.cli.base_from_git", lambda *_: None)
+    monkeypatch.setattr("rp_schema.migrate.check.RELEASED", True)  # these roots hold TLA data
     for other in ("check_reference", "check_refs"):  # they need the repo's docs and skills
         monkeypatch.setattr(f"rp_schema.cli.{other}", lambda _: [])
     return tmp_path

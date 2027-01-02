@@ -97,6 +97,7 @@ Terms are defined in `../../GLOSSARY.md`.
    This is skipped while `RELEASED` in `rp_schema/migrate/check.py` is `False`:
    an unreleased version is redefined in place.
    The schema is released when the first real TLA data is committed under `data/`; set it to `True` then.
+   `check` fails while `data/` holds a versioned file and it is still `False`.
 3. **Bump without a migration:** every version up to `SCHEMA_VERSION` has its hop.
 4. **Data:** every versioned file is at `SCHEMA_VERSION` and valid against the models.
 

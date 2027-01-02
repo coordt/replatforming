@@ -221,6 +221,21 @@ class TestSave:
             assert "changed on disk" in body["error"]
         assert both(root) == before
 
+    def test_save_keeps_an_edit_made_while_it_checks_the_catalogs(self, call, root, monkeypatch):
+        """The checks take long enough for someone to save in an editor."""
+        path = root / "reference" / "tasks.yaml"
+
+        def edited_meanwhile(reference):
+            path.write_bytes(path.read_bytes() + b"# someone else\n")
+            return []
+
+        monkeypatch.setattr("rp_schema.schedule_edit.check_reference", edited_meanwhile)
+        status, body = save(call, {"tla_access": {"duration_days": 9}})
+
+        assert status == 409, body
+        assert text(root, "tasks").endswith("# someone else\n")
+        assert not list((root / "reference").glob("*.tmp"))
+
 
 class TestPreview:
     def test_preview_redraws_with_the_edits_and_writes_nothing(self, call, root):

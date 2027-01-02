@@ -86,6 +86,8 @@ def load_hop(migrations: Path, n: int) -> Callable[..., Any]:
 
 def migrate_dataset(dataset: Path, migrations: Path, target: int) -> list[Path]:
     """Hop, stamp and validate each file; write all only if all pass. Returns files written."""
+    if not dataset.is_dir():
+        raise MigrationError(f"{dataset} is not a directory")
     pending = []
     for path, file_type, model in versioned_files(dataset):
         doc = dataio.read(path)

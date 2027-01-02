@@ -303,13 +303,17 @@ def _edited_files(raw: dict[str, bytes], edits: dict[str, dict]) -> dict[str, by
     return {s: data for s, data in new.items() if data != raw[s]}
 
 
+def _same_version(body: dict, version: str) -> None:
+    if body.get("version") != version:
+        raise ToolError(409, "a catalog changed on disk since the page loaded it; discard your changes to reload")
+
+
 @contextmanager
 def _edited(root: Path, body: Any) -> Generator[tuple[Path, dict[str, bytes]]]:
     """A scratch copy of `reference/` with the edits, checked as `rp-schema check` would, and the changed files."""
     edits = _changes(body)
     raw, version = _read(root)
-    if body.get("version") != version:
-        raise ToolError(409, "a catalog changed on disk since the page loaded it; discard your changes to reload")
+    _same_version(body, version)
     new = _edited_files(raw, edits)
     with tempfile.TemporaryDirectory() as tmp:
         scratch = Path(tmp)
@@ -337,6 +341,9 @@ def save(root: Path, platform: str, body: Any) -> dict:
         # the rest of what `rp-schema check` reads; too slow to run on every preview
         if problems := check_reference(scratch / "reference"):
             raise ToolError(422, "\n".join(problems))
+        # again, because the checks above are slow
+        # shortcut: an edit between here and the replace is still lost; lock the files if that ever happens
+        _same_version(body, _read(root)[1])
         temps = {}
         for section, data in new.items():  # both written before either is replaced
             path = root / "reference" / FILES[section]
