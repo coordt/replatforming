@@ -56,7 +56,7 @@ for cap, *cells in body:
             for v in block(z / f"evidence/capability-{cap.replace('_', '-')}.md")["repositories"].values()
         ]
     ), cap
-assert len(body) == 11 and unknown == 5, unknown
+assert len(body) == 11 and unknown == 3, unknown
 
 look = yaml.safe_load(re.search(r"```yaml\n(.*?)```", page, re.DOTALL)[1])
 real = repos["api"]["ldap_lookups"][0]

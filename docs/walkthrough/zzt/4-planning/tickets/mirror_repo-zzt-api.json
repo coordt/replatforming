@@ -310,6 +310,15 @@
                 ]
               },
               {
+                "key": "zzt.api.endpoint.facade",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.facade",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
                 "key": "zzt.api.endpoint.ledger",
                 "item": "config.apm9999999-zzt-api.zzt.api.endpoint.ledger",
                 "environments": [
@@ -466,6 +475,7 @@
             "capability": "data_access",
             "status": "retain",
             "from_mechanisms": [
+              "jdbc",
               "jpa"
             ],
             "repositories": [
@@ -909,7 +919,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "fb020a8c"
+      "fingerprint": "41317987"
     },
     {
       "name": "application.PROD.apm9999999-zzt-api",
@@ -1233,6 +1243,15 @@
                 ]
               },
               {
+                "key": "zzt.api.endpoint.facade",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.facade",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
                 "key": "zzt.api.endpoint.ledger",
                 "item": "config.apm9999999-zzt-api.zzt.api.endpoint.ledger",
                 "environments": [
@@ -1397,6 +1416,7 @@
             "capability": "data_access",
             "status": "retain",
             "from_mechanisms": [
+              "jdbc",
               "jpa"
             ],
             "repositories": [
@@ -1840,7 +1860,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "31965330"
+      "fingerprint": "f33ed1da"
     },
     {
       "name": "application.UAT.apm9999999-zzt-api",
@@ -2164,6 +2184,15 @@
                 ]
               },
               {
+                "key": "zzt.api.endpoint.facade",
+                "item": "config.apm9999999-zzt-api.zzt.api.endpoint.facade",
+                "environments": [
+                  "DEV",
+                  "UAT",
+                  "PROD"
+                ]
+              },
+              {
                 "key": "zzt.api.endpoint.ledger",
                 "item": "config.apm9999999-zzt-api.zzt.api.endpoint.ledger",
                 "environments": [
@@ -2328,6 +2357,7 @@
             "capability": "data_access",
             "status": "retain",
             "from_mechanisms": [
+              "jdbc",
               "jpa"
             ],
             "repositories": [
@@ -2771,7 +2801,7 @@
         },
         "target_platform": "ckp"
       },
-      "fingerprint": "10839eeb"
+      "fingerprint": "48716479"
     }
   ],
   "executor": {

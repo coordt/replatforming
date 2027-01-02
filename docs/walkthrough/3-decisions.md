@@ -73,7 +73,7 @@ What happens next depends on what needs the fact:
 
 | The fact | For ZZT | What happens |
 | --- | --- | --- |
-| Settles whether the application does something | Do the LDAP lookups run? | Discovery can't finish until somebody answers. It was settled on Day 6. |
+| Settles whether the application does something | Are the Kafka files deployed? | Discovery can't finish until somebody answers. It was settled on Day 6. |
 | Is needed by the target state | The IP address of every system ZZT calls | Discovery finishes. The work that needs the address waits for it. |
 | Would be useful, but nobody has it | The gateway's access logs | It stays not known, and nothing waits for it. |
 | Was never recorded anywhere | The CPU each service needs | There is nothing to find. See [sizing](#sizing-and-infrastructure). |
@@ -126,12 +126,12 @@ and an administrator has to consent to it.
 
 ### Configuration
 
-`config` has one question for each setting in the three repositories, 127 in all.
+`config` has one question for each setting in the three repositories, 129 in all.
 Each suggestion says where the setting goes, and never shows its value.
 
 | Destination | Settings | For example |
 | --- | --- | --- |
-| Helm value | 79 | `authorization.url` |
+| Helm value | 81 | `authorization.url` |
 | Key Vault secret | 37 | `Encryptor.MasterKey` |
 | Removed | 11 | The LDAP and Eureka settings, which nothing will read |
 

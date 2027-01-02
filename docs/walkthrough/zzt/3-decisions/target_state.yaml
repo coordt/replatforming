@@ -1,15 +1,15 @@
 meta:
   schema_version: 1
   fingerprints:
-    application.DEV.apm9999999-zzt-api: 4ef1e8d9
-    application.DEV.apm9999999-zzt-facade-api: 3e95c834
-    application.DEV.apm9999999-zzt-ui: '03441737'
-    application.PROD.apm9999999-zzt-api: f61ecf6c
-    application.PROD.apm9999999-zzt-facade-api: 6ab3bc2c
-    application.PROD.apm9999999-zzt-ui: 6321ad0e
-    application.UAT.apm9999999-zzt-api: 8827a8ae
-    application.UAT.apm9999999-zzt-facade-api: 0e6efe36
-    application.UAT.apm9999999-zzt-ui: 6c68d634
+    application.DEV.apm9999999-zzt-api: bf9e776b
+    application.DEV.apm9999999-zzt-facade-api: b4087c6c
+    application.DEV.apm9999999-zzt-ui: a8a5ea36
+    application.PROD.apm9999999-zzt-api: 8cc72824
+    application.PROD.apm9999999-zzt-facade-api: 55551b89
+    application.PROD.apm9999999-zzt-ui: c1e3b6ff
+    application.UAT.apm9999999-zzt-api: 3087890d
+    application.UAT.apm9999999-zzt-facade-api: 857544de
+    application.UAT.apm9999999-zzt-ui: 46ce49fb
     infrastructure.DEV: 87bd043e
     infrastructure.PROD: f79ef21c
     infrastructure.UAT: a20fd467
@@ -272,6 +272,12 @@ application_repos:
       - DEV
       - UAT
       - PROD
+    - key: zzt.api.endpoint.facade
+      item: config.apm9999999-zzt-api.zzt.api.endpoint.facade
+      environments:
+      - DEV
+      - UAT
+      - PROD
     - key: zzt.api.endpoint.ledger
       item: config.apm9999999-zzt-api.zzt.api.endpoint.ledger
       environments:
@@ -512,6 +518,12 @@ application_repos:
       - PROD
     - key: API.orders
       item: config.apm9999999-zzt-ui.API.orders
+      environments:
+      - DEV
+      - UAT
+      - PROD
+    - key: API.profile
+      item: config.apm9999999-zzt-ui.API.profile
       environments:
       - DEV
       - UAT
@@ -965,6 +977,7 @@ capabilities:
 - capability: data_access
   status: retain
   from_mechanisms:
+  - jdbc
   - jpa
   repositories:
   - apm9999999-zzt-api

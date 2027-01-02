@@ -1,22 +1,22 @@
 meta:
   schema_version: 1
   sources:
-    evidence/capability-application-logging.md: 3ed5181121a173009d2c592bf2bc87805b069d54a78d9889d411ab45dbc2f5a0
+    evidence/capability-application-logging.md: 6c99308e2c2c4c0c5785bdd061e353f07ad320ebac8dd01b59eee6870b92d2e8
     evidence/capability-configuration-loading.md: 70d44db570fa9a6683fffb3aeec254d72a435a3ad07b09b210118042bb652ad9
-    evidence/capability-data-access.md: b178790a52ae53f3a3c6bababf50a46d9c0f6eda9fadc5383628221477b49808
-    evidence/capability-directory-lookup.md: 1ea8223f1d8a38937b33f053ba1cfb874c62260729a8143011a7fe142508134a
-    evidence/capability-edge-routing.md: 3fee55d4d140e562e03ac2a8ac8d2b908835763f3c271f4e3327ea5cd3415641
-    evidence/capability-health-reporting.md: 6436a51ce8601be43e7485cde039d0f97a357fa055b95087bcdc28422107b641
-    evidence/capability-messaging.md: 3e92aab7df651c8d1dfc76801349db67d92b4a6d2cf85137ac99fa1c1fae26e4
-    evidence/capability-resilience.md: 530bb5b3c3de321bb96494053218ec10309d6fda2c01c8292807b5d1990019fe
+    evidence/capability-data-access.md: 6f557d77399e62c78d475ae8c7887dd723720540cdd7351314a28e3db9c7e794
+    evidence/capability-directory-lookup.md: 922e3a320c2ebf73ff30306130eae2548f74700b8f22e292980b927aeee71089
+    evidence/capability-edge-routing.md: 601092478d3f750b2a3304e490c8a42f8c04a799eb7686a3a0d9b54e7743d6c9
+    evidence/capability-health-reporting.md: 0b611dffbeedc426553ccaba086d4f03a45a0628f1a7a28a7cf31df367ab4501
+    evidence/capability-messaging.md: 237ece32fcb0dc592fc66f9c529a83254dde3a493464accc875e01e517dbce54
+    evidence/capability-resilience.md: ffcc29ee7a52f4ac49190fc576a62c475d03bb14051149cace701f8bba09b5ce
     evidence/capability-schema-migration.md: b836ab654af409c613e3a2f46f6bfb163bf6fbcc8d31ca9f8bb88b77e507d37f
-    evidence/capability-security.md: c9cc9d48cca79d62e4586cb9513c06dc6787fabd1aba0e2923ddfa2954886e34
-    evidence/capability-service-discovery.md: 2d43c553e7ba1d4643edb5f022b3ebdc06262d5998400c14a4588445fa34704c
-    evidence/discovery-answers.md: 4bcadaa8a91cf2ab6450d605afe0b744af01df8761739261cb51d8d0339abdf6
-    evidence/inventory-configuration.md: ab31d4421cfd099bc804f4c710bcb28a6ab25d1beae490cb44372e9f9948dbd2
+    evidence/capability-security.md: 7a7ca8c0161d101fee5458bfe9a837ae3d3921a22c47bf078444349ea3f51b9d
+    evidence/capability-service-discovery.md: 314ecbd993b650b202046be66446d0a9a7c73f946a8c523b62676db337ddbca0
+    evidence/discovery-answers.md: a1b21681824ffbf4d5c40895bef60ba4a98111fd58c226b710ca3366357cfa47
+    evidence/inventory-configuration.md: 4ecbbd719deece1955b4999cec716a790a121d4d2bf3613ec4ce0314bf2ac21e
     evidence/inventory-dependencies.md: 0c2c7fb0255b9f2cecbd5ca5860a504ad3cf7cb7b27c50754ca87c6067962f05
     evidence/inventory-deployment.md: 25d64ff6ac24e5ead070bceb70271b878be33bf8ce284e052228332231e07be2
-    evidence/inventory-description.md: 4834e3bb45fb37615c9d8d526d121781fda0a536054ed4b8c7124fe429c03282
+    evidence/inventory-description.md: e65db4ecd0e7fad5d299ca86e367436abf70113029c3d2e3105fc34d9b99bb30
     evidence/inventory-eol.md: a103d6945a5f2f698ba359616abc5d167bfcb509157c0027d373e405cdde9e8c
     evidence/inventory-java.md: 3bda9fc2bacfcb9eea5b7e6fa0e59afd553cab1d390bca3316ff1ca30b3b45b3
     evidence/inventory-repositories.md: 464e71e19d108e8fb388fa10b67966d30c9aea7a5471d6f6011b1264067cc49e
@@ -86,8 +86,8 @@ repositories:
     data_coupling:
       notable_observations:
       - 20 entities and 19 Spring Data repositories, all on the Oracle schema ZZTDBO.
-      - 14 native queries name the ZZTDBO schema. No code calls them and no test covers
-        them.
+      - 14 native queries name the ZZTDBO schema. Services call all of them, and no
+        test runs one against a database.
       - Every entity takes its key from an Oracle sequence.
       - No Flyway or Liquibase. The only DDL is an H2 test fixture, which is not proof
         of the production schema.
@@ -1046,6 +1046,17 @@ repositories:
       - system
       - uat
       - prod
+    - name: zzt.api.endpoint.facade
+      kind: file
+      location: src/main/resources/bootstrap.yml
+      access: property_injection
+      consumers:
+      - file: src/main/java/com/acme/zzt/clients/FacadeClient.java
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
     - name: AcmeZztDatabaseSecret
       kind: cyberark
       location: src/main/resources/conjur/prod/secrets.yml
@@ -1250,7 +1261,7 @@ repositories:
         NUL or check for blank input.
       outcomes:
         match: Returns a list with the entry.
-        no_match: Returns an empty list.
+        no_match: Returns an empty list; directoryProfile answers 404.
         multiple: Returns every entry, in the order received.
         truncated: unknown
         missing_attributes: Leaves the attribute out, so reading it gives null.
@@ -1364,6 +1375,8 @@ repositories:
         oes_path: zzt/services/admin/update
       - path: /api/export-jobs
         oes_path: zzt/services/view/export
+      - path: /api/ledgers/export
+        oes_path: zzt/services/view/export
       - path: /api/home
         oes_path: zzt/services/home
       resources:
@@ -1380,6 +1393,18 @@ repositories:
           tests: []
           caller_type: internal_user
       - resource: /api/export-jobs
+        actions:
+        - action: access
+          effect: unknown
+          subjects: unknown
+          attribute_dependent: false
+          representable_as_role: unknown
+          enforcement_point: api
+          check_level: url_resource
+          role_mapping: unknown
+          tests: []
+          caller_type: internal_user
+      - resource: /api/ledgers/export
         actions:
         - action: access
           effect: unknown
@@ -1418,11 +1443,13 @@ repositories:
       mechanisms:
       - ldap
       consumers:
-      - file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java
+      - file: src/main/java/com/acme/zzt/service/UserProfileService.java
     - capability: data_access
       mechanisms:
       - jpa
+      - jdbc
       consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
       - file: src/main/java/com/acme/zzt/service/AccessRoleService.java
       - file: src/main/java/com/acme/zzt/service/AuditEventService.java
       - file: src/main/java/com/acme/zzt/service/DepartmentService.java
@@ -1866,7 +1893,8 @@ repositories:
     data_coupling:
       notable_observations:
       - 13 entities and 10 Spring Data repositories, all on the Oracle schema ZZTDBO.
-      - 4 native queries. One is called, by a service that no controller uses.
+      - 4 native queries, each called from a service that a controller uses. No test
+        runs one against a database.
       - Its tables have no ZZT_ prefix, so they are not the API's tables.
       - No Flyway or Liquibase. The only DDL is an H2 test fixture.
       configuration: One data source, built in code from spring.datasource.*. The
@@ -2627,7 +2655,9 @@ repositories:
     - capability: data_access
       mechanisms:
       - jpa
+      - jdbc
       consumers:
+      - file: src/main/java/com/acme/zzt/dao/DataSourceConfig.java
       - file: src/main/java/com/acme/zzt/service/AuditService.java
       - file: src/main/java/com/acme/zzt/service/LedgerService.java
       - file: src/main/java/com/acme/zzt/service/OrderService.java
@@ -2860,6 +2890,17 @@ repositories:
       - system
       - uat
       - prod
+    - name: API.profile
+      kind: file
+      location: src/api/apiEndpoints.js
+      access: file_read
+      consumers:
+      - file: src/api/widgetApi.js
+      is_secret: false
+      environments:
+      - system
+      - uat
+      - prod
     - name: API.session
       kind: file
       location: src/api/apiEndpoints.js
@@ -2945,11 +2986,10 @@ repositories:
       runtime: Java 8 (sourceCompatibility = '1.8'). Gradle wrapper 5.0; CI uses 6.9.
       framework: Spring Boot 2.1.4.RELEASE, Spring Cloud Greenwich.SR1, Netflix Zuul
         (@EnableZuulProxy) with the internal acme-edge-starter:1.0.7-RELEASE.
-      summary: Gateway that routes /api/** to zzt-api and /facade/** to zzt-facade-api
-        through Eureka, and /ui/** to the UI's URL. It also applies OAuth2 resource-server
-        security, CSRF cookies and a content security policy. The repository holds
-        three classes and configuration; it has no custom Zuul filters, but acme-edge-starter
-        may add some.
+      summary: Gateway that routes /api/** to zzt-api through Eureka, and /ui/** to
+        the UI's URL. It also applies OAuth2 resource-server security, CSRF cookies
+        and a content security policy. The repository holds three classes and configuration;
+        it has no custom Zuul filters, but acme-edge-starter may add some.
     dependencies:
       org.springframework.boot:org.springframework.boot.gradle.plugin: 2.1.4.RELEASE
       io.spring.dependency-management:io.spring.dependency-management.gradle.plugin: 1.0.2.RELEASE
@@ -3043,18 +3083,6 @@ repositories:
       - uat
       - prod
     - name: zuul.routes.api.path
-      kind: file
-      location: src/main/resources/bootstrap.yml
-      access: property_injection
-      is_secret: false
-      environments:
-      - system
-      - uat
-      - prod
-      profiles:
-      - local
-      - test
-    - name: zuul.routes.facade.path
       kind: file
       location: src/main/resources/bootstrap.yml
       access: property_injection
@@ -3309,17 +3337,6 @@ repositories:
       profiles:
       - system
     - name: zuul.routes.api.serviceId
-      kind: file
-      location: src/main/resources/bootstrap.yml
-      access: property_injection
-      is_secret: false
-      environments:
-      - system
-      - uat
-      - prod
-      profiles:
-      - test
-    - name: zuul.routes.facade.serviceId
       kind: file
       location: src/main/resources/bootstrap.yml
       access: property_injection
@@ -4106,17 +4123,17 @@ integrations:
   destinations:
     system:
       ip: unknown
-      host: zzt-facade-api
+      host: zzt-facade-api.apps.acme.example
       ports:
       - 443
     uat:
       ip: unknown
-      host: zzt-facade-api
+      host: zzt-facade-api.apps.acme.example
       ports:
       - 443
     prod:
       ip: unknown
-      host: zzt-facade-api
+      host: zzt-facade-api.apps.acme.example
       ports:
       - 443
   own_route: true

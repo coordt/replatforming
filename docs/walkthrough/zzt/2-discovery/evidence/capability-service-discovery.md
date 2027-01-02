@@ -3,6 +3,8 @@
 ## Scope and provenance
 
 First run, observed 2026-12-28, from static source only. Nothing was built or run, and no registry was queried.
+Updated 2027-01-01 for `apm9999999-zzt-api` 1c5251d and `apm9999999-zzt-ui` 4609a90, which now call the facade differently.
+Updated 2027-01-01 for `apm9999999-zzt-zuul-server` 9ac229a: the gateway no longer looks up the facade.
 Repository scope comes from `tla_info.yaml` [source:tla-artifact|path:data/zzt/tla_info.yaml|ref:application_repos|observed:2026-12-28].
 Citation paths are relative to `workspace/`.
 
@@ -27,9 +29,11 @@ A Eureka client that registers itself. Nothing in its source looks up another se
 | Registration and registry fetch | Registers as `spring.application.name`, which is the PCF application name, or `apm9999999-zzt-api` outside PCF | Both on in the base file. The registry address comes from the `zzt-eureka-service` binding, with a fixed URL as fallback. The instance host is the first PCF route. | [source:repo-file\|path:apm9999999-zzt-api/src/main/resources/bootstrap.yml\|ref:8,18-28\|observed:2026-12-28] |
 | Ribbon | None | No `@LoadBalanced`, `LoadBalancerClient`, `DiscoveryClient`, Feign or `ribbon.*` setting | none found in source |
 
-- The nine HTTP clients that take an `OAuth2RestTemplate` and a `zzt.api.endpoint.*` setting use full URLs with DNS host names,
+- The nine other HTTP clients that take an `OAuth2RestTemplate` and a `zzt.api.endpoint.*` setting use full URLs with DNS host names,
   not service ids; for example [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/LedgerClient.java|ref:13-21|observed:2026-12-28].
   The scheduler client also uses a URL [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/SchedulerClient.java|ref:18|observed:2026-12-28].
+- The facade client calls the facade by URL, `https://zzt-facade-api.apps.acme.example`, not by service id
+  [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L16-L33|observed:2027-01-01].
 - **Profiles:** `local` turns registration and fetching off, but not the client itself
   [source:repo-file|path:apm9999999-zzt-api/src/main/resources/bootstrap-local.yml|ref:41-48|observed:2026-12-28].
   The context test does the same [source:repo-file|path:apm9999999-zzt-api/src/test/java/com/acme/zzt/ApplicationContextTest.java|ref:14-17|observed:2026-12-28].
@@ -94,28 +98,27 @@ Neither its deployment configuration nor its README names a registry: every prof
 None found in source.
 
 The browser calls paths on its own origin
-[source:repo-file|path:apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-14|observed:2026-12-28].
+[source:repo-file|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-15|observed:2027-01-01].
 It uses no registry, but its path prefixes may depend on discovery inside the gateway; see `Called service ids`.
 
 ## apm9999999-zzt-zuul-server
 
-A Eureka client that registers itself and resolves two routes through Ribbon.
+A Eureka client that registers itself and resolves one configured route through Ribbon.
 
 | Client or bean | Service id | Configuration | Evidence |
 | --- | --- | --- | --- |
 | Eureka client | Registers as `zzt-zuul-server` | Starter with no version of its own. There is no `@EnableDiscoveryClient`; the starter is enough (*framework inference*). Registration and fetching are on. The registry address comes from the `zzt-eureka-service` binding, with a localhost fallback. | [source:repo-file\|path:apm9999999-zzt-zuul-server/gradlebuild/dependencies.gradle\|ref:5\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:6,13-22\|observed:2026-12-28] |
-| Zuul route `api`, through Ribbon | `zzt-api` | `/api/**` | [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:30-32\|observed:2026-12-28] |
-| Zuul route `facade`, through Ribbon | `zzt-facade-api` | `/facade/**` | [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:33-35\|observed:2026-12-28] |
+| Zuul route `api`, through Ribbon | `zzt-api` | `/api/**` | [source:repo-file\|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:31-33\|observed:2027-01-01] |
 | Ribbon settings, all clients | All | Connect timeout 5000 ms, read timeout 30000 ms, eager loading on. No client is named for eager loading, so that flag probably has no effect (*framework inference*). | [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:40-44\|observed:2026-12-28] |
 
 - The `ui` route uses a fixed URL, not discovery
-  [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:36-38|observed:2026-12-28].
+  [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:34-36|observed:2027-01-01].
 - `@EnableZuulProxy` turns on the proxy that resolves the routes' service ids
   [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/java/com/acme/zzt/Application.java|ref:8|observed:2026-12-28].
-- **Profiles:** `local` replaces both service ids with localhost URLs and turns registration and fetching off
-  [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap-local.yml|ref:1-11,28-30|observed:2026-12-28].
-  `test` repeats the two service ids
-  [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap-test.yml|ref:1-8|observed:2026-12-28].
+- **Profiles:** `local` replaces the service id with a localhost URL and turns registration and fetching off
+  [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap-local.yml|ref:1-8,25-27|observed:2027-01-01].
+  `test` repeats the service id
+  [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap-test.yml|ref:1-8|observed:2027-01-01].
   `cloud`, `system`, `uat` and `prod` don't change discovery, so it stays on.
   The Gradle deployment sets `cloud,<environment>` and the manifest sets `cloud`; both leave discovery on
   [source:repo-file|path:apm9999999-zzt-zuul-server/gradlebuild/deployment.gradle|ref:37|observed:2026-12-28]
@@ -128,17 +131,16 @@ A Eureka client that registers itself and resolves two routes through Ribbon.
 | --- | --- | --- | --- |
 | `zzt-api` | Gateway, route `/api/**` | `apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml` | Unknown; see U1 and U4 |
 | `zzt-api` | Facade, widget lookup | `apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/clients/PeerApiClient.java` | No production caller found in source |
-| `zzt-facade-api` | Gateway, route `/facade/**` | `apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml` | Unknown; see U3 and U4 |
 
-Both ids name ZZT's own services. No other service id is configured or passed to a lookup in source.
-The API's source has no call to the facade, by service id or by URL.
+The id names one of ZZT's own services. No other service id is configured or passed to a lookup in source.
+The API calls the facade by URL, so it needs no lookup.
 
 **Possible implicit routes.** *Framework inference:* a Zuul proxy also adds a route `/<service id>/**` for every service
-in the registry, unless `zuul.ignored-services` excludes it. That setting isn't in this repository.
-The UI calls `/zzt-facade-api/...` and `/zzt-api/...`, which match no declared route.
-If the UI's requests reach this gateway unchanged, those two prefixes could work only through implicit routes:
-`/zzt-facade-api/**` because the facade registers under that name,
-and `/zzt-api/**` only if something registers as `zzt-api`.
+in the registry, unless `zuul.ignored-services` excludes it. The gateway sets it to `zzt-facade-api`, so the facade gets no route
+[source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:29|observed:2027-01-01].
+The UI calls `/zzt-api/...`, which matches no declared route.
+If the UI's requests reach this gateway unchanged, that prefix could work only through an implicit route,
+and only if something registers as `zzt-api`.
 Nothing in source shows that the UI's requests reach this gateway.
 
 ## Unknowns and conflicts
@@ -165,7 +167,6 @@ The API and the gateway bind `zzt-eureka-service`; the facade binds `zzt-registr
 [source:tla-artifact|path:data/zzt/evidence/inventory-deployment.md|ref:Unknowns and conflicts|observed:2026-12-28].
 The three fallback addresses also differ, and none is a host name that the registry's own deployment declares
 [source:repo-file|path:apm9999999-zzt-eureka-server/gradlebuild/config.groovy|ref:8,18,28|observed:2026-12-28].
-If these are two separate registries, the gateway can't find the facade.
 
 ### Unknowns
 

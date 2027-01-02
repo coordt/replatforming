@@ -111,7 +111,7 @@ The `fallback` properties in the UI are role-gate content, not call resilience.
 
 Hystrix is `present` and `active` in source: the application enables the Zuul proxy
 [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/java/com/acme/zzt/Application.java|ref:L7-L8|observed:2026-12-28],
-configures Hystrix, and routes two paths by service ID.
+configures Hystrix, and routes `/api/**` by service ID.
 There is no direct Hystrix dependency; it arrives through the Zuul starter (*framework inference*)
 [source:repo-file|path:apm9999999-zzt-zuul-server/gradlebuild/dependencies.gradle|ref:L2|observed:2026-12-28].
 Zuul wraps each service-ID route in a Hystrix command and sends a fixed-URL route without one (*framework inference*).
@@ -120,10 +120,9 @@ Zuul wraps each service-ID route in a Hystrix command and sends a fixed-URL rout
 | Protected call | Dependency | Timeout and thresholds | Fallback | Evidence |
 | --- | --- | --- | --- | --- |
 | Route `/api/**` | `zzt-api`, through Eureka and Ribbon | Shared settings below | None in source | [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:L30-L32\|observed:2026-12-28] |
-| Route `/facade/**` | `zzt-facade-api`, through Eureka and Ribbon | Shared settings below | None in source | [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:L33-L35\|observed:2026-12-28] |
 | **Not protected:** route `/ui/**` | Fixed UI URL | The Hystrix and Ribbon settings don't apply (*framework inference*). No `zuul.host.*` timeout is set. | None in source | [source:repo-file\|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml\|ref:L36-L38\|observed:2026-12-28] |
 
-Shared settings for the two protected routes:
+Settings for the protected route:
 
 | Setting | Checked-in value | Effect | Evidence |
 | --- | --- | --- | --- |

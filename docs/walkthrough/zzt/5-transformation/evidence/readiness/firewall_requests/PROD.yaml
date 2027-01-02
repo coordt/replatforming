@@ -3,8 +3,8 @@ source: Firewall request records and network configuration
 observed_at: 2027-02-19
 basis: Synthetic. Every flow in the target state is approved and in place.
 fingerprints:
-  application.PROD.apm9999999-zzt-api: 95f1b580
-  application.PROD.apm9999999-zzt-facade-api: 3ee25de3
-  application.PROD.apm9999999-zzt-ui: fbe61acf
+  application.PROD.apm9999999-zzt-api: f1f23c86
+  application.PROD.apm9999999-zzt-facade-api: 3ee6c980
+  application.PROD.apm9999999-zzt-ui: 5598e2af
   infrastructure.PROD: f79ef21c
   provisioned.PROD: '26257538'

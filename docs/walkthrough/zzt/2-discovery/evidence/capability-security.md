@@ -13,6 +13,11 @@ No policy export, bound-service content, gateway configuration, deployed setting
 Statements marked *framework inference* rest on standard Spring Security 5.1 or library defaults,
 not on a test or a live request.
 
+Updated 2027-01-01 for `apm9999999-zzt-api` 1c5251d, `apm9999999-zzt-facade-api` 561616c and `apm9999999-zzt-ui` 4609a90,
+which added the ledger export through the API and the directory profile.
+Only the findings those changes touch were refreshed.
+Updated 2027-01-01 for `apm9999999-zzt-zuul-server` 9ac229a: the gateway no longer routes to the facade.
+
 **How the legacy libraries were identified.**
 The names NTAppSec and OES don't occur in the repositories as library or policy names.
 This report treats these as their counterparts, to be confirmed by the library owner (U1):
@@ -27,7 +32,7 @@ This report treats these as their counterparts, to be confirmed by the library o
 ## apm9999999-zzt-api
 
 Backend API, checked out. It is configured to validate opaque tokens remotely
-and asks the external policy service about three URL prefixes.
+and asks the external policy service about four URL prefixes.
 Every other route passes the access decision without a check.
 
 | Flow / caller | Observed behavior | Configuration or environment | Evidence | Tests / gaps |
@@ -37,7 +42,8 @@ Every other route passes the access decision without a check.
 | **Unmapped URL, any caller** | `decide()` returns, which grants access. It never reads the configured `authenticated()` rule or the authentication object. *Framework inference:* a request with no token arrives as an anonymous principal and is granted; an invalid token is still rejected earlier. | An empty map (the code default) would leave every route in this state | [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/config/CustomAccessDecisionManager.java\|ref:L36-L39\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/ResourceServerConfiguration.java\|ref:L18-L23\|observed:2026-12-28] | No test. Confirm with a non-production request (U2). |
 | Scope settings | Three `zzt.security.*Scope` values repeat the policy paths. No code calls their getters, so they enforce nothing. | Defaults and `bootstrap*.yml` | [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/config/SecuritySettings.java\|ref:L9-L28\|observed:2026-12-28] | None |
 | Outbound calls as the user | Nine clients use `acmePropagationOAuthRestTemplate`. By its name it forwards the caller's token; the bean comes from a library. | `security.oauth2.client.*` | [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/ProfileClient.java\|ref:L16-L22\|observed:2026-12-28] | Tests mock the template, not propagation |
-| Outbound calls as the service | `AuthorizationServiceClient` uses `acmeOAuthRestTemplate` to read a user's resources. Nothing in main code calls it. | Client ID and secret from `zzt-credential-service` | [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/AuthorizationServiceClient.java\|ref:L16-L22\|observed:2026-12-28] | Client test only |
+| Outbound calls as the service | `FacadeClient` calls the facade's ledger export and health with `acmeOAuthRestTemplate`, as the API and not as the user. `AuthorizationServiceClient` uses the same template to read a user's resources; nothing in main code calls it. | Client ID and secret from `zzt-credential-service`; `zzt.api.endpoint.facade` | [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L10-L33|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/controller/FacadeController.java|ref:L21-L35|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/AuthorizationServiceClient.java|ref:L16-L22|observed:2027-01-01] | Client tests mock the template; no test of the token sent |
+| Own profile, any caller | `GET /api/user-profiles/me` passes the principal name to the directory lookup as `mailNickname` and returns `cn`, `mail` and `department`. The route is unmapped. | `ldap.*` | [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/controller/UserProfileController.java|ref:L36-L39|observed:2027-01-01] | No test shows which claim the principal name comes from |
 | Scheduler | `SchedulerClient` adds an API key header to the propagated-token call. `JobControlService` is its only user and no controller calls that. | `scheduler.api.token` reference | [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/SchedulerClient.java\|ref:L54-L75\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/service/JobControlService.java\|ref:L16-L21\|observed:2026-12-28] | The test covers the job list, not the credential |
 | LDAP in the access path | `CustomAccessDecisionManager.enrich()` looks up a user's profile, but `decide()` doesn't use it. No controller reaches `enrich()`. The lookup binds as a service account. | `ldap.*`; the password may be Jasypt-encrypted with a salt from the bound service | [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/config/CustomAccessDecisionManager.java\|ref:L47-L50\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java\|ref:L58-L68\|observed:2026-12-28] | See `capability-directory-lookup.md` |
 | HTTP validation | `HttpValidationFilter` is registered on `/*`. Configured to enforce and reject with 400 on headers, parameters, cookies, body, path, query, upload and response, each limited to 4096 and printable characters. `/actuator/health` is excluded. | `appsec_framework_config.properties` | [source:repo-file\|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/ZztApiApplication.java\|ref:L20-L25\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-api/src/main/resources/appsec/appsec_framework_config.properties\|ref:L2-L45\|observed:2026-12-28] | No test. Units and exact semantics belong to the library. |
@@ -53,8 +59,9 @@ There are no method-level checks. A mapped rule covers GET and POST alike.
 | --- | --- | --- | --- | --- |
 | `/api/access-roles` (GET, POST) | `zzt/services/admin/update` | `access` | `internal_user` | Policy service decides |
 | `/api/export-jobs` (GET, POST) | `zzt/services/view/export` | `access` | `internal_user` | Policy service decides |
+| `/api/ledgers/export` (GET) | `zzt/services/view/export` | `access` | `internal_user` | Policy service decides |
 | `/api/home` | `zzt/services/home` | `access` | `internal_user` | Mapped, but no controller serves it |
-| `/api/audit-events`, `/api/departments`, `/api/ledgers`, `/api/notifications`, `/api/orders`, `/api/reference-codes`, `/api/reports`, `/api/scheduled-tasks`, `/api/user-profiles`, `/api/workflows`, `/api/workflow-runs` (GET, POST) and `/api/widgets` (GET) | none | none | `unknown` | No check |
+| `/api/audit-events`, `/api/departments`, `/api/ledgers`, `/api/notifications`, `/api/orders`, `/api/reference-codes`, `/api/reports`, `/api/scheduled-tasks`, `/api/user-profiles`, `/api/workflows`, `/api/workflow-runs` (GET, POST), `/api/widgets` and `/api/facade/health` (GET) | none | none | `unknown` | No check |
 
 Source: the map above and the controllers' `@RequestMapping` values, for example
 [source:repo-file|path:apm9999999-zzt-api/src/main/java/com/acme/zzt/controller/LedgerController.java|ref:L14-L32|observed:2026-12-28].
@@ -71,7 +78,7 @@ It makes no policy decision.
 | Flow / caller | Observed behavior | Configuration or environment | Evidence | Tests / gaps |
 | --- | --- | --- | --- | --- |
 | Token authentication | OAuth2 resource server with resource ID `zzt-facade-api` and a token-check endpoint. *Framework inference:* the resource ID is compared only when the token-check response carries an audience. No issuer or tenant check. | `security.oauth2.resource.token-info-uri` per profile, on `auth-<env>.acme.example` | [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/ResourceServerConfiguration.java\|ref:L16-L33\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/resources/bootstrap-prod.yml\|ref:L21-L28\|observed:2026-12-28] | No token or audience test |
-| **Every route** (`GET /orders`, `GET /ledgers`, `GET /widgets/{id}`, `POST /jobs`), any caller | `decide()` refuses only a null or unauthenticated authentication object. *Framework inference:* Spring's anonymous principal reports itself as authenticated, so a request with no token passes. The PCF health check, which sends no token to a route with no exemption, is consistent with that. | None | [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/CustomAccessDecisionManager.java\|ref:L13-L18\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-facade-api/manifest-prod.yml\|ref:L9-L10\|observed:2026-12-28] | Null authentication is tested; anonymous is not [source:repo-file\|path:apm9999999-zzt-facade-api/src/test/java/com/acme/zzt/CustomAccessDecisionManagerTest.java\|ref:L10-L14\|observed:2026-12-28] (U2) |
+| **Every route** (`GET /orders`, `GET /ledgers`, `GET /ledgers/export`, `GET /widgets/{id}`, `GET /audit/events`, `GET /audit/database-time`, `POST /jobs`), any caller | `decide()` refuses only a null or unauthenticated authentication object. *Framework inference:* Spring's anonymous principal reports itself as authenticated, so a request with no token passes. The PCF health check, which sends no token to a route with no exemption, is consistent with that. | None | [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/CustomAccessDecisionManager.java\|ref:L13-L18\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-facade-api/manifest-prod.yml\|ref:L9-L10\|observed:2026-12-28] | Null authentication is tested; anonymous is not [source:repo-file\|path:apm9999999-zzt-facade-api/src/test/java/com/acme/zzt/CustomAccessDecisionManagerTest.java\|ref:L10-L14\|observed:2026-12-28] (U2) |
 | Policy service | An `AuthorizationClient` bean and its URL are configured, but nothing calls the client. The resource map is commented out. | `authorization.url`, `authorization.applicationId` | [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/AuthorizationConfiguration.java\|ref:L8-L15\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/resources/application.properties\|ref:L4\|observed:2026-12-28] | Whether the check was dropped on purpose: Morgan Chen |
 | `POST /jobs` | Starts a scheduler job when enabled, under a service username and password exchanged for a session token. The caller's identity isn't passed on. | `scheduler.zzt.job.enabled` is true for system, uat and prod | [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/controller/JobController.java\|ref:L19-L22\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/clients/SchedulerClient.java\|ref:L34-L47\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/resources/bootstrap-prod.yml\|ref:L38-L47\|observed:2026-12-28] | The login exchange is tested; who may start the job is not |
 | Actuator | All endpoints are exposed and health details always shown, under the same access rule. `acme-management-guard` may restrict them. | `management.*` | [source:repo-file\|path:apm9999999-zzt-facade-api/src/main/resources/bootstrap.yml\|ref:L24-L31\|observed:2026-12-28] [source:repo-file\|path:apm9999999-zzt-facade-api/gradlebuild/dependencies.gradle\|ref:L30-L33\|observed:2026-12-28] | The guard's behavior is unknown |
@@ -139,17 +146,21 @@ With `cloud` alone, the files in source set no token-validation or policy URL
 
 ## Cross-repository flows and dependencies
 
-- **Browser to API.** The UI calls `/zzt-api`, `/zzt-facade-api` and `/zzt-gateway`.
-  Zuul in source routes `/api`, `/facade` and `/ui`, and no repository serves `/zzt-gateway`.
+- **Browser to API.** The UI calls `/zzt-api` and `/zzt-gateway`.
+  Zuul in source routes `/api` and `/ui`, and no repository serves `/zzt-gateway`.
   Either another gateway sits in front or the paths are rewritten, so the real enforcement point isn't established
-  [source:repo-file|path:apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:L1-L14|observed:2026-12-28] [source:repo-file|path:apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:L29-L38|observed:2026-12-28].
+  [source:repo-file|path:apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:L1-L14|observed:2026-12-28] [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:L29-L36|observed:2027-01-01].
 - **UI roles have no server-side counterpart in source.** The `zzt-*-role` names occur only in the UI.
-  The server knows three policy paths. Order creation, limited to two roles in the UI, has no check in the API;
-  ledger data has none in the API or the facade.
-- **The UI addresses the facade directly.** It links to `/zzt-facade-api/ledger/export`.
-  The facade serves only `/ledgers` and has no export route [source:repo-file|path:apm9999999-zzt-ui/src/routes/AdminPage.js|ref:L10-L12|observed:2026-12-28]
-  [source:repo-file|path:apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/controller/LedgerController.java|ref:L10-L23|observed:2026-12-28].
-- **API and facade.** Source shows no API call to the facade.
+  The server knows three policy paths. Order creation, limited to two roles in the UI, has no check in the API.
+  Ledger data is checked only on the API's export route.
+- **The UI reaches the facade through the API.** It links to `/zzt-api/ledgers/export` and `/zzt-api/facade/health`
+  [source:repo-file|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:L11-L15|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-ui/src/routes/AdminPage.js|ref:L11|observed:2027-01-01].
+- **API and facade.** The API calls the facade with its own token, so the facade doesn't see the user,
+  and the export entitlement is enforced only in the API
+  [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/clients/FacadeClient.java|ref:L10-L25|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-facade-api/src/main/java/com/acme/zzt/controller/LedgerController.java|ref:L20-L23|observed:2027-01-01].
+  The gateway has no route to the facade and generates none, so source gives no way to the export through it
+  [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:L29-L36|observed:2027-01-01].
+  The facade itself checks no entitlement. *Framework inference:* any authenticated request to its own URL gets the export.
   The facade's call to the API is unreachable from its routes.
 - **Token validators differ.** Zuul and the API use user-info on different hosts; the facade uses introspection.
   The principal name may therefore differ for the same user.
@@ -202,7 +213,7 @@ The SDD plans Azure AD single sign-on, APIs reached through Central APIM and an 
 | Legacy behavior | Behavior to preserve | Provisional target | Missing evidence |
 | --- | --- | --- | --- |
 | Opaque tokens checked remotely by the API and facade | Reject invalid and expired tokens | Entra JWT; the API checks issuer and the environment's audience | Current token sample and lifetime; Entra audience per environment |
-| Gateway accepts tokens with no evidenced caller check | Only intended callers reach the APIs | Tenant, calling-app and audience checks at APIM | List of calling applications; how the facade is exposed, since the UI addresses it directly |
+| Gateway accepts tokens with no evidenced caller check | Only intended callers reach the APIs | Tenant, calling-app and audience checks at APIM | List of calling applications; who can reach the facade's own URL, which accepts any authenticated request |
 | Three policy paths, one action | Allow and deny per path, as the policy service answers today | `roles` claim mapped to `ROLE_`: `ZZT.AdminUpdate`, `ZZT.ViewExport`, `ZZT.Home` by the naming rule in `reference/app-role-naming.md` | OES policy export with grantees, conditions and denies; whether `ZZT.Home` is needed with no route |
 | Five UI roles | The same controls hidden or shown | The same App Roles, or additional ones | Session response contract; the IDM group behind each role; its relation to the three paths |
 | Bypass: unmapped API routes and all facade routes have no policy check | An owner decision, not parity by default: keep open, require authentication, or require a role | `authenticated()`, with roles where decided | Anonymous request in non-production; Morgan Chen's intent |
@@ -249,7 +260,7 @@ The sections above are unchanged and show what the source alone said.
 
 | Repository | Why the evidence block changed |
 | --- | --- |
-| `apm9999999-zzt-eureka-server` | Answer 6: the settings are left over. |
+| `apm9999999-zzt-eureka-server` | Answer 4: the settings are left over. |
 
 ## Evidence block
 

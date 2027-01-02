@@ -11,8 +11,8 @@ Ticket 93. Branch `appmod/config_management`, last commit `e3b2f60`.
 
 | | Tests | Command | JDK |
 | --- | --- | --- | --- |
-| Baseline | 17 passed | `./gradlew clean build` | 17 |
-| With the change so far | 17 passed | `./gradlew clean build` | 17 |
+| Baseline | 21 passed | `./gradlew clean build` | 17 |
+| With the change so far | 21 passed | `./gradlew clean build` | 17 |
 
 ## Result
 

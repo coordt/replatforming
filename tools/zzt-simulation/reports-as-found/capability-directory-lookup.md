@@ -1,219 +1,156 @@
-# ZZT LDAP lookup evidence
+# ZZT directory lookup (LDAP) evidence
 
 ## Scope and provenance
 
-First run, observed 2026-12-28.
-Scope comes from `tla_info.yaml`: six application repositories, one infrastructure repository
-and one isolation-zone repository
-[source:tla-artifact|path:workspace/data/zzt/tla_info.yaml|ref:application_repos|observed:2026-12-28].
+- TLA: ZZT. Observed 2027-01-01. Static source reading only; nothing was built, run or connected to.
+- The six application repositories were inspected. The infrastructure and isolation-zone repositories don't exist yet.
 
-- All six application repositories are checked out under `workspace/` and were inspected with text search
-  (source, tests, configuration, manifests, build files and workflows).
-  The checkouts have no Git remote configured, so they can't be matched to the listed URLs.
-- `apm9999999-zzt-infrastructure` and `apm9999999-zzt-isolation-zone` don't exist yet and were skipped
-  [source:tla-artifact|path:workspace/data/zzt/evidence/inventory-repositories.md|ref:not-in-the-listing|observed:2026-12-28].
-- This report rests on source and configuration in the repositories.
-  No deployed configuration, directory policy export, runtime log or live directory was available.
-- Nothing was built or run. A test named below exists; it was not seen to pass.
-- Credential values were not recorded. Only key names, service-binding names and one bind identity name appear.
+| Repository | Commit | Role | Checkout | LDAP lookup wiring |
+| --- | --- | --- | --- | --- |
+| apm9999999-zzt-api | 1c5251d | Backend API | present | found |
+| apm9999999-zzt-facade-api | 561616c | Facade API | present | connection settings only, no code |
+| apm9999999-zzt-ui | 4609a90 | Web UI | present | none found in source (displays API results) |
+| apm9999999-zzt-zuul-server | e3450c5 | Gateway | present | none found in source |
+| apm9999999-zzt-eureka-server | ebb8c2e | Service registry | present | none found in source |
+| apm9999999-zzt-restapi-client | b9cd4ef | Deploys an external artifact | present | none found in source |
 
-**Result:** `apm9999999-zzt-api` contains three LDAP lookups, but no controller, job or other entrypoint in its source
-reaches them, and nothing in its source reads a returned attribute.
-`apm9999999-zzt-facade-api` has LDAP connection settings with no reader in its source.
-The other four repositories have none.
+- Sibling `acme-*` library sources were searched for LDAP, JNDI and directory use, to understand dependency behaviour. None was found.
+- Source cannot establish effective environment values, directory schema and permissions, server limits, or live behaviour.
 
 ## apm9999999-zzt-api
 
-Backend API. Checked out and inspected. LDAP lookup wiring found; use at runtime not established.
-
-| Finding | Evidence |
-| --- | --- |
-| One Spring component, `DirectoryLookup`, makes every LDAP call, through JNDI. It connects only inside `search`, so creating the component opens no connection. | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java\|ref:L21-L79\|observed:2026-12-28] |
-| It is injected into `CustomAccessDecisionManager`, `UserProfileService`, `ReferenceCodeService` and `ValidationService`. | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/config/CustomAccessDecisionManager.java\|ref:L29-L32\|observed:2026-12-28] and the service files cited under `Lookup contracts` |
-| Five methods wrap it: `UserProfileService.directoryProfile`, `AccessRoleService.enrich`, `CustomAccessDecisionManager.enrich`, `ReferenceCodeService.departmentMembers` and `ValidationService.isKnownUser`. The only call to any of them, in source or tests, is from `AccessRoleService.enrich` to `CustomAccessDecisionManager.enrich`. | Text search of `src`; for example `UserProfileController` calls only `findByStatus` and `create` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/controller/UserProfileController.java\|ref:L24-L32\|observed:2026-12-28] |
-| The access decision itself, `decide`, does not use the directory. | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/config/CustomAccessDecisionManager.java\|ref:L34-L45\|observed:2026-12-28] |
-
-### Connection configuration
-
-| Source | URL | Base DN | Bind identity | Evidence |
-| --- | --- | --- | --- | --- |
-| Code default | `ldap://directory.acme.example:389` | `dc=acme,dc=example` | placeholder | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java\|ref:L24-L37\|observed:2026-12-28] |
-| `local` profile | `ldaps://directory.local.acme.example:636` | same | `zzt_ldap_local` | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap-local.yml\|ref:L35-L40\|observed:2026-12-28] |
-| `system` profile | `ldaps://directory.system.acme.example:636` | same | `ldapUser` in `zzt-credential-service` | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap-system.yml\|ref:L21-L26\|observed:2026-12-28] |
-| `uat` profile | `ldaps://directory.uat.acme.example:636` | same | `ldapUser` in `zzt-credential-service` | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap-uat.yml\|ref:L21-L26\|observed:2026-12-28] |
-| `prod` profile | `ldaps://directory.prod.acme.example:636` | same | `ldapUser` in `zzt-credential-service` | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap-prod.yml\|ref:L21-L26\|observed:2026-12-28] |
-
-- The base `bootstrap.yml` has no `ldap` block.
-  Without one of these profiles the code default applies, which is unencrypted LDAP.
-- `ldap.password` and `ldap.encsalt` come from the keys `ldapPassword` and `ldapSalt` of the same binding
-  in `system`, `uat` and `prod`.
-  A password wrapped in `ENC(...)` is decrypted with Jasypt; any other value is used as is
-  [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/CredentialDecryptor.java|ref:L10-L18|observed:2026-12-28].
-- The code sets no authentication type, referral handling, or connect or read timeout.
-- The Spring Cloud Config client is a dependency and its settings are commented out in `bootstrap.yml`,
-  so effective deployed values remain unverified
-  [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap.yml|ref:L9-L12|observed:2026-12-28].
-
-## apm9999999-zzt-eureka-server
-
-Service registry. Checked out and inspected. LDAP lookup: none found in source.
-Its platform libraries are available only as binary coordinates, so their internals were not inspected.
+- One hand-written JNDI component, `DirectoryLookup`, runs every search [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java|ref:21-91|observed:2027-01-01].
+- One lookup is reachable from an endpoint: `GET /api/user-profiles/me` looks up the signed-in caller [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/controller/UserProfileController.java|ref:36-39|observed:2027-01-01].
+- Three other lookup paths are wired but nothing calls them: `AccessRoleService.enrich`, through `CustomAccessDecisionManager.enrich` [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/AccessRoleService.java|ref:34-36|observed:2027-01-01]; `ReferenceCodeService.departmentMembers` [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/ReferenceCodeService.java|ref:34-36|observed:2027-01-01]; and `ValidationService.isKnownUser` [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/ValidationService.java|ref:23-25|observed:2027-01-01]. Their activation is unknown; the application team must say whether anything outside this copy uses them.
+- The access decision does not read the directory. `decide` builds the user from the principal name and an empty role set. A comment calls `enrich` "Access-control enrichment", but `decide` never calls it [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/config/CustomAccessDecisionManager.java|ref:34-50|observed:2027-01-01].
+- Connection settings are `ldap.url`, `ldap.base`, `ldap.username`, `ldap.password` and `ldap.encsalt`, each with a code default. The URL default is plain `ldap://` on port 389 [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java|ref:24-37|observed:2027-01-01].
+- The `system`, `uat` and `prod` profiles use `ldaps://directory.<env>.acme.example:636`, base `dc=acme,dc=example`, and take the bind identity from `zzt-credential-service` [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap-system.yml|ref:21-26|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap-uat.yml|ref:21-26|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap-prod.yml|ref:21-26|observed:2027-01-01]. `local` holds a placeholder password [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap-local.yml|ref:35-40|observed:2027-01-01].
+- The default `manifest.yml` sets no Spring profile, so (inference) a deployment from it would use the code defaults [source:repo-file|path:workspace/apm9999999-zzt-api/manifest.yml|ref:1-12|observed:2027-01-01].
+- A password wrapped in `ENC(...)` is Jasypt-decrypted with `ldap.encsalt`; any other value is used as is [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/CredentialDecryptor.java|ref:10-18|observed:2027-01-01].
+- Conjur declares `AcmeZztDirectorySecret` for `uat` and `prod`, but no inspected code or configuration reads it [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/resources/conjur/uat/secrets.yml|ref:2|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/resources/conjur/prod/secrets.yml|ref:2|observed:2027-01-01].
 
 ## apm9999999-zzt-facade-api
 
-Facade API. Checked out and inspected. No lookup code was found, but use by a library is unknown.
-
-- All four profiles set `ldap.url` (`ldaps://ldap-<profile>.acme.example:636`) and `ldap.base` (`dc=acme,dc=example`),
-  with no bind identity or password
-  [source:repo-file|path:workspace/apm9999999-zzt-facade-api/src/main/resources/bootstrap-prod.yml|ref:L34-L36|observed:2026-12-28].
-- No Java file in the repository refers to `ldap.*`, JNDI or a directory type.
-- The repository depends on `acme-appsec-pcf` 6.2.0 and `acme-appsec-client-oauth2` 1.0.1.RELEASE
-  [source:repo-file|path:workspace/apm9999999-zzt-facade-api/gradlebuild/dependencies.gradle|ref:dependencies|observed:2026-12-28].
-  Their source isn't available, so whether either reads `ldap.*` is unknown.
-  The settings may equally be unused leftovers.
-
-## apm9999999-zzt-restapi-client
-
-Deployment wrapper for the external `com.acme.security:acme-restapi-client` artifact, with no application source.
-Checked out and inspected. LDAP lookup: none found in source.
-Its documented configuration keys include no LDAP setting
-[source:repo-file|path:workspace/apm9999999-zzt-restapi-client/README.md|ref:external-client-configuration|observed:2026-12-28].
-The artifact itself was not inspected.
+- All four environment profiles set `ldap.url` (`ldaps://ldap-<env>.acme.example:636`) and `ldap.base` [source:repo-file|path:workspace/apm9999999-zzt-facade-api/src/main/resources/bootstrap-local.yml|ref:37-39|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-facade-api/src/main/resources/bootstrap-system.yml|ref:34-36|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-facade-api/src/main/resources/bootstrap-uat.yml|ref:34-36|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-facade-api/src/main/resources/bootstrap-prod.yml|ref:34-36|observed:2027-01-01].
+- No source file reads these settings, no bind identity is configured, and the searched `acme-*` library sources hold no LDAP code. The setting is unwired: `present`, `inactive`.
+- The host names differ from the API's (`ldap-prod` against `directory.prod`).
 
 ## apm9999999-zzt-ui
 
-Browser UI. Checked out and inspected. LDAP lookup: none found in source.
-It calls widget, order, ledger, session and logout paths and has no user-search or profile call
-[source:repo-file|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:API|observed:2026-12-28].
+- No LDAP wiring. The home page shows `ProfilePanel`, which requests `/zzt-api/user-profiles/me` and displays `name`, `mail` and `department` [source:repo-file|path:workspace/apm9999999-zzt-ui/src/routes/HomePage.js|ref:4-11|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-ui/src/components/ProfilePanel.js|ref:6-25|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:6|observed:2027-01-01].
+- The saga is registered in the store [source:repo-file|path:workspace/apm9999999-zzt-ui/src/state/store.js|ref:20-22|observed:2027-01-01].
+- On a failed request the reducer stores `error` and leaves `profile` unchanged (null on first load), so the panel renders nothing [source:repo-file|path:workspace/apm9999999-zzt-ui/src/state/reducers/sessionReducer.js|ref:21-22|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-ui/src/components/ProfilePanel.js|ref:12|observed:2027-01-01].
 
 ## apm9999999-zzt-zuul-server
 
-Edge gateway. Checked out and inspected. LDAP lookup: none found in source.
-Its platform libraries were not inspected.
+- No LDAP wiring in source or configuration, and none in the `acme-edge-starter` source. It routes `/api/**` to `zzt-api` [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:29-36|observed:2027-01-01].
+
+## apm9999999-zzt-eureka-server
+
+- No LDAP wiring. `uat` and `prod` set `policy.useDirectoryAuthorization: true` [source:repo-file|path:workspace/apm9999999-zzt-eureka-server/src/main/resources/bootstrap-uat.yml|ref:10-14|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-eureka-server/src/main/resources/bootstrap-prod.yml|ref:10-14|observed:2027-01-01]. No code here or in the searched `acme-*` sources reads it, and it names no directory, filter or attribute. It is classed `absent`; see Unknowns.
+
+## apm9999999-zzt-restapi-client
+
+- The repository only fetches and deploys `com.acme.security:acme-restapi-client` [source:repo-file|path:workspace/apm9999999-zzt-restapi-client/gradlebuild/dependencies.gradle|ref:1-4|observed:2027-01-01]. Its own files configure no directory lookup [source:repo-file|path:workspace/apm9999999-zzt-restapi-client/manifest.yml|ref:1-11|observed:2027-01-01]. The artifact itself was not inspected.
 
 ## Cross-repository lookup flows
 
-None found in source.
-No repository calls an endpoint that performs a lookup, and `apm9999999-zzt-api` exposes no such endpoint.
-The API and the facade name different directory hosts (`directory.<profile>` and `ldap-<profile>`)
-with the same base DN. Whether these are the same directory is unknown.
+1. UI home page, `ProfilePanel`, `GET /zzt-api/user-profiles/me`.
+2. API `UserProfileController.me` passes `principal.getName()` to `directoryProfile`, which calls `findProfile`.
+3. LDAP subtree search by `mailNickname`. The first entry's `cn`, `mail` and `department` return as `name`, `mail` and `department` [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/UserProfileService.java|ref:35-40|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/model/DirectoryProfileDto.java|ref:3-26|observed:2027-01-01].
+
+The path between steps 1 and 2 is not established: the UI calls `/zzt-api/...`, and the gateway routes only `/api/**` and `/ui/**` [source:repo-file|path:workspace/apm9999999-zzt-ui/src/api/apiEndpoints.js|ref:1-9|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-zuul-server/src/main/resources/bootstrap.yml|ref:29-36|observed:2027-01-01].
 
 ## Lookup contracts
 
-All three contracts are in `apm9999999-zzt-api`.
-Filters are built in `LdapFilters`
-[source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/LdapFilters.java|ref:L8-L22|observed:2026-12-28].
+Common to all rows [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java|ref:51-90|observed:2027-01-01]:
 
-| Contract | Entrypoint and wrapper | Purpose | Key and subject | Filter |
+- Subtree scope from `ldap.base`.
+- The same nine requested attributes: `cn`, `sn`, `givenname`, `mail`, `telephoneNumber`, `mobile`, `memberOf`, `mailNickname`, `department` [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryAttributes.java|ref:5-7|observed:2027-01-01].
+- Bound as the `ldap.username` service identity, not as the caller.
+- `result_limit`: none set in code. `reads_past_first_page`: false (no paged-results control). No ordering.
+- No time limit, connect or read timeout, retry or cache. A new context per search.
+
+| ID | Entrypoint and caller | Purpose and key | Filter | Status |
 | --- | --- | --- | --- | --- |
-| `find-profile` | `DirectoryLookup.findProfile`, from `UserProfileService.directoryProfile` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/UserProfileService.java\|ref:L34-L36\|observed:2026-12-28] and from `AccessRoleService.enrich` through `CustomAccessDecisionManager.enrich` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/AccessRoleService.java\|ref:L34-L36\|observed:2026-12-28] | Directory profile. A comment on `CustomAccessDecisionManager.enrich` says "department of the caller" | Supplied `userId`, matched to `mailNickname`. The comment implies the current user, but the method takes any id and no caller shows which | `(&(objectClass=user)(mailNickname={userId}))` |
-| `find-by-name-prefix` | `DirectoryLookup.findByNamePrefix`, from `ValidationService.isKnownUser` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/ValidationService.java\|ref:L23-L25\|observed:2026-12-28] | Whether any user matches | Supplied prefix, matched to `cn` | `(&(objectClass=user)(cn={prefix}*))` |
-| `find-by-department` | `DirectoryLookup.findByDepartment`, from `ReferenceCodeService.departmentMembers` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/ReferenceCodeService.java\|ref:L34-L36\|observed:2026-12-28] | Members of a department | Supplied department, matched to `department` | `(&(objectClass=user)(department={department}))` |
+| L1 | `GET /api/user-profiles/me`, then `UserProfileService.directoryProfile` | Current user's profile; key is the authenticated principal name | `(&(objectClass=user)(mailNickname=<id>))` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/LdapFilters.java\|ref:12-14\|observed:2027-01-01] | reachable |
+| L2 | `AccessRoleService.enrich`, then `CustomAccessDecisionManager.enrich` | Supplied user ID; comment says caller's department | same as L1 | no caller found; unknown |
+| L3 | `ValidationService.isKnownUser` | Supplied name prefix; true if any match | `(&(objectClass=user)(cn=<prefix>*))` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/LdapFilters.java\|ref:16-18\|observed:2027-01-01] | no caller found; unknown |
+| L4 | `ReferenceCodeService.departmentMembers` | Supplied department; all members | `(&(objectClass=user)(department=<value>))` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/LdapFilters.java\|ref:20-22\|observed:2027-01-01] | no caller found; unknown |
 
-The caller above each wrapper is unknown for all three: none exists in source.
+| Behaviour | Evidence |
+| --- | --- |
+| Blank input | No check in the lookup or filter code. L1 takes the principal name. For L3, an empty prefix gives `(cn=*)`, which matches any user entry with a `cn`. A blank L4 value has no established behaviour. A null value would throw in `escape` (inference). |
+| No match | L1: `ResourceNotFoundException`, HTTP 404, body `No directory entry for <id>` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/UserProfileService.java\|ref:39\|observed:2027-01-01] [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/exception/ApiExceptionHandler.java\|ref:11-15\|observed:2027-01-01]. L2, L4: empty list. L3: false. |
+| Multiple matches | L1: first entry returned by the server, no ordering or uniqueness check [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/UserProfileService.java\|ref:36-38\|observed:2027-01-01]. L2, L4: all entries read. L3: true. |
+| Truncated (`truncated`) | No size limit or paging set. A server size limit would (inference, JNDI behaviour) raise a `NamingException` during enumeration, so the whole search fails and partial entries are lost [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java\|ref:68-78\|observed:2027-01-01]. |
+| Missing attributes | Left out of the map, so the getter returns null [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java\|ref:83-88\|observed:2027-01-01] [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryUser.java\|ref:13-15\|observed:2027-01-01]. |
+| Multi-valued attributes | Only the first value is kept (`attribute.get()`) [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java\|ref:86\|observed:2027-01-01]. |
+| Filtering or exclusions | `objectClass=user` only; nothing excludes disabled accounts. |
+| Failure | `NamingException` becomes `DirectoryLookupException` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java\|ref:76-77\|observed:2027-01-01]. No handler maps it, so HTTP 500 is expected (inference, Spring default). Decryption runs before the `try`, so its errors are not wrapped [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java\|ref:63-64\|observed:2027-01-01]. |
+| Escaping | Replaces `\`, `*`, `(` and `)` in all three filters; NUL is not escaped [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/LdapFilters.java\|ref:8-10\|observed:2027-01-01]. No other validation of the lookup key in the lookup path. |
 
-### Behavior shared by the three contracts
+Authorization on L1: any authenticated caller. The path matches no entry in `authorizationResourceMap`, so `decide` returns without a policy call [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/resources/application.properties|ref:6|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/config/CustomAccessDecisionManager.java|ref:36-39|observed:2027-01-01] [source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/ResourceServerConfiguration.java|ref:19-22|observed:2027-01-01].
 
-Unless cited otherwise, the evidence is
-[source:repo-file|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryLookup.java|ref:L51-L90|observed:2026-12-28].
+### Tests and missing parity coverage
 
-| Property | Observed behavior | Test |
-| --- | --- | --- |
-| Base DN and scope | `ldap.base`, whole subtree | Scope only [source:repo-file\|path:workspace/apm9999999-zzt-api/src/test/java/com/acme/zzt/utils/DirectoryLookupTest.java\|ref:L9-L15\|observed:2026-12-28] |
-| Attributes requested | `cn`, `sn`, `givenname`, `mail`, `telephoneNumber`, `mobile`, `memberOf`, `mailNickname`, `department` [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryAttributes.java\|ref:L5-L7\|observed:2026-12-28] | Count of nine only (same test) |
-| Result limit, ordering, paging | The code sets none and sends no paging control. Any server-side limit is unknown | None |
-| Authorization check | None in the lookup or its wrappers | None |
-| Input handling | Escapes `\`, `*`, `(` and `)`. NUL is not escaped. No blank, length or format check | `*` only [source:repo-file\|path:workspace/apm9999999-zzt-api/src/test/java/com/acme/zzt/utils/LdapFiltersTest.java\|ref:L8-L11\|observed:2026-12-28] |
-| Null input | `escape` calls a method on the value, so a null throws `NullPointerException` | None |
-| Blank input | The search is still sent. An empty prefix gives `cn=*`, which matches any user that has a `cn`. The directory's answer to an empty `mailNickname` or `department` is unknown | None |
-| Match | Returns a list of `DirectoryUser`, one per entry | None |
-| No match | Returns an empty list; `isKnownUser` returns `false` | None |
-| Multiple matches | Returns all of them, in the order received; `isKnownUser` returns `true` | None |
-| Missing attribute | The key is left out, so `DirectoryUser.get` returns null [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/utils/DirectoryUser.java\|ref:L13-L15\|observed:2026-12-28] | None |
-| Multi-valued attribute | Only one value is kept, from `attribute.get()`. This would affect `memberOf` | None |
-| Failure | Any `NamingException`, including one raised part-way through the results, becomes `DirectoryLookupException`, and entries already read are discarded. No retry, cache or fallback | None |
-| HTTP result of a failure | Unknown. `ApiExceptionHandler` doesn't handle this exception and no endpoint reaches it [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/exception/ApiExceptionHandler.java\|ref:L11-L21\|observed:2026-12-28] | None |
+| Covered | Evidence |
+| --- | --- |
+| Subtree scope and a count of nine attributes (names not asserted) | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/test/java/com/acme/zzt/utils/DirectoryLookupTest.java\|ref:9-15\|observed:2027-01-01] |
+| Escaping of `*` only | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/test/java/com/acme/zzt/utils/LdapFiltersTest.java\|ref:8-11\|observed:2027-01-01] |
+| Mapping of `cn`, `mail`, `department`, with the lookup mocked | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/test/java/com/acme/zzt/service/UserProfileServiceTest.java\|ref:28-43\|observed:2027-01-01] |
+| Controller passes the principal name, with the service mocked | [source:repo-file\|path:workspace/apm9999999-zzt-api/src/test/java/com/acme/zzt/controller/UserProfileControllerTest.java\|ref:22-29\|observed:2027-01-01] |
+| UI fetch, reducer and panel with fixtures | [source:repo-file\|path:workspace/apm9999999-zzt-ui/__test__/utils/profile.test.js\|ref:9-21\|observed:2027-01-01] [source:repo-file\|path:workspace/apm9999999-zzt-ui/__test__/ui/ProfilePanel.test.js\|ref:4-9\|observed:2027-01-01] |
 
-**Parity risk:** no test runs a search or calls a wrapper method.
-Service tests pass a mocked `DirectoryLookup` and exercise other methods.
-Filters, result mapping, empty results and failures have no coverage.
+Not covered: filter strings, bind, no match, multiple matches, missing or multi-valued attributes, truncation, failures, other escape characters, L2 to L4.
 
 ## Consumed attribute lineage and source decisions
 
-No returned attribute is consumed in source: `DirectoryUser.get` has no caller.
-No returned value reaches a response, a UI, an authorization decision, persistence or a downstream call.
-`isKnownUser` uses only whether the list is empty.
+No approved plan or owner decision was available, so every disposition is absent (unresolved).
 
-| Attribute | Requested | Used in a filter | Consumed after return | Source decision |
-| --- | --- | --- | --- | --- |
-| `cn` | yes | `find-by-name-prefix` | none found in source | unresolved |
-| `mailNickname` | yes | `find-profile` | none found in source | unresolved |
-| `department` | yes | `find-by-department` | none found in source; a comment on `enrich` states an intent to use it | unresolved |
-| `sn`, `givenname`, `mail`, `telephoneNumber`, `mobile`, `memberOf` | yes | no | none found in source | unresolved |
+| Attribute | Use | Consumers | Disposition |
+| --- | --- | --- | --- |
+| `cn` | Consumed (L1); also the L3 filter | API `name`, then UI "Name" [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/java/com/acme/zzt/service/UserProfileService.java\|ref:38\|observed:2027-01-01] | unresolved |
+| `mail` | Consumed (L1) | API `mail`, then UI "Email" [source:repo-file\|path:workspace/apm9999999-zzt-ui/src/components/ProfilePanel.js\|ref:19-20\|observed:2027-01-01] | unresolved |
+| `department` | Consumed (L1); also the L4 filter | API `department`, then UI "Department" [source:repo-file\|path:workspace/apm9999999-zzt-ui/src/components/ProfilePanel.js\|ref:21-22\|observed:2027-01-01] | unresolved |
+| `mailNickname` | L1 and L2 filter key; requested, returned value not read | search key only | unresolved |
+| `sn`, `givenname`, `telephoneNumber`, `mobile`, `memberOf` | Requested, no consumer found | none (L2 and L4 return the whole object, but nothing in this copy calls them) | unresolved |
 
-`decisions/ldap_attributes.json` and `decisions/graph_access.json` have no answers or suggestions
-[source:tla-artifact|path:workspace/data/zzt/decisions/ldap_attributes.json|ref:answers|observed:2026-12-28].
-No mechanism, caller identity or permission is approved.
+`memberOf` drives no authorization decision in the inspected source. L1 does not persist the consumed values.
 
 ## Target-state comparison
 
-No target is approved: capabilities, claims, identity crosswalk and workload identity are all `pending_decision`
-[source:tla-artifact|path:workspace/data/zzt/target_state.yaml|ref:capabilities|observed:2026-12-28].
-The SDD lists as an assumption, not a decision, that the
-"App API can leverage Graph API for User search feature in application"
-[source:sdd|path:workspace/data/zzt/evidence/zzt-sdd.md|ref:L125|observed:2026-12-28].
+The catalog suggests `replace` with `microsoft_graph` (transformation `ldap_to_graph`) [source:repo-file|path:reference/capabilities.yaml|ref:directory_lookup|observed:2027-01-01]. This is a suggestion, not an approval. An approved design has these gaps to settle:
 
-The mappings below are provisional. They come from the general reference `reference/ldap-graph.md`,
-not from a ZZT decision.
+- The lookup key is `mailNickname` matched to the principal name. The target lookup key is not decided.
+- Today a service identity binds; the catalog mechanism calls Graph on behalf of the signed-in user. There is no evidence of delegated permissions or consent.
+- The response shape `name`/`mail`/`department`, the 404 on no match, and null for a missing attribute are current behaviour that the API and UI expose.
+- L2 to L4 need a keep or drop answer. L3 and L4 look up other users, which may need different permissions from L1.
 
-| Observed behavior | Provisional counterpart | Gap |
-| --- | --- | --- |
-| Key `mailNickname` | Graph `mailNickname` | Whether Entra values match the directory's is unknown |
-| Prefix search on `cn` | Graph `displayName` | Not guaranteed equal to `cn` |
-| `department` filter | Graph `department` | Data parity unknown |
-| `telephoneNumber` | Graph `businessPhones` | Single value becomes a collection |
-| `memberOf` | `groups` claim or app roles; a Graph lookup is unsupported | No consumer found |
-| Base DN limits the search | None; Graph searches the tenant | Whether the base DN excludes anyone is unknown |
-| Bind account | Workload or managed identity | No identity or permission decided |
-
-External prerequisites, none evidenced as provisioned: the calling identity and its Graph permission,
-directory synchronization of the attributes above, and non-production test identities.
-Connectivity to the current directory from Azure is also not evidenced.
-`on_prem_access_required` is `true` in `tla_info.yaml`, without naming the directory as a reason.
+External prerequisites with no evidence found: the directory service account and its read permission, network reachability on 636, trust of the directory certificate, and test identities.
 
 ## Unknowns and conflicts
 
-1. **Are the API's lookups used?** (Blocks the discovery phase gate.)
-   Source shows no entrypoint, which points to unused code.
-   The SDD assumes a user search feature, and neither the UI nor the API's controllers contain one.
-   `CustomAccessDecisionManager` also extends the binary-only class `AccessDecisionManagerBase`,
-   so a call to `enrich` from the library can't be excluded from source, though `enrich` has no `@Override`.
-   Needed: an answer from the application owner, Morgan Chen, or architect, Alex Morgan,
-   and the source or documentation of the library that supplies `AccessDecisionManagerBase`.
-   Bind activity for the ZZT account in the directory's logs would also help.
-   If the answer is "unused", activation becomes `inactive` and the capability stays out of `current_state`.
-2. **Does a library read the facade's `ldap.*` settings?** (Blocks the discovery phase gate.)
-   Needed: source or documentation for `acme-appsec-pcf` 6.2.0 and `acme-appsec-client-oauth2` 1.0.1.RELEASE,
-   from their owning team, or confirmation from the application owner that the settings are leftovers.
-3. **Which attributes are needed?** None is consumed in source, so source raises no attribute decision.
-   If the user search feature is real, the application owner must name its fields.
-4. **Whose profile does `find-profile` read?** The comment says the caller's; the signature accepts any id.
-   Needed: the application owner.
-5. **Effective configuration.** The deployed `ldap.*` values and the bind account name in `system`, `uat` and `prod`
-   are unknown. Needed: the non-secret values from the application team.
-6. **Directory behavior.** Server size limit, referrals at the base DN and the bind account's read permissions
-   are unknown. Needed: the directory service owner, who isn't named in the evidence.
-7. **Same directory?** The API and facade host names differ. Needed: the directory service owner.
+| Item | Needed from |
+| --- | --- |
+| Does anything outside this copy use `enrich`, `departmentMembers` or `isKnownUser`? | Application team |
+| What does the principal name hold, and does it equal `mailNickname`? It comes from `user-info-uri`; with Spring's default extraction it is a claim such as `user` or `username` (inference). | Identity owner |
+| Is the facade's `ldap.*` block dead configuration? | Application team |
+| What reads `policy.useDirectoryAuthorization` in the registry, and does it mean an LDAP directory? If it does, that repository's entry changes. | Application team |
+| The directory password has two declared sources: `zzt-credential-service` (used) and Conjur `AcmeZztDirectorySecret` (unread). | Application team, platform owner |
+| Which directory host is right: `directory.<env>` (API) or `ldap-<env>` (facade)? | Directory owner |
+| How does `/zzt-api/user-profiles/me` reach the API? No gateway route matches, and the gateway `serviceId` `zzt-api` differs from the API's registered name [source:repo-file\|path:workspace/apm9999999-zzt-api/src/main/resources/bootstrap.yml\|ref:8\|observed:2027-01-01]. | Platform owner |
+| Server size limit, referral behaviour for a search from the domain root, effective credentials and live behaviour | Directory owner, deployment evidence |
 
 ## Evidence block
 
 ```yaml
 capability: directory_lookup
 repositories:
-  apm9999999-zzt-api: {applicability: present, activation: unknown, mechanisms: [ldap], consumers: [{file: src/main/java/com/acme/zzt/utils/DirectoryLookup.java}]}
-  apm9999999-zzt-eureka-server: {applicability: absent}
-  apm9999999-zzt-facade-api: {applicability: unknown}
-  apm9999999-zzt-restapi-client: {applicability: absent}
+  apm9999999-zzt-api: {applicability: present, activation: active, mechanisms: [ldap], consumers: [{file: src/main/java/com/acme/zzt/service/UserProfileService.java}]}
+  apm9999999-zzt-facade-api: {applicability: present, activation: inactive}
   apm9999999-zzt-ui: {applicability: absent}
   apm9999999-zzt-zuul-server: {applicability: absent}
+  apm9999999-zzt-eureka-server: {applicability: absent}
+  apm9999999-zzt-restapi-client: {applicability: absent}
 ```

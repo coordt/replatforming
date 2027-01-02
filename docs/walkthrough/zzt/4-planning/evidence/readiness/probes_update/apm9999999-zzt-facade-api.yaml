@@ -3,6 +3,6 @@ source: The mirror repository and its CI
 observed_at: 2027-01-28
 basis: Synthetic. The mirror does not exist, so it has no new probe endpoints.
 fingerprints:
-  application.DEV.apm9999999-zzt-facade-api: 3e95c834
-  application.PROD.apm9999999-zzt-facade-api: 6ab3bc2c
-  application.UAT.apm9999999-zzt-facade-api: 0e6efe36
+  application.DEV.apm9999999-zzt-facade-api: b4087c6c
+  application.PROD.apm9999999-zzt-facade-api: 55551b89
+  application.UAT.apm9999999-zzt-facade-api: 857544de

@@ -13,12 +13,8 @@ These were considered and intentionally left for a later revision:
     - `runtime_behavior`
     - `data_coupling`
     - `vulnerability_scan`
-- Building planning (ADR 0023): Ariad's ticket sync ([#123](https://github.com/coordt/replatforming/issues/123)).
-  See [Planning](flow-planning.md#what-is-not-built-yet).
 - Completing `identity_crosswalk` and `external_user_identity`
   ([#196](https://github.com/coordt/replatforming/issues/196)). [decisions.yaml](../reference/decisions.yaml) defines
   only minimal fields (`from`, `method` and, for `graph_attribute_match`, `graph_property` for the crosswalk;
   `subject_claim` for external identity).
   Whatever else a human decides for external users is still open.
-- A parent transformation skill for the [shared steps](flow-transformation.md#the-transformation-contract),
-  once a second transformation skill exists ([#197](https://github.com/coordt/replatforming/issues/197)).
