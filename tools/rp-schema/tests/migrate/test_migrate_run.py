@@ -259,3 +259,31 @@ class TestFileVersion:
 
         assert run(tmp_path) == 1
         assert snapshot(ds) == before
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            param(b"a: [", id="unparsable"),
+            param(b"\xff", id="not-utf8"),
+            param(b"!!int ''", id="scalar-not-fitting-its-tag"),
+            param(b"", id="empty"),
+        ],
+    )
+    def test_a_broken_file_fails_its_dataset_and_the_next_still_migrates(self, tmp_path, raw):
+        """One bad file is reported, not a traceback that ends the run."""
+        good = setup(tmp_path)
+        bad = tmp_path / "data" / "aaa"  # migrated first
+        bad.mkdir()
+        (bad / "tla_info.yaml").write_bytes(raw)
+
+        result = CliRunner().invoke(cli, ["migrate", "--root", str(tmp_path)])
+
+        assert result.exit_code == 1
+        assert "aaa: FAILED" in result.output
+        assert yaml.safe_load((good / "tla_info.yaml").read_text())["meta"]["schema_version"] == 1
+
+    def test_an_unknown_dataset_is_an_error(self, tmp_path):
+        """A mistyped name must not read as nothing to migrate."""
+        setup(tmp_path)
+
+        assert run(tmp_path, "--dataset", "abcc") == 1

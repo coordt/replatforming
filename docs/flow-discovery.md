@@ -167,6 +167,7 @@ Each run of the target-state agent:
    and overrides the suggestions whose catalog clause needs judgment over evidence.
 5. Writes `data/<tla>/target_state.yaml`.
    A value derived from an answer cites its item ID, and the fingerprint of each slice goes in `meta.fingerprints`.
+   If a decision file changed during the run, it writes nothing and asks to be run again.
 
 ### Configuration
 

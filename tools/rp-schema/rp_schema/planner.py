@@ -18,7 +18,7 @@ from jsonschema.exceptions import SchemaError
 from jsonschema.exceptions import ValidationError as SchemaViolation
 from pydantic import BaseModel, ValidationError
 
-from .checks import Inputs, run_checks
+from .checks import Inputs, run_checks, split_item_id
 from .lineage import extra, holder, strip, under, walk
 from .lineage_check import when_requires
 from .models import SCHEMA_VERSION, DecisionFile, PlanFile, Readiness, TargetState
@@ -299,7 +299,7 @@ def open_repositories(did: str, d: DecisionFile, dtype: dict, repos: set[str]) -
     for iid, status in sorted(item_statuses(d).items()):
         if status not in ("open", "stale"):
             continue
-        keys = iid.removeprefix(f"{did}.").split(".", len(names) - 1)
+        keys = split_item_id(iid.removeprefix(f"{did}."), names, repos)
         if not iid.startswith(f"{did}.") or len(keys) != len(names) or not all(keys):
             template = dtype["trigger"]["item_id"]
             problems.append(f"decisions/{did}.json: {iid}: item ID doesn't match {template}")

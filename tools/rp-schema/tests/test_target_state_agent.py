@@ -14,9 +14,10 @@ from rp_schema import planner, target_state_agent
 from rp_schema.cli import cli
 from rp_schema.lineage import holder, walk
 from rp_schema.lineage_report import lineage_report
-from rp_schema.models import CurrentState, TargetState, TlaInfo
-from rp_schema.planner import decision_status, fingerprint, load_catalogs, slices
+from rp_schema.models import CurrentState, DecisionFile, TargetState, TlaInfo
+from rp_schema.planner import decision_status, fingerprint, load_catalogs, open_repositories, slices
 from rp_schema.suggestions import config_removable
+from rp_schema.target_state_agent import outputs
 from tests.conftest import REFERENCE
 
 from .test_planner import META, TARGET
@@ -459,6 +460,34 @@ def test_an_open_config_item_of_an_unanswered_decision_leaves_every_value_pendin
     assert {r["helm_values"] for r in ts["application_repos"].values()} == {"pending_decision"}
 
 
+def test_an_open_item_of_a_dotted_repository_holds_back_only_that_repository():
+    """`config.orders.api.flag` names `orders.api`, so the other repositories can go on."""
+    d = DecisionFile.model_validate(
+        answered(**{"config.repo1.port": {}}) | {"suggestions": {"config.orders.api.flag": {}}}
+    )
+    dtype = CATALOGS.decision_types["config"]
+
+    assert open_repositories("config", d, dtype, {"repo1", "orders.api"}) == {"orders.api"}
+
+
+def test_a_data_store_with_a_dot_in_its_name_is_built(tmp_path):
+    """`data_storage.orders.db.DEV` is the store `orders.db` in DEV."""
+    migrate = {
+        "disposition": "migrate",
+        "target_service": "postgres",
+        "target_engine_version": "16",
+        "migration_approach": "dump",
+    }
+    root = tla_repo(tmp_path, data_storage=answered(**{"data_storage.orders.db.DEV": migrate}))
+    store = DECIDED_CURRENT["data_storage"][0] | {"name": "orders.db"}
+    (root / "data" / "tst" / "current_state.yaml").write_text(yaml.safe_dump(CURRENT | {"data_storage": [store]}))
+
+    result, ts = target_state(root)
+
+    assert result.exit_code == 0, result.output
+    assert [s["name"] for s in ts["data_storage"]] == ["orders.db"]
+
+
 # --- retired configuration (#218) ---
 
 RETIRE_LOOKUP = {"capability_disposition.directory_lookup": {"disposition": "retire", "reason": "unused"}}
@@ -725,6 +754,25 @@ class TestDecisionFiles:
 
 
 class TestWriteFailures:
+    def test_an_answer_saved_during_the_run_is_kept_and_nothing_is_written(self, tmp_path, monkeypatch):
+        """The run read the decision files before the save, so writing its copies would erase the answer."""
+        root = tla_repo(tmp_path)
+        path = root / "data" / "tst" / "decisions" / "will_migrate.json"
+        answer = json.dumps(answered(**{"will_migrate.repo1": {"will_migrate": False}}))
+
+        def outputs_then_save(*args):
+            out = outputs(*args)
+            path.write_text(answer)
+            return out
+
+        monkeypatch.setattr("rp_schema.cli.outputs", outputs_then_save)
+        result, ts = target_state(root)
+
+        assert result.exit_code == 1
+        assert "changed during the run" in result.output
+        assert path.read_text() == answer
+        assert ts is None
+
     @pytest.mark.parametrize(
         "name",
         [

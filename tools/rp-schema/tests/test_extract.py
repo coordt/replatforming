@@ -441,3 +441,24 @@ class TestExtractFailures:
     def test_all_with_files_is_a_usage_error(self, root: Path):
         """All with files is a usage error."""
         assert run(root, "--all", CAP).exit_code == 2
+
+    def test_evidence_that_is_not_utf8_is_reported_and_writes_nothing(self, root: Path):
+        """An unreadable report is named, not a traceback."""
+        put(root, CAP, "")
+        (root / "data" / "TST" / CAP).write_bytes(b"\xff")
+        before = (root / "data" / "TST" / "current_state.yaml").read_bytes()
+
+        result = run(root)
+
+        assert result.exit_code == 1
+        assert f"{CAP}: cannot read" in result.output
+        assert (root / "data" / "TST" / "current_state.yaml").read_bytes() == before
+
+    def test_a_broken_versioned_file_is_reported(self, root: Path):
+        """Unparsable YAML is named, not a traceback."""
+        put(root, "current_state.yaml", "a: [")
+
+        result = run(root)
+
+        assert result.exit_code == 1
+        assert "current_state.yaml: Failed to read" in result.output

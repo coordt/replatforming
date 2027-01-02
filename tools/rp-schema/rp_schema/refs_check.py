@@ -1,6 +1,7 @@
 """Cited paths exist: skill executors, backticked files, Rule addresses and ADR numbers in the repo's text."""
 
 import re
+import subprocess
 from typing import TYPE_CHECKING
 
 import yaml
@@ -9,6 +10,8 @@ from .lineage_check import rule_problem
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+# ruff: file-ignore[start-process-with-partial-path]
 
 # Where citations are read from. Research, proposals, test guides, vendored text and the walkthrough's frozen ZZT files
 # cite things outside the repo.
@@ -86,7 +89,13 @@ def check_refs(root: Path) -> list[str]:
         if not _files(root, [pattern])
     ]
     files = _files(root)
-    names = {p.name for p in root.rglob("*.md") if ".venv" not in p.parts}
+    # only tracked files, so the answer is the same in CI
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "*.md"], check=False, cwd=root, capture_output=True, encoding="utf-8"
+    )
+    if listed.returncode:
+        return [*problems, f"cannot list the repo's files: {listed.stderr.strip()}"]
+    names = {name.rpartition("/")[2] for name in listed.stdout.split("\0")}
     adrs = {p.name[:4] for p in (root / "docs" / "adr").glob("*.md")}
     for path in files:
         where = path.relative_to(root).as_posix()

@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, get_args
 
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
+from .checks import split_item_id
 from .lineage import Row, holder, strip, walk
 from .lineage_check import load_rule_file, rule_values
 from .lineage_report import lineage_report
@@ -582,8 +583,7 @@ class _Builder:
         names = placeholders(self.dtypes.get(did, {}))
         out = []
         for iid, status in sorted(self.items.get(did, {}).items()):
-            rest = iid.removeprefix(f"{did}.")
-            keys = rest.split(".", len(names) - 1) if names else []
+            keys = split_item_id(iid.removeprefix(f"{did}."), names, self.info["application_repos"])
             if status in LIVE and len(keys) == len(names):
                 out.append((iid, keys, status))
         return out

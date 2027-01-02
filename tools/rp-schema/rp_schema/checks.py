@@ -8,7 +8,7 @@ decided item yet (that Decision is itself `proposed`).
 """
 
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any, NamedTuple, TypeGuard
 
 from .identity import BASIC_PROPERTIES
@@ -86,6 +86,23 @@ def _migrating(given: Inputs) -> tuple[list[tuple[str, dict]], list[str]]:
     found = [(n, r) for n in names if isinstance(r := _get(repos, n), dict)]
     missing = [n for n in names if not isinstance(_get(repos, n), dict)]
     return found, [f"current_state.repositories.{n} is missing or not a mapping" for n in missing]
+
+
+def split_item_id(rest: str, names: list[str], repos: Iterable[str]) -> list[str]:
+    """The values of the placeholders `names` in `rest`, an item ID without its `<decision type>.` prefix.
+
+    Names may hold dots: a leading repository is matched against `repos`, a trailing environment is split off the end.
+    shortcut: with repositories `a` and `a.b`, `a.b.c` always reads as `a.b`; give IDs another separator if both occur.
+    """
+    if not names:
+        return []
+    if names[0] == "repository" and len(names) > 1:
+        repo = max((r for r in repos if rest.startswith(f"{r}.")), key=len, default=None)
+        if repo is not None:
+            return [repo, *rest.removeprefix(f"{repo}.").split(".", len(names) - 2)]
+    if names[-1] == "environment":
+        return rest.rsplit(".", len(names) - 1)
+    return rest.split(".", len(names) - 1)
 
 
 def _raised(given: Inputs, did: str) -> set | None:
@@ -316,10 +333,12 @@ def _capability_settings(items: dict[str, Any], given: Inputs) -> list[str]:
     if not isinstance(contracts, dict):
         return ["capabilities.yaml: contracts is missing or not a mapping"]
     # config.{repository}.{setting}: any repository's item binds the setting
-    bound = {i.split(".", 2)[-1] for i in raised if isinstance(i, str)}
+    repositories = _map(_get(given.current, "repositories"))
+    names = ["repository", "setting"]
+    bound = {split_item_id(i.removeprefix("config."), names, repositories)[-1] for i in raised if isinstance(i, str)}
     found, out = _migrating(given)
     migrating = [r for _, r in found]
-    repos = list(_map(_get(given.current, "repositories")).values())
+    repos = list(repositories.values())
     for cap, mech in replaced:
         # no config item is raised for a capability that no repository decided to migrate has: the repositories
         # that have it don't migrate, or their will_migrate is undecided
