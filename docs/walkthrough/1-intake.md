@@ -193,17 +193,7 @@ It writes each ticket's link back to `plan.yaml` and copies the plan's edges int
 `planned` means that the work is defined, not that it can start.
 Only two tickets have nothing ahead of them:
 
-```mermaid
-flowchart LR
-    ACCESS["tla_access"] --> CHECK["checkmarx_onboarding"]
-    ACCESS --> REPOS["inventory_repositories"]
-    REPOS --> INV["inventory_* (the other 6)"]
-    REPOS --> CAP["capability_* (11)"]
-    REPOS --> MIGRATE["will_migrate"]
-    INV -->|"inventory_configuration, for 8 of them"| CAP
-    INV -->|"description, configuration and deployment"| PLATFORM["target_platform"]
-    BU["business_unit"]
-```
+![The initial tickets](../images/walkthrough/initial-tickets.svg)
 
 `tla_access` is the one that matters.
 All 18 investigations need the repositories, so nothing is learned until it is done.
