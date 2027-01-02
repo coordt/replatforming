@@ -23,7 +23,7 @@ def read(path: Path) -> Any:
     try:
         text = path.read_text(encoding="utf-8")
         return json.loads(text) if path.suffix == ".json" else yaml.safe_load(text)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, yaml.YAMLError) as exc:  # ValueError: bad JSON or UTF-8
         raise MigrationError(f"Failed to read {path}: {exc}") from exc
 
 

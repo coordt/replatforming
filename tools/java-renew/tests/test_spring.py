@@ -313,3 +313,19 @@ def test_check_reports_availability_and_exit_code(monkeypatch):
     assert missing.exit_code == 1
     assert "MISSING" in missing.output
     assert "(newest 3.5.x: 3.5.2)" in missing.output
+
+
+def test_an_enterprise_only_patch_counts_as_a_bump(tmp_path, monkeypatch, capsys):
+    """With --public, a newer patch only the enterprise repository has still exits 1."""
+    gradle = tmp_path / "build.gradle"
+    gradle.write_text("implementation 'org.springframework:spring-core:6.1.14'\n")
+    monkeypatch.setattr(
+        spring,
+        "list_versions",
+        lambda repo, path: ["6.1.14", "6.1.20"] if repo == PRIVATE_REPO else ["6.1.14"],
+    )
+
+    status = spring.gradle_report(spring.Options(repo=PRIVATE_REPO, gradle=str(gradle), public=True))
+
+    assert status == 1
+    assert "1 pinned version(s) can be bumped" in capsys.readouterr().out

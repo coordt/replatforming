@@ -229,6 +229,16 @@ def base_from_git(root: Path, ref: str) -> tuple[dict[str, Any], int] | None:
     return parsed, int(m.group(1))
 
 
+def _release_problems(root: Path) -> list[str]:
+    """Committed data means the schema is released; a problem while `RELEASED` still says it isn't."""
+    if RELEASED:
+        return []
+    r = subprocess.run(["git", "ls-files", "--", "data"], check=False, cwd=root, capture_output=True)
+    if r.returncode or not r.stdout:  # no repository, or nothing tracked
+        return []
+    return ["data/ is committed, so the schema is released: set RELEASED = True in migrate/check.py"]
+
+
 def check(root: Path, base: tuple[dict, int] | None = None, target: int = models.SCHEMA_VERSION) -> list[str]:
     """
     Checks schema drift, migration coverage, and versioned data file validity.
@@ -265,6 +275,8 @@ def check(root: Path, base: tuple[dict, int] | None = None, target: int = models
 
     if committed != current:
         problems.append("drift: schemas/data-model.json differs from the models' export")
+
+    problems += _release_problems(root)
 
     if base and RELEASED:  # an unreleased version is redefined in place
         base_schema, base_version = base

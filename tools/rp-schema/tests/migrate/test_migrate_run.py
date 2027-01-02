@@ -259,3 +259,24 @@ class TestFileVersion:
 
         assert run(tmp_path) == 1
         assert snapshot(ds) == before
+
+
+@pytest.mark.parametrize("bad", [b"meta: {", b"\xff\xfe"], ids=["yaml", "encoding"])
+def test_an_unreadable_file_fails_its_dataset_and_the_others_still_migrate(tmp_path, bad):
+    """A broken file is reported for its TLA, not raised, and the next TLA is still migrated."""
+    ds = setup(tmp_path)
+    broken = tmp_path / "data" / "aaa"
+    broken.mkdir()
+    (broken / "tla_info.yaml").write_bytes(bad)
+
+    assert run(tmp_path) == 1
+    assert yaml.safe_load((ds / "tla_info.yaml").read_text())["meta"]["schema_version"] == 1
+
+
+@pytest.mark.parametrize("args", [["migrate", "--dataset", "typo"], ["extract", "typo"]], ids=["migrate", "extract"])
+def test_a_tla_that_does_not_exist_is_an_error(tmp_path, args):
+    """A mistyped TLA name must not report success."""
+    result = CliRunner().invoke(cli, [*args, "--root", str(tmp_path)])
+
+    assert result.exit_code == 1
+    assert "typo: no such TLA" in result.output

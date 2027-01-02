@@ -277,24 +277,42 @@ def pom_metadata(content: str) -> dict[str, Any]:
     }
 
 
+def _hash_stream(stream: IO[bytes]) -> tuple[str, int]:
+    """Return the SHA-256 and size of a stream of any length, read in chunks."""
+    hasher, size = hashlib.sha256(), 0
+    while chunk := stream.read(MAX_FILE_BYTES):
+        hasher.update(chunk)
+        size += len(chunk)
+    return hasher.hexdigest(), size
+
+
 def _scan_file(path: Path, relative: str, files: list[dict[str, Any]], findings: list[dict[str, Any]]) -> None:
     """Fingerprint one file into `files` and add hazard findings for text candidates to `findings`."""
     with open_regular(path) as stream:
         info = os.fstat(stream.fileno())
-        data = stream.read(MAX_FILE_BYTES + 1)
-    if len(data) > MAX_FILE_BYTES:
-        raise ValueError("file size limit exceeded during read")
+        if text_candidate(path):  # only scanned files are held in memory, so only they have a limit
+            data = stream.read(MAX_FILE_BYTES + 1)
+            if len(data) > MAX_FILE_BYTES:
+                raise ValueError("file size limit exceeded during read")
+            sha, size = hashlib.sha256(data).hexdigest(), len(data)
+        else:
+            sha, size = _hash_stream(stream)
     item: dict[str, Any] = {
         "path": relative,
-        "sha256": hashlib.sha256(data).hexdigest(),
-        "bytes": len(data),
+        "sha256": sha,
+        "bytes": size,
         "kind": kind(path),
         "executable": bool(info.st_mode & 0o111),
     }
     files.append(item)
     if not text_candidate(path):
         return
-    content = data.decode("utf-8-sig")
+    try:
+        content = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        if path.suffix.lower() != ".properties":
+            raise
+        content = data.decode("latin-1")  # the format's encoding before Java 9
     if "\x00" in content:
         raise ValueError("binary data in text candidate")
     if item["kind"] == "maven":

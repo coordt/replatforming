@@ -89,3 +89,25 @@ def test_binary_text_candidate_is_a_warning(tmp_path):
     (tmp_path / "App.java").write_bytes(b"\xff\xfe\x00")
 
     assert inventory(tmp_path)["warnings"][0]["path"] == "App.java"
+
+
+def test_a_large_file_that_is_not_scanned_is_fingerprinted(tmp_path):
+    """The size limit is for scanned text; a big image does not make the scan incomplete."""
+    data = bytes(2 * 1024 * 1024)
+    (tmp_path / "logo.png").write_bytes(data)
+
+    result = inventory(tmp_path)
+
+    assert result["scan_complete"] is True
+    assert result["files"][0]["sha256"] == hashlib.sha256(data).hexdigest()
+    assert result["files"][0]["bytes"] == len(data)
+
+
+def test_a_latin_1_properties_file_is_scanned(tmp_path):
+    """`.properties` files may be ISO-8859-1; they are read and checked for hazards."""
+    (tmp_path / "messages.properties").write_bytes(b"greeting=Gr\xfc\xdf\nflags=--illegal-access\n")
+
+    result = inventory(tmp_path)
+
+    assert result["scan_complete"] is True
+    assert [(f["rule"], f["line"]) for f in result["findings"]] == [("deep-reflection", 2)]

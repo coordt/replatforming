@@ -3,8 +3,8 @@
 Rebuilds the files in `docs/walkthrough/zzt/` with the real `rp-schema` code, and compares them with the committed ones.
 It is how a fix from the [walkthrough's resolution plan](https://github.com/coordt/replatforming/issues/258) is checked.
 
-Run it by hand, from anywhere in the repository.
-It isn't part of CI, and takes about a minute:
+CI runs it.
+To run it by hand, from anywhere in the repository (about a minute):
 
 ```bash
 uv run --project tools/rp-schema python tools/zzt-simulation/simulate.py

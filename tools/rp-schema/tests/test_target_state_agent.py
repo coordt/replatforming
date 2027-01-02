@@ -17,6 +17,7 @@ from rp_schema.lineage_report import lineage_report
 from rp_schema.models import CurrentState, TargetState, TlaInfo
 from rp_schema.planner import decision_status, fingerprint, load_catalogs, slices
 from rp_schema.suggestions import config_removable
+from rp_schema.target_state_agent import outputs
 from tests.conftest import REFERENCE
 
 from .test_planner import META, TARGET
@@ -722,6 +723,25 @@ class TestDecisionFiles:
         assert result.exit_code == 1 and ts is None
         assert not (root / "data" / "tst" / "plan.yaml").exists()
         assert list((root / "data" / "tst" / "decisions").iterdir()) == []
+
+
+def test_an_answer_saved_during_the_run_is_not_overwritten(tmp_path, monkeypatch):
+    """The decision tool may save while the run computes; the run then writes nothing."""
+    root = tla_repo(tmp_path, target_platform=opened("target_platform.TST"))
+    path = root / "data" / "tst" / "decisions" / "target_platform.json"
+    saved = json.dumps(answered(**{"target_platform.TST": PLATFORM}))
+
+    def outputs_then_save(*args):
+        result = outputs(*args)
+        path.write_text(saved)
+        return result
+
+    monkeypatch.setattr("rp_schema.cli.outputs", outputs_then_save)
+
+    result, ts = target_state(root)
+
+    assert result.exit_code == 1 and "decisions/target_platform.json: answers changed on disk" in result.output
+    assert ts is None and path.read_text() == saved
 
 
 class TestWriteFailures:

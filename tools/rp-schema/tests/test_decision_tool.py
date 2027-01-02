@@ -274,6 +274,17 @@ class TestSaveAnswers:
             assert post(server, {bad: {"hand": True, "disposition": "drop"}}, version(server))[0] == 400
 
 
+def test_adding_an_existing_id_is_refused_and_an_unchanged_item_keeps_its_author(server, root):
+    """Adding never replaces an item, and saving one as it is does not re-sign it."""
+    post(server, {"h.one": {"hand": True, "disposition": "drop"}}, version(server))
+    before = text(root)
+
+    again = {"h.one": {"hand": True, "disposition": "approved_directory_lookup"}}
+    assert post(server, again, version(server), by="Bob")[0] == 400
+    assert post(server, {"h.one": {"disposition": "drop"}}, version(server), by="Bob")[0] == 200
+    assert text(root) == before
+
+
 class TestPathSafety:
     @pytest.mark.parametrize(
         "url",

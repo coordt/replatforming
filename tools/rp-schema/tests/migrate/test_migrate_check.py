@@ -368,3 +368,19 @@ class TestGenerate:
 
         bad = CliRunner().invoke(cli, ["generate", "--root", str(tmp_path), "--output", str(tmp_path / "x.txt")])
         assert bad.exit_code == 2
+
+
+@pytest.mark.parametrize("released", [False, True])
+def test_committed_data_requires_released(tmp_path, monkeypatch, released):
+    """Once Git tracks data, an unreleased schema is a problem: breaking changes would pass."""
+    monkeypatch.setattr("rp_schema.migrate.check.RELEASED", released)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "x").write_text("x")
+    (tmp_path / "schemas").mkdir()
+    (tmp_path / "schemas" / "data-model.json").write_text("{}")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "data"], cwd=tmp_path, check=True)
+
+    problems = check(tmp_path)
+
+    assert any("set RELEASED = True" in p for p in problems) is not released
