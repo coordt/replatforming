@@ -28,7 +28,17 @@ from .models import (
     TlaInfo,
     export_schema,
 )
-from .planner import Catalogs, PlanError, TlaData, dump, load_catalogs, load_plan, load_tla, plan, tickets
+from .planner import (
+    Catalogs,
+    PlanError,
+    TlaData,
+    dump,
+    load_catalogs,
+    load_plan,
+    load_tla,
+    plan,
+    tickets,
+)
 from .readiness import pending
 from .refs_check import check_refs
 from .schedule import schedule
@@ -51,6 +61,18 @@ def repo_root() -> Path:
     return next((p for p in (here, *here.parents) if (p / ".git").exists()), here)
 
 
+def _tlas(data: Path) -> list[str]:
+    """Every TLA under `data`, by name."""
+    return sorted(p.name for p in data.iterdir() if p.is_dir()) if data.is_dir() else []
+
+
+def _require_tlas(data: Path, names: tuple[str, ...]) -> None:
+    """Fail on a name with no `data/<tla>` directory, so a typo never reports success."""
+    for name in names:
+        if not (data / name).is_dir():
+            raise click.ClickException(f"{name}: no such TLA under {data}")
+
+
 @click.group()
 @click.version_option(package_name="rp_schema")
 def cli() -> None:
@@ -63,7 +85,8 @@ def cli() -> None:
 def migrate_cmd(dataset: tuple[str, ...], root: Path) -> None:
     """Migrate datasets to SCHEMA_VERSION."""
     data = root / "data"
-    names = list(dataset) or (sorted(p.name for p in data.iterdir() if p.is_dir()) if data.is_dir() else [])
+    _require_tlas(data, dataset)
+    names = list(dataset) or _tlas(data)
     failed = False
     for name in names:
         try:
@@ -88,8 +111,8 @@ def check_cmd(base: str, root: Path) -> None:
     problems += check_reference(root / "reference")
     problems += check_refs(root)
     data = root / "data"
-    for tla in sorted(p for p in data.iterdir() if p.is_dir()) if data.is_dir() else []:
-        problems += [f"{tla.name}: {p}" for p in malformed_evidence(tla, root / "reference")]
+    for tla in _tlas(data):
+        problems += [f"{tla}: {p}" for p in malformed_evidence(data / tla, root / "reference")]
     for p in problems:
         click.echo(p, err=True)
     if problems:
@@ -136,6 +159,7 @@ def extract_cmd(tla: str, files: tuple[str, ...], every: bool, root: Path) -> No
     """
     if every and files:
         raise click.UsageError("--all and FILE cannot be combined")
+    _require_tlas(root / "data", (tla,))
     try:
         written = extract(root / "data" / tla, root / "reference" / "capabilities.yaml", files, everything=every)
     except ExtractError as e:
@@ -156,7 +180,7 @@ def extract_cmd(tla: str, files: tuple[str, ...], every: bool, root: Path) -> No
 def plan_cmd(tla: tuple[str, ...], check: bool, root: Path) -> None:
     """Generate data/<tla>/plan.yaml for each TLA named, default all (ADR 0023)."""
     data = root / "data"
-    names = list(tla) or (sorted(p.name for p in data.iterdir() if p.is_dir()) if data.is_dir() else [])
+    names = list(tla) or _tlas(data)
     failed = False
     try:
         catalogs = load_catalogs(root / "reference")
@@ -189,6 +213,14 @@ def _decision_bytes(tla: Path) -> dict[Path, bytes]:
     return {p: p.read_bytes() for p in (tla / "decisions").glob("*.json") if p.is_file()}
 
 
+def _replace(path: Path, text: str) -> None:
+    """Write `text` through a temporary file, so a crash never leaves `path` half written."""
+    path.parent.mkdir(exist_ok=True)  # a new TLA has no decisions/
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8")
+    tmp.replace(path)
+
+
 @cli.command("target-state")
 @click.argument("tla")
 @click.option("--check", is_flag=True, help="Write nothing; fail when the run would change any file.")
@@ -214,8 +246,7 @@ def target_state_cmd(tla: str, check: bool, root: Path) -> None:
         if check:
             click.echo(f"{tla}: {name} is stale; run `rp-schema target-state {tla}`", err=True)
         else:
-            path.parent.mkdir(exist_ok=True)  # a new TLA has no decisions/
-            path.write_text(files[path], encoding="utf-8")
+            _replace(path, files[path])
             click.echo(f"wrote {path}")
     if oscillating:
         click.echo(
@@ -269,7 +300,7 @@ def schedule_cmd(port: int, root: Path) -> None:
 def gate_cmd(tla: tuple[str, ...], root: Path) -> None:
     """Report the phase gate (docs/data-phase-gate.md) for each TLA named, default all; exit 1 if any section fails."""
     data = root / "data"
-    names = list(tla) or (sorted(p.name for p in data.iterdir() if p.is_dir()) if data.is_dir() else [])
+    names = list(tla) or _tlas(data)
     try:
         catalogs = load_catalogs(root / "reference")
     except PlanError as e:

@@ -418,7 +418,7 @@ def gradle_report(args: Options) -> int:  # ruff: ignore[complex-structure] -- o
             actions.append(f"enterprise-only {ent_minor[-1]}")
         if e["managed"] and version_key(e["managed"]) < key:
             actions.append(f"pinned above Boot's {e['managed']}")
-        if any(x.startswith(("bump", "remove", "drop")) for x in actions):
+        if any(x.startswith(("bump", "remove", "drop", "enterprise-only")) for x in actions):
             bumps += 1
         columns = (label, cur, newest(minor), newest(major), newest(available))
         if args.public:
@@ -440,7 +440,7 @@ def gradle_report(args: Options) -> int:  # ruff: ignore[complex-structure] -- o
         print("  ".join(c.ljust(w) for c, w in zip(r, widths, strict=False)) + "  " + r[-1])
     print(
         f"\n{bumps} pinned version(s) can be bumped or dropped within their current line "
-        f"({'public releases' if args.public else 'private repository'}). "
+        f"({'public and enterprise releases' if args.public else 'private repository'}). "
         "Newer minors/majors need a compatibility check first."
     )
     return 3 if failed else 1 if bumps else 0

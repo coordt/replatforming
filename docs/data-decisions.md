@@ -290,6 +290,8 @@ The decision tool is a basic HTML page that `rp-schema decisions [--port N]` ser
 The user picks a decision file, enters their name once, and reviews the items.
 The page shows each item's [status](#item-status) and the catalog `question`.
 It builds its inputs from the catalog `schema`, and the server writes the file in place.
+Adding an item whose ID is already in the file is refused.
+`rp-schema target-state` writes nothing if a decision file changed on disk while it ran.
 For a `capability_disposition` item it lists the repositories that have the capability, and whether each is migrating
 (yes, no or not decided).
 For the `security` capability it also lists what the old edge does that this item settles,

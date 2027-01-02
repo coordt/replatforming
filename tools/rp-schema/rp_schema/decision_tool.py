@@ -165,14 +165,16 @@ def _stamp(d: DecisionFile, iid: str, fields: Any, name: str) -> dict:
     fields = {k: v for k, v in fields.items() if k not in ENVELOPE}
     sugg, existing = d.suggestions.get(iid), d.answers.get(iid)
     hand_answer = existing is not None and existing.added_by_hand is True
-    hand = fields.pop("hand", False) is True or hand_answer  # a new hand item is marked `hand: true` by the page
-    if hand:
+    added = fields.pop("hand", False) is True  # a new hand item is marked `hand: true` by the page
+    if added or hand_answer:
         if sugg is not None:
             raise ToolError(400, f"{iid}: has a suggestion, so it cannot be added by hand")
-        if existing is not None and not hand_answer:
-            raise ToolError(400, f"{iid}: obsolete answers stay as a record")
+        if added and existing is not None and _fields(existing, ENVELOPE) != fields:
+            raise ToolError(400, f"{iid}: already exists; change it on its own card")
         if not iid.strip() or len(iid) > MAX_ID:
             raise ToolError(400, f"an item id must be 1 to {MAX_ID} characters")
+        if existing is not None and _fields(existing, ENVELOPE) == fields:
+            return _fields(existing, set())
         return {**fields, "decided_by": name, "added_by_hand": True}
     if sugg is None:
         raise ToolError(400, f"{iid}: has no suggestion to answer; obsolete answers stay as a record")

@@ -287,3 +287,12 @@ class TestFileVersion:
         setup(tmp_path)
 
         assert run(tmp_path, "--dataset", "abcc") == 1
+
+
+@pytest.mark.parametrize("args", [["migrate", "--dataset", "typo"], ["extract", "typo"]], ids=["migrate", "extract"])
+def test_a_tla_that_does_not_exist_is_an_error(tmp_path, args):
+    """A mistyped TLA name must not report success."""
+    result = CliRunner().invoke(cli, [*args, "--root", str(tmp_path)])
+
+    assert result.exit_code == 1
+    assert "typo: no such TLA" in result.output

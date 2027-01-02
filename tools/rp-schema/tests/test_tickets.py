@@ -271,6 +271,17 @@ class TestTicketSet:
         assert result.exit_code != 0 and message in result.stderr
         assert plan_path(root).read_text() == before
 
+    def test_ticket_set_refuses_a_hand_edited_plan(self, root):
+        """Rewriting would drop the hand edit, so nothing is written."""
+        path = plan_path(root)
+        path.write_text(path.read_text() + "# kept by hand\n")
+        before = path.read_text()
+
+        result = invoke("ticket", "set", "tst", "h", URL, "--root", root)
+
+        assert result.exit_code != 0 and "not as the planner wrote it" in result.stderr
+        assert path.read_text() == before
+
     @pytest.mark.parametrize(
         "text",
         [
